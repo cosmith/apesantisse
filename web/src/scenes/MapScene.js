@@ -5,15 +5,19 @@ import { openMarket } from '../ui/market.js';
 import { music } from '../music.js';
 import { icon } from '../art.js';
 import { UI, TXT, title, button, pillKey, starryBlue, canvasTex, glowKey, panel, nameTag, keyLine } from '../ui/theme.js';
-import { shadowKey } from '../ui/props.js';
+import { CloudRider } from '../entities/CloudRider.js';
 import { mid } from '../ui/typo.js';
 import { CONTROLS } from '../config.js';
 import { makeCommonAnims } from '../art.js';
-import { WORLD_W, WORLD_H, PLACES, START, px, UNLOCKS, openedBy, BRIDGES, ISLAND_SCALE, ISLAND_ORIGIN_Y } from '../worldmap.js';
+import { WORLD_W, WORLD_H, PLACES, START, px, UNLOCKS, openedBy, BRIDGES, ISLAND_SCALE, ISLAND_ORIGIN_Y, landOf } from '../worldmap.js';
 
-// La carte du monde vue du ciel : les deux héros s'y promènent jusqu'aux 10 mondes,
-// au marché et à l'atelier. On commence par le Ciel, puis on choisit l'ordre qu'on veut.
+// La carte du monde vue du ciel : les deux héros y voyagent, chacun sur son petit nuage,
+// jusqu'aux 10 mondes, au marché et à l'atelier. On commence par le Ciel, puis on choisit l'ordre qu'on veut.
 // La Ville (où se cache Gravélius) s'ouvre quand les 9 autres cristaux sont trouvés.
+const SIDE = 85;   // écart de chaque héros autour d'un point d'arrivée (les deux nuages tiennent côte à côte)
+// jusqu'où les nuages peuvent aller sur la carte, et sur quelle distance ils freinent avant le bord
+const EDGE = { x0: 150, x1: WORLD_W - 150, y0: 300, y1: WORLD_H - 110, soft: 160 };
+
 export class MapScene extends Phaser.Scene {
   constructor() { super('Map'); }
 
@@ -75,7 +79,8 @@ export class MapScene extends Phaser.Scene {
   create() {
     const d = State.d;
     makeCommonAnims(this);
-    this.physics.world.setBounds(0, 0, WORLD_W, WORLD_H);
+    // les nuages restent entiers à l'écran : le bord de la carte est un vrai mur pour leur zone de 90 x 60
+    this.physics.world.setBounds(EDGE.x0 - 45, EDGE.y0 - 30, EDGE.x1 - EDGE.x0 + 90, EDGE.y1 - EDGE.y0 + 60);
     this.physics.world.gravity.y = 0;
     const cam = this.cameras.main;
     cam.setBounds(0, 0, WORLD_W, WORLD_H);
@@ -125,21 +130,27 @@ export class MapScene extends Phaser.Scene {
       }
       // un clic sur le lieu y emmène les héros
       const hit = this.add.zone(x, y, 420, 380).setInteractive({ useHandCursor: true });
-      hit.on('pointerdown', () => { if (!this.settings) this.walkTo = { x, y: y + 60 }; });
+      hit.on('pointerdown', () => { if (!this.settings) this.walkTo = { x, y: y + 40 }; });
       return { p, u, x, y, open, done, shop, glow, lab };
     });
 
     if (this.pieces) this.drawIslandsExtras();
 
-    // les deux héros, au dernier lieu visité (sinon au village)
+    // le dessus des îles ouvertes : c'est là que l'ombre des nuages se pose
+    const v0 = px(START);
+    this.lands = [landOf('village', v0.x, v0.y), ...this.spots.filter(sp => sp.open).map(sp => landOf(sp.p.id, sp.x, sp.y))].filter(Boolean);
+
+    // les deux héros, chacun sur son petit nuage, au dernier lieu visité (sinon au village)
     const from = this.place(d.lastPlace) ? px(this.place(d.lastPlace)) : px(START);
-    const off = d.lastPlace && this.place(d.lastPlace) ? 120 : 0;
+    const off = d.lastPlace && this.place(d.lastPlace) ? 100 : 0;
     this.heroes = HEROES.map((h, i) => {
-      const s = this.physics.add.sprite(from.x + (i ? 70 : -70), from.y + off, 'hero_' + h.id, 18).setScale(0.62);
-      s.body.setAllowGravity(false).setCollideWorldBounds(true).setSize(90, 60).setOffset(83, 170);
-      s.heroId = h.id;
+      // ce qui se déplace est une zone invisible ; ce qu'on voit, c'est l'enfant sur son nuage
+      const s = this.add.zone(from.x + (i ? SIDE : -SIDE), from.y + off, 90, 60);
+      this.physics.add.existing(s);
+      s.body.setAllowGravity(false).setCollideWorldBounds(true);
+      s.heroId = h.id; s.vx = 0; s.vy = 0;
       s.keys = this.input.keyboard.addKeys(CONTROLS[i]);
-      s.shadow = this.add.image(s.x, s.y + 66, shadowKey(this)).setScale(0.78);
+      s.rider = new CloudRider(this, h, s.x, s.y, i ? -1 : 1);
       s.nameTag = nameTag(this, d.names[i], h.css).setDepth(13);
       s.tagLift = 0;
       return s;
@@ -196,39 +207,70 @@ export class MapScene extends Phaser.Scene {
     if (this.openWithMarket) this.time.delayedCall(300, () => this.market('Le marché, entre deux mondes'));
   }
 
-  update() {
+  // Au-dessus d'une île ouverte (et pas du vide) ?
+  overLand(x, y) {
+    for (const L of this.lands) {
+      const dx = (x - L.x) / L.rx, dy = (y - L.y) / L.ry;
+      if (dx * dx + dy * dy < 1) return true;
+    }
+    return false;
+  }
+
+  update(time, delta) {
     if (!this.heroes) return;
     const busy = this.settings || this.marketOpen || this.leaving;
     const SPEED = 520, MAX_DX = 1500, MAX_DY = 800;
+    const dt = Math.min(delta || 16, 100), ease = 1 - Math.exp(-dt / 1000 * 8);
+    let arrived = 0;
     const [a, b] = this.heroes;
     for (const s of this.heroes) {
-      let vx = 0, vy = 0;
+      let vx = 0, vy = 0, slow = 1, guided = false;
       if (!busy) {
         const K = s.keys;
         vx = (K.right.isDown ? 1 : 0) - (K.left.isDown ? 1 : 0);
         vy = (K.down.isDown ? 1 : 0) - (K.up.isDown ? 1 : 0);
         if (vx || vy) this.walkTo = null;
         else if (this.walkTo) {
-          const dx = this.walkTo.x + (s === a ? -70 : 70) - s.x, dy = this.walkTo.y - s.y, dist = Math.hypot(dx, dy);
-          if (dist > 20) { vx = dx / dist; vy = dy / dist; }
+          // un clic sur un lieu : les nuages y vont et ralentissent en arrivant
+          const c = s.body.center;   // la place du nuage après le pas de physique de cette image
+          const dx = this.walkTo.x + (s === a ? -SIDE : SIDE) - c.x, dy = this.walkTo.y - c.y, dist = Math.hypot(dx, dy);
+          if (dist > 4) {
+            // jamais plus vite que ce qu'il reste à faire pendant cette image : pas de dépassement, même si le jeu rame
+            const cap = dist / (Math.max(delta || 16, 1) / 1000 * SPEED) * 0.85;
+            vx = dx / dist; vy = dy / dist; guided = dist < 150 || cap < 1;
+            slow = Math.min(1, dist / 150 + 0.03, cap);
+          } else { arrived++; s.vx = s.vy = 0; }
         }
       }
       const n = Math.hypot(vx, vy) || 1;
-      vx = vx / n * SPEED; vy = vy / n * SPEED;
+      vx = vx / n * SPEED * slow; vy = vy / n * SPEED * slow;
       // les deux héros restent assez proches pour être à l'écran ensemble
       const o = s === a ? b : a;
       if ((s.x - o.x) * vx > 0 && Math.abs(s.x - o.x) > MAX_DX) vx = 0;
       if ((s.y - o.y) * vy > 0 && Math.abs(s.y - o.y) > MAX_DY) vy = 0;
-      s.setVelocity(vx, vy);
-      if (vx) s.setFlipX(vx < 0);
-      const k = 'hero_' + s.heroId;
-      const anim = vx || vy ? k + '_walk' : k + '_idle';
-      if (this.anims.exists(anim) && s.anims.currentAnim?.key !== anim) s.anims.play(anim, true);
-      s.setDepth(10 + s.y / WORLD_H);
-      s.shadow.setPosition(s.x, s.y + 66).setDepth(s.depth - 0.0005);
-      s.nameTag.setPosition(s.x, s.y - 104 - s.tagLift);
+      // au bord de la carte, le nuage freine sur les derniers pas, puis s'arrête
+      const brake = (d) => Phaser.Math.Clamp(d / EDGE.soft, 0, 1);
+      if (vx < 0) vx *= brake(s.x - EDGE.x0); else if (vx > 0) vx *= brake(EDGE.x1 - s.x);
+      if (vy < 0) vy *= brake(s.y - EDGE.y0); else if (vy > 0) vy *= brake(EDGE.y1 - s.y);
+      // un nuage glisse : il prend et perd sa vitesse en douceur
+      // (à l'arrivée d'un trajet guidé, la vitesse suit la distance : pas de dépassement)
+      if (guided) { s.vx = vx; s.vy = vy; } else { s.vx += (vx - s.vx) * ease; s.vy += (vy - s.vy) * ease; }
+      if (Math.abs(vx) < 1 && Math.abs(s.vx) < 3) s.vx = 0;
+      if (Math.abs(vy) < 1 && Math.abs(s.vy) < 3) s.vy = 0;
+      // contre le mur, il ne pousse plus
+      if ((s.x <= EDGE.x0 && s.vx < 0) || (s.x >= EDGE.x1 && s.vx > 0)) s.vx = 0;
+      if ((s.y <= EDGE.y0 && s.vy < 0) || (s.y >= EDGE.y1 && s.vy > 0)) s.vy = 0;
+      s.body.setVelocity(s.vx, s.vy);
+      s.rider.update(s.x, s.y, s.vx, s.vy, dt, this.overLand(s.x, s.y + 78));
+      s.nameTag.setPosition(s.x, s.y - 146 - s.tagLift);
     }
-    if (this.walkTo && Math.hypot(a.x - this.walkTo.x + 70, a.y - this.walkTo.y) < 30) this.walkTo = null;
+    // le trajet guidé s'arrête quand les deux nuages sont arrivés (ou au bout de 12 secondes)
+    if (this.walkTo) {
+      this.walkTo.t = (this.walkTo.t || 0) + dt;
+      // arrivés : les deux enfants se tournent l'un vers l'autre
+      if (arrived === 2) { a.rider.face = 1; b.rider.face = -1; }
+      if (arrived === 2 || this.walkTo.t > 12000) this.walkTo = null;
+    }
     // deux prénoms qui se chevauchent : celui du deuxième héros monte d'un cran
     const clash = Math.abs(a.x - b.x) < (a.nameTag.boxW + b.nameTag.boxW) / 2 + 8 && Math.abs(a.y - b.y) < 40;
     b.tagLift = Phaser.Math.Linear(b.tagLift, clash ? 42 : 0, 0.25);
@@ -281,7 +323,9 @@ export class MapScene extends Phaser.Scene {
     if (sp.shop) return this.market(undefined, sp.p.id === 'marche' ? 'market' : 'atelier');
     State.save();
     this.leaving = true;
-    this.heroes.forEach(h => h.setVelocity(0, 0));
+    // les deux nuages plongent vers le monde choisi
+    this.heroes.forEach((h, i) => { h.vx = h.vy = 0; h.body.setVelocity(0, 0); h.rider.dive(sp.x + (i ? 40 : -40), sp.y + 20); });
+    this.tweens.add({ targets: this.heroes.map(h => h.nameTag), alpha: 0, duration: 200 });
     this.cameras.main.fadeOut(400);
     this.time.delayedCall(420, () => this.scene.start('Level', { uid: sp.u.id }));
   }

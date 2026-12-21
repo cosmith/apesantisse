@@ -46,3 +46,20 @@ export const BRIDGES = [
 ];
 // Taille et point d'ancrage des images d'îles (assets/ui/carte/ile_*.webp, 850 px de large).
 export const ISLAND_SCALE = 0.68, ISLAND_ORIGIN_Y = 0.42;
+
+// Le dessus de chaque île, mesuré sur son image (850 px de large) :
+// [hauteur de l'image, rangée du bord du plateau, décalage du centre, demi-largeur du plateau].
+// Sert à savoir si un héros survole une île (l'ombre de son nuage s'y pose) ou le vide.
+export const LAND = {
+  atelier: [796, 402, 0, 411], bonbons: [923, 493, -1, 414], chateau: [1080, 578, 14, 332], ciel: [735, 413, -8, 408],
+  espace: [602, 345, -46, 318], glace: [834, 415, 0, 412], jungle: [926, 407, 5, 409], marche: [842, 404, 0, 414],
+  mer: [761, 367, -1, 414], sous_terre: [815, 426, -2, 414], village: [782, 355, -2, 414], ville: [1000, 597, -1, 412],
+  volcans: [1057, 583, 0, 410],
+};
+// Ellipse du dessus de l'île « id » posée en (x, y) sur la carte.
+export function landOf(id, x, y) {
+  const L = LAND[id];
+  if (!L) return null;
+  const rx = L[3] * ISLAND_SCALE * 0.94;
+  return { x: x + L[2] * ISLAND_SCALE, y: y + (L[1] - ISLAND_ORIGIN_Y * L[0]) * ISLAND_SCALE, rx, ry: rx * 0.4 };
+}
