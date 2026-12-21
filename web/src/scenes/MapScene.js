@@ -4,7 +4,9 @@ import { State } from '../state.js';
 import { openMarket } from '../ui/market.js';
 import { music } from '../music.js';
 import { icon } from '../art.js';
-import { UI, TXT, title, button, pillKey, starryBlue, canvasTex, glowKey, panel } from '../ui/theme.js';
+import { UI, TXT, title, button, pillKey, starryBlue, canvasTex, glowKey, panel, nameTag, keyLine } from '../ui/theme.js';
+import { shadowKey } from '../ui/props.js';
+import { mid } from '../ui/typo.js';
 import { CONTROLS } from '../config.js';
 import { makeCommonAnims } from '../art.js';
 import { WORLD_W, WORLD_H, PLACES, START, px, UNLOCKS, openedBy, BRIDGES, ISLAND_SCALE, ISLAND_ORIGIN_Y } from '../worldmap.js';
@@ -29,7 +31,7 @@ export class MapScene extends Phaser.Scene {
   lockText(u) {
     if (u.final) return 'Il faut d\'abord les 9 autres cristaux';
     const names = openedBy(u.id).map(id => UNIVERSES.find(v => v.id === id).name);
-    return `Gagnez d'abord ${names.join(' ou ')}`;
+    return `Gagnez d'abord ${names.map(mid).join(' ou ')}`;
   }
 
 
@@ -95,13 +97,14 @@ export class MapScene extends Phaser.Scene {
       const status = shop ? (p.id === 'marche' ? 'Acheter' : 'Fabriquer') : done ? 'Cristal trouvé !' : !open ? (u.final ? 'Après les 9 autres' : 'Fermé') : u.final ? 'Gravélius !' : 'À explorer';
       const stCol = shop ? UI.lilac : done ? UI.green : open ? UI.gold : UI.lilac;
       const ly = y + p.label;
-      const lab = this.add.container(x, ly).setDepth(5);
+      const lab = this.add.container(x, ly).setDepth(12);   // au-dessus des héros : le nom reste lisible
       const nt = this.add.text(0, 0, name, TXT.label(40, open ? UI.white : UI.lilac)).setOrigin(0.5);
-      lab.add(this.add.image(0, 0, pillKey(this, Math.max(220, nt.width + 50), 62, open ? (done ? UI.green : UI.gold) : '#7a68b0')));
+      const lw = Math.ceil(Math.max(220, nt.width + 50) / 10) * 10;
+      lab.add(this.add.image(0, 0, pillKey(this, lw, 62, open ? (done ? UI.green : UI.gold) : '#7a68b0')));
       lab.add(nt);
       lab.add(this.add.image(0, 52, pillKey(this, 230, 38, stCol)));
       lab.add(this.add.text(0, 52, status, TXT.label(20, stCol)).setOrigin(0.5));
-      if (!open) lab.add(this.add.text(-Math.max(220, nt.width + 50) / 2 - 10, 0, '🔒', { fontSize: '44px' }).setOrigin(0.5));
+      if (!open && this.textures.exists('icones2')) lab.add(this.add.image(-lw / 2 - 2, -4, 'icones2', 12).setScale(0.5));
       if (done && !this.pieces) {
         const ic = this.add.image(x + 120, y - 120, 'icones2', u.crystal).setScale(0.7).setDepth(6);
         this.tweens.add({ targets: ic, y: y - 140, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -136,7 +139,9 @@ export class MapScene extends Phaser.Scene {
       s.body.setAllowGravity(false).setCollideWorldBounds(true).setSize(90, 60).setOffset(83, 170);
       s.heroId = h.id;
       s.keys = this.input.keyboard.addKeys(CONTROLS[i]);
-      s.nameTag = this.add.text(0, 0, d.names[i], TXT.label(24, h.css)).setOrigin(0.5);
+      s.shadow = this.add.image(s.x, s.y + 66, shadowKey(this)).setScale(0.78);
+      s.nameTag = nameTag(this, d.names[i], h.css).setDepth(13);
+      s.tagLift = 0;
       return s;
     });
     this.camTarget = this.add.zone(from.x, from.y, 2, 2);
@@ -145,26 +150,33 @@ export class MapScene extends Phaser.Scene {
 
     // invite « entrer » au-dessus du lieu le plus proche
     this.prompt = this.add.container(0, 0).setDepth(30).setVisible(false);
-    this.promptBg = this.add.image(0, 0, pillKey(this, 520, 64, UI.cyan));
-    this.promptTxt = this.add.text(0, 0, '', TXT.label(28, UI.white)).setOrigin(0.5);
-    this.prompt.add([this.promptBg, this.promptTxt]);
     this.tweens.add({ targets: this.prompt, scale: 1.06, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
-    // bandeau d'équipe (fixe à l'écran)
-    const cx = GAME_W / 2;
-    const ui = [];
-    ui.push(this.add.image(cx, 60, pillKey(this, 1000, 72, UI.gold)));
-    const chip = (x, ic, txt, color) => {
+    // bandeau d'équipe (fixe à l'écran) : il prend la largeur de ce qu'il contient
+    const cx = GAME_W / 2, barY = 60;
+    const ui = [], parts = [];
+    const who = this.add.text(0, barY, `${d.names[0]} et ${d.names[1]}`, TXT.label(28, UI.white)).setOrigin(0, 0.5);
+    parts.push(who);
+    let bx = who.width + 44;
+    const chip = (ic, txt, color) => {
       const [t, f] = icon(this, ic);
-      ui.push(this.add.image(x, 60, t, f).setScale(0.32));
-      ui.push(this.add.text(x + 30, 60, txt, TXT.label(28, color)).setOrigin(0, 0.5));
+      const tx = this.add.text(bx + 46, barY, txt, TXT.label(28, color)).setOrigin(0, 0.5);
+      parts.push(this.add.image(bx + 20, barY, t, f).setScale(0.32), tx);
+      bx += 46 + tx.width + 36;
     };
-    ui.push(this.add.text(cx - 470, 60, `${d.names[0]} et ${d.names[1]}`, TXT.label(28, UI.white)).setOrigin(0, 0.5));
-    chip(cx - 60, 'crystal', `${d.done.length} / 10`, UI.cyan);
-    chip(cx + 130, 'star', `Niveau ${d.level}`, UI.white);
-    chip(cx + 330, 'coin', `${d.gold}`, UI.gold);
-    ui.push(this.add.text(cx, GAME_H - 30, 'Marchez jusqu\'à un lieu, puis Tab ou Entrée pour y entrer', TXT.label(24, UI.lilac)).setOrigin(0.5));
+    chip('crystal', `${d.done.length} / 10`, UI.cyan);
+    chip('star', `Niveau ${d.level}`, UI.white);
+    chip('coin', `${d.gold}`, UI.gold);
+    chip('wood', `${d.wood || 0}`, '#f3cf9a');
+    chip('nail', `${d.nails || 0}`, '#dfe6ff');
+    const total = bx - 36;
+    ui.push(this.add.image(cx, barY, pillKey(this, Math.ceil((total + 96) / 20) * 20, 72, UI.gold)));
+    parts.forEach(o => { o.x += cx - total / 2; });
+    // aide en bas de l'écran, avec les touches dessinées
+    const hint = keyLine(this, cx, GAME_H - 50, [['Tab', 'ou', 'Entrée', 'entrer dans un lieu'], ['Échap', 'paramètres']], { center: true, keyScale: 0.62, size: 22, color: UI.white, gap: 36 });
+    ui.push(this.add.image(cx, GAME_H - 46, pillKey(this, Math.ceil((hint.width + 80) / 20) * 20, 60, UI.lilac)));
     ui.forEach(o => o.setScrollFactor(0).setDepth(40));
+    [...parts, ...hint.objs].forEach(o => o.setScrollFactor(0).setDepth(41));
     this.gearButton();
 
     const kb = this.input.keyboard;
@@ -213,9 +225,13 @@ export class MapScene extends Phaser.Scene {
       const anim = vx || vy ? k + '_walk' : k + '_idle';
       if (this.anims.exists(anim) && s.anims.currentAnim?.key !== anim) s.anims.play(anim, true);
       s.setDepth(10 + s.y / WORLD_H);
-      s.nameTag.setPosition(s.x, s.y - 100).setDepth(11);
+      s.shadow.setPosition(s.x, s.y + 66).setDepth(s.depth - 0.0005);
+      s.nameTag.setPosition(s.x, s.y - 104 - s.tagLift);
     }
     if (this.walkTo && Math.hypot(a.x - this.walkTo.x + 70, a.y - this.walkTo.y) < 30) this.walkTo = null;
+    // deux prénoms qui se chevauchent : celui du deuxième héros monte d'un cran
+    const clash = Math.abs(a.x - b.x) < (a.nameTag.boxW + b.nameTag.boxW) / 2 + 8 && Math.abs(a.y - b.y) < 40;
+    b.tagLift = Phaser.Math.Linear(b.tagLift, clash ? 42 : 0, 0.25);
     this.camTarget.setPosition((a.x + b.x) / 2, (a.y + b.y) / 2);
 
     // lieu le plus proche d'un des deux héros
@@ -231,12 +247,30 @@ export class MapScene extends Phaser.Scene {
       this.near = best;
       if (best) {
         best.glow.setAlpha(best.open ? 0.6 : 0.2);
-        const txt = !best.open ? this.lockText(best.u) : best.shop ? `Tab ou Entrée : ${best.p.id === 'marche' ? 'acheter' : 'fabriquer'}` : `Tab ou Entrée : entrer`;
-        this.promptTxt.setText(txt);
-        this.promptBg.setTexture(pillKey(this, Math.max(360, this.promptTxt.width + 60), 64, best.open ? UI.cyan : UI.lilac));
-        this.prompt.setPosition(best.x, best.y - 170).setVisible(true);
+        this.setPrompt(best);
+        this.prompt.setPosition(best.x, best.y - 196).setVisible(true);
       } else this.prompt.setVisible(false);
     }
+    // l'invite reste sous le bandeau du haut
+    if (this.near) this.prompt.y = Math.max(this.near.y - 196, this.cameras.main.scrollY + 150);
+  }
+
+  // L'invite au-dessus d'un lieu : les touches dessinées, ou le cadenas et ce qu'il faut gagner d'abord.
+  setPrompt(sp) {
+    const c = this.prompt;
+    c.removeAll(true);
+    const even = (w) => Math.ceil(w / 20) * 20;
+    if (!sp.open) {
+      const t = this.add.text(24, -2, this.lockText(sp.u), TXT.label(28, UI.white)).setOrigin(0.5);
+      c.add(this.add.image(0, 0, pillKey(this, even(t.width + 130), 70, UI.lilac)));
+      if (this.textures.exists('icones2')) c.add(this.add.image(-t.width / 2 - 6, -4, 'icones2', 12).setScale(0.36));
+      c.add(t);
+      return;
+    }
+    const verb = sp.shop ? (sp.p.id === 'marche' ? 'acheter' : 'fabriquer') : sp.done ? 'rejouer' : 'entrer';
+    const kl = keyLine(this, 0, -6, [['Tab', 'ou', 'Entrée', verb]], { center: true, keyScale: 0.72, size: 28, color: UI.white });
+    c.add(this.add.image(0, 0, pillKey(this, even(kl.width + 70), 76, UI.cyan)));
+    c.add(kl.objs);
   }
 
   enter() {
@@ -254,24 +288,31 @@ export class MapScene extends Phaser.Scene {
 
   // Bouton engrenage (en haut à droite) qui ouvre l'écran des paramètres.
   gearButton() {
-    const key = canvasTex(this, 'ui_gear', 110, 110, (ctx) => {
-      const c = 55;
-      ctx.beginPath(); ctx.arc(c, c, 50, 0, Math.PI * 2); ctx.fillStyle = UI.ink; ctx.fill();
-      ctx.beginPath(); ctx.arc(c, c, 44, 0, Math.PI * 2);
-      const g = ctx.createLinearGradient(0, 10, 0, 100); g.addColorStop(0, '#e7dcff'); g.addColorStop(1, '#9a83e6');
-      ctx.fillStyle = g; ctx.fill();
-      ctx.fillStyle = UI.ink; ctx.beginPath();
-      const teeth = 8;
-      for (let i = 0; i < teeth * 2; i++) {
-        const a = (i / (teeth * 2)) * Math.PI * 2, r = i % 2 ? 22 : 31;
-        const a1 = a - Math.PI / (teeth * 2) * 0.6, a2 = a + Math.PI / (teeth * 2) * 0.6;
-        ctx.lineTo(c + Math.cos(a1) * r, c + Math.sin(a1) * r); ctx.lineTo(c + Math.cos(a2) * r, c + Math.sin(a2) * r);
+    const key = canvasTex(this, 'ui_gear2', 124, 124, (ctx) => {
+      const c = 62;
+      // pastille violette, comme les médaillons du jeu
+      ctx.save(); ctx.shadowColor = 'rgba(203,184,255,.9)'; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(c, c, 46, 0, Math.PI * 2);
+      const bg = ctx.createRadialGradient(c, c - 16, 4, c, c, 46); bg.addColorStop(0, '#6a48c0'); bg.addColorStop(1, '#1d1045');
+      ctx.fillStyle = bg; ctx.fill(); ctx.restore();
+      ctx.beginPath(); ctx.arc(c, c, 46, 0, Math.PI * 2); ctx.lineWidth = 7; ctx.strokeStyle = UI.ink; ctx.stroke();
+      ctx.beginPath(); ctx.arc(c, c, 39.5, 0, Math.PI * 2); ctx.lineWidth = 3.5; ctx.strokeStyle = UI.lilac; ctx.stroke();
+      // la roue dentée
+      ctx.translate(c, c);
+      const teeth = 8, r0 = 18, r1 = 27;
+      ctx.beginPath();
+      for (let i = 0; i < teeth; i++) {
+        const a = (i / teeth) * Math.PI * 2;
+        [[r0, -0.27], [r1, -0.16], [r1, 0.16], [r0, 0.27]].forEach(([r, da]) => ctx.lineTo(Math.cos(a + da) * r, Math.sin(a + da) * r));
       }
-      ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.arc(c, c, 9, 0, Math.PI * 2); ctx.fillStyle = '#c8b8f5'; ctx.fill();
+      ctx.closePath();
+      const g = ctx.createLinearGradient(0, -27, 0, 27); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#bfa9ff');
+      ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.strokeStyle = UI.ink; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fillStyle = '#2a1760'; ctx.fill(); ctx.stroke();
     });
-    const b = this.add.image(GAME_W - 70, 70, key).setDepth(45).setScrollFactor(0).setInteractive({ useHandCursor: true });
-    b.on('pointerover', () => b.setScale(1.08)).on('pointerout', () => b.setScale(1));
+    const b = this.add.image(GAME_W - 76, 70, key).setDepth(45).setScrollFactor(0).setInteractive({ useHandCursor: true });
+    b.on('pointerover', () => this.tweens.add({ targets: b, scale: 1.1, angle: 45, duration: 220, ease: 'Sine.Out' }));
+    b.on('pointerout', () => this.tweens.add({ targets: b, scale: 1, angle: 0, duration: 220, ease: 'Sine.Out' }));
     b.on('pointerdown', () => this.openSettings());
   }
 
@@ -280,31 +321,33 @@ export class MapScene extends Phaser.Scene {
     const cx = GAME_W / 2, cy = GAME_H / 2, o = [];
     const D = 100;
     const shade = this.add.rectangle(cx, cy, GAME_W, GAME_H, 0x05061e, 0.72).setDepth(D).setInteractive();
-    o.push(shade, panel(this, cx, cy, 1240, 820).setDepth(D + 1));
-    o.push(title(this, cx, cy - 330, 'Paramètres', 64).setDepth(D + 2));
-    const musicLabel = () => `Musique : ${music.muted ? 'non' : 'oui'} (M)`;
-    const col1 = cx - 300, col2 = cx + 300;
-    const mb = button(this, col1, cy - 200, musicLabel(), () => { music.toggle(); this.closeSettings(); this.openSettings(); }, { size: 30, kind: 'cyan', h: 76, w: 520 }).setDepth(D + 2);
-    const fb = button(this, col2, cy - 200, 'Plein écran', () => {
+    o.push(shade, panel(this, cx, cy, 1420, 840, { accent: UI.cyan, radius: 60 }).setDepth(D + 1));
+    o.push(title(this, cx, cy - 318, 'Paramètres', 76).setDepth(D + 2));
+    const col1 = cx - 310, col2 = cx + 310, bo = { size: 30, h: 76, w: 580 };
+    const mb = button(this, col1, cy - 200, `Musique : ${music.muted ? 'coupée' : 'allumée'}`, () => { music.toggle(); this.closeSettings(); this.openSettings(); }, { ...bo, kind: 'cyan' }).setDepth(D + 2);
+    const fb = button(this, col2, cy - 200, document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran', () => {
       const el = document.documentElement;
       try { (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen()).catch(() => {}); } catch (e) { /* refusé */ }
-    }, { size: 30, kind: 'cyan', h: 76, w: 520 }).setDepth(D + 2);
-    const ib = button(this, col1, cy - 100, 'Revoir l\'intro', () => { this.closeSettings(); this.scene.start('Intro'); }, { size: 30, kind: 'lilac', h: 76, w: 520 }).setDepth(D + 2);
-    const nb = button(this, col2, cy - 100, 'Prénoms / nouvelle partie', () => { this.closeSettings(); this.registry.get('onQuit')(); }, { size: 30, kind: 'pink', h: 76, w: 520 }).setDepth(D + 2);
+      this.time.delayedCall(350, () => { if (this.settings) { this.closeSettings(); this.openSettings(); } });
+    }, { ...bo, kind: 'cyan' }).setDepth(D + 2);
+    const ib = button(this, col1, cy - 104, 'Revoir l\'histoire', () => { this.closeSettings(); this.scene.start('Intro'); }, { ...bo, kind: 'lilac' }).setDepth(D + 2);
+    const nb = button(this, col2, cy - 104, 'Prénoms ou nouvelle partie', () => { this.closeSettings(); this.registry.get('onQuit')(); }, { ...bo, kind: 'pink' }).setDepth(D + 2);
     o.push(mb, fb, ib, nb);
-    o.push(this.add.text(cx, cy + 0, 'Les touches', TXT.title(38, UI.gold)).setOrigin(0.5).setDepth(D + 2));
-    const n = State.d.names;
-    const keys = [
-      [`${n[0]} (le garçon)`, 'A D : marcher · W : sauter · S : descendre\nTab : hache · Q : tirer'],
-      [`${n[1]} (la fille)`, '← → : marcher · ↑ : sauter · ↓ : descendre\nEntrée : hache · Maj droite : tirer'],
+    // les touches, dessinées comme sur le clavier
+    o.push(this.add.text(cx, cy - 12, 'Les touches', TXT.title(38, UI.gold)).setOrigin(0.5).setDepth(D + 2));
+    const n = State.d.names, x0 = cx - 610;
+    const rows = [
+      [n[0], HEROES[0].css, [['A', 'D', 'marcher'], ['W', 'sauter'], ['S', 'descendre'], ['Tab', 'hache'], ['Q', 'tirer']]],
+      [n[1], HEROES[1].css, [['←', '→', 'marcher'], ['↑', 'sauter'], ['↓', 'descendre'], ['Entrée', 'hache'], ['Maj dr.', 'tirer']]],
     ];
-    keys.forEach(([who, txt], i) => {
-      const x = i ? col2 : col1;
-      o.push(this.add.text(x, cy + 70, who, TXT.title(30, i ? '#ffb46b' : '#8fc4ff')).setOrigin(0.5).setDepth(D + 2));
-      o.push(this.add.text(x, cy + 140, txt, { ...TXT.body(24, UI.cream || '#fff7e6'), align: 'center', lineSpacing: 8 }).setOrigin(0.5).setDepth(D + 2));
+    const put = (kl) => kl.objs.forEach(k => o.push(k.setDepth(D + 2)));
+    rows.forEach(([who, col, keys], i) => {
+      const y = cy + 58 + i * 74;
+      o.push(this.add.text(x0, y + 4, who, TXT.label(28, col)).setOrigin(0, 0.5).setDepth(D + 2));
+      put(keyLine(this, x0 + 222, y, keys, { keyScale: 0.72, size: 22, gap: 16 }));
     });
-    o.push(this.add.text(cx, cy + 230, 'Échap : pause en jeu · M : musique · la partie est sauvegardée toute seule', TXT.label(22, UI.lilac)).setOrigin(0.5).setDepth(D + 2));
-    o.push(button(this, cx, cy + 320, 'Fermer (Échap)', () => this.closeSettings(), { size: 32, h: 78 }).setDepth(D + 2));
+    put(keyLine(this, x0, cy + 206, [['S', '+', 'Tab', 'ou', '↓', '+', 'Entrée', 'poser une planche'], ['M', 'musique'], ['Échap', 'pause']], { keyScale: 0.72, size: 22, gap: 30 }));
+    o.push(button(this, cx, cy + 322, 'Fermer (Échap)', () => this.closeSettings(), { size: 32, h: 78 }).setDepth(D + 2));
     o.forEach(x => x.setScrollFactor && x.setScrollFactor(0));
     this.settings = o;
   }

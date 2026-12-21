@@ -15,47 +15,58 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:#120930;color:#fff;font:500 18px/1.5 "JeuTexte","Trebuchet MS",sans-serif;overflow:hidden}
-#game{position:fixed;inset:0;background:#120930}
+#game{position:fixed;inset:0;z-index:1;background:#120930}
 #game[hidden],#menu[hidden],#fs[hidden],#splash[hidden],#splash-new[hidden]{display:none}
-#splash-new{position:fixed;left:14px;bottom:14px;font:700 15px "JeuTexte",sans-serif;color:#e7dcff;background:rgba(18,9,48,.55);border:2px solid rgba(231,220,255,.35);border-radius:999px;padding:6px 14px;cursor:pointer;opacity:.75}
+#splash-new{position:fixed;left:1.2vw;bottom:1.2vw;font:700 clamp(13px,1.15vw,24px) "JeuTexte",sans-serif;color:#e7dcff;background:rgba(18,9,48,.55);border:2px solid rgba(231,220,255,.35);border-radius:999px;padding:6px 14px;cursor:pointer;opacity:.75}
 #splash-new:hover,#splash-new:focus-visible{opacity:1;border-color:#e7dcff}
 #splash{position:fixed;inset:0;z-index:10;background:#120930 url(assets/ui/splash.webp) center/cover;display:grid;align-items:end;justify-items:center;padding-bottom:5vh;cursor:pointer;animation:fadein .6s}
-#splash .go{font-size:clamp(20px,2.4vw,34px);animation:pulse 1.6s ease-in-out infinite}
+#splash .go{font-size:clamp(20px,2.4vw,52px);padding:.2em 1.4em;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.06)}}
 @keyframes fadein{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){#splash .go{animation:none}}
-#menu{height:100%;overflow:auto;display:grid;place-items:center;padding:16px;position:relative;isolation:isolate}
+#menu{position:fixed;inset:0;z-index:3;overflow:hidden;isolation:isolate}
 #menu:before{content:"";position:fixed;inset:0;z-index:-2;background:url(assets/intro/intro_6.webp) center/cover;filter:saturate(1.1)}
-#menu:after{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 30%,rgba(18,9,48,.15),rgba(18,9,48,.75) 75%)}
-.card{width:min(1080px,100%);text-align:center;display:grid;gap:12px;justify-items:center}
-h1{margin:0;line-height:0;width:min(520px,80%)}
+#menu:after{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 34%,rgba(18,9,48,.25),rgba(18,9,48,.82) 78%)}
+/* L'écran des prénoms est dessiné en 1920 × 1080 puis mis à la taille de la fenêtre, comme le jeu. */
+.stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%) scale(var(--s,1))}
+.card{position:absolute;inset:0;text-align:center;display:flex;flex-direction:column;align-items:center;padding-top:40px}
+h1{margin:0;line-height:0;width:600px}
 h1 img{width:100%;height:auto;filter:drop-shadow(0 6px 0 rgba(20,10,42,.6)) drop-shadow(0 0 30px rgba(98,243,228,.5));animation:float 4s ease-in-out infinite}
-@keyframes float{50%{transform:translateY(-10px)}}
-.sub{margin:-14px 0 0;font-size:21px;font-weight:800;color:#fff;text-shadow:0 0 6px var(--ink),0 3px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink);max-width:760px}
-.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px;width:100%}
-.p{border:42px solid transparent;border-image:url(assets/ui/cadre_panneau.webp) 78 fill / 42px stretch;padding:0;display:grid;gap:6px;grid-template-columns:150px 1fr;grid-template-areas:"t t" "h f" "k k";align-items:center;justify-items:center;filter:drop-shadow(0 0 16px var(--c))}
-.p h2{grid-area:t;margin:0;padding-top:4px;font:700 26px "JeuTitre",sans-serif;color:var(--c);text-shadow:0 3px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
-.hero{grid-area:h;justify-self:center;width:140px;height:140px;background-size:840px 560px;background-position:0 -420px;animation:idle 1s steps(4) infinite;filter:drop-shadow(0 0 14px var(--c))}
+@keyframes float{50%{transform:translateY(-8px)}}
+.sub{margin:2px 0 0;font-size:29px;font-weight:800;color:#fff;white-space:nowrap;text-shadow:0 0 6px var(--ink),0 3px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
+.players{display:flex;gap:44px;margin-top:30px}
+.p{width:860px;height:506px;border:48px solid transparent;border-image:url(assets/ui/cadre_panneau.webp) 78 fill / 48px stretch;display:grid;grid-template-columns:262px 1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"h t" "h f" "k k";align-items:center;justify-items:center;filter:drop-shadow(0 0 18px var(--c))}
+.p h2{grid-area:t;margin:0;padding-top:6px;font:700 40px "JeuTitre",sans-serif;color:var(--c);text-shadow:0 4px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
+.hero{grid-area:h;width:256px;height:256px;background-size:1536px 1024px;background-position:0 -768px;animation:idle 1s steps(4) infinite;filter:drop-shadow(0 0 16px var(--c))}
 #hero1{background-image:url(assets/heros/heros_garcon_A.webp)}
 #hero2{background-image:url(assets/heros/heros_fille_A.webp)}
-@keyframes idle{to{background-position:-560px -420px}}
-.p .keys{grid-area:k;justify-self:center}
-.field{grid-area:f;display:flex;flex-direction:column;align-items:center;gap:6px;padding-right:10px}
+@keyframes idle{to{background-position:-1024px -768px}}
+.field{grid-area:f;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding-right:14px}
 @media(prefers-reduced-motion:reduce){.hero,h1 img{animation:none}}
-label{font-weight:800;color:var(--lilac)}
-input{font:700 26px "JeuTexte",sans-serif;width:100%;max-width:280px;padding:6px 16px;border-radius:999px;border:5px solid var(--ink);text-align:center;background:#fff;color:var(--ink);box-shadow:0 0 0 3px var(--c),0 6px 0 var(--ink)}
-input:focus-visible,button:focus-visible{outline:4px solid var(--gold);outline-offset:4px}
-.keys{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;font-size:16px;font-weight:700;color:var(--lilac);max-width:300px}
-.keys span{white-space:nowrap}
-kbd{display:inline-block;min-width:34px;padding:0 8px;margin-right:2px;border-radius:10px;background:#fff;color:var(--ink);font:700 17px "JeuTitre",sans-serif;border:3px solid var(--ink);box-shadow:0 4px 0 #9b86e8,0 4px 0 3px var(--ink)}
-.btns{display:flex;flex-wrap:wrap;gap:18px;justify-content:center}
+label{font-weight:800;font-size:26px;color:var(--lilac)}
+input{font:700 42px "JeuTexte",sans-serif;width:430px;padding:8px 22px;border-radius:999px;border:6px solid var(--ink);text-align:center;background:#fff;color:var(--ink);box-shadow:0 0 0 4px var(--c),0 8px 0 var(--ink)}
+input::placeholder{color:#b9a9e6}
+input:focus-visible,button:focus-visible{outline:5px solid var(--gold);outline-offset:5px}
+.keys{grid-area:k;display:grid;grid-template-columns:repeat(3,auto);gap:12px 30px;justify-content:center;align-items:center;font-size:23px;font-weight:700;color:#e7dcff;padding-bottom:4px}
+.keys span{white-space:nowrap;display:flex;align-items:center;gap:7px}
+.keys i{font-style:normal;color:var(--lilac)}
+kbd{display:inline-block;min-width:46px;height:44px;line-height:37px;padding:0 10px;border-radius:12px;background:#fff;color:var(--ink);font:700 24px/37px "JeuTitre",sans-serif;text-align:center;text-shadow:none;border:3px solid var(--ink);box-shadow:0 5px 0 #9b86e8,0 5px 0 3px var(--ink)}
+.btns{display:flex;gap:26px;justify-content:center;margin-top:38px}
 .btns .go[hidden]{display:none}
-.go{font:700 34px "JeuTitre",sans-serif;padding:6px 54px;border-radius:999px;border:6px solid var(--ink);background:linear-gradient(#fff1a8,#f2ae3a);color:var(--ink);cursor:pointer;box-shadow:0 8px 0 var(--ink),inset 0 5px 0 rgba(255,255,255,.55),0 0 26px rgba(255,217,104,.6);transition:transform .1s}
-.go.alt{background:linear-gradient(#b6fff5,#3fc9c4);box-shadow:0 8px 0 var(--ink),inset 0 5px 0 rgba(255,255,255,.55),0 0 26px rgba(98,243,228,.6)}
+.go{font:700 44px "JeuTitre",sans-serif;padding:8px 70px;border-radius:999px;border:7px solid var(--ink);background:linear-gradient(#fff1a8,#f2ae3a);color:var(--ink);cursor:pointer;box-shadow:0 10px 0 var(--ink),inset 0 6px 0 rgba(255,255,255,.55),0 0 30px rgba(255,217,104,.6);transition:transform .1s}
+.go.alt{background:linear-gradient(#b6fff5,#3fc9c4);box-shadow:0 10px 0 var(--ink),inset 0 6px 0 rgba(255,255,255,.55),0 0 30px rgba(98,243,228,.6)}
 .go:hover{transform:translateY(-2px) scale(1.04)}
-.go:active{transform:translateY(5px);box-shadow:0 3px 0 var(--ink)}
-.note{margin:0;font-size:16px;font-weight:700;color:#fff;text-shadow:0 2px 0 var(--ink)}
-#fs{position:fixed;right:12px;bottom:12px;z-index:5;font:700 16px "JeuTitre",sans-serif;padding:6px 16px;border-radius:999px;border:4px solid var(--ink);background:linear-gradient(#e7dcff,#9a83e6);color:var(--ink);cursor:pointer;min-height:44px;box-shadow:0 4px 0 var(--ink)}
+.go:active{transform:translateY(6px);box-shadow:0 4px 0 var(--ink)}
+.note{margin:26px 0 0;font-size:23px;font-weight:700;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 8px var(--ink)}
+.note kbd{min-width:0;height:36px;line-height:30px;font-size:20px;margin:0 4px;box-shadow:0 4px 0 #9b86e8,0 4px 0 3px var(--ink)}
+#ask{position:fixed;inset:0;z-index:20;background:rgba(18,9,48,.8);display:grid;place-items:center}
+#ask[hidden]{display:none}
+.ask-box{width:1000px;border:56px solid transparent;border-image:url(assets/ui/cadre_panneau.webp) 78 fill / 56px stretch;text-align:center;transform:scale(var(--s,1));filter:drop-shadow(0 0 24px rgba(255,217,104,.55))}
+.ask-box h2{margin:8px 0 0;font:700 46px "JeuTitre",sans-serif;color:var(--gold);text-shadow:0 4px 0 var(--ink)}
+.ask-box p{margin:10px 0 0;font-size:28px;font-weight:700;color:#e7dcff}
+.ask-box .btns{margin:30px 0 14px}
+.ask-box .go{font-size:34px;padding:8px 40px}
+#fs{position:fixed;right:1vw;bottom:1vw;z-index:5;font:700 clamp(14px,1.15vw,24px) "JeuTitre",sans-serif;padding:6px 16px;border-radius:999px;border:4px solid var(--ink);background:linear-gradient(#e7dcff,#9a83e6);color:var(--ink);cursor:pointer;min-height:44px;box-shadow:0 4px 0 var(--ink)}
 </style>
 </head>
 <body>
@@ -64,28 +75,37 @@ kbd{display:inline-block;min-width:34px;padding:0 8px;margin-right:2px;border-ra
   <button type="button" id="splash-new" hidden>Nouvelle partie ou changer les prénoms</button>
 </div>
 <div id="menu" hidden>
+  <div class="stage">
   <form class="card" id="start">
     <h1><img src="assets/ui/titre_logo.webp" alt="Apesantisse" width="1380" height="416"></h1>
-    <p class="sub">Le méchant magicien a volé la pesanteur ! À deux, rapportez les 10 cristaux de gravité pour la rendre au monde.</p>
+    <p class="sub">Le méchant magicien a volé la pesanteur&nbsp;! À deux, rapportez les 10 cristaux de gravité pour la rendre au monde.</p>
     <div class="players">
       <div class="p" style="--c:#6aa0ff">
-        <h2>Joueur 1 : le garçon</h2>
+        <h2>Joueur 1&nbsp;: le garçon</h2>
         <div class="hero" id="hero1"></div>
         <div class="field"><label for="name1">Ton prénom</label>
-        <input id="name1" maxlength="12" autocomplete="off" placeholder="Prénom"></div>
-        <div class="keys"><span><kbd>A</kbd><kbd>D</kbd> marcher</span><span><kbd>W</kbd> sauter</span><span><kbd>S</kbd> descendre</span><span><kbd>Tab</kbd> hache</span><span><kbd>Q</kbd> tirer</span></div>
+        <input id="name1" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Prénom"></div>
+        <div class="keys"><span><kbd>A</kbd><kbd>D</kbd> marcher</span><span><kbd>W</kbd> sauter</span><span><kbd>S</kbd> descendre</span><span><kbd>Tab</kbd> hache</span><span><kbd>Q</kbd> tirer</span><span><kbd>S</kbd><i>+</i><kbd>Tab</kbd> planche</span></div>
       </div>
       <div class="p" style="--c:#ffa23e">
-        <h2>Joueur 2 : la fille</h2>
+        <h2>Joueur 2&nbsp;: la fille</h2>
         <div class="hero" id="hero2"></div>
         <div class="field"><label for="name2">Ton prénom</label>
-        <input id="name2" maxlength="12" autocomplete="off" placeholder="Prénom"></div>
-        <div class="keys"><span><kbd>←</kbd><kbd>→</kbd> marcher</span><span><kbd>↑</kbd> sauter</span><span><kbd>↓</kbd> descendre</span><span><kbd>Entrée</kbd> hache</span><span><kbd>Maj</kbd> droite : tirer</span></div>
+        <input id="name2" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Prénom"></div>
+        <div class="keys"><span><kbd>←</kbd><kbd>→</kbd> marcher</span><span><kbd>↑</kbd> sauter</span><span><kbd>↓</kbd> descendre</span><span><kbd>Entrée</kbd> hache</span><span><kbd>Maj droite</kbd> tirer</span><span><kbd>↓</kbd><i>+</i><kbd>Entrée</kbd> planche</span></div>
       </div>
     </div>
-    <div class="btns"><button class="go alt" type="button" id="continue" hidden>Continuer</button><button class="go" type="submit" id="start-btn">Jouer !</button></div>
-    <p class="note">Échap : pause · M : couper la musique · La partie est sauvegardée automatiquement.</p>
+    <div class="btns"><button class="go alt" type="button" id="continue" hidden>Continuer</button><button class="go" type="submit" id="start-btn">Jouer&nbsp;!</button></div>
+    <p class="note"><kbd>Échap</kbd> pause, <kbd>M</kbd> couper la musique. La partie est sauvegardée toute seule.</p>
   </form>
+  </div>
+</div>
+<div id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="ask-t">
+  <div class="ask-box">
+    <h2 id="ask-t">Recommencer une nouvelle partie&nbsp;?</h2>
+    <p>Les cristaux déjà gagnés seront perdus.</p>
+    <div class="btns"><button class="go alt" type="button" id="ask-no">Non, on continue</button><button class="go" type="button" id="ask-yes">Oui, on recommence</button></div>
+  </div>
 </div>
 <div id="game" hidden></div>
 <button id="fs" type="button">Plein écran</button>
@@ -93,6 +113,8 @@ kbd{display:inline-block;min-width:34px;padding:0 8px;margin-right:2px;border-ra
 <script type="module" src="src/main.js"></script>
 <script>
 (function () {
+  function fit() { document.documentElement.style.setProperty('--s', Math.min(window.innerWidth / 1920, window.innerHeight / 1080)); }
+  fit(); window.addEventListener('resize', fit);
   var sp = document.getElementById('splash'), menu = document.getElementById('menu');
   var hasSave = false;
   try { var d = JSON.parse(localStorage.getItem('apesantisse-partie') || 'null'); hasSave = !!(d && d.names); } catch (e) {}
@@ -104,15 +126,42 @@ kbd{display:inline-block;min-width:34px;padding:0 8px;margin-right:2px;border-ra
     close(); menu.hidden = false;
     var n = document.getElementById('name1'); if (n) n.focus();
   }
+  var started = false;
   function go() {
-    if (sp.hidden) return;
-    if (hasSave && window.__continueGame) { close(); if (window.__continueGame()) return; }
+    if (sp.hidden || started) return;
+    // reprise directe : l'image d'accueil reste affichée jusqu'à ce que le jeu soit prêt
+    if (hasSave && window.__continueGame && window.__continueGame()) {
+      started = true; document.removeEventListener('keydown', onKey);
+      document.getElementById('splash-go').textContent = 'C\u2019est parti\u00a0!'; nb.hidden = true;
+      return;
+    }
     showMenu();
   }
   nb.addEventListener('click', function (e) { e.stopPropagation(); showMenu(); });
   function onKey(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }
   sp.addEventListener('click', go);
   document.addEventListener('keydown', onKey);
+  // Si une nouvelle version recharge la page pendant qu'on tape les prénoms, on les remet.
+  var hot = window.claude && window.claude.hot;
+  var domReady = false;   // le script du jeu (module) a fini de remplir l'accueil
+  document.addEventListener('DOMContentLoaded', function () { domReady = true; });
+  if (hot && hot.snapshot && hot.ready) {
+    try {
+      hot.snapshot(function () {
+        return { menu: !menu.hidden, n1: document.getElementById('name1').value, n2: document.getElementById('name2').value };
+      });
+      hot.ready(function (d) {
+        if (!d || !d.menu) return;
+        var put = function () {
+          if (started || !menu.hidden && sp.hidden) return;
+          showMenu();
+          if (typeof d.n1 === 'string') document.getElementById('name1').value = d.n1.slice(0, 12);
+          if (typeof d.n2 === 'string') document.getElementById('name2').value = d.n2.slice(0, 12);
+        };
+        if (domReady) put(); else document.addEventListener('DOMContentLoaded', put);
+      });
+    } catch (e) { /* pas grave : l'accueil normal s'affiche */ }
+  }
 })();
 </script>
 </body>

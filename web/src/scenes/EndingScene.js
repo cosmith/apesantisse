@@ -35,7 +35,8 @@ export class EndingScene extends Phaser.Scene {
     let i = 0;
     const show = () => {
       txt.setText(lines[i]);
-      const h = txt.height + 50, y0 = GAME_H - 150 - h / 2;
+      const h = txt.height + 50, y0 = GAME_H - 60 - h;
+      txt.y = y0 + h / 2;
       box.clear().fillStyle(0x140a2a, 0.78).fillRoundedRect(120, y0, GAME_W - 240, h, 40);
       box.lineStyle(7, 0x140a2a, 1).strokeRoundedRect(120, y0, GAME_W - 240, h, 40);
       box.lineStyle(3, 0x62f3e4, 0.85).strokeRoundedRect(128, y0 + 8, GAME_W - 256, h - 16, 33);

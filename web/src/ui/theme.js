@@ -187,10 +187,31 @@ export const TXT = {
   body: (size = 32, color = UI.white, wrap) => ({ fontFamily: FONT, fontSize: size + 'px', fontStyle: '500', color, align: 'center', lineSpacing: 4, wordWrap: wrap ? { width: wrap } : undefined }),
 };
 
+// Étiquette posée sur le décor (prénom, nom d'un objet) : le même style que le reste de l'interface.
+export function worldLabel(scene, x, y, text, size = 26, color = UI.white) {
+  return scene.add.text(x, y, text, TXT.label(size, color)).setOrigin(0.5);
+}
+
+// Prénom d'un héros : petite plaque sombre bordée de sa couleur, texte blanc (lisible sur tous les décors).
+export function nameTag(scene, name, color) {
+  const t = scene.add.text(0, -1, name, { fontFamily: TITLE_FONT, fontSize: '24px', fontStyle: '700', color: UI.white }).setOrigin(0.5);
+  const w = Math.max(70, Math.ceil(t.width) + 30), h = 36, css = toCss(color);
+  const key = canvasTex(scene, `ui_tag_${w}_${css}`, w + 8, h + 8, (ctx) => {
+    roundRect(ctx, 4, 4, w, h, h / 2); ctx.fillStyle = 'rgba(20,10,42,.9)'; ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = UI.ink; ctx.stroke();
+    roundRect(ctx, 6.5, 6.5, w - 5, h - 5, (h - 5) / 2); ctx.lineWidth = 2.5; ctx.strokeStyle = css; ctx.stroke();
+  });
+  const c = scene.add.container(0, 0, [scene.add.image(0, 0, key), t]);
+  c.boxW = w;   // pas « w » : setPosition le remet à zéro
+  return c;
+}
+
 // Titre doré avec halo lumineux
 export function title(scene, x, y, text, size = 80, color = UI.gold) {
   const t = scene.add.text(x, y, text, TXT.title(size, color)).setOrigin(0.5);
-  t.setShadow(0, 0, 'rgba(98,243,228,.75)', 24, true, false);
+  // marge autour du texte : sans elle, le halo est coupé net au bord des lettres
+  t.setPadding(44, 34, 44, 38);
+  t.setShadow(0, 0, 'rgba(98,243,228,.75)', 22, true, false);
   return t;
 }
 
@@ -204,19 +225,53 @@ export function keycap(scene, x, y, label, o = {}) {
   });
   const c = scene.add.container(x, y);
   c.add([scene.add.image(0, 0, key).setOrigin(0, 0.5), scene.add.text(w / 2 + 5, -6, label, { fontFamily: TITLE_FONT, fontSize: '28px', fontStyle: '700', color: UI.ink }).setOrigin(0.5)]);
-  c.w = w + 10;
+  c.boxW = w + 10;
   return c;
 }
 
-// Rayons de lumière tournants derrière un objet (victoire, cristal)
-export function lightRays(scene, x, y, radius, color = 0xfff2a8) {
-  const g = scene.add.graphics({ x, y });
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2, b = a + Math.PI / 22;
-    g.fillStyle(color, i % 2 ? 0.16 : 0.26);
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * radius, Math.sin(a) * radius); g.lineTo(Math.cos(b) * radius, Math.sin(b) * radius); g.closePath(); g.fillPath();
+// Rayons de lumière tournants derrière un objet (victoire, cristal) : faisceaux doux qui s'estompent.
+// Une ligne de touches dessinées, chacune suivie de sa légende : [['A', 'D', 'marcher'], ['W', 'sauter']].
+// « + » et « ou » s'écrivent en clair. Rend les objets créés et la largeur de la ligne.
+export function keyLine(scene, x, y, items, o = {}) {
+  const size = o.size || 24, col = o.color || UI.lilac, gap = o.gap ?? 20, sc = o.keyScale || 1;
+  const objs = [];
+  let cx = x;
+  for (const k of items) {
+    const label = k[k.length - 1];
+    for (const cap of k.slice(0, -1)) {
+      if (cap === '+' || cap === 'ou') {
+        const t = scene.add.text(cx + 2, y + 6 * sc, cap, TXT.label(size, UI.white)).setOrigin(0, 0.5);
+        objs.push(t); cx += t.width + 10; continue;
+      }
+      const c = keycap(scene, cx, y + 10 * sc, cap).setScale(sc);
+      objs.push(c); cx += c.boxW * sc + 4;
+    }
+    if (label) {
+      const t = scene.add.text(cx + 6, y + 6 * sc, label, TXT.label(size, col)).setOrigin(0, 0.5);
+      objs.push(t); cx += t.width + 6;
+    }
+    cx += gap;
   }
-  scene.tweens.add({ targets: g, angle: 360, duration: 24000, repeat: -1 });
+  const width = cx - gap - x;
+  if (o.center) objs.forEach(ob => { ob.x -= width / 2; });
+  return { objs, width };
+}
+export function lightRays(scene, x, y, radius, color = 0xfff2a8) {
+  const key = canvasTex(scene, 'ui_rays', 512, 512, (ctx) => {
+    const c = 256;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2, half = Math.PI / (i % 2 ? 30 : 19);
+      const g = ctx.createRadialGradient(c, c, 20, c, c, 250);
+      g.addColorStop(0, `rgba(255,255,255,${i % 2 ? 0.5 : 0.75})`); g.addColorStop(0.6, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, 250, a - half, a + half); ctx.closePath(); ctx.fill();
+    }
+    const rg = ctx.createRadialGradient(c, c, 0, c, c, 150);
+    rg.addColorStop(0, 'rgba(255,255,255,.85)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, 512, 512);
+  });
+  const g = scene.add.image(x, y, key).setTint(color).setScale(radius / 250).setAlpha(0.6).setBlendMode(Phaser.BlendModes.ADD);
+  scene.tweens.add({ targets: g, angle: 360, duration: 26000, repeat: -1 });
   return g;
 }
 

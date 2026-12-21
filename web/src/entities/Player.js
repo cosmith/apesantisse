@@ -3,6 +3,7 @@ import { sfx } from '../sfx.js';
 import { State } from '../state.js';
 import { item } from '../items.js';
 import { iconRef } from '../art.js';
+import { nameTag } from '../ui/theme.js';
 
 // Un héros (joueur 1 = le garçon, joueur 2 = la fille).
 // Ses forces viennent de la partie (State) : niveau, équipement, pouvoirs gagnés sur les boss.
@@ -43,10 +44,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.airJumps = 0;
 
     this.axe = scene.add.image(x, y, 'axe').setOrigin(0.3, 0.92).setScale(0.6).setDepth(21).setVisible(!this.animated);
-    this.tag = scene.add.text(x, y, this.playerName, {
-      fontFamily: FONT, fontSize: '28px', fontStyle: 'bold', color: '#ffffff',
-      stroke: opts.color.css, strokeThickness: 7,
-    }).setOrigin(0.5, 1).setDepth(22);
+    this.tag = nameTag(scene, this.playerName, opts.color.css).setPosition(x, y).setDepth(22);
+    this.lastPlank = -9999;
+    this.speedMul = 1;
     this.stars = scene.add.text(x, y, '✦ ✧ ✦', { fontSize: '26px', color: '#ffe27a' }).setOrigin(0.5).setDepth(23).setVisible(false);
     // petit habit (chapeau, couronne…) affiché à côté du prénom
     const outfit = State.d.players[this.index].outfit;
@@ -88,9 +88,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       body.setVelocityX(body.velocity.x * 0.9);
     } else {
       if (time > this.knockUntil) {
+        // ralenti quand on porte quelque chose de lourd à deux (remis à 1 chaque image)
+        const speed = this.speed * this.speedMul;
         let vx = 0;
-        if (k.left.isDown) vx -= this.speed;
-        if (k.right.isDown) vx += this.speed;
+        if (k.left.isDown) vx -= speed;
+        if (k.right.isDown) vx += speed;
         body.setVelocityX(vx);
         if (vx) this.facing = Math.sign(vx);
       }
@@ -113,9 +115,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
           this.scene.playFx('puff', this.x, this.y + 60, 0.4);
           sfx.jump();
         }
-        if (!k.up.isDown && body.velocity.y < -T.jumpCut && time > this.knockUntil) body.setVelocityY(-T.jumpCut);
+        // (pas de saut raccourci pendant l'élan d'un tremplin)
+        if (!k.up.isDown && body.velocity.y < -T.jumpCut && time > this.knockUntil && time > (this.boostUntil || 0)) body.setVelocityY(-T.jumpCut);
       }
-      if (edge.action && time - this.lastSwing > T.axeCooldown) {
+      if (edge.action && k.down.isDown && !this.flying) {
+        // bas + hache : poser une planche
+        if (time - this.lastPlank > 320) { this.lastPlank = time; this.scene.placePlank(this); }
+      } else if (edge.action && time - this.lastSwing > T.axeCooldown) {
         this.lastSwing = time;
         sfx.swing();
         this.scene.playerAction(this);
@@ -139,7 +145,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.scene.floatText(this.x, this.y - 120, '+25 PV (potion)', '#7dff9b');
     }
 
-    if (body.blocked.down && !this.flying) this.lastSafe = { x: this.x, y: this.y - 10 };
+    this.speedMul = 1;
+    // dernier endroit sûr (jamais un bateau, un rocher qui bouge ou une planche posée : ils peuvent ne plus être là)
+    if (body.blocked.down && !this.flying && time > (this.unsafeUntil || 0)) this.lastSafe = { x: this.x, y: this.y - 10 };
     this.updateLook(time);
   }
 
@@ -154,9 +162,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setAlpha(time < this.invulnUntil && !this.stunned ? (Math.floor(time / 80) % 2 ? 0.35 : 1) : 1);
 
     const tagY = this.y - (this.animated ? 82 : 78);
-    this.tag.setPosition(this.x, tagY);
-    if (this.badge) this.badge.setPosition(this.x + this.tag.width / 2 + 26, tagY - 18);
-    this.stars.setVisible(this.stunned).setPosition(this.x, tagY + 4);
+    // les deux étiquettes ne se recouvrent jamais : quand les héros sont collés, la seconde monte d'un cran
+    const mate = this.scene.players && this.scene.players[1 - this.index];
+    const crowd = this.index === 1 && mate && mate.tag && Math.abs(mate.x - this.x) < (mate.tag.boxW + this.tag.boxW) / 2 + 8 && Math.abs(mate.y - this.y) < 60;
+    this.tagLift = (this.tagLift || 0) + ((crowd ? 44 : 0) - (this.tagLift || 0)) * 0.25;
+    this.tag.setPosition(this.x, tagY - 20 - this.tagLift);
+    if (this.badge) this.badge.setPosition(this.x + this.tag.boxW / 2 + 22, tagY - 22 - this.tagLift);
+    this.stars.setVisible(this.stunned).setPosition(this.x, tagY - 50);
     if (this.animated) return;
     // Hache (images provisoires) : posée sur l'épaule, ou en train de frapper.
     const swingT = (time - this.lastSwing) / 170;
@@ -193,6 +205,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.flying) return hasB ? play(kb + '_fly') : still(k, 8);
     if (!this.grounded) return still(k, vy < -350 ? 7 : vy < 150 ? 8 : 10);
     if (hasB && time < (this.carryingUntil || 0) && !moving) return still(kb, 22);   // courte échelle
+    if (hasB && time < (this.carryLogUntil || 0) && !moving) return still(kb, 23);    // porte le tronc à deux
     if (moving) return play(k + '_walk');
     play(k + '_idle');
   }

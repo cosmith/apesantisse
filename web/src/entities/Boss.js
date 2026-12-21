@@ -1,6 +1,7 @@
 import { TUNING as T, SHEETS } from '../config.js';
 import { sfx } from '../sfx.js';
 import { bossPlaceholder } from '../assets.js';
+import { bubbleKey } from '../ui/props.js';
 
 // Un boss. Il est protégé par un bouclier qui ne tombe que si les deux joueurs
 // frappent chacun un cristal en même temps. Ensuite, on peut le frapper un moment.
@@ -31,7 +32,8 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
     this.nextSummon = 0;
     this.stunUntil = 0;
     this.attackIndex = 0;
-    this.shield = scene.add.image(cfg.x, cfg.y, 'shield').setDepth(15).setScale(SHEETS.boss.scale * 1.08).setTint(cfg.color || 0xffffff);
+    this.shieldScale = SHEETS.boss.scale * 1.1;
+    this.shield = scene.add.image(cfg.x, cfg.y, bubbleKey(scene)).setDepth(15).setScale(this.shieldScale).setTint(cfg.color || 0xffffff);
   }
 
   get vulnerable() { return this.state === 'stunned'; }
@@ -48,7 +50,10 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
     if (this.state === 'sleep') {
       ty = this.homeY + Math.sin(time / 600) * 20;
     } else if (this.state === 'shield') {
-      const cx = (a.x0 + a.x1) / 2, half = (a.x1 - a.x0) / 2 - 420;
+      // il va et vient entre les deux cristaux, sans jamais passer au-dessus : on n'est pas bousculé en les frappant
+      const xs = (a.switches || []).map(s => s.x).sort((p, q) => p - q);
+      const lo = xs.length > 1 ? xs[0] + 240 : a.x0 + 700, hi = xs.length > 1 ? xs[xs.length - 1] - 240 : a.x1 - 700;
+      const cx = (lo + hi) / 2, half = Math.max(120, (hi - lo) / 2);
       tx = cx + Math.sin(time / (this.cfg.final ? 1700 : 2300)) * half;
       ty = this.homeY + Math.sin(time / 700) * 35;
       if (time > this.nextAttack) {
@@ -84,7 +89,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
     }
     this.shield.setPosition(this.x, this.y);
     this.shield.setVisible(this.state === 'shield' || this.state === 'sleep');
-    this.shield.setAlpha(0.7 + Math.sin(time / 200) * 0.25);
+    this.shield.setAlpha(0.8 + Math.sin(time / 240) * 0.18).setScale(this.shieldScale * (1 + Math.sin(time / 520) * 0.02));
   }
 
   setPose(f, ms) { this.pose = f; this.poseUntil = this.scene.time.now + ms; }

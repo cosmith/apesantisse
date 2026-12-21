@@ -1,7 +1,7 @@
 import { GAME_W, GAME_H, FONT } from '../config.js';
 import { State } from '../state.js';
 import { music } from '../music.js';
-import { UI, TXT, pillKey } from '../ui/theme.js';
+import { UI, TXT, pillKey, keyLine, button } from '../ui/theme.js';
 
 // Le petit dessin animé du début : 6 images qui racontent l'histoire.
 // Entrée, Espace ou clic : image suivante. Échap : passer l'intro.
@@ -31,8 +31,13 @@ export class IntroScene extends Phaser.Scene {
     this.caption = this.add.text(GAME_W / 2, GAME_H - 120, '', {
       ...TXT.label(42, UI.white), wordWrap: { width: GAME_W - 340 }, lineSpacing: 2,
     }).setOrigin(0.5).setDepth(11);
-    this.add.image(GAME_W - 250, 56, pillKey(this, 440, 60, UI.cyan)).setDepth(11);
-    this.hint = this.add.text(GAME_W - 250, 56, 'Entrée : suite · Échap : passer', TXT.label(24, UI.white)).setOrigin(0.5).setDepth(12);
+    // en haut à droite : les touches ; en haut à gauche : où on en est dans l'histoire
+    const kl = keyLine(this, 0, 0, [['Entrée', 'suite'], ['Échap', 'passer']], { keyScale: 0.62, size: 22, color: UI.white, gap: 26 });
+    const hw = Math.ceil((kl.width + 64) / 20) * 20, hx = GAME_W - 40 - hw / 2;
+    this.hint = [this.add.image(hx, 56, pillKey(this, hw, 60, UI.cyan)).setDepth(11)];
+    kl.objs.forEach(o => { o.x += hx - kl.width / 2; o.y += 52; o.setDepth(12); this.hint.push(o); });
+    this.add.image(40 + 130, 56, pillKey(this, 260, 60, UI.lilac)).setDepth(11);
+    this.dots = this.add.graphics().setDepth(12);
     this.texts = INTRO.map(t => t.replaceAll('{p1}', a).replaceAll('{p2}', b));
     music.play({ root: 60, scale: [0, 2, 4, 7, 9], tempo: 76, wave: 'sine' });
 
@@ -65,29 +70,53 @@ export class IntroScene extends Phaser.Scene {
     this.box.clear();
     this.caption.setText(text);
     if (text) {
+      // la boîte grandit vers le haut : son bas reste à la même place, loin du bord de l'écran
       const h = this.caption.height + 50;
-      const y0 = GAME_H - 120 - h / 2;
+      const y0 = GAME_H - 44 - h;
+      this.caption.y = y0 + h / 2;
       this.box.fillStyle(0x140a2a, 0.78).fillRoundedRect(120, y0, GAME_W - 240, h, 40);
       this.box.lineStyle(7, 0x140a2a, 1).strokeRoundedRect(120, y0, GAME_W - 240, h, 40);
       this.box.lineStyle(3, 0x62f3e4, 0.85).strokeRoundedRect(128, y0 + 8, GAME_W - 256, h - 16, 33);
     }
-    this.caption.setAlpha(0);
-    this.tweens.add({ targets: this.caption, alpha: 1, duration: 500, delay: 300 });
+    this.caption.setAlpha(0); this.box.setAlpha(0);
+    this.tweens.add({ targets: [this.caption, this.box], alpha: 1, duration: 500, delay: 300 });
+    // les six petits points : passés, en cours, à venir
+    this.dots.clear();
+    for (let k = 0; k < this.texts.length; k++) {
+      const x = 40 + 130 + (k - (this.texts.length - 1) / 2) * 36;
+      this.dots.fillStyle(0x140a2a, 1).fillCircle(x, 56, k === i ? 13 : 9);
+      this.dots.fillStyle(k === i ? 0xffd968 : k < i ? 0x62f3e4 : 0x6a5aa0, 1).fillCircle(x, 56, k === i ? 10 : 6);
+    }
     if (i === this.texts.length - 1) this.showTitle();
     else this.timer = this.time.delayedCall(Math.max(6000, text.length * 75), () => this.next());
   }
 
+  // Dernière image : le titre en haut, et à droite (dans les nuages) l'appel à jouer.
   showTitle() {
-    this.hint.setText('Entrée : commencer l\'aventure');
+    this.hint.forEach(o => o.setVisible(false));
+    const [a, b] = State.d.names;
     const t = this.textures.exists('logo')
-      ? this.add.image(GAME_W / 2, 210, 'logo').setDepth(12)
-      : this.add.text(GAME_W / 2, 210, 'Apesantisse', TXT.title(170)).setOrigin(0.5).setDepth(12);
+      ? this.add.image(GAME_W / 2, 196, 'logo').setDepth(12).setScale(0.8)
+      : this.add.text(GAME_W / 2, 196, 'Apesantisse', TXT.title(150)).setOrigin(0.5).setDepth(12);
     const s1 = t.scale;
     t.setScale(s1 * 0.6).setAlpha(0);
     this.tweens.add({ targets: t, alpha: 1, scale: s1, duration: 900, ease: 'Back.Out' });
-    this.tweens.add({ targets: t, y: 225, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 900 });
-    const sub = this.add.text(GAME_W / 2, 440, 'À vous de jouer : rapportez les 10 cristaux de gravité !', TXT.label(48, UI.white)).setOrigin(0.5).setDepth(12).setAlpha(0);
-    this.tweens.add({ targets: sub, alpha: 1, delay: 700, duration: 700 });
+    this.tweens.add({ targets: t, y: 210, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 900 });
+    const cx = 1540, W = 640;
+    const head = this.add.text(cx, 0, `À vous de jouer,\n${a} et ${b} !`, { ...TXT.label(42, UI.gold), wordWrap: { width: W - 80 }, lineSpacing: 2 }).setOrigin(0.5).setDepth(12);
+    const sub = this.add.text(cx, 0, 'Rapportez les 10 cristaux\nde gravité !', { ...TXT.label(34, UI.white), lineSpacing: 2 }).setOrigin(0.5).setDepth(12);
+    const h = Math.ceil(head.height + sub.height) + 204, y0 = 690 - h / 2;
+    head.y = y0 + 38 + head.height / 2;
+    sub.y = head.y + head.height / 2 + 14 + sub.height / 2;
+    const box = this.add.graphics().setDepth(11);
+    box.fillStyle(0x140a2a, 0.8).fillRoundedRect(cx - W / 2, y0, W, h, 44);
+    box.lineStyle(7, 0x140a2a, 1).strokeRoundedRect(cx - W / 2, y0, W, h, 44);
+    box.lineStyle(3, 0xffd968, 0.9).strokeRoundedRect(cx - W / 2 + 8, y0 + 8, W - 16, h - 16, 37);
+    const go = button(this, cx, y0 + h - 76, 'C\'est parti ! (Entrée)', () => this.finish(), { size: 36, w: 480 }).setDepth(12);
+    const parts = [box, head, sub, go];
+    parts.forEach(o => o.setAlpha(0));
+    this.tweens.add({ targets: parts, alpha: 1, delay: 800, duration: 600 });
+    this.tweens.add({ targets: go, scale: 1.05, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 1400 });
   }
 
   finish() {

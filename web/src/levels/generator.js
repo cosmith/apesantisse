@@ -1,11 +1,13 @@
+import { mid } from '../ui/typo.js';
 // Fabrique un niveau d'environ 10 minutes pour un univers, en enchaînant des « morceaux »
-// (sauts, passerelle à construire, courte échelle, zone de vol, bateau volant, monstres…).
+// (sauts, passerelle à construire, tremplin et trésor, courte échelle, zone de vol, bateau volant, feu de camp, monstres…).
 // Le même univers donne toujours le même niveau (graine = nom de l'univers).
 // Le résultat a la même forme que levels/sky1.js.
 
 export function generateLevel(U, opts = {}) {
   const idx = opts.index ?? 0;                     // nombre d'univers déjà finis (difficulté)
   const rnd = new Phaser.Math.RandomDataGenerator([U.id + '-apesantisse']);
+  const rnd2 = new Phaser.Math.RandomDataGenerator([U.id + '-chantiers']);   // tirages à part pour les caisses
   const walkers = U.monsters.map((m, i) => ({ m, i })).filter(o => !o.m.flying).map(o => `${U.id}:${o.i}`);
   const flyers = U.monsters.map((m, i) => ({ m, i })).filter(o => o.m.flying).map(o => `${U.id}:${o.i}`);
   const anyWalker = () => rnd.pick(walkers.length ? walkers : flyers);
@@ -16,6 +18,7 @@ export function generateLevel(U, opts = {}) {
     id: U.id, title: U.name, width: 0, spawn: [{ x: 160, y: 700 }, { x: 320, y: 700 }],
     platforms: [], decor: [], movers: [], solids: [], levers: [], bridges: [], boats: [], shops: [],
     trees: [], wood: [], coins: [], lifePotions: [], flyPotions: [], monsters: [], talks: [],
+    crates: [], springs: [], fires: [], chests: [],
   };
   let x = 0, y = 820;
   const plat = (t, px, py, w) => L.platforms.push({ t, x: px, y: py, w });
@@ -39,8 +42,11 @@ export function generateLevel(U, opts = {}) {
     coins(560, 700, 4);
     plat('rock', 650, 640, 170);
     coins(670, 570, 3);
-    talk(0, `Bienvenue dans ${U.name}, {p1} et {p2} ! Ici aussi, tout flotte. Le cristal de gravité est gardé par ${U.boss.name}.`);
-    talk(700, `Coupez les arbres avec la hache pour avoir du bois : on en aura besoin plus loin.`);
+    // « dans la Jungle », « dans l'Espace », mais « sous la Terre »
+    const where = /^Sous /.test(U.name) ? U.name.charAt(0).toLowerCase() + U.name.slice(1) : `dans ${mid(U.name)}`;
+    talk(0, `Bienvenue ${where}, {p1} et {p2} ! Ici aussi, tout flotte. Le cristal de gravité est gardé par ${U.boss.name}.`);
+    L.crates.push({ x: 1390, y: 820 });
+    talk(700, `Coupez les arbres pour avoir du bois, et cassez les caisses : il y a des clous dedans. On en aura besoin pour construire !`);
     x = 1500; y = 820;
   };
 
@@ -58,18 +64,29 @@ export function generateLevel(U, opts = {}) {
     }
   };
 
-  const field = (fight = false) => {
+  // treasure : un tremplin à construire, et un coffre sur une île trop haute pour y sauter sans lui
+  const field = (fight = false, treasure = false) => {
     x += rnd.between(160, 240);
     y = clampY(y + rnd.between(-100, 100));
+    if (treasure) y = Math.max(y, 790);
     const w = rnd.between(1100, 1400);
     plat('cloud', x, y, w);
+    if (treasure) {
+      const sx = x + w - 420;
+      L.springs.push({ x: sx, y, signX: sx - 140 });
+      plat('rock', sx - 115, y - 490, 230);
+      L.chests.push({ x: sx, y: y - 490, coins: 12 });
+      talk(x + 150, `Regardez ce plan : un tremplin ! Avec 3 bois et 2 clous, il vous enverra jusqu'au trésor, tout là-haut.`);
+    }
+    if (!fight && rnd2.frac() < 0.8) L.crates.push({ x: treasure ? x + w - 180 : x + 430, y });
+    if (fight && rnd2.frac() < 0.5) L.crates.push({ x: x + w - 260, y });
     const nm = (fight ? 3 : 1) + extra + (fight ? 0 : rnd.between(0, 1));
     for (let i = 0; i < nm; i++) {
       const mx = x + 250 + (i + 0.5) * (w - 400) / nm;
       if (rnd.frac() < 0.7) mon(anyWalker(), mx, y - 60, 150); else monAir(mx, y - 260, y, 150);
     }
     if (!fight) {
-      L.trees.push({ x: x + 200, y }, { x: x + w - 220, y });
+      L.trees.push({ x: x + 200, y }, { x: x + w - (treasure ? 720 : 220), y });
       L.wood.push([x + w / 2, y - 200]);
     } else {
       L.lifePotions.push([x + w - 120, y - 70]);
@@ -85,7 +102,7 @@ export function generateLevel(U, opts = {}) {
   const bridge = () => {
     const cost = 6;
     L.bridges.push({ x, y, w: 600, cost, signX: x - 70 });
-    talk(x - 450, `Oh, il manque un bout de chemin ! Avec ${cost} morceaux de bois, on construit une passerelle : frappez le panneau avec la hache.`);
+    talk(x - 450, `Oh, il manque un bout de chemin ! Frappez le chantier avec la hache : chaque coup pose une planche. Il faut ${cost} bois.`);
     x += 600;
     plat('cloud', x, y, 700);
     coins(x + 100, y - 90, 5);
@@ -137,12 +154,16 @@ export function generateLevel(U, opts = {}) {
 
   const boat = () => {
     x += 120;
-    plat('cloud', x, y, 700);
-    L.trees.push({ x: x + 150, y }, { x: x + 380, y });
+    plat('cloud', x, y, 900);
+    L.trees.push({ x: x + 110, y }, { x: x + 590, y }, { x: x + 720, y });
+    L.crates.push({ x: x + 480, y });
     const cost = 8, gap = 1700;
-    L.boats.push({ signX: x + 640, y, cost, x0: x + 700, x1: x + 700 + gap - 380, w: 380 });
-    talk(x, `Un grand vide… Avec ${cost} morceaux de bois, on peut construire un bateau volant ! Frappez le panneau, puis montez à bord tous les deux.`);
-    x += 700 + gap;
+    // le mât : un grand tronc posé sur le quai, à porter à deux jusqu'au chantier
+    L.boats.push({ signX: x + 830, y, cost, x0: x + 900, x1: x + 900 + gap - 380, w: 380, mast: { x: x + 330, y } });
+    talk(x, `Un grand vide… Construisons un bateau volant ! Du bois pour la coque, et ce grand tronc pour le mât : il faut le porter à deux.`);
+    for (let i = 0; i < 3; i++) coins(x + 1150 + i * 420, y - 130, 4);
+    monAir(x + 900 + gap / 2, y - 250, null, 180);
+    x += 900 + gap;
     plat('cloud', x, y, 600);
     coins(x + 100, y - 90, 5);
     x += 600;
@@ -160,11 +181,12 @@ export function generateLevel(U, opts = {}) {
     x += 180;
     y = 760;
     plat('cloud', x, y, 1000);
-    L.lifePotions.push([x + 400, y - 70], [x + 500, y - 70], [x + 600, y - 70]);
-    deco(x + 800, y + 10, { s: 0.55 });
+    L.lifePotions.push([x + 200, y - 70], [x + 300, y - 70], [x + 400, y - 70]);
+    L.fires.push({ x: x + 700, y, signX: x + 560 });
+    deco(x + 900, y + 10, { s: 0.5 });
     talk(x, U.final
       ? `Attention… Gravélius le Flottant, le magicien qui a volé la pesanteur, nous attend ! C'est le dernier combat. Prenez les potions de vie !`
-      : `${cap(U.boss.name)} est juste là… Son bouclier ne tombe que si vous frappez les DEUX cristaux presque en même temps ! Prenez les potions de vie avant.`);
+      : `${cap(U.boss.name)} est juste là… Allumez le feu de camp pour vous soigner. Son bouclier tombe si vous frappez les DEUX cristaux presque en même temps !`);
     x += 1000;
   };
 
@@ -175,7 +197,7 @@ export function generateLevel(U, opts = {}) {
     plat('rock', x0 + 1500, 650, 250);
     L.arena = {
       x0, x1: x0 + 2100, lockX: x0 + 280, floorY: 860,
-      boss: { x: x0 + 1050, y: 380, hp: U.final ? 240 : 100 + idx * 15 },
+      boss: { x: x0 + 1050, y: 420, hp: U.final ? 240 : 100 + idx * 15 },
       switches: [{ x: x0 + 475, y: 650 }, { x: x0 + 1625, y: 650 }],
       final: !!U.final,
     };
@@ -183,7 +205,7 @@ export function generateLevel(U, opts = {}) {
   };
 
   // ---------- le plan du niveau
-  start(); field(); hops(); bridge(); field(true); mover(); cliff(); hops(); fly(); field();
+  start(); field(false, true); hops(); bridge(); field(true); mover(); cliff(); hops(); fly(); field();
   boat();
   if (opts.shop) shop();
   hops(); field(true); rest(); arena();

@@ -1,12 +1,14 @@
-import { SHEETS, TUNING as T, FONT } from '../config.js';
+import { TUNING as T } from '../config.js';
 import { sfx } from '../sfx.js';
 import { icon } from '../art.js';
+import { TXT, UI } from '../ui/theme.js';
 
-// Objets à ramasser : or, bois, potions, cristal.
+// Objets à ramasser : or, bois, clous, potions, cristal.
 // Rien ne tombe (pas de pesanteur !) : tout flotte doucement sur place.
 const KINDS = {
   coin:   { scale: 0.32, magnet: true },
   wood:   { scale: 0.5,  magnet: true },
+  nail:   { scale: 0.42, magnet: true },
   life:   { scale: 0.5,  magnet: false },
   fly:    { scale: 0.62, magnet: false },
   crystal:{ scale: 0.8,  magnet: false },
@@ -33,9 +35,7 @@ export class Loot {
       this.scene.tweens.add({ targets: s, x, y, duration: 380, ease: 'Back.Out' });
     }
     if (opts.label) {
-      s.label = this.scene.add.text(x, y - 60, opts.label, {
-        fontFamily: FONT, fontSize: '24px', fontStyle: 'bold', color: '#ffffff', stroke: '#2a1740', strokeThickness: 6,
-      }).setOrigin(0.5).setDepth(12);
+      s.label = this.scene.add.text(x, y - 60, opts.label, TXT.label(24, UI.white)).setOrigin(0.5).setDepth(12);
     }
     this.items.push(s);
     return s;
@@ -82,9 +82,11 @@ export class Loot {
     const sc = this.scene;
     switch (s.kind) {
       case 'coin':
-        sc.gold += 1; sfx.coin(); return true;
+        sc.gold += 1; sfx.coin(); sc.hud.bump('gold'); return true;
       case 'wood':
-        sc.wood += 1; sfx.wood(); sc.floatText(s.x, s.y - 30, '+1 bois', '#e2b27a'); return true;
+        sc.wood += 1; sfx.wood(); sc.floatText(s.x, s.y - 30, '+1 bois', '#ffcf9a', 28); sc.hud.bump('wood'); return true;
+      case 'nail':
+        sc.nails += 1; sfx.nail(); sc.floatText(s.x, s.y - 30, '+1 clou', '#dfe6ff', 28); sc.hud.bump('nails'); return true;
       case 'life': {
         const got = p.heal(T.potionHeal);
         if (got <= 0) return false;  // PV déjà pleins : on laisse la potion

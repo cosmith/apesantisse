@@ -7,6 +7,10 @@ import { LevelScene } from './scenes/LevelScene.js';
 import { EndingScene } from './scenes/EndingScene.js';
 import { initAudio } from './sfx.js';
 import { music } from './music.js';
+import { patchPhaserText } from './ui/typo.js';
+
+// typographie française dans tous les textes du jeu (pas de « ! » seul en début de ligne)
+patchPhaserText();
 
 // Écran d'accueil (HTML) : prénoms, continuer ou nouvelle partie, puis le jeu Phaser.
 const $ = (id) => document.getElementById(id);
@@ -30,10 +34,36 @@ refreshMenu();
 
 const names = () => [$('name1').value.trim() || 'Joueur 1', $('name2').value.trim() || 'Joueur 2'];
 
-$('start').addEventListener('submit', (e) => {
+// Question « on recommence ? » dans la page (pas de fenêtre du navigateur).
+function askNewGame() {
+  return new Promise((resolve) => {
+    const box = $('ask');
+    const done = (v) => {
+      box.hidden = true;
+      $('ask-yes').onclick = $('ask-no').onclick = null;
+      document.removeEventListener('keydown', onKey, true);
+      resolve(v);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); done(false); } };
+    $('ask-yes').onclick = () => done(true);
+    $('ask-no').onclick = () => done(false);
+    document.addEventListener('keydown', onKey, true);
+    box.hidden = false;
+    $('ask-no').focus();
+  });
+}
+
+let asking = false;
+$('start').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (asking) return;
   const [n1, n2] = names();
-  if (State.hasSave() && State.d && State.d.done.length > 0 && !confirm('Recommencer une nouvelle partie ? Les cristaux déjà gagnés seront perdus.')) return;
+  if (State.hasSave() && State.d && State.d.done.length > 0) {
+    asking = true;
+    const yes = await askNewGame();
+    asking = false;
+    if (!yes) { $('start-btn').focus(); return; }
+  }
   State.newGame(n1, n2);
   launch();
 });
@@ -47,13 +77,15 @@ $('continue').addEventListener('click', () => {
 // Écran titre : s'il y a une sauvegarde, Entrée reprend directement la partie.
 window.__continueGame = () => { if (!State.load()) return false; launch(); return true; };
 
+let launching = false;
 async function launch() {
+  if (game || launching) return;
+  launching = true;
   initAudio();
   try { await Promise.all([document.fonts.load('700 40px "JeuTitre"'), document.fonts.load('500 40px "JeuTexte"')]); } catch (e) { /* police de secours */ }
   document.activeElement && document.activeElement.blur();
-  menu.hidden = true;
-  $('fs').hidden = true;   // le plein écran est dans les paramètres
-  $('game').hidden = false;
+  $('game').hidden = false;   // sous l'écran d'accueil, qui reste affiché jusqu'à la première image du jeu
+  launching = false;
   game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
@@ -66,6 +98,18 @@ async function launch() {
   });
   game.registry.set('onQuit', backToMenu);
   window.__game = game;
+  // pas d'écran vide entre l'accueil et le jeu : on ne retire l'accueil qu'une fois la première image dessinée
+  const g = game;
+  let shown = false;
+  const reveal = () => {
+    if (shown || game !== g) return;
+    shown = true;
+    menu.hidden = true;
+    $('splash').hidden = true;
+    $('fs').hidden = true;   // le plein écran est dans les paramètres
+  };
+  g.events.once('postrender', reveal);
+  setTimeout(reveal, 2500);
   setTimeout(() => { const c = document.querySelector('#game canvas'); c && c.focus && c.focus(); }, 300);
 }
 

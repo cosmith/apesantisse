@@ -1,6 +1,6 @@
 // Tout ce qu'on peut acheter au marché ou fabriquer à l'atelier.
 // icon : [planche, case]. i1 = icones_1 (8x8), i2 = icones_2 (8x6).
-// slot : où l'objet se range (melee = arme de corps à corps, ranged = arme à distance, armor, helmet, outfit, potion, nails).
+// slot : où l'objet se range (melee = arme de corps à corps, ranged = arme à distance, armor, helmet, outfit, potion, nails, tool).
 // tags : mots que la barre de recherche reconnaît (sans accents).
 
 const I = (id, name, slot, price, icon, o = {}) => ({ id, name, slot, price, icon, tags: '', ...o });
@@ -58,10 +58,17 @@ export const RECIPES = [
   I('baguette_bois', 'Baguette en bois', 'ranged', 0, ['i1', 29], { dmg: 7, shot: 'star', wood: 3, nails: 2, tags: 'baguette bois' }),
 ];
 
-export const ALL_ITEMS = [...ITEMS, ...RECIPES];
+// Outils de l'équipe : fabriqués une fois, ils servent aux deux joueurs pour construire.
+export const TOOLS = [
+  I('marteau', 'Marteau', 'tool', 0, ['i1', 20], { wood: 3, nails: 3, text: 'Chaque coup pose 2 planches au lieu d\'une.', tags: 'marteau outil construire' }),
+  I('scie', 'Scie', 'tool', 0, ['i1', 21], { wood: 2, nails: 3, text: 'Un arbre tombe en un seul coup et donne 3 bûches.', tags: 'scie outil bois arbre' }),
+  I('sac', 'Sac à clous', 'tool', 0, ['i1', 60], { wood: 3, nails: 2, text: 'Chaque caisse donne 2 clous de plus.', tags: 'sac clous outil' }),
+];
+
+export const ALL_ITEMS = [...ITEMS, ...RECIPES, ...TOOLS];
 export const item = (id) => ALL_ITEMS.find(i => i.id === id);
 
-export const SLOT_NAMES = { melee: 'Arme', ranged: 'Arme à distance', armor: 'Armure', helmet: 'Casque', outfit: 'Habit', potion: 'Potion', nails: 'Clous' };
+export const SLOT_NAMES = { melee: 'Arme', ranged: 'Arme à distance', armor: 'Armure', helmet: 'Casque', outfit: 'Habit', potion: 'Potion', nails: 'Clous', tool: 'Outil pour construire' };
 
 // Recherche tolérante : sans accents, sans majuscules, mots partiels.
 export const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').trim();

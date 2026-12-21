@@ -12,12 +12,14 @@ export const State = {
   d: null,
 
   newGame(n1, n2) {
-    this.d = { v: 1, names: [n1, n2], gold: 0, wood: 0, nails: 0, xp: 0, level: 1, done: [], powers: [],
+    this.d = { v: 1, names: [n1, n2], gold: 0, wood: 0, nails: 0, xp: 0, level: 1, done: [], powers: [], tools: [],
       players: [freshPlayer(n1), freshPlayer(n2)], introSeen: false, kills: 0 };
     this.save();
   },
   load() {
     try { this.d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { this.d = null; }
+    // parties commencées avant l'atelier d'outils : on ajoute ce qui manque
+    if (this.d) { this.d.tools = this.d.tools || []; this.d.nails = this.d.nails || 0; this.d.wood = this.d.wood || 0; }
     return !!this.d;
   },
   hasSave() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } },
@@ -34,6 +36,8 @@ export const State = {
     return up;
   },
   has(power) { return this.d.powers.includes(power); },
+  // outil fabriqué à l'atelier (marteau, scie, sac à clous) : il sert aux deux joueurs
+  tool(id) { return (this.d.tools || []).includes(id); },
   // Univers fini : on garde le cristal et le pouvoir.
   finish(uid) {
     const d = this.d;

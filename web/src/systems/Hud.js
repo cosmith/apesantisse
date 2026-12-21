@@ -3,7 +3,7 @@ import { icon, iconRef } from '../art.js';
 import { State } from '../state.js';
 import { UI, TXT, panelKey, pillKey, ringKey, drawBar } from '../ui/theme.js';
 
-// Affichage fixe à l'écran : PV des deux joueurs, or, bois, cristaux, niveau, potion de vol, vie du boss.
+// Affichage fixe à l'écran : PV des deux joueurs, or, bois, clous, cristaux, niveau, potion de vol, vie du boss.
 export class Hud {
   constructor(scene, players) {
     this.scene = scene;
@@ -44,23 +44,32 @@ export class Hud {
       return { p, left, tx, name, hp, portrait, pot, potIcon, ranged };
     });
 
-    // capsule centrale : or, bois, cristaux + niveau
+    // capsule centrale : or, bois, clous, cristaux + niveau
     const cx = GAME_W / 2;
-    fix(scene.add.image(cx, 74, panelKey(scene, 640, 112, { accent: UI.gold, radius: 46, crystals: false, alpha: 0.9, top: '#3a2378', bottom: '#1b0e40' })));
+    fix(scene.add.image(cx, 74, panelKey(scene, 800, 112, { accent: UI.gold, radius: 46, crystals: false, alpha: 0.9, top: '#3a2378', bottom: '#1b0e40' })));
     const ic = (n, x, sc) => { const [t, f] = icon(scene, n); return fix(scene.add.image(x, 56, t, f).setScale(sc)); };
-    ic('coin', cx - 240, 0.36);
-    this.gold = fix(scene.add.text(cx - 210, 56, '0', TXT.label(34, UI.gold)).setOrigin(0, 0.5));
-    ic('wood', cx - 60, 0.42);
-    this.wood = fix(scene.add.text(cx - 26, 56, '0', TXT.label(34, '#ffcf9a')).setOrigin(0, 0.5));
-    ic('crystal', cx + 110, 0.36);
-    this.crystal = fix(scene.add.text(cx + 140, 56, '0 / 10', TXT.label(34, UI.cyan)).setOrigin(0, 0.5));
-    this.levelText = fix(scene.add.text(cx - 250, 104, '', TXT.label(20, UI.white)).setOrigin(0, 0.5).setDepth(152));
+    ic('coin', cx - 340, 0.36);
+    this.gold = fix(scene.add.text(cx - 310, 56, '0', TXT.label(34, UI.gold)).setOrigin(0, 0.5));
+    ic('wood', cx - 168, 0.42);
+    this.wood = fix(scene.add.text(cx - 134, 56, '0', TXT.label(34, '#ffcf9a')).setOrigin(0, 0.5));
+    ic('nail', cx - 14, 0.4);
+    this.nails = fix(scene.add.text(cx + 14, 56, '0', TXT.label(34, '#dfe6ff')).setOrigin(0, 0.5));
+    ic('crystal', cx + 150, 0.36);
+    this.crystal = fix(scene.add.text(cx + 180, 56, '0 / 10', TXT.label(34, UI.cyan)).setOrigin(0, 0.5));
+    this.levelText = fix(scene.add.text(cx - 340, 104, '', TXT.label(20, UI.white)).setOrigin(0, 0.5).setDepth(152));
     this.flyText = fix(scene.add.text(cx, 172, 'Potion de vol', TXT.label(24, UI.cyan)).setOrigin(0.5).setVisible(false).setDepth(152));
     // barre du boss : plaque avec le nom
     this.bossPanel = fix(scene.add.image(cx, 236, panelKey(scene, 820, 92, { accent: UI.pink, radius: 40, crystals: false, alpha: 0.92, top: '#4a1f6e', bottom: '#220d3c' })).setVisible(false));
     this.bossText = fix(scene.add.text(cx, 214, '', TXT.label(28, UI.white)).setOrigin(0.5).setVisible(false).setDepth(152));
 
     this.g = fix(scene.add.graphics()).setDepth(151);
+  }
+
+  // Petit sursaut du compteur quand on ramasse quelque chose.
+  bump(kind) {
+    const t = this[kind];
+    if (!t || this.scene.tweens.isTweening(t)) return;
+    this.scene.tweens.add({ targets: t, scale: { from: 1.3, to: 1 }, duration: 180, ease: 'Quad.Out' });
   }
 
   update(time) {
@@ -86,12 +95,14 @@ export class Hud {
     }
     this.gold.setText(String(sc.gold));
     this.wood.setText(String(sc.wood));
-    this.crystal.setText(`${d.done.length + (sc.crystalTaken ? 1 : 0)} / 10`);
+    this.nails.setText(String(sc.nails));
+    // (le cristal du niveau est déjà compté dans la partie dès qu'on le ramasse)
+    this.crystal.setText(`${d.done.length} / 10`);
 
     // niveau d'expérience de l'équipe
     const cx = GAME_W / 2;
     this.levelText.setText(`Niv. ${d.level}`);
-    drawBar(g, cx - 160, 98, 410, 14, d.xp / State.xpNeeded(), 0xffd968);
+    drawBar(g, cx - 250, 98, 590, 14, d.xp / State.xpNeeded(), 0xffd968);
 
     const flyLeft = Math.max(...this.players.map(p => p.flyUntil - time));
     this.flyText.setVisible(flyLeft > 0);
@@ -104,8 +115,10 @@ export class Hud {
     const showBoss = !!(boss && sc.arenaLocked && boss.state !== 'dead');
     this.bossText.setVisible(showBoss); this.bossPanel.setVisible(showBoss);
     if (showBoss) {
-      const bw = 720;
-      drawBar(g, cx - bw / 2, 240, bw, 26, boss.hp / boss.maxHp, boss.vulnerable ? 0xff9ad8 : 0xffc23f, { segments: 10 });
+      // collée sous le bandeau du haut (plus bas seulement si la jauge de vol est affichée) : elle ne cache pas le boss
+      const bw = 720, by = flyLeft > 0 ? 250 : 194;
+      this.bossPanel.y = by; this.bossText.y = by - 22;
+      drawBar(g, cx - bw / 2, by + 4, bw, 26, boss.hp / boss.maxHp, boss.vulnerable ? 0xff9ad8 : 0xffc23f, { segments: 10 });
       const n = boss.bossName.charAt(0).toUpperCase() + boss.bossName.slice(1);
       this.bossText.setText(boss.vulnerable ? `${n} : bouclier cassé, frappez !` : n);
       this.bossText.setColor(boss.vulnerable ? UI.pink : UI.white);

@@ -6,7 +6,8 @@ import { Player } from '../entities/Player.js';
 import { Monster, goldFor } from '../entities/Monster.js';
 import { Boss } from '../entities/Boss.js';
 import { Loot } from '../systems/Loot.js';
-import { Tree, BuildSign, Lever, CrystalSwitch, Stall } from '../systems/Interactables.js';
+import { Tree, Lever, CrystalSwitch, Stall } from '../systems/Interactables.js';
+import { BridgeSite, BoatSite, SpringSite, FireSite, Crate, Chest, chips } from '../systems/Build.js';
 import { Dialog } from '../systems/Dialog.js';
 import { Hud } from '../systems/Hud.js';
 import { loadUniverseArt, universeArt, makeMonsterAnims, makeCommonAnims, PLATFORM_LINE, icon } from '../art.js';
@@ -15,7 +16,10 @@ import { State } from '../state.js';
 import { SKY1 } from '../levels/sky1.js';
 import { generateLevel } from '../levels/generator.js';
 import { openMarket } from '../ui/market.js';
-import { UI, TXT, panel, pillKey, button, title, keycap, lightRays, sparkles } from '../ui/theme.js';
+import { UI, TXT, panel, pillKey, button, title, keycap, lightRays, sparkles, glowKey, keyLine } from '../ui/theme.js';
+import { plankKey, PLANK_TOP, slashKey, orbKey, coreKey, waveKey, beamKey, clockKey } from '../ui/props.js';
+
+const PLANK_COST = 2, PLANK_W = 190, PLANK_MAX = 12;
 
 // Le niveau du ciel est fait à la main ; il a l'ancienne forme (un seul pont, un seul levier) : on la met à jour.
 function normalize(L) {
@@ -25,6 +29,7 @@ function normalize(L) {
     levers: L.levers || (L.lever ? [{ ...L.lever, stairs: L.stairs || [] }] : []),
     flyPotions: L.flyPotions || (L.flyPotion ? [L.flyPotion] : []),
     boats: L.boats || [], shops: L.shops || [], decor: L.decor || [], movers: L.movers || [], solids: L.solids || [],
+    crates: L.crates || [], springs: L.springs || [], fires: L.fires || [], chests: L.chests || [],
   };
 }
 
@@ -44,11 +49,13 @@ export class LevelScene extends Phaser.Scene {
     loadUniverseArt(this, this.U.art);
   }
 
-  // or et bois : communs aux deux joueurs et gardés dans la partie
+  // or, bois et clous : communs aux deux joueurs et gardés dans la partie
   get gold() { return State.d.gold; }
   set gold(v) { State.d.gold = v; }
   get wood() { return State.d.wood; }
   set wood(v) { State.d.wood = v; }
+  get nails() { return State.d.nails; }
+  set nails(v) { State.d.nails = v; }
 
   create() {
     const L = this.L, U = this.U;
@@ -82,6 +89,8 @@ export class LevelScene extends Phaser.Scene {
     this.loot = new Loot(this);
     this.interactables = [];
     this.projectiles = [];
+    this.sites = [];      // chantiers (passerelle, bateau, tremplin, feu de camp)
+    this.planks = [];     // planches posées par les joueurs
     this.buildInteractables();
     this.spawnPlayers();
     this.spawnMonsters();
@@ -296,40 +305,14 @@ export class LevelScene extends Phaser.Scene {
       const n = Math.round(br.w / 100);
       const art = A.passerelle;
       for (let i = 0; i < n; i++) planks.push(this.addPlatform({ t: art ? 'invisible' : 'bridge', x: br.x + i * (br.w / n), y: br.y, w: Math.ceil(br.w / n) }, true));
-      let bridgeImg = null;
-      if (art) {
-        const t = this.textures.get(art).getSourceImage();
-        const sc = (br.w + 40) / t.width;
-        bridgeImg = this.add.image(br.x - 20, br.y, art).setOrigin(0, PLATFORM_LINE[art] ?? 0.35).setScale(sc).setDepth(8);
-        bridgeImg.setCrop(0, 0, 0, t.height);
-        if (A.pg && A.pd) {
-          this.add.image(br.x - 30, br.y + 20, A.pg).setOrigin(0.5, 0.8).setScale(0.8).setDepth(7);
-          this.add.image(br.x + br.w + 30, br.y + 20, A.pd).setOrigin(0.5, 0.8).setScale(0.8).setDepth(7);
-        }
-      }
-      this.interactables.push(new BuildSign(this, br.signX, br.y, 'Passerelle', br.cost, () => {
-        planks.forEach((pf, i) => this.revealPlatform(pf, i * 180));
-        if (bridgeImg) {
-          const tw = bridgeImg.frame.realWidth, th = bridgeImg.frame.realHeight;
-          this.tweens.addCounter({ from: 0, to: tw, duration: n * 180 + 300, onUpdate: (c) => bridgeImg.setCrop(0, 0, c.getValue(), th) });
-        }
-        this.say(`Bravo ! Une belle passerelle toute neuve. Vous pouvez passer !`);
-      }));
+      this.addSite(new BridgeSite(this, br, planks, art));
     }
-
-    // Bateaux volants à construire.
-    for (const bo of L.boats) {
-      const boat = this.addMover({ t: 'boat', x: bo.x0, y: bo.y, w: bo.w, dx: bo.x1 - bo.x0, dy: 0, ms: 12000, boat: true }, true);
-      this.interactables.push(new BuildSign(this, bo.signX, bo.y, 'Bateau volant', bo.cost, () => {
-        boat.waiting = false;
-        boat.t0 = this.time.now;
-        boat.body.enable = true;
-        this.tweens.add({ targets: [boat, boat.sail], alpha: 1, duration: 600 });
-        sfx.build();
-        this.playFx('sparkle', boat.x, boat.y - 40, 1.2);
-        this.say('Un bateau volant ! Montez à bord tous les deux, il traverse le grand vide.');
-      }));
-    }
+    // Bateaux volants : la coque en bois, puis le mât à porter à deux.
+    for (const bo of L.boats) this.addSite(new BoatSite(this, { ...bo, mast: bo.mast || { x: bo.signX - 420, y: bo.y } }));
+    for (const sp of L.springs) this.addSite(new SpringSite(this, sp));
+    for (const f of L.fires) this.addSite(new FireSite(this, f));
+    for (const c of L.crates) this.interactables.push(new Crate(this, c.x, c.y, c));
+    for (const c of L.chests) this.interactables.push(new Chest(this, c.x, c.y, c));
 
     // Courte échelle : levier en haut de la falaise.
     for (const lv of L.levers) {
@@ -342,6 +325,45 @@ export class LevelScene extends Phaser.Scene {
 
     for (const sh of L.shops) this.interactables.push(new Stall(this, sh.x, sh.y, () => this.openShop()));
     this.decorArt();
+  }
+
+  addSite(site) {
+    this.sites.push(site);
+    this.interactables.push(site);
+    return site;
+  }
+
+  // Bas + hache : pose une planche. Au sol, elle prolonge le chemin devant soi ; en l'air, elle se met sous les pieds
+  // (dans ce monde tout flotte : la planche reste où on la pose).
+  placePlank(p) {
+    if (this.wood < PLANK_COST) {
+      sfx.nope();
+      this.floatText(p.x, p.y - 150, `Il faut ${PLANK_COST} bois pour une planche`, '#ff9aaa', 28);
+      return;
+    }
+    const feet = p.body.bottom, w = PLANK_W;
+    const x = p.grounded ? p.x + p.facing * (w / 2 + 30) : p.x + p.facing * 24;
+    const y = p.grounded ? feet : feet + 14;
+    this.wood -= PLANK_COST;
+    const img = this.add.image(x, y - PLANK_TOP + 26, plankKey(this, w)).setDepth(8);
+    const zone = this.add.zone(x, y + 15, w, 30);
+    this.platforms.add(zone);
+    const b = zone.body;
+    b.checkCollision.down = b.checkCollision.left = b.checkCollision.right = false;
+    zone.isPlank = true;
+    this.tweens.add({ targets: img, scale: { from: 0.5, to: 1 }, duration: 170, ease: 'Back.Out' });
+    chips(this, x, y, 5);
+    sfx.plank();
+    p.playSpecial('lever', 260);
+    this.floatText(x, y - 50, `-${PLANK_COST} bois`, '#ffcf9a', 24);
+    this.planks.push({ img, zone });
+    // pas plus de 12 planches à la fois : la plus vieille s'en va
+    if (this.planks.length > PLANK_MAX) {
+      const old = this.planks.shift();
+      old.zone.destroy();
+      this.tweens.add({ targets: old.img, alpha: 0, y: old.img.y + 40, duration: 400, onComplete: () => old.img.destroy() });
+    }
+    if (!this.plankTold) { this.plankTold = true; this.say('Une planche ! Elle flotte là où vous la posez. Chaque planche coûte 2 bois.', 3600); }
   }
 
   spawnPlayers() {
@@ -366,6 +388,7 @@ export class LevelScene extends Phaser.Scene {
   placeLoot() {
     const L = this.L;
     for (const [x, y] of L.wood) this.loot.spawn('wood', x, y);
+    for (const [x, y] of L.nails || []) this.loot.spawn('nail', x, y);
     for (const c of L.coins) for (let i = 0; i < c.n; i++) this.loot.spawn('coin', c.x + i * 55, c.y);
     for (const [x, y] of L.lifePotions) this.loot.spawn('life', x, y);
     for (const f of L.flyPotions) if (!f.back) this.loot.spawn('fly', f.x, f.y, { label: 'Potion de vol', home: f });
@@ -391,9 +414,11 @@ export class LevelScene extends Phaser.Scene {
 
   setupColliders() {
     const ph = this.physics;
-    ph.add.collider(this.players, this.platforms);
+    // debout sur une planche posée, un rocher qui bouge ou un bateau : ce n'est pas un « dernier endroit sûr »
+    const unsafe = (p) => { p.unsafeUntil = this.time.now + 250; };
+    ph.add.collider(this.players, this.platforms, (p, z) => { if (z.isPlank) unsafe(p); });
     ph.add.collider(this.players, this.solids);
-    ph.add.collider(this.players, this.movers);
+    ph.add.collider(this.players, this.movers, unsafe);
     ph.add.collider(this.walkers, this.platforms);
     ph.add.collider(this.walkers, this.solids);
     ph.add.overlap(this.players, this.monsters, (p, m) => { if (m.active && p.hurt(m.damage, m.x)) m.attackUntil = this.time.now + 450; });
@@ -418,13 +443,14 @@ export class LevelScene extends Phaser.Scene {
     for (const it of this.interactables) if (it.active && hit(it)) it.onHit(p);
   }
 
+  // Le coup de hache : un croissant de lumière devant le héros.
   slash(p, both) {
-    const g = this.add.graphics().setDepth(25);
-    g.lineStyle(10, 0xffffff, 0.8);
-    const cx = p.x + p.facing * 30, cy = p.y - 10;
-    const arc = (f) => { g.beginPath(); if (f > 0) g.arc(cx, cy, 95, -1.4, 0.9); else g.arc(cx, cy, 95, Math.PI - 0.9, Math.PI + 1.4); g.strokePath(); };
-    arc(p.facing); if (both) arc(-p.facing);
-    this.tweens.add({ targets: g, alpha: 0, duration: 160, onComplete: () => g.destroy() });
+    const mk = (f) => {
+      const s = this.add.image(p.x + f * 58, p.y - 14, slashKey(this)).setDepth(25).setFlipX(f < 0).setScale(0.6, 0.72).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({ targets: s, scaleX: 0.86, scaleY: 0.9, x: s.x + f * 30, alpha: 0, duration: 200, ease: 'Quad.Out', onComplete: () => s.destroy() });
+    };
+    mk(p.facing);
+    if (both) mk(-p.facing);
   }
 
   // Tir à distance (arc, baguette, lance-pierre, boomerang).
@@ -557,25 +583,53 @@ export class LevelScene extends Phaser.Scene {
     return this.bossStrike(boss);
   }
 
+  // Annonce au sol : un halo et une colonne de lumière là où l'attaque va tomber.
+  warnSpot(x, y, color, w = 170, column = true) {
+    const ADD = Phaser.BlendModes.ADD, parts = [];
+    parts.push(this.add.image(x, y, glowKey(this)).setTint(color).setBlendMode(ADD).setDisplaySize(w * 1.5, 56).setAlpha(0.75).setDepth(9));
+    if (column) parts.push(this.add.image(x, y, beamKey(this)).setOrigin(0.5, 1).setTint(color).setBlendMode(ADD).setDisplaySize(w, y + 40).setAlpha(0.3).setDepth(9));
+    parts.forEach(o => this.tweens.add({ targets: o, alpha: o.alpha * 0.45, duration: 150, yoyo: true, repeat: -1 }));
+    return { destroy: () => parts.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); }) };
+  }
+
+  // Un éclair en zigzag qui tremble un court instant.
+  lightning(x0, y0, x1, y1, color) {
+    const ADD = Phaser.BlendModes.ADD;
+    const g = this.add.graphics().setDepth(26);
+    const draw = () => {
+      if (!g.scene) return;
+      g.clear();
+      const n = Math.max(4, Math.round((y1 - y0) / 80)), pts = [{ x: x0, y: y0 }];
+      for (let i = 1; i < n; i++) { const t = i / n; pts.push({ x: x0 + (x1 - x0) * t + Phaser.Math.Between(-36, 36), y: y0 + (y1 - y0) * t }); }
+      pts.push({ x: x1, y: y1 });
+      g.lineStyle(20, color, 0.6).strokePoints(pts);
+      for (const q of pts) g.fillStyle(color, 0.6).fillCircle(q.x, q.y, 10);
+      g.lineStyle(8, 0xffffff, 1).strokePoints(pts);
+      for (const q of pts) g.fillStyle(0xffffff, 1).fillCircle(q.x, q.y, 4);
+      const k = pts[Math.floor(n / 2)];
+      g.lineStyle(4, 0xffffff, 0.9).strokePoints([k, { x: k.x + Phaser.Math.Between(-80, 80), y: k.y + 60 }, { x: k.x + Phaser.Math.Between(-130, 130), y: k.y + 125 }]);
+    };
+    draw();
+    this.time.addEvent({ delay: 55, repeat: 3, callback: draw });
+    this.tweens.add({ targets: g, alpha: 0, delay: 210, duration: 200, onComplete: () => g.destroy() });
+    const col = this.add.image(x1, y1, beamKey(this)).setOrigin(0.5, 1).setTint(color).setBlendMode(ADD).setDisplaySize(240, y1 + 40).setAlpha(0.8).setDepth(25);
+    const flash = this.add.image(x1, y1 - 20, glowKey(this)).setTint(0xffffff).setBlendMode(ADD).setScale(0.5).setDepth(27);
+    this.tweens.add({ targets: col, alpha: 0, duration: 380, onComplete: () => col.destroy() });
+    this.tweens.add({ targets: flash, alpha: 0, scale: 1.3, duration: 320, onComplete: () => flash.destroy() });
+    this.playFx('hit', x1, y1 - 40, 0.9, color);
+    this.cameras.main.shake(140, 0.006);
+  }
+
   // Un éclair (ou glaçon, comète…) qui tombe là où un joueur se tient.
   bossStrike(boss) {
     const color = boss.cfg.color;
     const target = Phaser.Utils.Array.GetRandom(this.players);
     const x = target.x, floor = this.L.arena.floorY;
-    const warn = this.add.graphics().setDepth(9);
-    warn.fillStyle(color, 0.35).fillEllipse(x, floor, 170, 40);
-    warn.fillStyle(color, 0.12).fillRect(x - 60, 0, 120, floor);
-    this.tweens.add({ targets: warn, alpha: { from: 0.4, to: 1 }, yoyo: true, repeat: 2, duration: 150 });
+    const warn = this.warnSpot(x, floor, color);
     this.time.delayedCall(1200, () => {
       warn.destroy();
       if (this.finished) return;
-      const g = this.add.graphics().setDepth(26);
-      const pts = [];
-      for (let y = boss.y + 80, i = 0; y < floor; y += 70, i++) pts.push({ x: x + (i % 2 ? 30 : -30), y });
-      pts.push({ x, y: floor });
-      g.lineStyle(26, color, 0.5); g.strokePoints([{ x: boss.x, y: boss.y + 80 }, ...pts]);
-      g.lineStyle(10, 0xffffff, 1); g.strokePoints([{ x: boss.x, y: boss.y + 80 }, ...pts]);
-      this.tweens.add({ targets: g, alpha: 0, duration: 300, onComplete: () => g.destroy() });
+      this.lightning(boss.x, boss.y + 80, x, floor, color);
       sfx.zap();
       for (const p of this.players) if (Math.abs(p.x - x) < 80) p.hurt(5, x);
     });
@@ -583,20 +637,27 @@ export class LevelScene extends Phaser.Scene {
 
   // Une pluie de boules (feu, rochers, bonbons…) : on voit où elles vont tomber.
   bossRain(boss) {
-    const A = this.L.arena, color = boss.cfg.color;
+    const A = this.L.arena, color = boss.cfg.color, ADD = Phaser.BlendModes.ADD;
     const spots = this.players.map(p => p.x);
     for (let i = 0; i < 3; i++) spots.push(Phaser.Math.Between(A.x0 + 150, A.x1 - 150));
     spots.forEach((x, i) => {
       const y = this.groundBelow(x);
-      const warn = this.add.graphics().setDepth(9);
-      warn.fillStyle(color, 0.4).fillEllipse(x, y, 130, 30);
+      const warn = this.warnSpot(x, y, color, 130, false);
       this.time.delayedCall(900 + i * 120, () => {
         warn.destroy();
         if (this.finished) return;
-        const ball = this.add.circle(x, this.cameras.main.scrollY - 40, 30, color).setStrokeStyle(6, OUTLINE).setDepth(26);
-        this.tweens.add({ targets: ball, y, duration: 420, ease: 'Quad.In', onComplete: () => {
+        // boule lumineuse avec sa traînée
+        const ball = this.add.container(x, this.cameras.main.scrollY - 60).setDepth(26);
+        ball.add(this.add.image(0, -50, beamKey(this)).setOrigin(0.5, 1).setTint(color).setBlendMode(ADD).setDisplaySize(70, 220).setAlpha(0.7));
+        ball.add(this.add.image(0, 0, orbKey(this)).setTint(color).setBlendMode(ADD).setScale(1.25));
+        ball.add(this.add.image(0, 0, coreKey(this)).setTint(color));
+        ball.add(this.add.image(-7, -8, orbKey(this)).setScale(0.22).setAlpha(0.9));
+        this.tweens.add({ targets: ball, y: y - 22, duration: 430, ease: 'Quad.In', onComplete: () => {
           ball.destroy();
           this.burst(x, y - 10, color, 8);
+          this.playFx('hit', x, y - 30, 0.7, color);
+          const ring = this.add.image(x, y, glowKey(this)).setTint(color).setBlendMode(ADD).setDisplaySize(90, 30).setDepth(9);
+          this.tweens.add({ targets: ring, displayWidth: 300, displayHeight: 70, alpha: 0, duration: 320, onComplete: () => ring.destroy() });
           for (const p of this.players) if (Math.abs(p.x - x) < 75 && Math.abs(p.y - y) < 160) p.hurt(5, x);
         } });
       });
@@ -613,18 +674,33 @@ export class LevelScene extends Phaser.Scene {
   // Une vague au sol qui part du boss vers les deux côtés : il faut sauter par-dessus !
   bossWave(boss) {
     const A = this.L.arena, color = boss.cfg.color;
-    this.floatText(boss.x, A.floorY - 260, 'Sautez !', '#ffffff', 44);
+    this.floatText(boss.x, A.floorY - 260, 'Sautez !', '#ffffff', 48);
+    const warn = this.warnSpot(boss.x, A.floorY, color, 260, false);
     this.time.delayedCall(700, () => {
+      warn.destroy();
       if (this.finished) return;
       [-1, 1].forEach(dir => {
-        const w = this.add.ellipse(boss.x, A.floorY - 25, 90, 70, color, 0.85).setStrokeStyle(6, OUTLINE).setDepth(26);
-        w.dir = dir;
+        const ADD = Phaser.BlendModes.ADD;
+        const ox = dir > 0 ? 0.74 : 0.26;
+        const w = this.add.image(boss.x, A.floorY + 14, waveKey(this)).setOrigin(ox, 1).setTint(color).setFlipX(dir < 0).setScale(0.9).setDepth(26);
+        const shine = this.add.image(boss.x, A.floorY + 14, waveKey(this)).setOrigin(ox, 1).setFlipX(dir < 0).setScale(0.9).setBlendMode(ADD).setAlpha(0.55).setDepth(26.1);
+        const halo = this.add.image(boss.x, A.floorY - 80, glowKey(this)).setTint(color).setBlendMode(ADD).setScale(0.9, 1.25).setAlpha(0.5).setDepth(25.5);
+        const parts = [w, shine, halo];
+        this.tweens.add({ targets: [w, shine], scaleY: 1.06, scaleX: 0.84, duration: 150, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+        let lastDust = 0;
         this.tweens.add({
           targets: w, x: dir > 0 ? A.x1 + 60 : A.x0 - 60, duration: Math.abs((dir > 0 ? A.x1 : A.x0) - boss.x) / 0.55,
           onUpdate: () => {
+            shine.x = w.x; halo.x = w.x + dir * 20;
             for (const p of this.players) if (Math.abs(p.x - w.x) < 60 && p.body.bottom > A.floorY - 60) p.hurt(5, w.x - dir * 50);
+            if (this.time.now - lastDust > 90) {
+              lastDust = this.time.now;
+              this.playFx('puff', w.x - dir * 70, A.floorY - 22, 0.42);
+              const d = this.add.image(w.x - dir * 30, A.floorY - 30 - Math.random() * 120, 'spark').setTint(color).setBlendMode(ADD).setScale(0.9).setAlpha(0.9).setDepth(25);
+              this.tweens.add({ targets: d, x: d.x - dir * 70, y: d.y - 30, alpha: 0, scale: 0.2, duration: 420, onComplete: () => d.destroy() });
+            }
           },
-          onComplete: () => w.destroy(),
+          onComplete: () => { this.tweens.killTweensOf(parts); parts.forEach(o => o.destroy()); },
         });
       });
       sfx.zap();
@@ -682,28 +758,32 @@ export class LevelScene extends Phaser.Scene {
     this.tweens.add({ targets: cr, y: 235, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 700 });
     sparkles(this, 30, { x: cx - 600, y: 150, w: 1200, h: 800 }, D + 1).forEach(s => s.setScrollFactor(0));
     fix(title(this, cx, 420, `Bravo ${a} et ${b} !`, 84));
-    fix(this.add.text(cx, 500, `Cristal de gravité récupéré : ${this.U.name} (${n} / 10)`, TXT.label(40, UI.cyan)).setOrigin(0.5));
+    fix(this.add.text(cx, 500, `Cristal de gravité récupéré : ${this.U.name} (${n} / 10)`, TXT.label(38, UI.cyan)).setOrigin(0.5));
     const pw = this.U.power;
     if (pw) {
-      fix(this.add.image(cx, 600, pillKey(this, 1040, 84, UI.pink)));
-      fix(this.add.text(cx, 600, `Nouveau pouvoir : ${pw.name} ! ${pw.text}`, { ...TXT.label(30, UI.white), wordWrap: { width: 1000 } }).setOrigin(0.5));
+      // la plaque prend la hauteur du texte (une ou deux lignes)
+      const pt = this.add.text(cx, 606, `Nouveau pouvoir : ${pw.name} !\n${pw.text}`, { ...TXT.label(28, UI.white), wordWrap: { width: 980 }, lineSpacing: 2 }).setOrigin(0.5);
+      fix(this.add.image(cx, 606, pillKey(this, 1060, Math.max(84, Math.ceil(pt.height) + 26), UI.pink)));
+      fix(pt).setDepth(D + 1);
     }
-    // trois pastilles de résultats
-    const stats = [['coin', `${this.gold}`, 'pièces'], ['star', `${this.kills}`, 'monstres'], ['heart', `${Math.floor(secs / 60)} min ${secs % 60}`, 'temps']];
+    // trois pastilles de résultats, chacune bien centrée
+    const stats = [['coin', `${this.gold}`, 'pièces'], ['star', `${this.kills}`, 'monstres'], ['clock', `${Math.floor(secs / 60)} min ${String(secs % 60).padStart(2, '0')}`, 'temps']];
     stats.forEach(([ic, val, lab], i) => {
-      const x = cx - 380 + i * 380;
-      fix(this.add.image(x, 720, pillKey(this, 330, 96, UI.gold)));
-      const [t, f] = icon(this, ic);
-      fix(this.add.image(x - 115, 720, t, f).setScale(0.42));
-      fix(this.add.text(x - 70, 704, val, TXT.label(36, UI.gold)).setOrigin(0, 0.5));
-      fix(this.add.text(x - 70, 742, lab, TXT.label(20, UI.lilac)).setOrigin(0, 0.5));
+      const x = cx - 380 + i * 380, y = 740;
+      fix(this.add.image(x, y, pillKey(this, 330, 96, UI.gold)));
+      const [t, f] = ic === 'clock' ? [clockKey(this)] : icon(this, ic);
+      const v = fix(this.add.text(0, y - 16, val, TXT.label(36, UI.gold)).setOrigin(0, 0.5));
+      const l = fix(this.add.text(0, y + 22, lab, TXT.label(20, UI.lilac)).setOrigin(0, 0.5));
+      const total = 54 + 14 + Math.max(v.width, l.width), x0 = x - total / 2;
+      fix(this.add.image(x0 + 27, y, t, f).setScale(0.42));
+      v.x = l.x = x0 + 68;
     });
     const go = () => {
       if (this.leaving) return; this.leaving = true;
       this.cameras.main.fadeOut(400);
       this.time.delayedCall(420, () => this.scene.start(n >= 10 ? 'Ending' : 'Map', { market: n < 10 }));
     };
-    const btn = fix(button(this, cx, 860, n >= 10 ? 'La fin de l\'histoire ! (Entrée)' : 'Au marché ! (Entrée)', go, { size: 36 }));
+    const btn = fix(button(this, cx, 872, n >= 10 ? 'La fin de l\'histoire ! (Entrée)' : 'Au marché ! (Entrée)', go, { size: 36 }));
     this.tweens.add({ targets: btn, scale: 1.05, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.victoryShown = true;
     this.input.keyboard.once('keydown-ENTER', go);
@@ -725,28 +805,23 @@ export class LevelScene extends Phaser.Scene {
       const ui = [
         fix(this.add.rectangle(0, 0, GAME_W, GAME_H, 0x120830, 0.72).setOrigin(0)),
         fix(panel(this, cx, 540, 1420, 760, { accent: UI.cyan, radius: 60 })),
-        fix(title(this, cx, 240, 'Pause', 96)),
+        fix(title(this, cx, 254, 'Pause', 84)),
       ];
       // une ligne de touches par joueur
       const rows = [
         [a, this.players[0].color.css, [['A', 'D', 'marcher'], ['W', 'sauter'], ['S', 'descendre'], ['Tab', 'hache'], ['Q', 'tirer']]],
         [b, this.players[1].color.css, [['←', '→', 'marcher'], ['↑', 'sauter'], ['↓', 'descendre'], ['Entrée', 'hache'], ['Maj dr.', 'tirer']]],
       ];
+      const line = (x, y, items) => keyLine(this, x, y, items).objs.forEach(o => ui.push(fix(o)));
       rows.forEach(([name, col, keys], r) => {
-        const y = 390 + r * 170;
+        const y = 372 + r * 146;
         ui.push(fix(this.add.text(cx - 620, y - 52, name, TXT.label(34, col)).setOrigin(0, 0.5)));
-        let x = cx - 620;
-        for (const k of keys) {
-          const label = k[k.length - 1];
-          for (const cap of k.slice(0, -1)) { const c = fix(keycap(this, x, y + 10, cap)); ui.push(c); x += c.w + 4; }
-          const t = fix(this.add.text(x + 6, y + 6, label, TXT.label(24, UI.lilac)).setOrigin(0, 0.5));
-          ui.push(t); x += t.width + 26;
-        }
+        line(cx - 620, y, keys);
       });
-      const m = fix(keycap(this, cx - 620, 680, 'M')); ui.push(m);
-      ui.push(fix(this.add.text(cx - 620 + m.w + 10, 676, 'couper ou remettre la musique', TXT.label(24, UI.lilac)).setOrigin(0, 0.5)));
-      ui.push(fix(button(this, cx - 250, 830, 'Reprendre (Échap)', () => this.togglePause(), { size: 32 })));
-      ui.push(fix(button(this, cx + 270, 830, 'Carte (Espace)', () => this.quitToMap(), { size: 32, kind: 'lilac' })));
+      line(cx - 620, 630, [['S', '+', 'Tab', 'ou', '↓', '+', 'Entrée', 'poser une planche (2 bois)']]);
+      line(cx - 620, 712, [['M', 'musique'], ['Échap', 'reprendre']]);
+      ui.push(fix(button(this, cx - 250, 836, 'Reprendre (Échap)', () => this.togglePause(), { size: 32 })));
+      ui.push(fix(button(this, cx + 270, 836, 'Carte (Espace)', () => this.quitToMap(), { size: 32, kind: 'lilac' })));
       this.pauseUi = ui;
     } else {
       this.physics.resume(); this.tweens.resumeAll(); this.time.paused = false;
@@ -789,7 +864,7 @@ export class LevelScene extends Phaser.Scene {
     // rochers mobiles et bateaux volants
     for (const m of this.movers) {
       const c = m.cfg;
-      if (m.waiting) continue;
+      if (m.waiting || m.custom) continue;
       const k = c.boat ? -Math.cos((time - m.t0) / c.ms * Math.PI * 2) : Math.sin(time / c.ms * Math.PI * 2);
       const tx = m.start.x + c.dx * (k + 1) / 2, ty = m.start.y + c.dy * (k + 1) / 2;
       m.body.setVelocity((tx - m.x) * 10, (ty - m.y) * 10);
@@ -797,6 +872,7 @@ export class LevelScene extends Phaser.Scene {
     }
 
     this.players.forEach(p => p.update(time));
+    for (const s of this.sites) s.update(time, delta, this.players);
     this.monsters.slice().forEach(m => {
       m.update(time);
       if (m.active && m.y > T.fallY + 200) m.die(true);
@@ -819,8 +895,7 @@ export class LevelScene extends Phaser.Scene {
     // pas de chute dans le vide : Plume rattrape le joueur
     for (const p of this.players) {
       if (p.y > T.fallY) {
-        const o = p === p1 ? p2 : p1;
-        const spot = o.body.blocked.down && !o.flying ? { x: o.x, y: o.y - 160 } : p.lastSafe;
+        const spot = this.rescueSpot(p, p === p1 ? p2 : p1, time);
         p.teleport(spot.x, spot.y);
         this.playFx('puff', spot.x, spot.y, 0.8);
         this.floatText(spot.x, spot.y - 110, 'Hop ! Plume te rattrape', '#ffffff');
@@ -851,6 +926,27 @@ export class LevelScene extends Phaser.Scene {
     }
 
     this.hud.update(time);
+  }
+
+  // Où Plume repose un héros tombé : à côté de l'autre s'il est sur du solide, sinon au dernier endroit sûr.
+  rescueSpot(p, o, time) {
+    if (o.grounded && !o.flying && o.y < T.fallY - 150) return { x: o.x, y: o.y - 160 };
+    // deux chutes de suite : cet endroit n'est plus sûr, on prend le grand nuage le plus proche
+    if (time - (p.lastRescue ?? -99999) < 3000) p.lastSafe = this.solidGround(p.lastSafe.x);
+    p.lastRescue = time;
+    return p.lastSafe;
+  }
+
+  solidGround(x) {
+    const A = this.L.arena;
+    let best = null, bd = Infinity;
+    for (const pf of this.L.platforms) {
+      if (pf.t !== 'cloud' || pf.w < 300) continue;
+      if (this.arenaLocked !== (pf.x >= A.x0 - 10)) continue;
+      const cx = Phaser.Math.Clamp(x, pf.x + 90, pf.x + pf.w - 90), d = Math.abs(cx - x);
+      if (d < bd) { bd = d; best = { x: cx, y: pf.y - 130 }; }
+    }
+    return best || { ...this.L.spawn[0] };
   }
 
   // Courte échelle : un joueur peut se tenir debout sur la tête de l'autre.
