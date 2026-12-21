@@ -1,0 +1,6 @@
+# Images sources haute définition (633 Mo), gardées en local seulement
+/assets/
+tools/.venv/
+.DS_Store
+.wrangler/
+node_modules/
