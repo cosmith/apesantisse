@@ -19,6 +19,11 @@ export class BootScene extends Phaser.Scene {
     this.load.image('logo', 'assets/ui/titre_logo.webp');
     this.load.image('fond_carte', 'assets/ui/fond_carte.webp');
     this.load.image('carte_monde', 'assets/ui/carte_monde.webp');
+    // carte en morceaux : fond, une image par île, passerelle, voile de nuages, drapeau
+    for (const n of ['carte_fond', 'passerelle', 'nuages_voile', 'drapeau_cristal', 'ile_village', 'ile_marche', 'ile_atelier',
+      'ile_ciel', 'ile_volcans', 'ile_espace', 'ile_glace', 'ile_sous_terre', 'ile_mer', 'ile_jungle', 'ile_chateau', 'ile_bonbons', 'ile_ville']) {
+      this.load.image(n, `assets/ui/carte/${n}.webp`);
+    }
     this.load.spritesheet('medaillons', 'assets/ui/medaillons_mondes.webp', { frameWidth: 320, frameHeight: 320 });
     this.load.spritesheet('plume_ui', 'assets/ui/plume.webp', { frameWidth: 256, frameHeight: 256 });
     this.load.spritesheet('marchand', 'assets/ui/marchand.webp', { frameWidth: 320, frameHeight: 320 });

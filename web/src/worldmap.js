@@ -30,10 +30,19 @@ export const UNLOCKS = {
   sous_terre: ['mer'],
   volcans: ['espace'],
   espace: ['glace'],
-  mer: ['jungle'],
   glace: ['jungle'],
   jungle: ['chateau'],
   chateau: ['bonbons'],
 };
 // Quels mondes ouvrent celui-ci (pour dire aux joueurs où aller).
 export const openedBy = (id) => Object.keys(UNLOCKS).filter(k => UNLOCKS[k].includes(id));
+
+// Passerelles dessinées entre deux îles ouvertes (le village, le marché et l'atelier sont toujours ouverts).
+export const BRIDGES = [
+  ['village', 'marche'], ['village', 'atelier'], ['village', 'jungle'], ['village', 'bonbons'],
+  ['marche', 'sous_terre'], ['marche', 'ville'], ['atelier', 'volcans'],
+  ['ciel', 'sous_terre'], ['ciel', 'volcans'], ['sous_terre', 'mer'], ['volcans', 'espace'],
+  ['espace', 'glace'], ['glace', 'jungle'], ['jungle', 'chateau'], ['chateau', 'bonbons'],
+];
+// Taille et point d'ancrage des images d'îles (assets/ui/carte/ile_*.webp, 850 px de large).
+export const ISLAND_SCALE = 0.68, ISLAND_ORIGIN_Y = 0.42;

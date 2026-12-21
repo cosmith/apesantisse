@@ -7,7 +7,7 @@ import { icon } from '../art.js';
 import { UI, TXT, title, button, pillKey, starryBlue, canvasTex, glowKey, panel } from '../ui/theme.js';
 import { CONTROLS } from '../config.js';
 import { makeCommonAnims } from '../art.js';
-import { WORLD_W, WORLD_H, PLACES, START, px, UNLOCKS, openedBy } from '../worldmap.js';
+import { WORLD_W, WORLD_H, PLACES, START, px, UNLOCKS, openedBy, BRIDGES, ISLAND_SCALE, ISLAND_ORIGIN_Y } from '../worldmap.js';
 
 // La carte du monde vue du ciel : les deux héros s'y promènent jusqu'aux 10 mondes,
 // au marché et à l'atelier. On commence par le Ciel, puis on choisit l'ordre qu'on veut.
@@ -35,6 +35,24 @@ export class MapScene extends Phaser.Scene {
 
   place(id) { return PLACES.find(p => p.id === id); }
 
+  // Village de départ et passerelles entre les îles ouvertes
+  drawIslandsExtras() {
+    const v = px(START);
+    const vil = this.add.image(v.x, v.y, 'ile_village').setOrigin(0.5, ISLAND_ORIGIN_Y).setScale(ISLAND_SCALE).setDepth(2);
+    this.tweens.add({ targets: vil, y: v.y - 10, duration: 3000, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const at = (id) => id === 'village' ? { ...v, open: true } : this.spots.find(sp => sp.p.id === id);
+    for (const [a, b] of BRIDGES) {
+      const A = at(a), B = at(b);
+      if (!A || !B || !A.open || !B.open) continue;
+      const dx = B.x - A.x, dy = B.y - A.y, dist = Math.hypot(dx, dy);
+      const len = Math.max(160, dist - 420);
+      const br = this.add.image((A.x + B.x) / 2, (A.y + B.y) / 2 + 40, 'passerelle').setDepth(1.5);
+      br.setRotation(Math.atan2(dy, dx));
+      if (Math.abs(br.rotation) > Math.PI / 2) br.setFlipY(true);
+      br.setDisplaySize(len, 120);
+    }
+  }
+
   // Masse de nuages doux (en attendant l'image dédiée nuages_voile)
   veilKey() {
     if (this.textures.exists('nuages_voile')) return 'nuages_voile';
@@ -60,8 +78,10 @@ export class MapScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.setBounds(0, 0, WORLD_W, WORLD_H);
 
-    // fond : la grande carte peinte, sinon un ciel étoilé en attendant
-    if (this.textures.exists('carte_monde')) this.add.image(0, 0, 'carte_monde').setOrigin(0).setDisplaySize(WORLD_W, WORLD_H);
+    // fond : la carte en morceaux (îles séparées) si on l'a, sinon la grande carte peinte, sinon un ciel étoilé
+    this.pieces = this.textures.exists('carte_fond') && PLACES.every(p => this.textures.exists('ile_' + p.id));
+    if (this.pieces) this.add.image(0, 0, 'carte_fond').setOrigin(0).setDisplaySize(WORLD_W, WORLD_H);
+    else if (this.textures.exists('carte_monde')) this.add.image(0, 0, 'carte_monde').setOrigin(0).setDisplaySize(WORLD_W, WORLD_H);
     else starryBlue(this, WORLD_W, WORLD_H).setPosition(WORLD_W / 2, WORLD_H / 2).setDisplaySize(WORLD_W, WORLD_H);
 
     // les lieux : halo, étiquette du nom et de l'état
@@ -82,13 +102,22 @@ export class MapScene extends Phaser.Scene {
       lab.add(this.add.image(0, 52, pillKey(this, 230, 38, stCol)));
       lab.add(this.add.text(0, 52, status, TXT.label(20, stCol)).setOrigin(0.5));
       if (!open) lab.add(this.add.text(-Math.max(220, nt.width + 50) / 2 - 10, 0, '🔒', { fontSize: '44px' }).setOrigin(0.5));
-      if (done) {
+      if (done && !this.pieces) {
         const ic = this.add.image(x + 120, y - 120, 'icones2', u.crystal).setScale(0.7).setDepth(6);
         this.tweens.add({ targets: ic, y: y - 140, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       }
+      if (this.pieces) {
+        const isl = this.add.image(x, y, 'ile_' + p.id).setOrigin(0.5, ISLAND_ORIGIN_Y).setScale(ISLAND_SCALE).setDepth(2);
+        if (!open) isl.setTint(0x7a72a8);
+        this.tweens.add({ targets: isl, y: y - 10, duration: 2600 + Math.random() * 1200, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+        if (done && this.textures.exists('drapeau_cristal')) {
+          const fl = this.add.image(x + 170, y + 40, 'drapeau_cristal').setOrigin(0.5, 1).setScale(0.55).setDepth(4);
+          this.tweens.add({ targets: fl, angle: 3, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+        }
+      }
       // monde encore fermé : caché sous un voile de nuages
       if (!open) {
-        const veil = this.add.image(x, y - 20, this.veilKey()).setDepth(3).setAlpha(0.88);
+        const veil = this.add.image(x, y + 40, this.veilKey()).setDepth(3).setAlpha(this.pieces ? 0.82 : 0.88).setScale(this.pieces ? 0.62 : 1);
         this.tweens.add({ targets: veil, x: x + 18, duration: 3000 + Math.random() * 1500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       }
       // un clic sur le lieu y emmène les héros
@@ -96,6 +125,8 @@ export class MapScene extends Phaser.Scene {
       hit.on('pointerdown', () => { if (!this.settings) this.walkTo = { x, y: y + 60 }; });
       return { p, u, x, y, open, done, shop, glow, lab };
     });
+
+    if (this.pieces) this.drawIslandsExtras();
 
     // les deux héros, au dernier lieu visité (sinon au village)
     const from = this.place(d.lastPlace) ? px(this.place(d.lastPlace)) : px(START);
