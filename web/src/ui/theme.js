@@ -187,11 +187,6 @@ export const TXT = {
   body: (size = 32, color = UI.white, wrap) => ({ fontFamily: FONT, fontSize: size + 'px', fontStyle: '500', color, align: 'center', lineSpacing: 4, wordWrap: wrap ? { width: wrap } : undefined }),
 };
 
-// Étiquette posée sur le décor (prénom, nom d'un objet) : le même style que le reste de l'interface.
-export function worldLabel(scene, x, y, text, size = 26, color = UI.white) {
-  return scene.add.text(x, y, text, TXT.label(size, color)).setOrigin(0.5);
-}
-
 // Prénom d'un héros : petite plaque sombre bordée de sa couleur, texte blanc (lisible sur tous les décors).
 export function nameTag(scene, name, color) {
   const t = scene.add.text(0, -1, name, { fontFamily: TITLE_FONT, fontSize: '24px', fontStyle: '700', color: UI.white }).setOrigin(0.5);

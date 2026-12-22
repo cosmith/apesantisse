@@ -1,11 +1,11 @@
-import { GAME_W, GAME_H, FONT } from '../config.js';
+import { GAME_W, GAME_H } from '../config.js';
 import { State } from '../state.js';
 import { music } from '../music.js';
 import { UI, TXT, pillKey, keyLine, button } from '../ui/theme.js';
 
 // Le petit dessin animé du début : 6 images qui racontent l'histoire.
 // Entrée, Espace ou clic : image suivante. Échap : passer l'intro.
-export const INTRO = [
+const INTRO = [
   'Avant, dans le pays des Collines Rondes, tout tenait bien par terre.',
   'Mais un soir, Gravélius le Flottant, un magicien très grognon, arriva sur la colline…',
   '« La pesanteur, c\'est nul ! » cria-t-il. Et d\'un coup de bâton, il vola la pesanteur. Tout se mit à flotter !',

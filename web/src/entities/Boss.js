@@ -1,4 +1,4 @@
-import { TUNING as T, SHEETS } from '../config.js';
+import { TUNING as T, BOSS_SCALE } from '../config.js';
 import { sfx } from '../sfx.js';
 import { bossPlaceholder } from '../assets.js';
 import { bubbleKey } from '../ui/props.js';
@@ -19,7 +19,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
     scene.physics.add.existing(this);
     this.body.setAllowGravity(false);
     this.body.setImmovable(true);
-    this.setScale(SHEETS.boss.scale).setDepth(14);
+    this.setScale(BOSS_SCALE).setDepth(14);
     this.body.setSize(270, 330).setOffset(121, 90);
     this.poseUntil = 0;
     this.pose = 0;
@@ -32,7 +32,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
     this.nextSummon = 0;
     this.stunUntil = 0;
     this.attackIndex = 0;
-    this.shieldScale = SHEETS.boss.scale * 1.1;
+    this.shieldScale = BOSS_SCALE * 1.1;
     this.shield = scene.add.image(cfg.x, cfg.y, bubbleKey(scene)).setDepth(15).setScale(this.shieldScale).setTint(cfg.color || 0xffffff);
   }
 

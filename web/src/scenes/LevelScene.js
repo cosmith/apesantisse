@@ -1,4 +1,4 @@
-import { GAME_W, GAME_H, TUNING as T, CONTROLS, SHOOT_CODES, FONT, OUTLINE, HEROES } from '../config.js';
+import { GAME_W, GAME_H, TUNING as T, CONTROLS, SHOOT_CODES, OUTLINE, HEROES } from '../config.js';
 import { createAllTextures, platformTexture, PLATFORM_TOP } from '../assets.js';
 import { sfx } from '../sfx.js';
 import { music } from '../music.js';
@@ -16,7 +16,7 @@ import { State } from '../state.js';
 import { SKY1 } from '../levels/sky1.js';
 import { generateLevel } from '../levels/generator.js';
 import { openMarket } from '../ui/market.js';
-import { UI, TXT, panel, pillKey, button, title, keycap, lightRays, sparkles, glowKey, keyLine } from '../ui/theme.js';
+import { UI, TXT, panel, pillKey, button, title, lightRays, sparkles, glowKey, keyLine } from '../ui/theme.js';
 import { plankKey, PLANK_TOP, slashKey, orbKey, coreKey, waveKey, beamKey, clockKey } from '../ui/props.js';
 
 const PLANK_COST = 2, PLANK_W = 190, PLANK_MAX = 12;
@@ -38,7 +38,6 @@ export class LevelScene extends Phaser.Scene {
   constructor() { super('Level'); }
 
   init(data) {
-    this.setup = data;                      // { uid }
     this.U = byId(data.uid);
     const done = State.d.done.filter(id => id !== this.U.id).length;
     this.difficulty = done;
@@ -105,7 +104,6 @@ export class LevelScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.camTarget, true, 0.09, 0.09);
     this.cameras.main.fadeIn(500);
 
-    this.fx = this.add.graphics().setDepth(30);
     this.input.keyboard.on('keydown-ESC', () => this.togglePause());
     this.input.keyboard.on('keydown-SPACE', () => { if (this.paused) this.quitToMap(); });
     this.input.keyboard.on('keydown', (e) => {
@@ -182,11 +180,11 @@ export class LevelScene extends Phaser.Scene {
     }
   }
 
-  // Rocher qui bouge (ou bateau volant) : le corps physique est un mince trait sur son dessus.
-  addMover(m, hidden = false) {
+  // Rocher qui bouge : le corps physique est un mince trait sur son dessus.
+  addMover(m) {
     const A = this.A;
     let img;
-    const artKey = m.t === 'boat' ? null : A.rocher;
+    const artKey = A.rocher;
     if (artKey) {
       const tex = this.textures.get(artKey).getSourceImage();
       const sc = (m.w * 1.25) / tex.width, top = (PLATFORM_LINE[artKey] ?? 0.12) * tex.height;
@@ -202,13 +200,6 @@ export class LevelScene extends Phaser.Scene {
     img.body.checkCollision.down = img.body.checkCollision.left = img.body.checkCollision.right = false;
     img.start = { x: img.x, y: img.y };
     img.cfg = m;
-    img.t0 = 0;
-    if (m.t === 'boat') {
-      // voile et mât du bateau volant (icône agrandie, ou dessin simple)
-      const [bt, bf] = icon(this, 'boat');
-      img.sail = this.add.image(img.x, img.y - 70, bt, bf).setScale(2.6).setDepth(7);
-    }
-    if (hidden) { img.setAlpha(0); img.body.enable = false; if (img.sail) img.sail.setAlpha(0); img.waiting = true; }
     this.movers.push(img);
     return img;
   }
@@ -267,7 +258,7 @@ export class LevelScene extends Phaser.Scene {
     for (const d of this.L.decor) {
       const key = d.key || this.A.decor[(d.i || 0) % Math.max(1, this.A.decor.length)];
       if (!this.hasArt(key)) continue;
-      const im = this.add.image(d.x, d.y, key).setOrigin(0.5, d.o ?? 0.5).setScale(d.s ?? 1).setDepth(d.front ? 9 : 4);
+      const im = this.add.image(d.x, d.y, key).setOrigin(0.5, d.o ?? 0.5).setScale(d.s ?? 1).setDepth(4);
       if (im.displayHeight > 360) im.setScale(im.scale * 360 / im.displayHeight);
       if (d.float) {
         this.tweens.add({ targets: im, y: d.y - 25, angle: { from: -6, to: 6 }, duration: 2200 + (d.x % 900), yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -388,7 +379,6 @@ export class LevelScene extends Phaser.Scene {
   placeLoot() {
     const L = this.L;
     for (const [x, y] of L.wood) this.loot.spawn('wood', x, y);
-    for (const [x, y] of L.nails || []) this.loot.spawn('nail', x, y);
     for (const c of L.coins) for (let i = 0; i < c.n; i++) this.loot.spawn('coin', c.x + i * 55, c.y);
     for (const [x, y] of L.lifePotions) this.loot.spawn('life', x, y);
     for (const f of L.flyPotions) if (!f.back) this.loot.spawn('fly', f.x, f.y, { label: 'Potion de vol', home: f });
@@ -476,7 +466,6 @@ export class LevelScene extends Phaser.Scene {
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const s = this.projectiles[i];
       const age = time - s.born;
-      if (s.kind === 'boomerang' && age > s.life / 2) s.vx -= Math.sign(s.vx || 1) * 0;  // demi-tour plus bas
       let vx = s.vx;
       if (s.kind === 'boomerang') vx = s.vx * Math.cos(Math.PI * age / s.life);
       s.x += vx * dt;
@@ -861,14 +850,13 @@ export class LevelScene extends Phaser.Scene {
     if (this.paused) return;
     const [p1, p2] = this.players;
 
-    // rochers mobiles et bateaux volants
+    // rochers mobiles
     for (const m of this.movers) {
       const c = m.cfg;
-      if (m.waiting || m.custom) continue;
-      const k = c.boat ? -Math.cos((time - m.t0) / c.ms * Math.PI * 2) : Math.sin(time / c.ms * Math.PI * 2);
+      if (m.custom) continue;
+      const k = Math.sin(time / c.ms * Math.PI * 2);
       const tx = m.start.x + c.dx * (k + 1) / 2, ty = m.start.y + c.dy * (k + 1) / 2;
       m.body.setVelocity((tx - m.x) * 10, (ty - m.y) * 10);
-      if (m.sail) m.sail.setPosition(m.x, m.y - 70);
     }
 
     this.players.forEach(p => p.update(time));

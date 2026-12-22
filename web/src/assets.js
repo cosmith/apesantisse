@@ -61,71 +61,6 @@ export function heroTexture(scene, color) {
   });
 }
 
-// ---------- Monstres (cases 256x256, regardent vers la droite) ----------
-function stormCloud(g, base, shade, ox = 0, oy = 0, s = 1) {
-  const blobs = [[78, 150, 48], [128, 124, 62], [182, 148, 50], [110, 176, 46], [160, 178, 44]];
-  g.fillStyle(OUT); blobs.forEach(([x, y, r]) => g.fillCircle(ox + x * s, oy + y * s, (r + 7) * s));
-  g.fillStyle(shade); blobs.forEach(([x, y, r]) => g.fillCircle(ox + x * s, oy + y * s, r * s));
-  g.fillStyle(base); blobs.forEach(([x, y, r]) => g.fillCircle(ox + (x - 4) * s, oy + (y - 8) * s, r * 0.82 * s));
-}
-
-export function monsterTextures(scene) {
-  tex(scene, 'mon_piquenuage', 256, 256, (g) => {
-    g.fillStyle(OUT);
-    [[70, 100], [120, 66], [170, 76], [205, 118]].forEach(([x, y]) => g.fillTriangle(x - 20, y + 40, x + 20, y + 40, x, y - 14));
-    g.fillStyle(0xffd34d);
-    [[70, 100], [120, 66], [170, 76], [205, 118]].forEach(([x, y]) => g.fillTriangle(x - 13, y + 38, x + 13, y + 38, x, y - 4));
-    stormCloud(g, 0x8e92c9, 0x5f6399);
-    eyes(g, 128, 168, 148, 14, true);
-    g.lineStyle(6, OUT); g.beginPath(); g.arc(150, 190, 14, Math.PI + 0.4, -0.4); g.strokePath();
-  });
-  tex(scene, 'mon_chauveorage', 256, 256, (g) => {
-    const wing = (dir) => {
-      const p = [{ x: 128, y: 110 }, { x: 128 + dir * 118, y: 70 }, { x: 128 + dir * 100, y: 120 }, { x: 128 + dir * 112, y: 150 }, { x: 128 + dir * 70, y: 140 }, { x: 128 + dir * 40, y: 160 }];
-      g.fillStyle(OUT); g.fillPoints(p.map(q => ({ x: q.x + dir * 4, y: q.y + 4 })), true);
-      g.fillStyle(0x6a3fa0); g.fillPoints(p, true);
-    };
-    wing(-1); wing(1);
-    circleO(g, 128, 124, 46, 0x8a55c8);
-    g.fillStyle(OUT); g.fillTriangle(96, 92, 112, 84, 98, 58); g.fillTriangle(160, 92, 144, 84, 158, 58);
-    eyes(g, 114, 146, 118, 12, true, 0xffcc33);
-    g.fillStyle(0xffffff); g.fillTriangle(116, 146, 124, 146, 120, 158); g.fillTriangle(134, 146, 142, 146, 138, 158);
-  });
-  tex(scene, 'mon_grognuage', 256, 256, (g) => {
-    stormCloud(g, 0x6b6aa8, 0x45447a);
-    g.fillStyle(0xfff0a0); g.fillTriangle(96, 214, 116, 214, 100, 250); g.fillTriangle(150, 214, 170, 214, 160, 246);
-    eyes(g, 122, 166, 146, 16, true);
-    g.fillStyle(OUT); g.fillRoundedRect(118, 182, 52, 16, 8);
-    g.fillStyle(0xffffff); g.fillRect(126, 182, 8, 8); g.fillRect(152, 182, 8, 8);
-  });
-}
-
-// ---------- Boss (case 512x512) ----------
-export function bossTextures(scene) {
-  tex(scene, 'boss_roiorage', 512, 512, (g) => {
-    stormCloud(g, 0x7d74c4, 0x4c4590, 0, 40, 2);
-    // couronne
-    const crown = [{ x: 170, y: 150 }, { x: 190, y: 70 }, { x: 225, y: 120 }, { x: 256, y: 50 }, { x: 287, y: 120 }, { x: 322, y: 70 }, { x: 342, y: 150 }];
-    g.fillStyle(OUT); g.fillPoints(crown.map(p => ({ x: p.x, y: p.y - 8 })).concat([{ x: 350, y: 160 }, { x: 162, y: 160 }]), true);
-    g.fillStyle(0xffcf3f); g.fillPoints(crown.concat([{ x: 342, y: 150 }, { x: 170, y: 150 }]), true);
-    g.fillStyle(0x5ef0e0); g.fillCircle(256, 118, 12); g.fillCircle(205, 128, 8); g.fillCircle(307, 128, 8);
-    // yeux lumineux
-    g.fillStyle(0x5ef0e0, 0.35); g.fillCircle(210, 270, 48); g.fillCircle(310, 270, 48);
-    g.fillStyle(0xffffff); g.fillCircle(210, 270, 30); g.fillCircle(310, 270, 30);
-    g.fillStyle(0x1fb7c9); g.fillCircle(218, 274, 16); g.fillCircle(318, 274, 16);
-    g.lineStyle(12, OUT); g.lineBetween(170, 218, 240, 244); g.lineBetween(350, 218, 280, 244);
-    g.lineStyle(10, OUT); g.beginPath(); g.arc(260, 370, 40, Math.PI + 0.5, -0.5); g.strokePath();
-    // éclairs
-    const bolt = (x) => { g.fillStyle(OUT); g.fillPoints([{ x, y: 420 }, { x: x + 30, y: 420 }, { x: x + 10, y: 460 }, { x: x + 30, y: 460 }, { x: x - 10, y: 510 }, { x: x, y: 470 }, { x: x - 18, y: 470 }], true); g.fillStyle(0xffe14d); g.fillPoints([{ x: x + 4, y: 426 }, { x: x + 22, y: 426 }, { x: x + 4, y: 464 }, { x: x + 20, y: 464 }, { x: x - 4, y: 498 }, { x: x + 4, y: 466 }, { x: x - 10, y: 466 }], true); };
-    bolt(160); bolt(340);
-  });
-  tex(scene, 'shield', 512, 512, (g) => {
-    g.fillStyle(0x5ef0e0, 0.18); g.fillCircle(256, 256, 250);
-    g.lineStyle(10, 0x9ffcf2, 0.9); g.strokeCircle(256, 256, 244);
-    g.lineStyle(4, 0xffffff, 0.6); g.beginPath(); g.arc(256, 256, 220, 3.6, 4.6); g.strokePath();
-  });
-}
-
 // ---------- Objets et décor (cases 128x128, sauf l'arbre) ----------
 export function itemTextures(scene) {
   tex(scene, 'ico_coin', 128, 128, (g) => {
@@ -174,22 +109,9 @@ export function itemTextures(scene) {
     g.fillStyle(0xcfd6e6); g.fillPoints(blade, true);
     g.fillStyle(0xffffff); g.fillPoints([{ x: 104, y: 18 }, { x: 110, y: 18 }, { x: 106, y: 56 }, { x: 100, y: 54 }], true);
   });
-  tex(scene, 'tree', 256, 256, (g) => {
-    rrectO(g, 110, 140, 36, 116, 10, 0x8a5a3a);
-    const leaves = [[128, 90, 58], [80, 120, 42], [176, 120, 42], [128, 140, 44]];
-    g.fillStyle(OUT); leaves.forEach(([x, y, r]) => g.fillCircle(x, y, r + 6));
-    g.fillStyle(0x2a9f9a); leaves.forEach(([x, y, r]) => g.fillCircle(x, y, r));
-    g.fillStyle(0x52d6c3); leaves.forEach(([x, y, r]) => g.fillCircle(x - 8, y - 10, r * 0.6));
-    g.fillStyle(0xfff6a8); [[100, 80], [150, 100], [90, 130], [170, 135], [130, 60]].forEach(([x, y]) => g.fillCircle(x, y, 5));
-  });
   tex(scene, 'stump', 256, 256, (g) => {
     rrectO(g, 106, 216, 44, 40, 8, 0x8a5a3a);
     g.fillStyle(0xe2b27a); g.fillEllipse(128, 216, 44, 14);
-  });
-  tex(scene, 'sign', 128, 128, (g) => {
-    rrectO(g, 58, 60, 12, 66, 4, 0x8a5a3a, 5);
-    rrectO(g, 14, 18, 100, 52, 10, 0xd9a066, 5);
-    g.fillStyle(0x8a5a3a); g.fillRect(26, 32, 76, 6); g.fillRect(26, 48, 60, 6);
   });
   const lever = (key, on) => tex(scene, key, 128, 128, (g) => {
     g.lineStyle(16, OUT); g.lineBetween(64, 100, on ? 104 : 24, 34);
@@ -198,15 +120,6 @@ export function itemTextures(scene) {
     rrectO(g, 30, 96, 68, 26, 8, 0x7a6a9e, 5);
   });
   lever('lever_off', false); lever('lever_on', true);
-  const sw = (key, on) => tex(scene, key, 128, 128, (g) => {
-    if (on) { g.fillStyle(0x5ef0e0, 0.35); g.fillCircle(64, 56, 60); }
-    const p = [{ x: 64, y: 6 }, { x: 94, y: 50 }, { x: 64, y: 100 }, { x: 34, y: 50 }];
-    g.fillStyle(OUT); g.fillPoints(p.map(q => ({ x: 64 + (q.x - 64) * 1.15, y: 53 + (q.y - 53) * 1.12 })), true);
-    g.fillStyle(on ? 0x7ffff0 : 0x6b5aa8); g.fillPoints(p, true);
-    g.fillStyle(0xffffff, on ? 0.9 : 0.35); g.fillPoints([{ x: 64, y: 14 }, { x: 84, y: 48 }, { x: 64, y: 48 }], true);
-    rrectO(g, 34, 100, 60, 22, 6, 0x7a6a9e, 5);
-  });
-  sw('switch_off', false); sw('switch_on', true);
   tex(scene, 'plume', 128, 128, (g) => {
     const b = [[40, 72, 26], [64, 56, 32], [90, 70, 26], [62, 84, 28]];
     g.fillStyle(OUT); b.forEach(([x, y, r]) => g.fillCircle(x, y, r + 5));
@@ -225,9 +138,9 @@ export function itemTextures(scene) {
 // Le dessus de la plateforme est à 20 px du haut de l'image.
 export const PLATFORM_TOP = 20;
 
-export function platformTexture(scene, type, w, U = null) {
-  const pal = U ? { c: U.cloud, t: U.cloudTop, r: U.rock, g: U.glow, id: U.id } : { c: 0xcfc4f7, t: 0xf3efff, r: 0x8a79b8, g: 0x5ef0e0, id: 'base' };
-  const key = `plat_${pal.id}_${type}_${w}`;
+export function platformTexture(scene, type, w, U) {
+  const pal = { c: U.cloud, t: U.cloudTop, r: U.rock, g: U.glow };
+  const key = `plat_${U.id}_${type}_${w}`;
   return tex(scene, key, w, 120, (g) => {
     if (type === 'cloud') {
       const bumps = [];
@@ -257,11 +170,6 @@ export function platformTexture(scene, type, w, U = null) {
         g.fillStyle(0xb07b48); g.fillRect(x + 6, 20, 32, 22);
         g.fillStyle(0x8a5a3a); g.fillRect(x + 6, 34, 32, 4);
       }
-    } else if (type === 'boat') {
-      g.fillStyle(OUT); g.fillRoundedRect(0, 16, w, 70, { tl: 6, tr: 6, bl: 40, br: 40 });
-      g.fillStyle(0xb07b48); g.fillRoundedRect(6, 22, w - 12, 58, { tl: 4, tr: 4, bl: 34, br: 34 });
-      g.fillStyle(0x8a5a3a); for (let y = 40; y < 80; y += 16) g.fillRect(10, y, w - 20, 4);
-      g.fillStyle(0xffe27a); for (let x = 30; x < w - 20; x += 60) g.fillCircle(x, 50, 7);
     }
   });
 }
@@ -332,7 +240,5 @@ export function treePlaceholder(scene, U) {
 
 export function createAllTextures(scene, colors) {
   colors.forEach(c => heroTexture(scene, c));
-  monsterTextures(scene);
-  bossTextures(scene);
   itemTextures(scene);
 }

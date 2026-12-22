@@ -80,11 +80,11 @@ export function universeArt(scene, art) {
 
 // Icônes : [planche, case]. icones = icones_1 (8x8), icones2 = icones_2 (8x6).
 export const ICONS = {
-  coin: ['icones', 0], wood: ['icones', 2], nail: ['icones', 4], nails: ['icones', 5], crystal: ['icones', 7], life: ['icones', 8], fly: ['icones', 9],
-  planks: ['icones', 3], heart: ['icones', 14], star: ['icones', 15], hammer: ['icones', 20], saw: ['icones', 21], arrow: ['icones', 27],
-  bridge: ['icones2', 0], ladder: ['icones2', 1], boat: ['icones2', 2], sail: ['icones2', 3], propeller: ['icones2', 4],
+  coin: ['icones', 0], wood: ['icones', 2], nail: ['icones', 4], crystal: ['icones', 7], life: ['icones', 8], fly: ['icones', 9],
+  heart: ['icones', 14], star: ['icones', 15], hammer: ['icones', 20], arrow: ['icones', 27],
+  bridge: ['icones2', 0], boat: ['icones2', 2], sail: ['icones2', 3], propeller: ['icones2', 4],
   spring: ['icones2', 6], lever: ['icones2', 8], crate: ['icones2', 9], chest: ['icones2', 11], padlock: ['icones2', 12],
-  sack: ['icones2', 23], magnifier: ['icones2', 21], allCrystals: ['icones2', 34], lantern: ['icones2', 40], campfire: ['icones2', 43],
+  sack: ['icones2', 23], allCrystals: ['icones2', 34], lantern: ['icones2', 40], campfire: ['icones2', 43],
 };
 const ICON_FALLBACK = { coin: 'ico_coin', wood: 'ico_wood', crystal: 'ico_crystal', life: 'ico_potion_vie', fly: 'ico_potion_vol', heart: 'ico_heart' };
 

@@ -1,4 +1,4 @@
-import { GAME_W, GAME_H, FONT } from '../config.js';
+import { GAME_W, GAME_H } from '../config.js';
 import { State } from '../state.js';
 import { music } from '../music.js';
 import { UI, TXT, button } from '../ui/theme.js';

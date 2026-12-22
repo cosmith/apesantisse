@@ -1,4 +1,4 @@
-import { TUNING as T, SHEETS, FONT } from '../config.js';
+import { TUNING as T, HERO_SCALE } from '../config.js';
 import { sfx } from '../sfx.js';
 import { State } from '../state.js';
 import { item } from '../items.js';
@@ -16,7 +16,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.playerName = opts.name;
     this.color = opts.color;
 
-    this.setScale(SHEETS.hero.scale).setDepth(20);
+    this.setScale(HERO_SCALE).setDepth(20);
     // vraie planche d'images (24 cases) ou image provisoire (1 case)
     this.animated = scene.textures.get(opts.texture).frameTotal > 20;
     this.sheet = opts.texture;
