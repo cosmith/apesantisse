@@ -1,6 +1,6 @@
 import { TUNING as T } from '../config.js';
 import { sfx } from '../sfx.js';
-import { icon } from '../art.js';
+import { addIcon } from '../icons.js';
 import { TXT, UI } from '../ui/theme.js';
 
 // Objets à ramasser : or, bois, clous, potions, cristal.
@@ -22,8 +22,7 @@ export class Loot {
 
   spawn(kind, x, y, opts = {}) {
     const k = KINDS[kind];
-    const [tex, frame] = icon(this.scene, kind);
-    const s = this.scene.add.image(x, y, tex, frame).setScale(k.scale).setDepth(12);
+    const s = addIcon(this.scene, x, y, kind).setScale(k.scale).setDepth(12);
     s.kind = kind;
     s.baseY = y;
     s.phase = Math.random() * 6;
@@ -60,7 +59,7 @@ export class Loot {
         const d = Phaser.Math.Distance.Between(p.x, p.y, s.x, s.y);
         if (d < bd) { bd = d; best = p; }
       }
-      if (k.magnet && bd < (this.scene.magnetRadius || 170)) {
+      if (k.magnet && bd < this.scene.magnetRadius) {
         s.x += (best.x - s.x) * 0.15;
         s.y += (best.y - s.y) * 0.15;
         s.baseY = s.y;
@@ -92,14 +91,13 @@ export class Loot {
         if (got <= 0) return false;  // PV déjà pleins : on laisse la potion
         if (s.opts.owner) s.opts.owner.koPotionsLeft--;
         sfx.potion(); sc.floatText(p.x, p.y - 100, `+${got} PV`, '#7dff9b');
-        sc.playFx('sparkle', p.x, p.y, 0.6); if (p.playSpecial) p.playSpecial('drink', 450); return true;
+        sc.playFx('sparkle', p.x, p.y, 0.6); p.playSpecial('drink', 450); return true;
       }
       case 'fly':
-        if (p.playSpecial) p.playSpecial('drink', 450);
+        p.playSpecial('drink', 450);
         sc.startFlight(s.x, s.y, s.opts.home); return true;
       case 'crystal':
         sc.playFx('magic', s.x, s.y, 1.4); sc.onCrystal(); return true;
     }
-    return false;
   }
 }

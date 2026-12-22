@@ -23,3 +23,5 @@ export function patchPhaserText() {
 
 // Nom d'un monde au milieu d'une phrase : « Le Ciel » devient « le Ciel ».
 export const mid = (name) => name.replace(/^(Le|La|Les|L')(?=[ A-ZÀ-Ý])/, (a) => a.toLowerCase());
+// Une majuscule au début d'une phrase : « le Roi Taupe » devient « Le Roi Taupe ».
+export const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);

@@ -1,5 +1,6 @@
 import { GAME_W } from '../config.js';
-import { icon, iconRef } from '../art.js';
+import { addIcon } from '../icons.js';
+import { cap } from '../ui/typo.js';
 import { State } from '../state.js';
 import { UI, TXT, panelKey, pillKey, ringKey, drawBar } from '../ui/theme.js';
 
@@ -9,7 +10,6 @@ export class Hud {
     this.scene = scene;
     this.players = players;
     const fix = (o) => o.setScrollFactor(0).setDepth(150);
-    this.fix = fix;
     const hasPortraits = scene.textures.exists('portraits');
 
     // panneaux des joueurs (derrière), dessin des barres (devant)
@@ -26,28 +26,22 @@ export class Hud {
         portrait.base = p.color.id === 'fille' ? 4 : 0;   // ligne du haut : garçon, ligne du bas : fille
       }
       const tx = rx + s * 86;
-      const name = fix(scene.add.text(tx, 56, p.playerName, TXT.label(34, accent)).setOrigin(left ? 0 : 1, 0.5));
+      fix(scene.add.text(tx, 56, p.playerName, TXT.label(34, accent)).setOrigin(left ? 0 : 1, 0.5));
       const hp = fix(scene.add.text(left ? tx + 290 : tx - 290, 58, '', TXT.label(22)).setOrigin(left ? 1 : 0, 0.5));
-      const [ht, hf] = icon(scene, 'heart');
-      fix(scene.add.image(tx + s * 10, 104, ht, hf).setScale(0.3).setDepth(152));
+      fix(addIcon(scene, tx + s * 10, 104, 'heart').setScale(0.3));
       // réserve de potions et arme à distance, sous le panneau
-      const [pt, pf] = icon(scene, 'life');
       const pillX = left ? 200 : GAME_W - 200;
       fix(scene.add.image(pillX, 182, pillKey(scene, 190, 52, accent)));
-      const potIcon = fix(scene.add.image(pillX - 60, 180, pt, pf).setScale(0.26));
+      const potIcon = fix(addIcon(scene, pillX - 60, 180, 'life').setScale(0.26));
       const pot = fix(scene.add.text(pillX - 32, 182, '', TXT.label(24)).setOrigin(0, 0.5));
-      let ranged = null;
-      if (p.rangedWeapon) {
-        const [rt, rf] = iconRef(scene, p.rangedWeapon.icon);
-        ranged = fix(scene.add.image(pillX + 58, 180, rt, rf).setScale(0.3));
-      }
-      return { p, left, tx, name, hp, portrait, pot, potIcon, ranged };
+      if (p.rangedWeapon) fix(addIcon(scene, pillX + 58, 180, p.rangedWeapon.icon).setScale(0.3));
+      return { p, left, tx, hp, portrait, pot, potIcon };
     });
 
     // capsule centrale : or, bois, clous, cristaux + niveau
     const cx = GAME_W / 2;
     fix(scene.add.image(cx, 74, panelKey(scene, 800, 112, { accent: UI.gold, radius: 46, crystals: false, alpha: 0.9, top: '#3a2378', bottom: '#1b0e40' })));
-    const ic = (n, x, sc) => { const [t, f] = icon(scene, n); return fix(scene.add.image(x, 56, t, f).setScale(sc)); };
+    const ic = (name, x, sc) => fix(addIcon(scene, x, 56, name).setScale(sc));
     ic('coin', cx - 340, 0.36);
     this.gold = fix(scene.add.text(cx - 310, 56, '0', TXT.label(34, UI.gold)).setOrigin(0, 0.5));
     ic('wood', cx - 168, 0.42);
@@ -112,14 +106,14 @@ export class Hud {
     }
 
     const boss = sc.boss;
-    const showBoss = !!(boss && sc.arenaLocked && boss.state !== 'dead');
+    const showBoss = sc.arenaLocked && boss.state !== 'dead';
     this.bossText.setVisible(showBoss); this.bossPanel.setVisible(showBoss);
     if (showBoss) {
       // collée sous le bandeau du haut (plus bas seulement si la jauge de vol est affichée) : elle ne cache pas le boss
       const bw = 720, by = flyLeft > 0 ? 250 : 194;
       this.bossPanel.y = by; this.bossText.y = by - 22;
       drawBar(g, cx - bw / 2, by + 4, bw, 26, boss.hp / boss.maxHp, boss.vulnerable ? 0xff9ad8 : 0xffc23f, { segments: 10 });
-      const n = boss.bossName.charAt(0).toUpperCase() + boss.bossName.slice(1);
+      const n = cap(boss.bossName);
       this.bossText.setText(boss.vulnerable ? `${n} : bouclier cassé, frappez !` : n);
       this.bossText.setColor(boss.vulnerable ? UI.pink : UI.white);
     }

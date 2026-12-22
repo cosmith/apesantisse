@@ -2,7 +2,7 @@ import { TUNING as T, HERO_SCALE } from '../config.js';
 import { sfx } from '../sfx.js';
 import { State } from '../state.js';
 import { item } from '../items.js';
-import { iconRef } from '../art.js';
+import { addIcon } from '../icons.js';
 import { nameTag } from '../ui/theme.js';
 
 // Un héros (joueur 1 = le garçon, joueur 2 = la fille).
@@ -18,9 +18,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     this.setScale(HERO_SCALE).setDepth(20);
     // vraie planche d'images (24 cases) ou image provisoire (1 case)
-    this.animated = scene.textures.get(opts.texture).frameTotal > 20;
     this.sheet = opts.texture;
     this.sheetB = opts.texture.replace('hero_', 'heroB_');
+    this.animated = scene.anims.exists(this.sheet + '_walk');
     if (this.animated) this.body.setSize(96, 184).setOffset(80, 52);   // pieds à 20 px du bas de la case
     else this.body.setSize(110, 205).setOffset(73, 40);
     this.setCollideWorldBounds(true);
@@ -50,11 +50,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.stars = scene.add.text(x, y, '✦ ✧ ✦', { fontSize: '26px', color: '#ffe27a' }).setOrigin(0.5).setDepth(23).setVisible(false);
     // petit habit (chapeau, couronne…) affiché à côté du prénom
     const outfit = State.d.players[this.index].outfit;
-    this.badge = null;
-    if (outfit) {
-      const [t, f] = iconRef(scene, item(outfit).icon);
-      this.badge = scene.add.image(x, y, t, f).setScale(0.34).setDepth(22);
-    }
+    this.badge = outfit ? addIcon(scene, x, y, item(outfit).icon).setScale(0.34).setDepth(22) : null;
   }
 
   // Recalcule les forces depuis la partie (après un niveau gagné, un achat…).
@@ -139,10 +135,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // potion de vie achetée au marché : bue toute seule quand il reste peu de PV
     if (this.potions > 0 && this.hp > 0 && this.hp <= this.maxHp * 0.3 && !this.stunned) {
       this.potions--;
-      this.heal(25);
+      this.heal(T.bagPotionHeal);
       sfx.potion();
       this.playSpecial('drink', 450);
-      this.scene.floatText(this.x, this.y - 120, '+25 PV (potion)', '#7dff9b');
+      this.scene.floatText(this.x, this.y - 120, `+${T.bagPotionHeal} PV (potion)`, '#7dff9b');
     }
 
     this.speedMul = 1;

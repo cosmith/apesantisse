@@ -1,5 +1,5 @@
-import { GAME_W, GAME_H, TUNING as T, CONTROLS, SHOOT_CODES, OUTLINE, HEROES } from '../config.js';
-import { createAllTextures, platformTexture, PLATFORM_TOP } from '../assets.js';
+import { GAME_W, GAME_H, TUNING as T, CONTROLS, SHOOT_CODES, OUTLINE, HEROES, KEY_HELP, PLANK_KEYS, COSTS, PLANK_MAX } from '../config.js';
+import { platformTexture, PLATFORM_TOP } from '../placeholders.js';
 import { sfx } from '../sfx.js';
 import { music } from '../music.js';
 import { Player } from '../entities/Player.js';
@@ -10,28 +10,18 @@ import { Tree, Lever, CrystalSwitch, Stall } from '../systems/Interactables.js';
 import { BridgeSite, BoatSite, SpringSite, FireSite, Crate, Chest, chips } from '../systems/Build.js';
 import { Dialog } from '../systems/Dialog.js';
 import { Hud } from '../systems/Hud.js';
-import { loadUniverseArt, universeArt, makeMonsterAnims, makeCommonAnims, PLATFORM_LINE, icon } from '../art.js';
+import { loadUniverseArt, universeArt, addPiece, makeMonsterAnims } from '../art.js';
+import { addIcon } from '../icons.js';
 import { byId } from '../universes.js';
 import { State } from '../state.js';
 import { SKY1 } from '../levels/sky1.js';
 import { generateLevel } from '../levels/generator.js';
 import { openMarket } from '../ui/market.js';
 import { UI, TXT, panel, pillKey, button, title, lightRays, sparkles, glowKey, keyLine } from '../ui/theme.js';
+import { cap } from '../ui/typo.js';
 import { plankKey, PLANK_TOP, slashKey, orbKey, coreKey, waveKey, beamKey, clockKey } from '../ui/props.js';
 
-const PLANK_COST = 2, PLANK_W = 190, PLANK_MAX = 12;
-
-// Le niveau du ciel est fait à la main ; il a l'ancienne forme (un seul pont, un seul levier) : on la met à jour.
-function normalize(L) {
-  return {
-    ...L,
-    bridges: L.bridges || (L.bridge ? [L.bridge] : []),
-    levers: L.levers || (L.lever ? [{ ...L.lever, stairs: L.stairs || [] }] : []),
-    flyPotions: L.flyPotions || (L.flyPotion ? [L.flyPotion] : []),
-    boats: L.boats || [], shops: L.shops || [], decor: L.decor || [], movers: L.movers || [], solids: L.solids || [],
-    crates: L.crates || [], springs: L.springs || [], fires: L.fires || [], chests: L.chests || [],
-  };
-}
+const PLANK_W = 190, PLANK_COST = COSTS.plank.wood;
 
 // Scène d'un niveau : un univers, ses plateformes, ses monstres, son boss et son cristal.
 export class LevelScene extends Phaser.Scene {
@@ -41,11 +31,11 @@ export class LevelScene extends Phaser.Scene {
     this.U = byId(data.uid);
     const done = State.d.done.filter(id => id !== this.U.id).length;
     this.difficulty = done;
-    this.L = normalize(this.U.id === 'ciel' ? SKY1 : generateLevel(this.U, { index: done, shop: done % 3 === 2 }));
+    this.L = this.U.id === 'ciel' ? SKY1 : generateLevel(this.U, done, done % 3 === 2);
   }
 
   preload() {
-    loadUniverseArt(this, this.U.art);
+    loadUniverseArt(this, this.U);
   }
 
   // or, bois et clous : communs aux deux joueurs et gardés dans la partie
@@ -58,11 +48,8 @@ export class LevelScene extends Phaser.Scene {
 
   create() {
     const L = this.L, U = this.U;
-    createAllTextures(this, HEROES);
-    makeCommonAnims(this);
-    this.A = universeArt(this, U.art);
-    makeMonsterAnims(this, this.A.monsters);
-    this.hasArt = (k) => !!k && this.textures.exists(k);
+    this.A = universeArt(this, U);
+    makeMonsterAnims(this, U.id);
 
     this.kills = 0;
     this.crystalTaken = false;
@@ -119,6 +106,7 @@ export class LevelScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- décor
   drawBackground() {
+    this.skyLayers = [];
     if (this.A.bg) return this.drawImageBackground(this.A.bg);
     const U = this.U, L = this.L;
     const key = 'sky_' + U.id;
@@ -184,13 +172,12 @@ export class LevelScene extends Phaser.Scene {
   addMover(m) {
     const A = this.A;
     let img;
-    const artKey = A.rocher;
-    if (artKey) {
-      const tex = this.textures.get(artKey).getSourceImage();
-      const sc = (m.w * 1.25) / tex.width, top = (PLATFORM_LINE[artKey] ?? 0.12) * tex.height;
-      img = this.physics.add.image(m.x + m.w / 2, m.y - top * sc + tex.height * sc / 2, artKey).setScale(sc).setDepth(8);
+    if (A.rocher) {
+      const { key, width, height, line } = A.rocher;
+      const sc = (m.w * 1.25) / width, top = line * height;
+      img = this.physics.add.image(m.x + m.w / 2, m.y - top * sc + height * sc / 2, key).setScale(sc).setDepth(8);
       img.body.setAllowGravity(false).setImmovable(true);
-      img.body.setSize(m.w / sc, 30 / sc).setOffset((tex.width - m.w / sc) / 2, top);
+      img.body.setSize(m.w / sc, 30 / sc).setOffset((width - m.w / sc) / 2, top);
     } else {
       const key = platformTexture(this, m.t, m.w, this.U);
       img = this.physics.add.image(m.x + m.w / 2, m.y - PLATFORM_TOP + 60, key).setDepth(8);
@@ -211,27 +198,23 @@ export class LevelScene extends Phaser.Scene {
     const c = this.add.container(0, 0).setDepth(8);
     const rnd = new Phaser.Math.RandomDataGenerator([String(x + y)]);
     if (w <= 260 && A.petit) {
-      const t = this.textures.get(A.petit).getSourceImage();
-      const sc = (w + 70) / t.width;
-      c.add(this.add.image(x + w / 2, y, A.petit).setOrigin(0.5, PLATFORM_LINE[A.petit] ?? 0.1).setScale(sc));
+      c.add(addPiece(this, x + w / 2, y, A.petit).setScale((w + 70) / A.petit.width));
       return c;
     }
-    const keys = [A.grand, A.moyen].filter(Boolean);
+    const clouds = [A.grand, A.moyen].filter(Boolean);
     const n = Math.max(1, Math.round(w / 300)), step = w / n;
     for (let i = 0; i < n; i++) {
-      const key = rnd.pick(keys);
-      const t = this.textures.get(key).getSourceImage();
-      const sc = Phaser.Math.Clamp((step * 1.4) / t.width, 0.7, 1.5);
-      c.add(this.add.image(x + step * (i + 0.5), y, key).setOrigin(0.5, PLATFORM_LINE[key] ?? 0.1).setScale(sc).setFlipX(rnd.frac() < 0.5));
+      const cloud = rnd.pick(clouds);
+      const sc = Phaser.Math.Clamp((step * 1.4) / cloud.width, 0.7, 1.5);
+      c.add(addPiece(this, x + step * (i + 0.5), y, cloud).setScale(sc).setFlipX(rnd.frac() < 0.5));
     }
     return c;
   }
 
   rockArt(x, y, w) {
-    const k = this.A.rocher;
-    const t = this.textures.get(k).getSourceImage();
+    const { rocher } = this.A;
     const c = this.add.container(0, 0).setDepth(8);
-    c.add(this.add.image(x + w / 2, y, k).setOrigin(0.5, PLATFORM_LINE[k] ?? 0.12).setScale((w * 1.25) / t.width));
+    c.add(addPiece(this, x + w / 2, y, rocher).setScale((w * 1.25) / rocher.width));
     return c;
   }
 
@@ -240,13 +223,12 @@ export class LevelScene extends Phaser.Scene {
     const A = this.A;
     const c = this.add.container(0, 0).setDepth(7);
     const rows = Math.ceil(Math.min(s.h, 700) / 110);
-    const keys = [A.grand, A.moyen || A.grand];
+    const clouds = [A.grand, A.moyen || A.grand];
     for (let r = rows - 1; r >= 0; r--) {
       const n = Math.max(2, Math.round(s.w / 230));
       for (let i = 0; i < n; i++) {
-        const key = keys[(i + r) % 2];
-        const t = this.textures.get(key).getSourceImage();
-        const im = this.add.image(s.x + (s.w / n) * (i + 0.5), s.y + r * 110, key).setOrigin(0.5, PLATFORM_LINE[key] ?? 0.1).setScale(Math.min(0.95, 600 / t.width));
+        const cloud = clouds[(i + r) % 2];
+        const im = addPiece(this, s.x + (s.w / n) * (i + 0.5), s.y + r * 110, cloud).setScale(Math.min(0.95, 600 / cloud.width));
         if (r > 0) im.setTint(0xd9d0f5);
         c.add(im);
       }
@@ -256,8 +238,8 @@ export class LevelScene extends Phaser.Scene {
 
   decorArt() {
     for (const d of this.L.decor) {
-      const key = d.key || this.A.decor[(d.i || 0) % Math.max(1, this.A.decor.length)];
-      if (!this.hasArt(key)) continue;
+      const key = d.key || this.A.decor[d.i % this.A.decor.length];
+      if (!this.textures.exists(key)) continue;
       const im = this.add.image(d.x, d.y, key).setOrigin(0.5, d.o ?? 0.5).setScale(d.s ?? 1).setDepth(4);
       if (im.displayHeight > 360) im.setScale(im.scale * 360 / im.displayHeight);
       if (d.float) {
@@ -299,11 +281,11 @@ export class LevelScene extends Phaser.Scene {
       this.addSite(new BridgeSite(this, br, planks, art));
     }
     // Bateaux volants : la coque en bois, puis le mât à porter à deux.
-    for (const bo of L.boats) this.addSite(new BoatSite(this, { ...bo, mast: bo.mast || { x: bo.signX - 420, y: bo.y } }));
+    for (const bo of L.boats) this.addSite(new BoatSite(this, bo));
     for (const sp of L.springs) this.addSite(new SpringSite(this, sp));
     for (const f of L.fires) this.addSite(new FireSite(this, f));
-    for (const c of L.crates) this.interactables.push(new Crate(this, c.x, c.y, c));
-    for (const c of L.chests) this.interactables.push(new Chest(this, c.x, c.y, c));
+    for (const c of L.crates) this.interactables.push(new Crate(this, c.x, c.y));
+    for (const c of L.chests) this.interactables.push(new Chest(this, c.x, c.y, c.coins));
 
     // Courte échelle : levier en haut de la falaise.
     for (const lv of L.levers) {
@@ -348,13 +330,13 @@ export class LevelScene extends Phaser.Scene {
     p.playSpecial('lever', 260);
     this.floatText(x, y - 50, `-${PLANK_COST} bois`, '#ffcf9a', 24);
     this.planks.push({ img, zone });
-    // pas plus de 12 planches à la fois : la plus vieille s'en va
+    // trop de planches à la fois : la plus vieille s'en va
     if (this.planks.length > PLANK_MAX) {
       const old = this.planks.shift();
       old.zone.destroy();
       this.tweens.add({ targets: old.img, alpha: 0, y: old.img.y + 40, duration: 400, onComplete: () => old.img.destroy() });
     }
-    if (!this.plankTold) { this.plankTold = true; this.say('Une planche ! Elle flotte là où vous la posez. Chaque planche coûte 2 bois.', 3600); }
+    if (!this.plankTold) { this.plankTold = true; this.say(`Une planche ! Elle flotte là où vous la posez. Chaque planche coûte ${PLANK_COST} bois.`, 3600); }
   }
 
   spawnPlayers() {
@@ -385,12 +367,8 @@ export class LevelScene extends Phaser.Scene {
   }
 
   buildArena() {
-    const A = this.L.arena, U = this.U;
-    const b = U.boss;
-    this.boss = new Boss(this, {
-      ...A.boss, id: U.id, name: b.name, attacks: b.attacks, color: b.color, bodyColor: U.rock,
-      sheet: b.sheet || this.A.boss, final: !!b.final,
-    }, A);
+    const A = this.L.arena;
+    this.boss = new Boss(this, this.U, this.A.boss, A);
     this.switches = A.switches.map(s => new CrystalSwitch(this, s.x, s.y, () => this.checkSwitches()));
     this.switches.forEach(s => this.interactables.push(s));
     // murs invisibles fermés quand le combat commence
@@ -445,11 +423,11 @@ export class LevelScene extends Phaser.Scene {
 
   // Tir à distance (arc, baguette, lance-pierre, boomerang).
   shoot(p, w) {
-    const key = { arrow: 'arrow', star: 'star', boomerang: 'boomerang', stone: 'stone' }[w.shot] || 'arrow';
+    const key = w.shot;   // arrow, star, boomerang ou stone
     let s;
-    if (key === 'arrow') { const [t, f] = icon(this, 'arrow'); s = this.add.image(p.x + p.facing * 50, p.y - 20, t, f).setScale(0.45).setAngle(p.facing > 0 ? 45 : -135); }
-    else if (key === 'star') { const [t, f] = icon(this, 'star'); s = this.add.image(p.x + p.facing * 50, p.y - 20, t, f).setScale(0.35); }
-    else if (key === 'boomerang') { s = this.add.image(p.x + p.facing * 50, p.y - 20, 'icones', 36).setScale(0.4); }
+    if (key === 'arrow') s = addIcon(this, p.x + p.facing * 50, p.y - 20, 'arrow').setScale(0.45).setAngle(p.facing > 0 ? 45 : -135);
+    else if (key === 'star') s = addIcon(this, p.x + p.facing * 50, p.y - 20, 'star').setScale(0.35);
+    else if (key === 'boomerang') s = addIcon(this, p.x + p.facing * 50, p.y - 20, 'boomerang').setScale(0.4);
     else { s = this.add.image(p.x + p.facing * 50, p.y - 20, 'spark').setTint(0x8a7a6a).setScale(1.2); }
     s.setDepth(24);
     s.vx = p.facing * (key === 'boomerang' ? 900 : 1150);
@@ -611,7 +589,7 @@ export class LevelScene extends Phaser.Scene {
 
   // Un éclair (ou glaçon, comète…) qui tombe là où un joueur se tient.
   bossStrike(boss) {
-    const color = boss.cfg.color;
+    const color = boss.color;
     const target = Phaser.Utils.Array.GetRandom(this.players);
     const x = target.x, floor = this.L.arena.floorY;
     const warn = this.warnSpot(x, floor, color);
@@ -626,7 +604,7 @@ export class LevelScene extends Phaser.Scene {
 
   // Une pluie de boules (feu, rochers, bonbons…) : on voit où elles vont tomber.
   bossRain(boss) {
-    const A = this.L.arena, color = boss.cfg.color, ADD = Phaser.BlendModes.ADD;
+    const A = this.L.arena, color = boss.color, ADD = Phaser.BlendModes.ADD;
     const spots = this.players.map(p => p.x);
     for (let i = 0; i < 3; i++) spots.push(Phaser.Math.Between(A.x0 + 150, A.x1 - 150));
     spots.forEach((x, i) => {
@@ -662,7 +640,7 @@ export class LevelScene extends Phaser.Scene {
 
   // Une vague au sol qui part du boss vers les deux côtés : il faut sauter par-dessus !
   bossWave(boss) {
-    const A = this.L.arena, color = boss.cfg.color;
+    const A = this.L.arena, color = boss.color;
     this.floatText(boss.x, A.floorY - 260, 'Sautez !', '#ffffff', 48);
     const warn = this.warnSpot(boss.x, A.floorY, color, 260, false);
     this.time.delayedCall(700, () => {
@@ -699,11 +677,10 @@ export class LevelScene extends Phaser.Scene {
   bossSummon(boss) {
     const A = this.L.arena, U = this.U;
     if (this.monsters.length >= 3) return;
-    const walkers = U.monsters.map((m, i) => ({ m, i })).filter(o => !o.m.flying);
-    const pick = walkers.length ? walkers : U.monsters.map((m, i) => ({ m, i }));
+    const walkers = U.monsters.filter(m => !m.flying);
     [A.x0 + 450, A.x1 - 450].forEach(x => {
-      const o = Phaser.Utils.Array.GetRandom(pick);
-      const m = this.addMonster({ type: `${U.id}:${o.i}`, x, y: A.floorY - (o.m.flying ? 260 : 80), range: 220 });
+      const kind = Phaser.Utils.Array.GetRandom(walkers.length ? walkers : U.monsters);
+      const m = this.addMonster({ type: `${U.id}:${kind.row}`, x, y: A.floorY - (kind.flying ? 260 : 80), range: 220 });
       this.burst(m.x, m.y, 0xd7ccff, 10);
     });
     this.say(`${cap(boss.bossName)} appelle ses monstres !`, 2500);
@@ -741,8 +718,7 @@ export class LevelScene extends Phaser.Scene {
     fix(this.add.rectangle(0, 0, GAME_W, GAME_H, 0x120830, 0.8).setOrigin(0));
     fix(panel(this, cx, 560, 1240, 820, { accent: UI.gold, radius: 60 }));
     fix(lightRays(this, cx, 250, 330));
-    const sheet = this.textures.exists('icones2') ? 'icones2' : 'ico_crystal';
-    const cr = fix(this.add.image(cx, 250, sheet, sheet === 'icones2' ? this.U.crystal : undefined).setScale(0.2));
+    const cr = fix(addIcon(this, cx, 250, ['i2', this.U.crystal]).setScale(0.2));
     this.tweens.add({ targets: cr, scale: 1.6, duration: 700, ease: 'Back.Out' });
     this.tweens.add({ targets: cr, y: 235, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 700 });
     sparkles(this, 30, { x: cx - 600, y: 150, w: 1200, h: 800 }, D + 1).forEach(s => s.setScrollFactor(0));
@@ -760,11 +736,10 @@ export class LevelScene extends Phaser.Scene {
     stats.forEach(([ic, val, lab], i) => {
       const x = cx - 380 + i * 380, y = 740;
       fix(this.add.image(x, y, pillKey(this, 330, 96, UI.gold)));
-      const [t, f] = ic === 'clock' ? [clockKey(this)] : icon(this, ic);
       const v = fix(this.add.text(0, y - 16, val, TXT.label(36, UI.gold)).setOrigin(0, 0.5));
       const l = fix(this.add.text(0, y + 22, lab, TXT.label(20, UI.lilac)).setOrigin(0, 0.5));
       const total = 54 + 14 + Math.max(v.width, l.width), x0 = x - total / 2;
-      fix(this.add.image(x0 + 27, y, t, f).setScale(0.42));
+      fix((ic === 'clock' ? this.add.image(x0 + 27, y, clockKey(this)) : addIcon(this, x0 + 27, y, ic)).setScale(0.42));
       v.x = l.x = x0 + 68;
     });
     const go = () => {
@@ -790,24 +765,19 @@ export class LevelScene extends Phaser.Scene {
       this.physics.pause(); this.tweens.pauseAll(); this.time.paused = true;
       const fix = (o) => o.setScrollFactor(0).setDepth(400);
       const cx = GAME_W / 2;
-      const [a, b] = this.players.map(p => p.playerName);
       const ui = [
         fix(this.add.rectangle(0, 0, GAME_W, GAME_H, 0x120830, 0.72).setOrigin(0)),
         fix(panel(this, cx, 540, 1420, 760, { accent: UI.cyan, radius: 60 })),
         fix(title(this, cx, 254, 'Pause', 84)),
       ];
       // une ligne de touches par joueur
-      const rows = [
-        [a, this.players[0].color.css, [['A', 'D', 'marcher'], ['W', 'sauter'], ['S', 'descendre'], ['Tab', 'hache'], ['Q', 'tirer']]],
-        [b, this.players[1].color.css, [['←', '→', 'marcher'], ['↑', 'sauter'], ['↓', 'descendre'], ['Entrée', 'hache'], ['Maj dr.', 'tirer']]],
-      ];
       const line = (x, y, items) => keyLine(this, x, y, items).objs.forEach(o => ui.push(fix(o)));
-      rows.forEach(([name, col, keys], r) => {
-        const y = 372 + r * 146;
-        ui.push(fix(this.add.text(cx - 620, y - 52, name, TXT.label(34, col)).setOrigin(0, 0.5)));
-        line(cx - 620, y, keys);
+      this.players.forEach((p, i) => {
+        const y = 372 + i * 146;
+        ui.push(fix(this.add.text(cx - 620, y - 52, p.playerName, TXT.label(34, p.color.css)).setOrigin(0, 0.5)));
+        line(cx - 620, y, KEY_HELP[i]);
       });
-      line(cx - 620, 630, [['S', '+', 'Tab', 'ou', '↓', '+', 'Entrée', 'poser une planche (2 bois)']]);
+      line(cx - 620, 630, [[...PLANK_KEYS, `poser une planche (${PLANK_COST} bois)`]]);
       line(cx - 620, 712, [['M', 'musique'], ['Échap', 'reprendre']]);
       ui.push(fix(button(this, cx - 250, 836, 'Reprendre (Échap)', () => this.togglePause(), { size: 32 })));
       ui.push(fix(button(this, cx + 270, 836, 'Carte (Espace)', () => this.quitToMap(), { size: 32, kind: 'lilac' })));
@@ -892,7 +862,7 @@ export class LevelScene extends Phaser.Scene {
 
     // caméra au milieu des deux joueurs
     this.camTarget.setPosition((p1.x + p2.x) / 2, GAME_H / 2);
-    if (this.skyLayers) for (const t of this.skyLayers) t.tilePositionX = this.cameras.main.scrollX * t.factor / t.scaleUsed;
+    for (const t of this.skyLayers) t.tilePositionX = this.cameras.main.scrollX * t.factor / t.scaleUsed;
 
     // dialogues déclenchés par la position
     const front = Math.max(p1.x, p2.x);
@@ -908,7 +878,7 @@ export class LevelScene extends Phaser.Scene {
       this.cameras.main.setBounds(A.x0 - 40, 0, A.x1 - A.x0 + 80, GAME_H);
       this.boss.wake(time);
       music.play({ ...this.U.music, tempo: this.U.music.tempo + 30 });
-      this.say(A.final
+      this.say(this.U.final
         ? 'Gravélius : « Vous ne me prendrez jamais le dernier cristal ! » Chacun va vers un cristal, et frappez-les en même temps !'
         : `${cap(this.boss.bossName)} se réveille ! Chacun va vers un cristal, et frappez-les en même temps !`, 4500);
     }
@@ -968,5 +938,3 @@ export class LevelScene extends Phaser.Scene {
     }
   }
 }
-
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);

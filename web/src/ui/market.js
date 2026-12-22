@@ -6,7 +6,8 @@
 // elle a donc exactement la même taille que le reste, sur tous les écrans.
 import { State } from '../state.js';
 import { ITEMS, RECIPES, TOOLS, SLOT_NAMES, search, item } from '../items.js';
-import { HEROES } from '../config.js';
+import { HEROES, TUNING, COSTS } from '../config.js';
+import { ICON_SHEETS, iconRef } from '../icons.js';
 import { sfx } from '../sfx.js';
 import { fr } from './typo.js';
 
@@ -23,13 +24,10 @@ const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 const T = (s) => esc(fr(s));
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 
-function iconHtml(ref, size = 64) {
-  const [sheet, f] = ref;
-  const cols = 8, rows = sheet === 'i2' ? 6 : 8;
-  const file = sheet === 'i2' ? 'assets/objets/icones_2.webp' : 'assets/objets/icones_1.webp';
+function iconHtml(what, size = 64) {
+  const [sheet, f] = iconRef(what), { file, rows } = ICON_SHEETS[sheet], cols = 8;
   return `<span class="mk-ico" style="width:${size}px;height:${size}px;background-image:url(${file});background-size:${cols * size}px ${rows * size}px;background-position:-${(f % cols) * size}px -${Math.floor(f / cols) * size}px"></span>`;
 }
-const COIN = ['i1', 0], WOOD = ['i1', 2], NAIL = ['i1', 4];
 
 function effect(it) {
   if (it.text) return it.text;
@@ -38,7 +36,7 @@ function effect(it) {
   if (it.hp) return `+${it.hp} PV max`;
   if (it.speed) return `Pour être beau, et +${Math.round(it.speed * 100)} % de vitesse`;
   if (it.slot === 'outfit') return 'Pour être beau ou belle !';
-  if (it.slot === 'potion') return 'Bue toute seule quand il reste peu de PV (+25 PV). 5 au plus.';
+  if (it.slot === 'potion') return `Bue toute seule quand il reste peu de PV (+${TUNING.bagPotionHeal} PV). ${TUNING.bagPotions} au plus.`;
   if (it.slot === 'nails') return 'Pour construire dans les niveaux et fabriquer à l\'atelier';
   return '';
 }
@@ -158,16 +156,16 @@ export function openMarket({ title, onClose, mode = 'market' }) {
   window.addEventListener('resize', fit);
 
   // Rappel de ce qu'on construit dans les mondes, sur les chantiers, à coups de hache.
-  const mat = (ref, n) => `${iconHtml(ref, 30)}${n}`;
-  const plan = (ref, name, what) => `<div class="mk-plan">${iconHtml(ref, 54)}<div><b>${T(name)}</b><span>${what}</span></div></div>`;
+  const mat = (what, n) => `${iconHtml(what, 30)}${n}`;
+  const plan = (ic, name, needs) => `<div class="mk-plan">${iconHtml(ic, 54)}<div><b>${T(name)}</b><span>${needs}</span></div></div>`;
   const plans = `<div class="mk-plans"><h3>${T('À construire dans les mondes, à coups de hache')}</h3><div class="row">
-    ${plan(['i2', 0], 'Passerelle', mat(WOOD, 'par planche'))}
-    ${plan(['i2', 6], 'Tremplin', mat(WOOD, 3) + ' ' + mat(NAIL, 2))}
-    ${plan(['i2', 2], 'Bateau volant', mat(WOOD, 8) + ' + le mât')}
-    ${plan(['i2', 43], 'Feu de camp', mat(WOOD, 3))}
-    ${plan(['i1', 3], 'Planche', mat(WOOD, 2) + ' où on veut')}
+    ${plan('bridge', 'Passerelle', mat('wood', 'par planche'))}
+    ${plan('spring', 'Tremplin', mat('wood', COSTS.spring.wood) + ' ' + mat('nail', COSTS.spring.nails))}
+    ${plan('boat', 'Bateau volant', mat('wood', COSTS.boat.wood) + ' + le mât')}
+    ${plan('campfire', 'Feu de camp', mat('wood', COSTS.fire.wood))}
+    ${plan('plank', 'Planche', mat('wood', COSTS.plank.wood) + ' où on veut')}
   </div></div>`;
-  const cost = (n, ref, have) => `${iconHtml(ref, 34)}<span class="${have < n ? 'lack' : ''}">${n}</span>`;
+  const cost = (n, what, have) => `${iconHtml(what, 34)}<span class="${have < n ? 'lack' : ''}">${n}</span>`;
 
   const card = (it, p) => {
     const tool = it.slot === 'tool', recipe = RECIPES.includes(it);
@@ -180,15 +178,15 @@ export function openMarket({ title, onClose, mode = 'market' }) {
         else { label = equipped ? 'Équipé' : 'Équiper'; ok = !equipped; cls = equipped ? ' has' : ' eq'; }
       } else {
         ok = d.wood >= it.wood && d.nails >= it.nails;
-        label = `Fabriquer ${cost(it.wood, WOOD, d.wood)} ${cost(it.nails, NAIL, d.nails)}`;
+        label = `Fabriquer ${cost(it.wood, 'wood', d.wood)} ${cost(it.nails, 'nail', d.nails)}`;
       }
     } else if (it.slot === 'potion' || it.slot === 'nails') {
-      ok = budget[who] >= it.price && (it.slot !== 'potion' || p.potions < 5);
-      label = it.slot === 'potion' && p.potions >= 5 ? 'Sac plein (5)' : `Acheter ${cost(it.price, COIN, budget[who])}`;
+      ok = budget[who] >= it.price && (it.slot !== 'potion' || p.potions < TUNING.bagPotions);
+      label = it.slot === 'potion' && p.potions >= TUNING.bagPotions ? `Sac plein (${TUNING.bagPotions})` : `Acheter ${cost(it.price, 'coin', budget[who])}`;
     } else if (owned) {
       ok = !equipped; label = equipped ? 'Équipé' : 'Équiper'; cls = equipped ? ' has' : ' eq';
     } else {
-      ok = budget[who] >= it.price; label = `Acheter ${cost(it.price, COIN, budget[who])}`;
+      ok = budget[who] >= it.price; label = `Acheter ${cost(it.price, 'coin', budget[who])}`;
     }
     const slotName = tool ? 'Outil d\'équipe' : SLOT_NAMES[it.slot];
     return `<div class="mk-card${equipped || (tool && owned) ? ' mine' : ''}"><div class="hd"><span class="ic">${iconHtml(it.icon, atelierMode ? 64 : 72)}</span><div><div class="n">${T(it.name)}</div><div class="t">${T(slotName)}</div></div></div>
@@ -208,11 +206,11 @@ export function openMarket({ title, onClose, mode = 'market' }) {
     const face = MOODS[mode][mood];
     const sideImg = atelierMode ? 'assets/ui/plume.webp' : 'assets/ui/marchand.webp';
     const eq = (pl) => ['melee', 'ranged', 'armor', 'helmet', 'outfit'].map(s => `<span class="slot" title="${pl[s] ? esc(item(pl[s]).name) : esc(SLOT_NAMES[s])}">${pl[s] ? iconHtml(item(pl[s]).icon, 44) : ''}</span>`).join('')
-      + (pl.potions ? `<span class="pot">${iconHtml(['i1', 8], 44)}x${pl.potions}</span>` : '');
+      + (pl.potions ? `<span class="pot">${iconHtml('life', 44)}x${pl.potions}</span>` : '');
     const sub = (i) => atelierMode
       ? (i === who ? 'choisit quoi fabriquer' : 'cliquez pour changer')
-      : budget[i] > 0 ? `peut dépenser ${iconHtml(COIN, 30)}<b>${budget[i]}</b>` : 'n\'a plus de pièces à dépenser';
-    const pill = (k, ref, n) => `<span class="mk-pill${bump === k ? ' bump' : ''}">${iconHtml(ref, 42)}${n}</span>`;
+      : budget[i] > 0 ? `peut dépenser ${iconHtml('coin', 30)}<b>${budget[i]}</b>` : 'n\'a plus de pièces à dépenser';
+    const pill = (k, what, n) => `<span class="mk-pill${bump === k ? ' bump' : ''}">${iconHtml(what, 42)}${n}</span>`;
     const chips = (atelierMode ? ATELIER_CATS : CATS).map(c => `<button class="mk-chip ${c.id === cat ? 'on' : ''}" data-cat="${c.id}">${T(c.name)}</button>`).join('');
     stage.innerHTML = `<div class="mk-frame${atelierMode ? ' at' : ''}">
       <div class="mk-side"><div class="mk-merchant" style="background-image:url(${sideImg});background-position:${face * 100 / 3}% 0" role="img" aria-label="${atelierMode ? 'Plume' : 'Le marchand'}"></div>
@@ -222,7 +220,7 @@ export function openMarket({ title, onClose, mode = 'market' }) {
         <p class="mk-esc"><kbd>Échap</kbd> pour fermer</p></div>
       <div class="mk-main">
       <div class="mk-top"><h2>${T(title)}</h2><span class="sp"></span>
-        <span class="mk-res">${atelierMode ? '' : pill('gold', COIN, d.gold)}${pill('wood', WOOD, d.wood)}${pill('nails', NAIL, d.nails)}</span></div>
+        <span class="mk-res">${atelierMode ? '' : pill('gold', 'coin', d.gold)}${pill('wood', 'wood', d.wood)}${pill('nails', 'nail', d.nails)}</span></div>
       <div class="mk-players">${d.players.map((pl, i) => `
         <button class="mk-p ${i === who ? 'on' : ''}" data-who="${i}" style="--c:${HEROES[i].css}" aria-pressed="${i === who}">
           <span class="who"><b class="nm">${esc(pl.name)}</b><small>${sub(i)}</small></span>
@@ -263,9 +261,9 @@ export function openMarket({ title, onClose, mode = 'market' }) {
       say = `Et voilà, ${it.name} pour ${p.name} ! Tout en bois, fait main.`; bump = 'wood';
     } else {
       if (budget[who] < it.price) return;
-      if (it.slot === 'potion' && p.potions >= 5) return;
+      if (it.slot === 'potion' && p.potions >= TUNING.bagPotions) return;
       budget[who] -= it.price; d.gold -= it.price;
-      if (it.slot === 'potion') p.potions = Math.min(5, p.potions + 1);
+      if (it.slot === 'potion') p.potions += 1;
       else if (it.slot === 'nails') d.nails += it.n;
       else { p.owned.push(id); p[it.slot] = id; }
       say = `Merci ${p.name} ! ${it.name}, excellent choix !`; bump = it.slot === 'nails' ? 'nails' : 'gold';

@@ -19,7 +19,9 @@ export const TUNING = {
   invulnMs: 1000,       // invincibilité après un coup
   stunMs: 1200,         // étourdi quand on tombe à 0 PV
   leash: 1500,          // distance max entre les 2 joueurs (px)
-  potionHeal: 20,
+  potionHeal: 20,       // potion de vie trouvée dans un niveau
+  bagPotions: 5,        // potions du marché : combien on peut en garder, et ce qu'elles rendent
+  bagPotionHeal: 25,
   koPotions: 5,
   axeCooldown: 340,
   axeReach: 160,
@@ -27,6 +29,16 @@ export const TUNING = {
   switchWindowMs: 4000, // temps pour frapper les 2 cristaux du boss
   bossStunMs: 9000,
 };
+
+// Ce que coûtent les constructions, en bois et en clous.
+export const COSTS = {
+  plank:  { wood: 2 },
+  bridge: { wood: 6 },
+  spring: { wood: 3, nails: 2 },
+  boat:   { wood: 8 },
+  fire:   { wood: 3 },
+};
+export const PLANK_MAX = 12;   // planches posées en même temps par les joueurs
 
 // Les deux héros : couleur de leurs textes, étiquettes et panneaux.
 export const HEROES = [
@@ -42,6 +54,12 @@ export const CONTROLS = [
 
 // Tir avec l'arc ou la baguette (codes de touches : Q pour le joueur 1, Maj droite ou / pour le joueur 2).
 export const SHOOT_CODES = [['KeyQ'], ['ShiftRight', 'Slash']];
+// Les mêmes touches, telles qu'on les montre aux joueurs (pause, paramètres).
+export const KEY_HELP = [
+  [['A', 'D', 'marcher'], ['W', 'sauter'], ['S', 'descendre'], ['Tab', 'hache'], ['Q', 'tirer']],
+  [['←', '→', 'marcher'], ['↑', 'sauter'], ['↓', 'descendre'], ['Entrée', 'hache'], ['Maj dr.', 'tirer']],
+];
+export const PLANK_KEYS = ['S', '+', 'Tab', 'ou', '↓', '+', 'Entrée'];
 
 export const OUTLINE = 0x2a1740;   // contours foncés (style dessin main)
 export const FONT = '"JeuTexte", "Trebuchet MS", sans-serif';

@@ -1,13 +1,6 @@
-// Images PROVISOIRES dessinées par le code.
-// Chaque texture porte le nom et la taille de case prévus pour les vraies images.
-// Pour brancher une image de ChatGPT plus tard, dans une scène de chargement :
-//   this.load.image('mon_piquenuage', 'images/pique-nuage.png');            // case 256x256
-//   this.load.spritesheet('hero_bleu', 'images/heros-bleu.png', { frameWidth: 256, frameHeight: 256 });
-// et la fonction ci-dessous ne redessinera pas une texture déjà chargée.
-
-import { OUTLINE } from './config.js';
-
-const OUT = OUTLINE;
+// Formes simples dessinées par le code, pour quand une vraie image manque (voir art.js).
+// Une texture déjà chargée n'est jamais redessinée. Cases de 256 px pour les personnages, 128 px pour les objets.
+import { OUTLINE as OUT, HEROES } from './config.js';
 
 function tex(scene, key, w, h, draw) {
   if (scene.textures.exists(key)) return key;
@@ -40,10 +33,9 @@ function eyes(g, x1, x2, y, r, angry = false, pupil = 0x1b1030) {
   }
 }
 
-// ---------- Héros (case 256x256, regarde vers la droite) ----------
-export function heroTexture(scene, color) {
-  const key = 'hero_' + color.id;
-  return tex(scene, key, 256, 256, (g) => {
+// ---------- Héros (regarde vers la droite) ----------
+function heroTexture(scene, color) {
+  return tex(scene, 'hero_' + color.id, 256, 256, (g) => {
     const c = color.hex, d = darken(c);
     rrectO(g, 98, 196, 26, 46, 12, 0x3b2a55);        // jambes
     rrectO(g, 134, 196, 26, 46, 12, 0x3b2a55);
@@ -61,8 +53,8 @@ export function heroTexture(scene, color) {
   });
 }
 
-// ---------- Objets et décor (cases 128x128, sauf l'arbre) ----------
-export function itemTextures(scene) {
+// ---------- Objets ----------
+function itemTextures(scene) {
   tex(scene, 'ico_coin', 128, 128, (g) => {
     circleO(g, 64, 64, 46, 0xffc933);
     g.fillStyle(0xffe58a); g.fillCircle(58, 58, 32);
@@ -139,17 +131,15 @@ export function itemTextures(scene) {
 export const PLATFORM_TOP = 20;
 
 export function platformTexture(scene, type, w, U) {
-  const pal = { c: U.cloud, t: U.cloudTop, r: U.rock, g: U.glow };
-  const key = `plat_${U.id}_${type}_${w}`;
-  return tex(scene, key, w, 120, (g) => {
+  return tex(scene, `plat_${U.id}_${type}_${w}`, w, 120, (g) => {
     if (type === 'cloud') {
       const bumps = [];
       for (let x = 30; x < w - 20; x += 64) bumps.push([x, 34, 26 + ((x * 7) % 11)]);
       g.fillStyle(OUT);
       g.fillRoundedRect(0, 16, w, 76, 36);
       bumps.forEach(([x, y, r]) => g.fillCircle(x, y, r + 6));
-      g.fillStyle(pal.c); g.fillRoundedRect(6, 22, w - 12, 64, 30);
-      g.fillStyle(pal.t);
+      g.fillStyle(U.cloud); g.fillRoundedRect(6, 22, w - 12, 64, 30);
+      g.fillStyle(U.cloudTop);
       g.fillRoundedRect(6, 22, w - 12, 42, 22);
       bumps.forEach(([x, y, r]) => g.fillCircle(x, y, r));
       g.fillStyle(0xffffff, 0.6);
@@ -157,9 +147,9 @@ export function platformTexture(scene, type, w, U) {
     } else if (type === 'rock') {
       g.fillStyle(OUT); g.fillRoundedRect(0, 14, w, 58, 22);
       g.fillTriangle(16, 60, w - 16, 60, w / 2, 116);
-      g.fillStyle(darken(pal.r, 0.8)); g.fillTriangle(26, 60, w - 26, 60, w / 2, 106);
-      g.fillStyle(pal.r); g.fillRoundedRect(6, 20, w - 12, 46, 18);
-      g.fillStyle(pal.g); g.fillRoundedRect(10, 20, w - 20, 10, 5);
+      g.fillStyle(darken(U.rock, 0.8)); g.fillTriangle(26, 60, w - 26, 60, w / 2, 106);
+      g.fillStyle(U.rock); g.fillRoundedRect(6, 20, w - 12, 46, 18);
+      g.fillStyle(U.glow); g.fillRoundedRect(10, 20, w - 20, 10, 5);
       g.fillStyle(0xffffff, 0.7);
       for (let x = 24; x < w - 20; x += 46) g.fillCircle(x, 48, 4);
     } else if (type === 'bridge') {
@@ -174,15 +164,15 @@ export function platformTexture(scene, type, w, U) {
   });
 }
 
-// ---------- Formes provisoires des autres univers ----------
+// ---------- Monstres, boss et arbres aux couleurs d'un univers ----------
 const lighten = (c, f = 0.35) => {
   const r = (c >> 16) & 255, gg = (c >> 8) & 255, b = c & 255;
   return ((r + (255 - r) * f) << 16) | ((gg + (255 - gg) * f) << 8) | (b + (255 - b) * f);
 };
 
-// Monstre provisoire : blob (marche), flyer (vole), big (gros costaud).
-export function monsterPlaceholder(scene, key, shape, color) {
-  return tex(scene, key, 256, 256, (g) => {
+// Monstre : blob (marche), flyer (vole), big (gros costaud).
+export function monsterPlaceholder(scene, { key, shape, color }) {
+  return tex(scene, 'mon_' + key.replace(':', '_'), 256, 256, (g) => {
     if (shape === 'flyer') {
       const wing = (dir) => {
         const p = [{ x: 128, y: 110 }, { x: 128 + dir * 112, y: 76 }, { x: 128 + dir * 96, y: 124 }, { x: 128 + dir * 104, y: 150 }, { x: 128 + dir * 60, y: 140 }];
@@ -211,9 +201,10 @@ export function monsterPlaceholder(scene, key, shape, color) {
   });
 }
 
-// Boss provisoire : un gros personnage rond avec une couronne, aux couleurs de son univers.
-export function bossPlaceholder(scene, key, color, accent) {
-  return tex(scene, key, 512, 512, (g) => {
+// Boss : un gros personnage rond avec une couronne, aux couleurs de son univers.
+export function bossPlaceholder(scene, U) {
+  const color = U.rock, accent = U.boss.color;
+  return tex(scene, 'boss_ph_' + U.id, 512, 512, (g) => {
     circleO(g, 256, 290, 170, color, 10);
     g.fillStyle(lighten(color, 0.3)); g.fillCircle(200, 230, 60);
     const crown = [{ x: 170, y: 150 }, { x: 190, y: 70 }, { x: 225, y: 120 }, { x: 256, y: 50 }, { x: 287, y: 120 }, { x: 322, y: 70 }, { x: 342, y: 150 }];
@@ -228,17 +219,16 @@ export function bossPlaceholder(scene, key, color, accent) {
   });
 }
 
-// Arbre provisoire aux couleurs de l'univers.
 export function treePlaceholder(scene, U) {
-  const key = 'tree_' + U.id;
-  return tex(scene, key, 256, 256, (g) => {
+  return tex(scene, 'tree_' + U.id, 256, 256, (g) => {
     rrectO(g, 108, 140, 40, 112, 10, 0x8a5a3a);
     circleO(g, 128, 100, 70, darken(U.glow, 0.6));
     g.fillStyle(U.glow, 0.9); g.fillCircle(104, 80, 26); g.fillCircle(152, 108, 18);
   });
 }
 
-export function createAllTextures(scene, colors) {
-  colors.forEach(c => heroTexture(scene, c));
+// Formes communes à toutes les scènes, dessinées une fois au démarrage.
+export function makePlaceholders(scene) {
+  HEROES.forEach(h => heroTexture(scene, h));
   itemTextures(scene);
 }

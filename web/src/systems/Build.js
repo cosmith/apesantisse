@@ -5,10 +5,11 @@
 //  - bateau volant : la coque en bois, puis le mât, un grand tronc qu'il faut porter à deux ;
 //  - tremplin et feu de camp : petits chantiers en plus, pour atteindre un trésor ou se soigner.
 // Les caisses donnent des clous, les coffres des trésors.
-import { HEROES } from '../config.js';
+import { HEROES, COSTS } from '../config.js';
 import { sfx } from '../sfx.js';
 import { State } from '../state.js';
-import { icon, PLATFORM_LINE } from '../art.js';
+import { addPiece } from '../art.js';
+import { addIcon } from '../icons.js';
 import { UI, TXT, pillKey, glowKey } from '../ui/theme.js';
 import { logKey, boardKey, hullKey, HULL_DECK, chipKey, dotKey } from '../ui/props.js';
 
@@ -26,8 +27,7 @@ export function chips(scene, x, y, n = 5) {
 
 // Un coup de marteau à l'endroit où la pièce est posée (k = avancement du chantier, de 0 à 1).
 function stamp(scene, x, y, k) {
-  const [t, f] = icon(scene, 'hammer');
-  const h = scene.add.image(x + 30, y - 40, t, f).setScale(0.5).setDepth(42).setOrigin(0.25, 0.8).setAngle(-65);
+  const h = addIcon(scene, x + 30, y - 40, 'hammer').setScale(0.5).setDepth(42).setOrigin(0.25, 0.8).setAngle(-65);
   scene.tweens.add({ targets: h, angle: 12, duration: 90, ease: 'Quad.In', onComplete: () => {
     scene.tweens.add({ targets: h, alpha: 0, angle: -25, duration: 170, onComplete: () => h.destroy() });
   } });
@@ -44,8 +44,7 @@ class MatTag {
     this.c.add(scene.add.image(0, 0, pillKey(scene, w, 58, UI.gold)));
     this.texts = parts.map((pt, i) => {
       const px = -w / 2 + 44 + i * 124;
-      const [t, f] = icon(scene, pt.ic);
-      this.c.add(scene.add.image(px, -1, t, f).setScale(pt.scale ?? 0.36));
+      this.c.add(addIcon(scene, px, -1, pt.ic).setScale(pt.scale ?? 0.36));
       const tx = scene.add.text(px + 24, 0, '', TXT.label(26, UI.white)).setOrigin(0, 0.5);
       this.c.add(tx);
       return tx;
@@ -75,9 +74,8 @@ export class BuildSite {
     this.active = true; this.done = false;
     this.lastHit = [-99999, -99999]; this.lastCombo = -99999; this.lastWarn = -99999;
     this.ghosts = [];
-    this.board = scene.add.image(o.signX, o.y + 8, boardKey(scene)).setOrigin(0.5, 1).setScale(0.8).setDepth(6);
-    const [t, f] = icon(scene, o.icon);
-    this.boardIcon = scene.add.image(o.signX, o.y - 122, t, f).setScale(0.56).setDepth(6);
+    scene.add.image(o.signX, o.y + 8, boardKey(scene)).setOrigin(0.5, 1).setScale(0.8).setDepth(6);
+    addIcon(scene, o.signX, o.y - 122, o.icon).setScale(0.56).setDepth(6);
     const parts = [];
     if (this.needWood) parts.push({ ic: 'wood', need: this.needWood });
     if (this.needNails) parts.push({ ic: 'nail', need: this.needNails });
@@ -151,8 +149,7 @@ export class BuildSite {
     else return false;
     const i = this.got++, at = this.spot(i);
     // la bûche (ou le clou) part des mains du héros jusqu'à sa place
-    const [t, f] = icon(sc, nailHit ? 'nail' : 'wood');
-    const fly = sc.add.image(p.x, p.y - 40, t, f).setScale(0.4).setDepth(41);
+    const fly = addIcon(sc, p.x, p.y - 40, nailHit ? 'nail' : 'wood').setScale(0.4).setDepth(41);
     sc.tweens.add({ targets: fly, x: at.x, y: at.y - 10, scale: 0.2, duration: 130, ease: 'Quad.In', onComplete: () => fly.destroy() });
     stamp(sc, at.x, at.y, this.got / this.need);
     this.piece(i, nailHit);
@@ -192,19 +189,18 @@ export class BuildSite {
 export class BridgeSite extends BuildSite {
   // planks : morceaux de sol cachés (addPlatform(..., true)), art : image peinte de la passerelle (ou null)
   constructor(scene, br, planks, art) {
-    super(scene, { signX: br.signX, y: br.y, icon: 'bridge', wood: br.cost, doneText: 'Passerelle construite !' });
+    super(scene, { signX: br.signX, y: br.y, icon: 'bridge', ...COSTS.bridge, doneText: 'Passerelle construite !' });
     this.br = br; this.planks = planks; this.open = 0; this.shown = 0;
     const A = scene.A;
     if (art) {
-      const t = scene.textures.get(art).getSourceImage();
-      const mk = () => scene.add.image(br.x - 20, br.y, art).setOrigin(0, PLATFORM_LINE[art] ?? 0.35).setScale((br.w + 40) / t.width);
+      const mk = () => scene.add.image(br.x - 20, br.y, art.key).setOrigin(0, art.line).setScale((br.w + 40) / art.width);
       this.ghost(mk().setDepth(7.5));
       this.img = mk().setDepth(8);
-      this.tw = t.width; this.th = t.height;
+      this.tw = art.width; this.th = art.height;
       this.img.setCrop(0, 0, 0, this.th);
-      if (A.pg && A.pd) {
-        scene.add.image(br.x - 30, br.y + 20, A.pg).setOrigin(0.5, 0.8).setScale(0.8).setDepth(7);
-        scene.add.image(br.x + br.w + 30, br.y + 20, A.pd).setOrigin(0.5, 0.8).setScale(0.8).setDepth(7);
+      if (A.poteauGauche && A.poteauDroit) {
+        addPiece(scene, br.x - 30, br.y + 20, A.poteauGauche).setScale(0.8).setDepth(7);
+        addPiece(scene, br.x + br.w + 30, br.y + 20, A.poteauDroit).setScale(0.8).setDepth(7);
       }
     } else {
       // pas d'image peinte : les planches dessinées, presque invisibles tant qu'elles ne sont pas posées
@@ -310,7 +306,7 @@ export class CarryLog {
 // Une fois construit, il part quand les deux héros sont à bord et revient les chercher s'ils sont restés à quai.
 export class BoatSite extends BuildSite {
   constructor(scene, bo) {
-    super(scene, { signX: bo.signX, y: bo.y, icon: 'boat', wood: bo.cost, extra: [{ ic: 'sail', need: 1, scale: 0.34 }], doneText: 'Bateau volant construit !', xp: 10 });
+    super(scene, { signX: bo.signX, y: bo.y, icon: 'boat', ...COSTS.boat, extra: [{ ic: 'sail', need: 1, scale: 0.34 }], doneText: 'Bateau volant construit !', xp: 10 });
     const w = bo.w, cx = bo.x0 + w / 2, key = hullKey(scene, w);
     this.bo = bo; this.w = w; this.mastIn = false;
     this.xs = [cx, bo.x1 + w / 2];
@@ -337,13 +333,10 @@ export class BoatSite extends BuildSite {
     const mk = (d) => scene.add.image(cx + 10, bo.y + 4, logKey(scene, 330)).setOrigin(0.03, 0.5).setAngle(-90).setDepth(d);
     this.mastGhost = this.ghost(mk(8.3));
     this.mast = mk(8.5).setVisible(false);
-    const [st, sf] = icon(scene, 'sail');
-    this.sailGhost = this.ghost(scene.add.image(cx + 10, bo.y - 210, st, sf).setScale(2.1).setDepth(8.4));
-    this.sail = scene.add.image(cx + 10, bo.y - 210, st, sf).setScale(2.1).setDepth(8.6).setVisible(false);
-    const [pt, pf] = icon(scene, 'propeller');
-    this.prop = scene.add.image(cx - w / 2 + 4, bo.y + 66, pt, pf).setScale(0.72).setDepth(9.1).setVisible(false);
-    const [lt, lf] = icon(scene, 'lantern');
-    this.lamp = scene.add.image(cx + w / 2 - 6, bo.y - 46, lt, lf).setScale(0.4).setDepth(9.1).setVisible(false);
+    this.ghost(addIcon(scene, cx + 10, bo.y - 210, 'sail').setScale(2.1).setDepth(8.4));
+    this.sail = addIcon(scene, cx + 10, bo.y - 210, 'sail').setScale(2.1).setDepth(8.6).setVisible(false);
+    this.prop = addIcon(scene, cx - w / 2 + 4, bo.y + 66, 'propeller').setScale(0.72).setDepth(9.1).setVisible(false);
+    this.lamp = addIcon(scene, cx + w / 2 - 6, bo.y - 46, 'lantern').setScale(0.4).setDepth(9.1).setVisible(false);
     this.glow = scene.add.image(cx, bo.y + 120, glowKey(scene)).setTint(0x62f3e4).setBlendMode(Phaser.BlendModes.ADD).setScale(1.5, 0.35).setAlpha(0).setDepth(7);
     this.log = new CarryLog(scene, bo.mast.x, bo.mast.y, () => this.onMast(), (x) => Math.abs(x - (bo.signX + 150)) < 230);
     this.state = 'build'; this.dock = 0; this.target = 0; this.armed = true;
@@ -486,10 +479,9 @@ export class BoatSite extends BuildSite {
 // Tremplin : on marche dessus et on saute très haut.
 export class SpringSite extends BuildSite {
   constructor(scene, sp) {
-    super(scene, { signX: sp.signX ?? sp.x - 140, y: sp.y, icon: 'spring', wood: sp.wood ?? 3, nails: sp.nails ?? 2, doneText: 'Tremplin construit !' });
+    super(scene, { signX: sp.signX, y: sp.y, icon: 'spring', ...COSTS.spring, doneText: 'Tremplin construit !' });
     this.sp = sp; this.cool = [0, 0];
-    const [t, f] = icon(scene, 'spring');
-    const mk = (d) => scene.add.image(sp.x, sp.y + 14, t, f).setOrigin(0.5, 0.92).setScale(1.3).setDepth(d);
+    const mk = (d) => addIcon(scene, sp.x, sp.y + 14, 'spring').setOrigin(0.5, 0.92).setScale(1.3).setDepth(d);
     this.ghost(mk(6.4));
     this.pad = mk(6.5);
     this.pad.setCrop(0, 128, 128, 0);
@@ -524,10 +516,9 @@ export class SpringSite extends BuildSite {
 // Feu de camp : rend des PV aux héros qui restent à côté.
 export class FireSite extends BuildSite {
   constructor(scene, f) {
-    super(scene, { signX: f.signX ?? f.x - 140, y: f.y, icon: 'campfire', wood: f.wood ?? 3, doneText: 'Feu de camp allumé !' });
+    super(scene, { signX: f.signX, y: f.y, icon: 'campfire', ...COSTS.fire, doneText: 'Feu de camp allumé !' });
     this.f = f; this.lastHeal = 0; this.lastEmber = 0;
-    const [t, fr] = icon(scene, 'campfire');
-    const mk = (d) => scene.add.image(f.x, f.y + 14, t, fr).setOrigin(0.5, 0.92).setScale(1.1).setDepth(d);
+    const mk = (d) => addIcon(scene, f.x, f.y + 14, 'campfire').setOrigin(0.5, 0.92).setScale(1.1).setDepth(d);
     this.ghost(mk(6.4));
     this.fire = mk(6.5);
     this.fire.setCrop(0, 128, 128, 0);
@@ -566,11 +557,10 @@ export class FireSite extends BuildSite {
 
 // Caisse : deux coups de hache, et elle lâche des clous (et un peu d'or). Une nouvelle caisse arrive plus tard.
 export class Crate {
-  constructor(scene, x, y, o = {}) {
-    this.scene = scene; this.o = o; this.x = x; this.y = y;
+  constructor(scene, x, y) {
+    this.scene = scene;
     const painted = scene.textures.exists('caisse');
-    const [t, f] = painted ? ['caisse', undefined] : icon(scene, 'crate');
-    this.sprite = scene.add.image(x, y + 8, t, f).setOrigin(0.5, 0.95).setScale(painted ? 0.52 : 0.85).setDepth(6);
+    this.sprite = (painted ? scene.add.image(x, y + 8, 'caisse') : addIcon(scene, x, y + 8, 'crate')).setOrigin(0.5, 0.95).setScale(painted ? 0.52 : 0.85).setDepth(6);
     this.base = this.sprite.scale;
     this.hits = 0; this.active = true; this.fresh = true;
   }
@@ -585,9 +575,8 @@ export class Crate {
     this.active = false;
     chips(sc, s.x, s.y - 50, 8);
     sc.playFx('puff', s.x, s.y - 50, 0.7);
-    const nails = (this.o.nails ?? 2) + (State.tool('sac') ? 2 : 0);
-    sc.loot.spawnBurst('nail', s.x, s.y - 90, nails, 100);
-    sc.loot.spawnBurst('coin', s.x, s.y - 40, this.fresh ? (this.o.coins ?? 2) : 1, 60);
+    sc.loot.spawnBurst('nail', s.x, s.y - 90, State.tool('sac') ? 4 : 2, 100);
+    sc.loot.spawnBurst('coin', s.x, s.y - 40, this.fresh ? 2 : 1, 60);
     s.setVisible(false);
     // tout flotte : une autre caisse finit par arriver
     sc.time.delayedCall(40000, () => {
@@ -601,24 +590,23 @@ export class Crate {
 
 // Coffre au trésor : un coup de hache et il s'ouvre.
 export class Chest {
-  constructor(scene, x, y, o = {}) {
-    this.scene = scene; this.o = o;
-    const [t, f] = icon(scene, 'chest');
+  constructor(scene, x, y, coins) {
+    this.scene = scene; this.coins = coins;
     this.glow = scene.add.image(x, y - 50, glowKey(scene)).setTint(0xffd968).setBlendMode(Phaser.BlendModes.ADD).setScale(0.7).setAlpha(0.35).setDepth(5.9);
     scene.tweens.add({ targets: this.glow, alpha: 0.6, scale: 0.85, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    this.sprite = scene.add.image(x, y + 10, t, f).setOrigin(0.5, 0.9).setScale(0.95).setDepth(6);
+    this.sprite = addIcon(scene, x, y + 10, 'chest').setOrigin(0.5, 0.9).setScale(0.95).setDepth(6);
     this.active = true;
   }
   getBounds() { return this.sprite.getBounds(); }
   onHit() {
-    const sc = this.scene, s = this.sprite, o = this.o;
+    const sc = this.scene, s = this.sprite;
     this.active = false;
     sfx.done();
     sc.playFx('sparkle', s.x, s.y - 60, 1.2);
     sc.floatText(s.x, s.y - 170, 'Un trésor !', UI.gold, 40);
-    sc.loot.spawnBurst('coin', s.x, s.y - 70, o.coins ?? 10, 150);
-    if (o.nails ?? 3) sc.loot.spawnBurst('nail', s.x, s.y - 120, o.nails ?? 3, 110);
-    if (o.life !== false) sc.loot.spawn('life', s.x, s.y - 190, { from: { x: s.x, y: s.y - 60 }, delay: 500 });
+    sc.loot.spawnBurst('coin', s.x, s.y - 70, this.coins, 150);
+    sc.loot.spawnBurst('nail', s.x, s.y - 120, 3, 110);
+    sc.loot.spawn('life', s.x, s.y - 190, { from: { x: s.x, y: s.y - 60 }, delay: 500 });
     sc.tweens.add({ targets: s, y: s.y - 30, scale: 1.15, duration: 160, yoyo: true, ease: 'Quad.Out' });
     sc.tweens.add({ targets: [s, this.glow], alpha: 0, delay: 900, duration: 500, onComplete: () => { s.destroy(); this.glow.destroy(); } });
   }

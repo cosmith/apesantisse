@@ -1,14 +1,16 @@
-// Les 10 univers d'Apesantisse. Chaque univers a ses couleurs, ses monstres, son boss et un pouvoir.
-// art : préfixe des images (fond_<art>_1..4, plateformes <art>_*, monstres_<art>, boss_<art>).
+// Les 10 univers d'Apesantisse. Chaque univers a ses couleurs, ses monstres, son boss, son cristal et un pouvoir.
+// id : aussi le préfixe de ses images (voir art.js). crystal : case de son cristal sur la 2e planche d'icônes.
 // Si une image manque, le jeu dessine des formes simples avec les couleurs de l'univers.
+// final : la Ville est le dernier univers. Gravélius le Flottant, le magicien qui a volé la pesanteur, s'y cache ;
+// elle s'ouvre quand les 9 autres cristaux sont trouvés.
 
-// Monstres : row = ligne de la planche monstres_<art> (4 cases de mouvement, attaque, KO).
+// Monstres : row = ligne de la planche monstres_<id> (4 cases de mouvement, attaque, KO).
 // shape = forme provisoire (blob, flyer, big). facesLeft = l'image regarde vers la gauche.
 const M = (name, row, o) => ({ name, row, hp: 10, damage: 5, speed: 80, flying: false, shape: 'blob', ...o });
 
 export const UNIVERSES = [
   {
-    id: 'ciel', name: 'Le Ciel', art: 'ciel', crystal: 24,
+    id: 'ciel', name: 'Le Ciel', crystal: 24,
     sky: ['#24145a', '#5a3a9e', '#3fb6c6'], cloud: 0xcfc4f7, cloudTop: 0xf3efff, rock: 0x8a79b8, glow: 0x5ef0e0,
     monsters: [
       M('Chauve-souris', 0, { hp: 20, damage: 6, speed: 100, flying: true, shape: 'flyer', color: 0x8a55c8 }),
@@ -21,7 +23,7 @@ export const UNIVERSES = [
     music: { root: 60, scale: [0, 2, 4, 7, 9], tempo: 100, wave: 'triangle' },
   },
   {
-    id: 'volcans', name: 'Les Volcans', art: 'volcans', crystal: 25,
+    id: 'volcans', name: 'Les Volcans', crystal: 25,
     sky: ['#2a0d12', '#7a2a1a', '#e2692a'], cloud: 0xd9a27a, cloudTop: 0xffd8a8, rock: 0x5a3a3a, glow: 0xff8a3a,
     monsters: [
       M('Gluant de lave', 0, { hp: 20, damage: 6, speed: 70, color: 0xff7a2a }),
@@ -34,7 +36,7 @@ export const UNIVERSES = [
     music: { root: 57, scale: [0, 3, 5, 7, 10], tempo: 118, wave: 'sawtooth' },
   },
   {
-    id: 'espace', name: "L'Espace", art: 'espace', crystal: 26,
+    id: 'espace', name: "L'Espace", crystal: 26,
     sky: ['#05051a', '#1a1050', '#3a2a8a'], cloud: 0x8a7ad8, cloudTop: 0xc9c0ff, rock: 0x4a4a62, glow: 0x7af0ff,
     monsters: [
       M('Petit martien', 0, { hp: 20, damage: 6, speed: 85, color: 0x8a7ae0 }),
@@ -47,7 +49,7 @@ export const UNIVERSES = [
     music: { root: 62, scale: [0, 2, 5, 7, 11], tempo: 84, wave: 'sine' },
   },
   {
-    id: 'sous_terre', name: 'Sous la Terre', art: 'sous_terre', crystal: 27,
+    id: 'sous_terre', name: 'Sous la Terre', crystal: 27,
     sky: ['#120d0a', '#3a2a1a', '#5a7a4a'], cloud: 0xb8a878, cloudTop: 0xe8dca8, rock: 0x6a5a4a, glow: 0x5ef0a0,
     monsters: [
       M('Taupe mineuse', 0, { hp: 25, damage: 7, speed: 85, facesLeft: true, color: 0x7a5a3a }),
@@ -60,7 +62,7 @@ export const UNIVERSES = [
     music: { root: 55, scale: [0, 2, 3, 7, 8], tempo: 92, wave: 'square' },
   },
   {
-    id: 'mer', name: 'La Mer', art: 'mer', crystal: 28,
+    id: 'mer', name: 'La Mer', crystal: 28,
     sky: ['#0a2a4a', '#1a6a9a', '#7ad8e0'], cloud: 0xf0d8b0, cloudTop: 0xfff0d8, rock: 0x7ab8d8, glow: 0x9ffcf2,
     monsters: [
       M('Crabe grognon', 0, { hp: 25, damage: 7, speed: 90, color: 0xe0603a }),
@@ -73,7 +75,7 @@ export const UNIVERSES = [
     music: { root: 64, scale: [0, 2, 4, 7, 9], tempo: 96, wave: 'sine' },
   },
   {
-    id: 'glace', name: 'La Glace', art: 'glace', crystal: 29,
+    id: 'glace', name: 'La Glace', crystal: 29,
     sky: ['#0a1a3a', '#3a6aa8', '#c8ecff'], cloud: 0xd8f0ff, cloudTop: 0xffffff, rock: 0x8ac8e8, glow: 0xb8f4ff,
     monsters: [
       M('Bonhomme de neige', 0, { hp: 25, damage: 7, speed: 70, color: 0xf0f4ff }),
@@ -86,7 +88,7 @@ export const UNIVERSES = [
     music: { root: 67, scale: [0, 2, 4, 7, 11], tempo: 88, wave: 'triangle' },
   },
   {
-    id: 'jungle', name: 'La Jungle', art: 'jungle', crystal: 30,
+    id: 'jungle', name: 'La Jungle', crystal: 30,
     sky: ['#0a2a1a', '#1a6a3a', '#8ad86a'], cloud: 0xb8e0a0, cloudTop: 0xe8ffd8, rock: 0x6a8a4a, glow: 0xd8ff6a,
     monsters: [
       M('Singe voleur', 0, { hp: 25, damage: 7, speed: 110, facesLeft: true, color: 0x9a6a3a }),
@@ -99,7 +101,7 @@ export const UNIVERSES = [
     music: { root: 59, scale: [0, 2, 4, 7, 9], tempo: 124, wave: 'square' },
   },
   {
-    id: 'chateau', name: 'Le Château hanté', art: 'chateau', crystal: 31,
+    id: 'chateau', name: 'Le Château hanté', crystal: 31,
     sky: ['#0d0a1a', '#2a1a4a', '#5a4a7a'], cloud: 0x8a80a8, cloudTop: 0xc0b8e0, rock: 0x5a5470, glow: 0xa0ffd0,
     monsters: [
       M('Petit fantôme', 0, { hp: 20, damage: 6, speed: 80, flying: true, shape: 'flyer', color: 0xf0f0ff }),
@@ -112,7 +114,7 @@ export const UNIVERSES = [
     music: { root: 53, scale: [0, 1, 5, 7, 8], tempo: 80, wave: 'triangle' },
   },
   {
-    id: 'bonbons', name: 'Le Monde des Bonbons', art: 'bonbons', crystal: 32,
+    id: 'bonbons', name: 'Le Monde des Bonbons', crystal: 32,
     sky: ['#4a1a4a', '#c85aa8', '#ffc8e8'], cloud: 0xffc8e0, cloudTop: 0xffffff, rock: 0xff8ac8, glow: 0xfff06a,
     monsters: [
       M('Ourson gélifié', 0, { hp: 25, damage: 7, speed: 85, facesLeft: true, color: 0xff5a7a }),
@@ -125,7 +127,7 @@ export const UNIVERSES = [
     music: { root: 65, scale: [0, 2, 4, 5, 7, 9], tempo: 130, wave: 'square' },
   },
   {
-    id: 'ville', name: 'La Ville', final: true, art: 'ville', crystal: 33,
+    id: 'ville', name: 'La Ville', final: true, crystal: 33,
     sky: ['#1a1a3a', '#4a4a8a', '#f0a86a'], cloud: 0xc8c8d8, cloudTop: 0xf0f0ff, rock: 0x7a7a8a, glow: 0xffe27a,
     monsters: [
       M('Pigeon voleur', 0, { hp: 20, damage: 6, speed: 105, flying: true, shape: 'flyer', facesLeft: true, color: 0x8a8a9a }),
@@ -133,7 +135,7 @@ export const UNIVERSES = [
       M('Taxi fou', 2, { hp: 35, damage: 10, speed: 150, facesLeft: true, color: 0xf0c020 }),
       M('Robot balayeur', 3, { hp: 30, damage: 8, speed: 80, color: 0x8a9aa8 }),
     ],
-    boss: { name: 'Gravélius le Flottant', sheet: 'boss_magicien', attacks: ['strike', 'rain', 'wave'], color: 0xc8a0ff, final: true },
+    boss: { name: 'Gravélius le Flottant', sheet: 'boss_magicien', attacks: ['strike', 'rain', 'wave'], color: 0xc8a0ff },
     power: null,
     music: { root: 60, scale: [0, 3, 5, 7, 10], tempo: 112, wave: 'sawtooth' },
   },
@@ -141,15 +143,8 @@ export const UNIVERSES = [
 
 export const byId = (id) => UNIVERSES.find(u => u.id === id);
 
-// La Ville est le dernier univers : Gravélius le Flottant, le magicien qui a volé la pesanteur, s'y cache.
-// Elle s'ouvre quand les 9 autres cristaux sont trouvés.
-
-// Monstre : clé « univers:ligne ». Les anciens noms du niveau du ciel restent valables.
-export const MONSTER_ALIASES = { chauveorage: 'ciel:0', piquenuage: 'ciel:1', perroquet: 'ciel:2', grognuage: 'ciel:3' };
-
+// Monstre désigné par « univers:ligne », par exemple 'ciel:0'.
 export function monsterType(key) {
-  const k = MONSTER_ALIASES[key] || key;
-  const [uid, row] = k.split(':');
-  const u = byId(uid);
-  return { ...u.monsters[+row], key: k, universe: u };
+  const [uid, row] = key.split(':');
+  return { ...byId(uid).monsters[+row], key, uid };
 }

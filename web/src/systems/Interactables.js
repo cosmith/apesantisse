@@ -1,7 +1,8 @@
 import { TUNING as T } from '../config.js';
 import { sfx } from '../sfx.js';
-import { treePlaceholder } from '../assets.js';
-import { icon } from '../art.js';
+import { treePlaceholder } from '../placeholders.js';
+import { addPiece } from '../art.js';
+import { addIcon, ICON_SHEETS } from '../icons.js';
 import { State } from '../state.js';
 import { UI, TXT, pillKey, glowKey } from '../ui/theme.js';
 import { pedestalKey, stallBackKey, stallFrontKey } from '../ui/props.js';
@@ -17,10 +18,10 @@ export class Tree {
     const A = scene.A;
     this.art = !!A.arbre;
     this.sprite = this.art
-      ? scene.add.image(x, y + 10, A.arbre).setOrigin(0.5, A.origin.arbre).setScale(0.95).setDepth(5)
+      ? addPiece(scene, x, y + 10, A.arbre).setScale(0.95).setDepth(5)
       : scene.add.image(x, y, treePlaceholder(scene, scene.U)).setOrigin(0.5, 1).setScale(0.9).setDepth(5);
     if (this.art && this.sprite.displayHeight > 420) this.sprite.setScale(0.95 * 420 / this.sprite.displayHeight);
-    this.look = { key: this.sprite.texture.key, ox: 0.5, oy: this.sprite.originY, scale: this.sprite.scale };
+    this.look = { key: this.sprite.texture.key, originY: this.sprite.originY, scale: this.sprite.scale };
     this.hits = 0;
     this.active = true;
   }
@@ -36,7 +37,7 @@ export class Tree {
     this.active = false;
     sc.loot.spawnBurst('wood', s.x, s.y - 140, saw ? 3 : 2, 80);
     sc.tweens.add({ targets: s, alpha: 0, angle: 80, duration: 400, onComplete: () => {
-      if (this.art && A.souche) s.setTexture(A.souche).setOrigin(0.5, A.origin.souche).setScale(0.55).setAngle(0).setAlpha(1);
+      if (this.art && A.souche) s.setTexture(A.souche.key).setOrigin(0.5, A.souche.line).setScale(0.55).setAngle(0).setAlpha(1);
       else if (this.art) s.setVisible(false);
       else s.setTexture('stump').setAngle(0).setAlpha(1);
     } });
@@ -46,7 +47,7 @@ export class Tree {
   regrow() {
     const sc = this.scene, s = this.sprite, k = this.look;
     if (!s.scene) return;
-    s.setVisible(true).setTexture(k.key).setOrigin(k.ox, k.oy).setAngle(0).setAlpha(1).setScale(k.scale * 0.2);
+    s.setVisible(true).setTexture(k.key).setOrigin(0.5, k.originY).setAngle(0).setAlpha(1).setScale(k.scale * 0.2);
     sc.tweens.add({ targets: s, scale: k.scale, duration: 700, ease: 'Back.Out' });
     sc.playFx('sparkle', s.x, s.y - 120, 0.7);
     this.hits = 0;
@@ -58,10 +59,9 @@ export class Tree {
 export class Lever {
   constructor(scene, x, y, onPull) {
     this.scene = scene;
-    const [t, f] = icon(scene, 'lever');
-    this.painted = t === 'icones2';
+    this.painted = scene.textures.exists(ICON_SHEETS.i2.key);
     this.sprite = this.painted
-      ? scene.add.image(x, y + 12, t, f).setOrigin(0.5, 0.86).setScale(0.95).setDepth(6)
+      ? addIcon(scene, x, y + 12, 'lever').setOrigin(0.5, 0.86).setScale(0.95).setDepth(6)
       : scene.add.image(x, y, 'lever_off').setOrigin(0.5, 1).setScale(0.8).setDepth(6);
     this.glow = scene.add.image(x, y - 50, glowKey(scene)).setTint(0x62f3e4).setBlendMode(Phaser.BlendModes.ADD).setScale(0.55).setAlpha(0.3).setDepth(5.9);
     scene.tweens.add({ targets: this.glow, alpha: 0.55, scale: 0.68, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -78,7 +78,7 @@ export class Lever {
     sc.tweens.killTweensOf(this.glow);
     this.glow.setTint(0x6df0a0).setAlpha(0.7);
     sc.tweens.add({ targets: this.glow, alpha: 0, scale: 1.4, duration: 700 });
-    if (p && p.playSpecial) p.playSpecial('lever', 450);
+    p.playSpecial('lever', 450);
     sfx.lever();
     this.onPull();
   }
@@ -95,10 +95,8 @@ export class Stall {
       scene.tweens.add({ targets: m, y: y - 158, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     }
     scene.add.image(x, y + 6, stallFrontKey(scene)).setOrigin(0.5, 1).setDepth(5);
-    const [t, f] = icon(scene, 'sack');
-    scene.add.image(x - 96, y - 130, t, f).setScale(0.5).setDepth(5.1);
-    const [t2, f2] = icon(scene, 'life');
-    scene.add.image(x + 96, y - 132, t2, f2).setScale(0.42).setDepth(5.1);
+    addIcon(scene, x - 96, y - 130, 'sack').setScale(0.5).setDepth(5.1);
+    addIcon(scene, x + 96, y - 132, 'life').setScale(0.42).setDepth(5.1);
     const tag = scene.add.container(x, y - 352).setDepth(6);
     tag.add(scene.add.image(0, 0, pillKey(scene, 230, 52, UI.gold)));
     tag.add(scene.add.text(0, 0, 'Marchand', TXT.label(28, UI.gold)).setOrigin(0.5));
@@ -117,8 +115,7 @@ export class CrystalSwitch {
     this.x = x; this.y = y;
     this.base = scene.add.image(x, y + 8, pedestalKey(scene)).setOrigin(0.5, 1).setDepth(6);
     this.glow = scene.add.image(x, y - 108, glowKey(scene)).setTint(0x62f3e4).setBlendMode(Phaser.BlendModes.ADD).setScale(0.7).setAlpha(0).setDepth(6.1);
-    const [t, f] = icon(scene, 'crystal');
-    this.sprite = scene.add.image(x, y - 50, t, f).setOrigin(0.5, 1).setScale(0.92).setDepth(6.2);
+    this.sprite = addIcon(scene, x, y - 50, 'crystal').setOrigin(0.5, 1).setScale(0.92).setDepth(6.2);
     this.zone = new Phaser.Geom.Rectangle(x - 62, y - 170, 124, 170);
     this.litUntil = 0;
     this.wasLit = false;

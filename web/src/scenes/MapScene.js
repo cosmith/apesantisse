@@ -1,14 +1,12 @@
-import { GAME_W, GAME_H, HEROES } from '../config.js';
-import { UNIVERSES } from '../universes.js';
+import { GAME_W, GAME_H, HEROES, CONTROLS, KEY_HELP, PLANK_KEYS } from '../config.js';
+import { UNIVERSES, byId } from '../universes.js';
 import { State } from '../state.js';
 import { openMarket } from '../ui/market.js';
 import { music } from '../music.js';
-import { icon } from '../art.js';
+import { addIcon } from '../icons.js';
 import { UI, TXT, title, button, pillKey, starryBlue, canvasTex, glowKey, panel, nameTag, keyLine } from '../ui/theme.js';
 import { CloudRider } from '../entities/CloudRider.js';
 import { mid } from '../ui/typo.js';
-import { CONTROLS } from '../config.js';
-import { makeCommonAnims } from '../art.js';
 import { WORLD_W, WORLD_H, PLACES, START, px, UNLOCKS, openedBy, BRIDGES, ISLAND_SCALE, ISLAND_ORIGIN_Y, landOf } from '../worldmap.js';
 
 // La carte du monde vue du ciel : les deux héros y voyagent, chacun sur son petit nuage,
@@ -34,7 +32,7 @@ export class MapScene extends Phaser.Scene {
   // Phrase pour un monde fermé : quel monde gagner pour l'ouvrir.
   lockText(u) {
     if (u.final) return 'Il faut d\'abord les 9 autres cristaux';
-    const names = openedBy(u.id).map(id => UNIVERSES.find(v => v.id === id).name);
+    const names = openedBy(u.id).map(id => byId(id).name);
     return `Gagnez d'abord ${names.map(mid).join(' ou ')}`;
   }
 
@@ -78,7 +76,6 @@ export class MapScene extends Phaser.Scene {
 
   create() {
     const d = State.d;
-    makeCommonAnims(this);
     // les nuages restent entiers à l'écran : le bord de la carte est un vrai mur pour leur zone de 90 x 60
     this.physics.world.setBounds(EDGE.x0 - 45, EDGE.y0 - 30, EDGE.x1 - EDGE.x0 + 90, EDGE.y1 - EDGE.y0 + 60);
     this.physics.world.gravity.y = 0;
@@ -94,7 +91,7 @@ export class MapScene extends Phaser.Scene {
     // les lieux : halo, étiquette du nom et de l'état
     this.spots = PLACES.map(p => {
       const { x, y } = px(p);
-      const u = UNIVERSES.find(v => v.id === p.id);
+      const u = byId(p.id);
       const shop = !u;
       const open = shop || this.isOpen(u), done = u && d.done.includes(u.id);
       const glow = this.add.image(x, y, glowKey(this)).setScale(2.2).setTint(done ? 0x6df0a0 : open ? 0x62f3e4 : 0x3a2a6a).setAlpha(open ? 0.28 : 0.12).setBlendMode(Phaser.BlendModes.ADD).setDepth(1);
@@ -109,9 +106,9 @@ export class MapScene extends Phaser.Scene {
       lab.add(nt);
       lab.add(this.add.image(0, 52, pillKey(this, 230, 38, stCol)));
       lab.add(this.add.text(0, 52, status, TXT.label(20, stCol)).setOrigin(0.5));
-      if (!open && this.textures.exists('icones2')) lab.add(this.add.image(-lw / 2 - 2, -4, 'icones2', 12).setScale(0.5));
+      if (!open) lab.add(addIcon(this, -lw / 2 - 2, -4, 'padlock').setScale(0.5));
       if (done && !this.pieces) {
-        const ic = this.add.image(x + 120, y - 120, 'icones2', u.crystal).setScale(0.7).setDepth(6);
+        const ic = addIcon(this, x + 120, y - 120, ['i2', u.crystal]).setScale(0.7).setDepth(6);
         this.tweens.add({ targets: ic, y: y - 140, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       }
       if (this.pieces) {
@@ -170,9 +167,8 @@ export class MapScene extends Phaser.Scene {
     parts.push(who);
     let bx = who.width + 44;
     const chip = (ic, txt, color) => {
-      const [t, f] = icon(this, ic);
       const tx = this.add.text(bx + 46, barY, txt, TXT.label(28, color)).setOrigin(0, 0.5);
-      parts.push(this.add.image(bx + 20, barY, t, f).setScale(0.32), tx);
+      parts.push(addIcon(this, bx + 20, barY, ic).setScale(0.32), tx);
       bx += 46 + tx.width + 36;
     };
     chip('crystal', `${d.done.length} / 10`, UI.cyan);
@@ -305,7 +301,7 @@ export class MapScene extends Phaser.Scene {
     if (!sp.open) {
       const t = this.add.text(24, -2, this.lockText(sp.u), TXT.label(28, UI.white)).setOrigin(0.5);
       c.add(this.add.image(0, 0, pillKey(this, even(t.width + 130), 70, UI.lilac)));
-      if (this.textures.exists('icones2')) c.add(this.add.image(-t.width / 2 - 6, -4, 'icones2', 12).setScale(0.36));
+      c.add(addIcon(this, -t.width / 2 - 6, -4, 'padlock').setScale(0.36));
       c.add(t);
       return;
     }
@@ -379,18 +375,14 @@ export class MapScene extends Phaser.Scene {
     o.push(mb, fb, ib, nb);
     // les touches, dessinées comme sur le clavier
     o.push(this.add.text(cx, cy - 12, 'Les touches', TXT.title(38, UI.gold)).setOrigin(0.5).setDepth(D + 2));
-    const n = State.d.names, x0 = cx - 610;
-    const rows = [
-      [n[0], HEROES[0].css, [['A', 'D', 'marcher'], ['W', 'sauter'], ['S', 'descendre'], ['Tab', 'hache'], ['Q', 'tirer']]],
-      [n[1], HEROES[1].css, [['←', '→', 'marcher'], ['↑', 'sauter'], ['↓', 'descendre'], ['Entrée', 'hache'], ['Maj dr.', 'tirer']]],
-    ];
+    const x0 = cx - 610;
     const put = (kl) => kl.objs.forEach(k => o.push(k.setDepth(D + 2)));
-    rows.forEach(([who, col, keys], i) => {
+    HEROES.forEach((h, i) => {
       const y = cy + 58 + i * 74;
-      o.push(this.add.text(x0, y + 4, who, TXT.label(28, col)).setOrigin(0, 0.5).setDepth(D + 2));
-      put(keyLine(this, x0 + 222, y, keys, { keyScale: 0.72, size: 22, gap: 16 }));
+      o.push(this.add.text(x0, y + 4, State.d.names[i], TXT.label(28, h.css)).setOrigin(0, 0.5).setDepth(D + 2));
+      put(keyLine(this, x0 + 222, y, KEY_HELP[i], { keyScale: 0.72, size: 22, gap: 16 }));
     });
-    put(keyLine(this, x0, cy + 206, [['S', '+', 'Tab', 'ou', '↓', '+', 'Entrée', 'poser une planche'], ['M', 'musique'], ['Échap', 'pause']], { keyScale: 0.72, size: 22, gap: 30 }));
+    put(keyLine(this, x0, cy + 206, [[...PLANK_KEYS, 'poser une planche'], ['M', 'musique'], ['Échap', 'pause']], { keyScale: 0.72, size: 22, gap: 30 }));
     o.push(button(this, cx, cy + 322, 'Fermer (Échap)', () => this.closeSettings(), { size: 32, h: 78 }).setDepth(D + 2));
     o.forEach(x => x.setScrollFactor && x.setScrollFactor(0));
     this.settings = o;
