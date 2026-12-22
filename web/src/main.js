@@ -8,6 +8,7 @@ import { EndingScene } from './scenes/EndingScene.js';
 import { initAudio } from './sfx.js';
 import { music } from './music.js';
 import { patchPhaserText } from './ui/typo.js';
+import { toggleFullscreen } from './ui/fullscreen.js';
 
 // typographie française dans tous les textes du jeu (pas de « ! » seul en début de ligne)
 patchPhaserText();
@@ -123,7 +124,4 @@ function backToMenu() {
   refreshMenu();
 }
 
-$('fs').addEventListener('click', () => {
-  const el = document.documentElement;
-  try { (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen()).catch(() => {}); } catch (e) { /* refusé */ }
-});
+$('fs').addEventListener('click', toggleFullscreen);

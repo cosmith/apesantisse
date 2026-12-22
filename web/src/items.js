@@ -65,13 +65,13 @@ export const TOOLS = [
   I('sac', 'Sac à clous', 'tool', 0, ['i1', 60], { wood: 3, nails: 2, text: 'Chaque caisse donne 2 clous de plus.', tags: 'sac clous outil' }),
 ];
 
-export const ALL_ITEMS = [...ITEMS, ...RECIPES, ...TOOLS];
+const ALL_ITEMS = [...ITEMS, ...RECIPES, ...TOOLS];
 export const item = (id) => ALL_ITEMS.find(i => i.id === id);
 
 export const SLOT_NAMES = { melee: 'Arme', ranged: 'Arme à distance', armor: 'Armure', helmet: 'Casque', outfit: 'Habit', potion: 'Potion', nails: 'Clous', tool: 'Outil pour construire' };
 
 // Recherche tolérante : sans accents, sans majuscules, mots partiels.
-export const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').trim();
+const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').trim();
 export function search(list, q) {
   const words = norm(q).split(/\s+/).filter(w => w.length > 1).map(w => w.replace(/s$/, ''));
   if (!words.length) return list;

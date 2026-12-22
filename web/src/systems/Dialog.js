@@ -1,5 +1,6 @@
 import { GAME_W, GAME_H } from '../config.js';
-import { UI, TXT, panel, pillKey, ringKey } from '../ui/theme.js';
+import { UI, TXT } from '../ui/theme.js';
+import { panel, pillKey, ringKey } from '../ui/widgets.js';
 
 // Bulle de dialogue en bas de l'écran : Plume, le petit nuage guide, parle aux joueurs.
 export class Dialog {

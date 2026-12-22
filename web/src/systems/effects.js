@@ -1,0 +1,33 @@
+// Petits effets d'un niveau : textes qui s'envolent, étincelles, éclats de bois.
+import { UI, TXT } from '../ui/theme.js';
+import { chipKey } from '../ui/props.js';
+
+export function floatText(scene, x, y, text, color = UI.white, size = 34) {
+  const t = scene.add.text(x, y, text, TXT.label(size, color)).setOrigin(0.5).setDepth(60);
+  scene.tweens.add({ targets: t, y: y - 70, alpha: 0, duration: 1100, ease: 'Sine.Out', onComplete: () => t.destroy() });
+}
+
+// Effet animé de la planche « effets » (hit, puff, sparkle, magic), sinon petites étincelles.
+export function playFx(scene, name, x, y, scale = 0.8, tint = 0xffffff) {
+  if (!scene.anims.exists('fx_' + name)) return burst(scene, x, y, tint, 10);
+  const s = scene.add.sprite(x, y, 'effets').setScale(scale).setDepth(45);
+  s.play('fx_' + name);
+  s.once('animationcomplete', () => s.destroy());
+}
+
+export function burst(scene, x, y, tint, n) {
+  for (let i = 0; i < n; i++) {
+    const s = scene.add.image(x, y, 'spark').setTint(tint).setDepth(40).setScale(Phaser.Math.FloatBetween(0.6, 1.4));
+    const a = Math.random() * Math.PI * 2, d = Phaser.Math.Between(60, 200);
+    scene.tweens.add({ targets: s, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, alpha: 0, scale: 0.2, duration: Phaser.Math.Between(400, 800), onComplete: () => s.destroy() });
+  }
+}
+
+// Éclats de bois qui volent.
+export function chips(scene, x, y, n = 5) {
+  for (let i = 0; i < n; i++) {
+    const s = scene.add.image(x, y, chipKey(scene)).setDepth(41).setAngle(Math.random() * 360).setScale(0.7 + Math.random() * 0.6);
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, d = 60 + Math.random() * 90;
+    scene.tweens.add({ targets: s, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d + 50, angle: s.angle + 300, alpha: 0, duration: 450 + Math.random() * 250, ease: 'Quad.Out', onComplete: () => s.destroy() });
+  }
+}

@@ -1,5 +1,6 @@
-// Les icônes peintes : deux planches de cases de 128 px, 8 par ligne.
+// Les icônes peintes : deux planches de cases carrées, 8 par ligne.
 // Une icône se désigne par son nom ('coin') ou par sa planche et sa case (['i2', 34], comme dans items.js).
+export const ICON_SIZE = 128;
 export const ICON_SHEETS = {
   i1: { key: 'icones', file: 'assets/objets/icones_1.webp', rows: 8 },
   i2: { key: 'icones2', file: 'assets/objets/icones_2.webp', rows: 6 },
@@ -17,7 +18,7 @@ const FALLBACK = { coin: 'ico_coin', wood: 'ico_wood', life: 'ico_potion_vie', f
 export const iconRef = (what) => (typeof what === 'string' ? ICONS[what] : what);
 
 // Texture et case d'une icône, pour Phaser.
-export function icon(scene, what) {
+function icon(scene, what) {
   const [sheet, frame] = iconRef(what), { key } = ICON_SHEETS[sheet];
   return scene.textures.exists(key) ? [key, frame] : [FALLBACK[what] || 'ico_crystal', undefined];
 }

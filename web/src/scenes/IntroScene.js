@@ -1,7 +1,8 @@
 import { GAME_W, GAME_H } from '../config.js';
 import { State } from '../state.js';
 import { music } from '../music.js';
-import { UI, TXT, pillKey, keyLine, button } from '../ui/theme.js';
+import { UI, TINT, TXT } from '../ui/theme.js';
+import { pillKey, keyLine, button, drawBox, drawCaption } from '../ui/widgets.js';
 
 // Le petit dessin animé du début : 6 images qui racontent l'histoire.
 // Entrée, Espace ou clic : image suivante. Échap : passer l'intro.
@@ -69,23 +70,15 @@ export class IntroScene extends Phaser.Scene {
     const text = this.texts[i];
     this.box.clear();
     this.caption.setText(text);
-    if (text) {
-      // la boîte grandit vers le haut : son bas reste à la même place, loin du bord de l'écran
-      const h = this.caption.height + 50;
-      const y0 = GAME_H - 44 - h;
-      this.caption.y = y0 + h / 2;
-      this.box.fillStyle(0x140a2a, 0.78).fillRoundedRect(120, y0, GAME_W - 240, h, 40);
-      this.box.lineStyle(7, 0x140a2a, 1).strokeRoundedRect(120, y0, GAME_W - 240, h, 40);
-      this.box.lineStyle(3, 0x62f3e4, 0.85).strokeRoundedRect(128, y0 + 8, GAME_W - 256, h - 16, 33);
-    }
+    if (text) drawCaption(this.box, this.caption, GAME_H - 44);
     this.caption.setAlpha(0); this.box.setAlpha(0);
     this.tweens.add({ targets: [this.caption, this.box], alpha: 1, duration: 500, delay: 300 });
     // les six petits points : passés, en cours, à venir
     this.dots.clear();
     for (let k = 0; k < this.texts.length; k++) {
       const x = 40 + 130 + (k - (this.texts.length - 1) / 2) * 36;
-      this.dots.fillStyle(0x140a2a, 1).fillCircle(x, 56, k === i ? 13 : 9);
-      this.dots.fillStyle(k === i ? 0xffd968 : k < i ? 0x62f3e4 : 0x6a5aa0, 1).fillCircle(x, 56, k === i ? 10 : 6);
+      this.dots.fillStyle(TINT.ink, 1).fillCircle(x, 56, k === i ? 13 : 9);
+      this.dots.fillStyle(k === i ? TINT.gold : k < i ? TINT.cyan : 0x6a5aa0, 1).fillCircle(x, 56, k === i ? 10 : 6);
     }
     if (i === this.texts.length - 1) this.showTitle();
     else this.timer = this.time.delayedCall(Math.max(6000, text.length * 75), () => this.next());
@@ -109,9 +102,7 @@ export class IntroScene extends Phaser.Scene {
     head.y = y0 + 38 + head.height / 2;
     sub.y = head.y + head.height / 2 + 14 + sub.height / 2;
     const box = this.add.graphics().setDepth(11);
-    box.fillStyle(0x140a2a, 0.8).fillRoundedRect(cx - W / 2, y0, W, h, 44);
-    box.lineStyle(7, 0x140a2a, 1).strokeRoundedRect(cx - W / 2, y0, W, h, 44);
-    box.lineStyle(3, 0xffd968, 0.9).strokeRoundedRect(cx - W / 2 + 8, y0 + 8, W - 16, h - 16, 37);
+    drawBox(box, cx - W / 2, y0, W, h, { radius: 44, alpha: 0.8, line: TINT.gold, lineAlpha: 0.9 });
     const go = button(this, cx, y0 + h - 76, 'C\'est parti ! (Entrée)', () => this.finish(), { size: 36, w: 480 }).setDepth(12);
     const parts = [box, head, sub, go];
     parts.forEach(o => o.setAlpha(0));

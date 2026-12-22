@@ -1,7 +1,7 @@
 // Les vraies images du jeu (générées pour Apesantisse) et comment les découper.
 // Si une image manque, le jeu utilise les formes provisoires de placeholders.js.
 import { HEROES } from './config.js';
-import { ICON_SHEETS } from './icons.js';
+import { ICON_SHEETS, ICON_SIZE } from './icons.js';
 import { PLACES } from './worldmap.js';
 
 // ---------- Images communes, chargées une fois au démarrage
@@ -15,7 +15,7 @@ const COMMON_SHEETS = [
   ['effets', 'assets/objets/effets.webp', 256],
   ['portraits', 'assets/heros/heros_portraits.webp', 256],
   ['boss_magicien', 'assets/monstres/boss_magicien.webp', 512],
-  ...Object.values(ICON_SHEETS).map(s => [s.key, s.file, 128]),
+  ...Object.values(ICON_SHEETS).map(s => [s.key, s.file, ICON_SIZE]),
   ['plume_ui', 'assets/ui/plume.webp', 256],
   ['marchand', 'assets/ui/marchand.webp', 320],
 ];

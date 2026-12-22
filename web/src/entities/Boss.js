@@ -1,7 +1,9 @@
 import { TUNING as T, BOSS_SCALE } from '../config.js';
 import { sfx } from '../sfx.js';
 import { bossPlaceholder } from '../placeholders.js';
+import { UI, TINT } from '../ui/theme.js';
 import { bubbleKey } from '../ui/props.js';
+import { floatText, playFx } from '../systems/effects.js';
 
 // Un boss. Il est protégé par un bouclier qui ne tombe que si les deux joueurs
 // frappent chacun un cristal en même temps. Ensuite, on peut le frapper un moment.
@@ -58,13 +60,13 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
       if (time > this.nextAttack) {
         const kind = this.attacks[this.attackIndex++ % this.attacks.length];
         this.setPose(2, 700);
-        this.scene.bossAttack(this, kind);
+        this.scene.fight.attack(kind);
         const base = this.final ? 3000 : 3600;
         this.nextAttack = time + base - (1 - this.hp / this.maxHp) * 900;
       }
       if (time > this.nextSummon) {
         this.setPose(1, 1000);
-        this.scene.bossSummon(this);
+        this.scene.fight.summon();
         this.nextSummon = time + (this.final ? 15000 : 20000);
       }
     } else if (this.state === 'stunned') {
@@ -97,7 +99,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
     this.state = 'stunned';
     this.stunUntil = time + T.bossStunMs;
     sfx.shield();
-    this.scene.playFx('magic', this.x, this.y, 1.8, 0x9ffcf2);
+    playFx(this.scene, 'magic', this.x, this.y, 1.8, TINT.magic);
     this.scene.cameras.main.flash(200, 160, 255, 245);
     return true;
   }
@@ -106,21 +108,21 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
     this.state = 'shield';
     this.setAngle(0);
     this.nextAttack = this.scene.time.now + 1500;
-    this.scene.onBossShieldBack();
+    this.scene.fight.onShieldBack();
   }
 
   takeHit(dmg) {
     if (!this.vulnerable) {
-      this.scene.floatText(this.x, this.y - 180, 'Bouclier !', '#9ffcf2');
+      floatText(this.scene, this.x, this.y - 180, 'Bouclier !', UI.magic);
       return false;
     }
     this.hp = Math.max(0, this.hp - dmg);
     this.setAlpha(0.4);
     this.scene.time.delayedCall(100, () => this.active && this.setAlpha(1));
-    this.scene.floatText(this.x, this.y - 180, `-${dmg}`, '#ffe27a');
+    floatText(this.scene, this.x, this.y - 180, `-${dmg}`, UI.xp);
     if (this.hp <= 0) {
       this.state = 'dead';
-      this.scene.onBossDefeated(this);
+      this.scene.fight.onDefeated();
     }
     return true;
   }

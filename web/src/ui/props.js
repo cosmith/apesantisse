@@ -1,7 +1,8 @@
 // Objets dessinés sur canvas dans le style du jeu (contour foncé, bois chaud, lueurs) :
 // planche, grand tronc, panneau de chantier, coque du bateau volant, bouclier du boss,
-// socle des cristaux, boules d'attaque, coup de hache, ombre des héros.
-import { canvasTex, roundRect } from './theme.js';
+// socle des cristaux, boules d'attaque, coup de hache, halos, ombre des héros, engrenage…
+import { canvasTex, roundRect, seeded } from './canvas.js';
+import { UI } from './theme.js';
 
 const INK = '#2a1740';
 
@@ -48,7 +49,7 @@ export function plankKey(scene, w) {
 }
 
 // Grand tronc (le mât du bateau) : trop lourd pour un seul héros.
-export function logKey(scene, len = 320) {
+export function logKey(scene, len) {
   return canvasTex(scene, `prop_log_${len}`, len + 16, 64, (ctx) => {
     const x = 8, y = 10, h = 42;
     roundRect(ctx, x - 4, y - 4, len + 8, h + 8, 24); ctx.fillStyle = INK; ctx.fill();
@@ -96,7 +97,7 @@ export function boardKey(scene) {
 
 // Coque du bateau volant. Le pont (là où on marche) est à HULL_DECK px du haut de l'image.
 export const HULL_DECK = 44;
-export function hullKey(scene, w = 400) {
+export function hullKey(scene, w) {
   return canvasTex(scene, `prop_hull_${w}`, w + 20, 190, (ctx) => {
     const x0 = 10, y0 = HULL_DECK, x1 = x0 + w;
     const shape = (g) => {
@@ -370,5 +371,57 @@ export function twinkleKey(scene) {
     ctx.moveTo(c, 2); ctx.quadraticCurveTo(c + 3, c - 3, 38, c); ctx.quadraticCurveTo(c + 3, c + 3, c, 38);
     ctx.quadraticCurveTo(c - 3, c + 3, 2, c); ctx.quadraticCurveTo(c - 3, c - 3, c, 2);
     ctx.fill();
+  });
+}
+
+// Halo rond flou (blanc, à teinter)
+export function glowKey(scene) {
+  return canvasTex(scene, 'ui_glow', 360, 360, (ctx) => {
+    const g = ctx.createRadialGradient(180, 180, 60, 180, 180, 180);
+    g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(0.55, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 360, 360);
+  });
+}
+
+// Engrenage doré sur pastille violette : le bouton des paramètres.
+export function gearKey(scene) {
+  return canvasTex(scene, 'ui_gear2', 124, 124, (ctx) => {
+    const c = 62;
+    // pastille violette, comme les médaillons du jeu
+    ctx.save(); ctx.shadowColor = 'rgba(203,184,255,.9)'; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(c, c, 46, 0, Math.PI * 2);
+    const bg = ctx.createRadialGradient(c, c - 16, 4, c, c, 46); bg.addColorStop(0, '#6a48c0'); bg.addColorStop(1, '#1d1045');
+    ctx.fillStyle = bg; ctx.fill(); ctx.restore();
+    ctx.beginPath(); ctx.arc(c, c, 46, 0, Math.PI * 2); ctx.lineWidth = 7; ctx.strokeStyle = UI.ink; ctx.stroke();
+    ctx.beginPath(); ctx.arc(c, c, 39.5, 0, Math.PI * 2); ctx.lineWidth = 3.5; ctx.strokeStyle = UI.lilac; ctx.stroke();
+    // la roue dentée
+    ctx.translate(c, c);
+    const teeth = 8, r0 = 18, r1 = 27;
+    ctx.beginPath();
+    for (let i = 0; i < teeth; i++) {
+      const a = (i / teeth) * Math.PI * 2;
+      [[r0, -0.27], [r1, -0.16], [r1, 0.16], [r0, 0.27]].forEach(([r, da]) => ctx.lineTo(Math.cos(a + da) * r, Math.sin(a + da) * r));
+    }
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, -27, 0, 27); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#bfa9ff');
+    ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.strokeStyle = UI.ink; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fillStyle = '#2a1760'; ctx.fill(); ctx.stroke();
+  });
+}
+
+// Masse de nuages doux : cache les mondes encore fermés de la carte.
+export function veilKey(scene) {
+  if (scene.textures.exists('nuages_voile')) return 'nuages_voile';
+  return canvasTex(scene, 'ui_veil', 900, 700, (ctx, w, h) => {
+    const rnd = seeded(3);
+    ctx.filter = 'blur(6px)';
+    for (let i = 0; i < 70; i++) {
+      const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd());
+      const x = w / 2 + Math.cos(a) * r * w * 0.33, y = h / 2 + Math.sin(a) * r * h * 0.3;
+      const rad = 70 + rnd() * 80;
+      const g = ctx.createRadialGradient(x, y - rad * 0.3, rad * 0.1, x, y, rad);
+      g.addColorStop(0, '#f2ecff'); g.addColorStop(0.7, '#b9aee0'); g.addColorStop(1, 'rgba(140,125,190,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+    }
   });
 }

@@ -2,6 +2,8 @@
 // Avec la planche d'images de l'univers : vraie animation. Sinon : forme provisoire aux couleurs du monstre.
 import { monsterType } from '../universes.js';
 import { monsterPlaceholder } from '../placeholders.js';
+import { UI } from '../ui/theme.js';
+import { floatText } from '../systems/effects.js';
 
 // Corps physique avec la vraie image (case 256) : [largeur, hauteur, décalage x, décalage y].
 // Les pieds des monstres dessinés sont vers 200 px du haut de la case ; ceux des formes provisoires vers 230 px.
@@ -85,7 +87,7 @@ export class Monster extends Phaser.Physics.Arcade.Sprite {
     this.body.setVelocity(dir * 380 * push, this.kind.flying ? -120 : -320);
     this.setAlpha(0.35);
     this.scene.time.delayedCall(120, () => this.active && this.setAlpha(1));
-    this.scene.floatText(this.x, this.y - 70, `-${dmg}`, '#ffe27a', 26);
+    floatText(this.scene, this.x, this.y - 70, `-${dmg}`, UI.xp, 26);
     if (this.hp <= 0) { this.die(); return true; }
     return false;
   }

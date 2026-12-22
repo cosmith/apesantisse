@@ -1,7 +1,8 @@
 import { TUNING as T } from '../config.js';
 import { sfx } from '../sfx.js';
 import { addIcon } from '../icons.js';
-import { TXT, UI } from '../ui/theme.js';
+import { UI, TXT } from '../ui/theme.js';
+import { floatText, playFx } from './effects.js';
 
 // Objets à ramasser : or, bois, clous, potions, cristal.
 // Rien ne tombe (pas de pesanteur !) : tout flotte doucement sur place.
@@ -83,21 +84,21 @@ export class Loot {
       case 'coin':
         sc.gold += 1; sfx.coin(); sc.hud.bump('gold'); return true;
       case 'wood':
-        sc.wood += 1; sfx.wood(); sc.floatText(s.x, s.y - 30, '+1 bois', '#ffcf9a', 28); sc.hud.bump('wood'); return true;
+        sc.wood += 1; sfx.wood(); floatText(sc, s.x, s.y - 30, '+1 bois', UI.wood, 28); sc.hud.bump('wood'); return true;
       case 'nail':
-        sc.nails += 1; sfx.nail(); sc.floatText(s.x, s.y - 30, '+1 clou', '#dfe6ff', 28); sc.hud.bump('nails'); return true;
+        sc.nails += 1; sfx.nail(); floatText(sc, s.x, s.y - 30, '+1 clou', UI.nail, 28); sc.hud.bump('nails'); return true;
       case 'life': {
         const got = p.heal(T.potionHeal);
         if (got <= 0) return false;  // PV déjà pleins : on laisse la potion
         if (s.opts.owner) s.opts.owner.koPotionsLeft--;
-        sfx.potion(); sc.floatText(p.x, p.y - 100, `+${got} PV`, '#7dff9b');
-        sc.playFx('sparkle', p.x, p.y, 0.6); p.playSpecial('drink', 450); return true;
+        sfx.potion(); floatText(sc, p.x, p.y - 100, `+${got} PV`, UI.heal);
+        playFx(sc, 'sparkle', p.x, p.y, 0.6); p.playSpecial('drink', 450); return true;
       }
       case 'fly':
         p.playSpecial('drink', 450);
         sc.startFlight(s.x, s.y, s.opts.home); return true;
       case 'crystal':
-        sc.playFx('magic', s.x, s.y, 1.4); sc.onCrystal(); return true;
+        playFx(sc, 'magic', s.x, s.y, 1.4); sc.onCrystal(); return true;
     }
   }
 }
