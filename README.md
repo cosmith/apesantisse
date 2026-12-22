@@ -7,6 +7,34 @@ Jouer : https://apesantisse.cosmith.fr
 - `web/` : le jeu (HTML + Phaser), servi tel quel.
 - `tools/` : scripts de préparation des images.
 
+## Organisation du code
+
+Le jeu est en modules JavaScript, sans étape de construction : ce qui est dans `web/` est ce qui tourne en ligne.
+
+- `src/main.js` : l'écran d'accueil, puis le lancement de Phaser. `src/splash.js` : l'écran titre.
+- `src/scenes/` : une scène par écran (chargement, histoire, carte du monde, niveau, fin). Elles mettent en place les pièces du jeu et les font avancer.
+- `src/systems/` : les pièces d'un niveau (terrain, combat, butin, boss, dialogues, bandeau du haut…).
+  - `sites/` : les chantiers (passerelle, bateau volant, tremplin, feu de camp).
+  - `map/` : les pièces de la carte du monde (îles, voyage sur les nuages, invite pour entrer).
+- `src/entities/` : les héros, les monstres, le boss.
+- `src/levels/` : le plan du premier niveau, et le générateur des neuf autres.
+- `src/ui/` : panneaux, boutons, couleurs, marché, pause, paramètres, écran de victoire.
+- `src/art.js`, `src/icons.js`, `src/placeholders.js` : les images, les icônes, et les formes dessinées quand une image manque.
+- `styles/` : l'écran d'accueil et la fenêtre du marché.
+- `lib/phaser.min.js` : Phaser 4.2.1, **modifié pour ce jeu**. Ne pas le remplacer par la version officielle.
+
+Ce qui se règle sans toucher au reste :
+
+| Quoi | Où |
+| --- | --- |
+| Vitesses, PV, dégâts, coûts des constructions, touches | `src/config.js` |
+| Objets du marché et de l'atelier, prix | `src/items.js` (règles d'achat : `src/shop.js`) |
+| Mondes : couleurs, monstres, boss, pouvoirs | `src/universes.js` |
+| Carte : place des îles, ordre d'ouverture | `src/worldmap.js` |
+| La partie sauvegardée | `src/state.js` |
+
+Pour essayer sur son ordinateur : `npx serve web`, ou n'importe quel petit serveur de fichiers (ouvrir `index.html` directement ne marche pas).
+
 ## Déployer
 
 ```bash
