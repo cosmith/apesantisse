@@ -1,9 +1,11 @@
-import { TUNING as T, SHEETS, FONT } from '../config.js';
+import { TUNING as T, HERO_SCALE } from '../config.js';
 import { sfx } from '../sfx.js';
 import { State } from '../state.js';
 import { item } from '../items.js';
-import { iconRef } from '../art.js';
-import { nameTag } from '../ui/theme.js';
+import { addIcon } from '../icons.js';
+import { UI } from '../ui/theme.js';
+import { nameTag } from '../ui/widgets.js';
+import { floatText, playFx } from '../systems/effects.js';
 
 // Un héros (joueur 1 = le garçon, joueur 2 = la fille).
 // Ses forces viennent de la partie (State) : niveau, équipement, pouvoirs gagnés sur les boss.
@@ -16,11 +18,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.playerName = opts.name;
     this.color = opts.color;
 
-    this.setScale(SHEETS.hero.scale).setDepth(20);
+    this.setScale(HERO_SCALE).setDepth(20);
     // vraie planche d'images (24 cases) ou image provisoire (1 case)
-    this.animated = scene.textures.get(opts.texture).frameTotal > 20;
     this.sheet = opts.texture;
     this.sheetB = opts.texture.replace('hero_', 'heroB_');
+    this.animated = scene.anims.exists(this.sheet + '_walk');
     if (this.animated) this.body.setSize(96, 184).setOffset(80, 52);   // pieds à 20 px du bas de la case
     else this.body.setSize(110, 205).setOffset(73, 40);
     this.setCollideWorldBounds(true);
@@ -47,14 +49,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.tag = nameTag(scene, this.playerName, opts.color.css).setPosition(x, y).setDepth(22);
     this.lastPlank = -9999;
     this.speedMul = 1;
-    this.stars = scene.add.text(x, y, '✦ ✧ ✦', { fontSize: '26px', color: '#ffe27a' }).setOrigin(0.5).setDepth(23).setVisible(false);
+    this.stars = scene.add.text(x, y, '✦ ✧ ✦', { fontSize: '26px', color: UI.xp }).setOrigin(0.5).setDepth(23).setVisible(false);
     // petit habit (chapeau, couronne…) affiché à côté du prénom
     const outfit = State.d.players[this.index].outfit;
-    this.badge = null;
-    if (outfit) {
-      const [t, f] = iconRef(scene, item(outfit).icon);
-      this.badge = scene.add.image(x, y, t, f).setScale(0.34).setDepth(22);
-    }
+    this.badge = outfit ? addIcon(scene, x, y, item(outfit).icon).setScale(0.34).setDepth(22) : null;
   }
 
   // Recalcule les forces depuis la partie (après un niveau gagné, un achat…).
@@ -112,7 +110,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
           // double saut (pouvoir du Ciel)
           this.airJumps++;
           body.setVelocityY(-this.jump * 0.85);
-          this.scene.playFx('puff', this.x, this.y + 60, 0.4);
+          playFx(this.scene, 'puff', this.x, this.y + 60, 0.4);
           sfx.jump();
         }
         // (pas de saut raccourci pendant l'élan d'un tremplin)
@@ -120,29 +118,29 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       }
       if (edge.action && k.down.isDown && !this.flying) {
         // bas + hache : poser une planche
-        if (time - this.lastPlank > 320) { this.lastPlank = time; this.scene.placePlank(this); }
+        if (time - this.lastPlank > 320) { this.lastPlank = time; this.scene.terrain.placePlank(this); }
       } else if (edge.action && time - this.lastSwing > T.axeCooldown) {
         this.lastSwing = time;
         sfx.swing();
-        this.scene.playerAction(this);
+        this.scene.combat.strike(this);
       }
       if (shoot && this.rangedWeapon && time - this.lastShot > 450) {
         this.lastShot = time;
         this.playSpecial(this.rangedWeapon.shot === 'star' ? 'wand' : 'bow', 260);
-        this.scene.shoot(this, this.rangedWeapon);
+        this.scene.combat.shoot(this, this.rangedWeapon);
       } else if (shoot && !this.rangedWeapon && time - this.lastShot > 3000) {
         this.lastShot = time;
-        this.scene.floatText(this.x, this.y - 130, 'Pas d\'arme à distance (voir le marché)', '#ffffff', 24);
+        floatText(this.scene, this.x, this.y - 130, 'Pas d\'arme à distance (voir le marché)', UI.white, 24);
       }
     }
 
     // potion de vie achetée au marché : bue toute seule quand il reste peu de PV
     if (this.potions > 0 && this.hp > 0 && this.hp <= this.maxHp * 0.3 && !this.stunned) {
       this.potions--;
-      this.heal(25);
+      this.heal(T.bagPotionHeal);
       sfx.potion();
       this.playSpecial('drink', 450);
-      this.scene.floatText(this.x, this.y - 120, '+25 PV (potion)', '#7dff9b');
+      floatText(this.scene, this.x, this.y - 120, `+${T.bagPotionHeal} PV (potion)`, UI.heal);
     }
 
     this.speedMul = 1;
@@ -222,7 +220,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.hp <= 0) return true;
     dmg = Math.max(1, Math.round(dmg * (1 - this.armor)));
     this.hp = Math.max(0, this.hp - dmg);
-    this.scene.floatText(this.x, this.y - 100, `-${dmg}`, '#ff6b8a');
+    floatText(this.scene, this.x, this.y - 100, `-${dmg}`, UI.hurt);
     this.scene.cameras.main.shake(120, 0.004);
     if (this.hp === 0) {
       this.stunUntil = now + T.stunMs;

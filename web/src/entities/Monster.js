@@ -1,7 +1,9 @@
 // Les monstres. Leur liste est dans universes.js (4 par univers).
 // Avec la planche d'images de l'univers : vraie animation. Sinon : forme provisoire aux couleurs du monstre.
 import { monsterType } from '../universes.js';
-import { monsterPlaceholder } from '../assets.js';
+import { monsterPlaceholder } from '../placeholders.js';
+import { UI } from '../ui/theme.js';
+import { floatText } from '../systems/effects.js';
 
 // Corps physique avec la vraie image (case 256) : [largeur, hauteur, décalage x, décalage y].
 // Les pieds des monstres dessinés sont vers 200 px du haut de la case ; ceux des formes provisoires vers 230 px.
@@ -15,15 +17,13 @@ export const goldFor = (maxHp) => Math.ceil(maxHp / 5);
 export class Monster extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, data) {
     const t = monsterType(data.type);
-    const sheet = 'monstres_' + t.universe.art;
+    const sheet = 'monstres_' + t.uid;
     const art = scene.textures.exists(sheet);
-    const phKey = `mon_${t.key.replace(':', '_')}`;
-    if (!art) monsterPlaceholder(scene, phKey, t.shape, t.color);
-    super(scene, data.x, data.y, art ? sheet : phKey, art ? t.row * 6 : undefined);
+    super(scene, data.x, data.y, art ? sheet : monsterPlaceholder(scene, t), art ? t.row * 6 : undefined);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.kind = t;
-    const level = scene.difficulty || 0;
+    const level = scene.difficulty;
     this.maxHp = Math.round(t.hp * (1 + level * 0.12));
     this.hp = this.maxHp;
     this.damage = t.damage + Math.floor(level / 2);
@@ -40,7 +40,7 @@ export class Monster extends Phaser.Physics.Arcade.Sprite {
     }
     this.attackUntil = 0;
     this.home = { x: data.x, y: data.y };
-    this.range = data.range ?? 150;
+    this.range = data.range;
     this.dir = Math.random() < 0.5 ? -1 : 1;
     this.phase = Math.random() * 6;
     this.hitUntil = 0;
@@ -87,7 +87,7 @@ export class Monster extends Phaser.Physics.Arcade.Sprite {
     this.body.setVelocity(dir * 380 * push, this.kind.flying ? -120 : -320);
     this.setAlpha(0.35);
     this.scene.time.delayedCall(120, () => this.active && this.setAlpha(1));
-    this.scene.floatText(this.x, this.y - 70, `-${dmg}`, '#ffe27a', 26);
+    floatText(this.scene, this.x, this.y - 70, `-${dmg}`, UI.xp, 26);
     if (this.hp <= 0) { this.die(); return true; }
     return false;
   }

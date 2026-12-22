@@ -4,15 +4,9 @@
 export const GAME_W = 1920;
 export const GAME_H = 1080;
 
-// Tailles des planches d'images prévues (doc « Instructions images »).
-// Les images provisoires sont dessinées à ces mêmes tailles : il suffira
-// de remplacer la texture du même nom par le PNG de ChatGPT.
-export const SHEETS = {
-  hero:    { frame: 256, scale: 0.6 },   // héros : cases 256x256, pieds à 20 px du bas
-  monster: { frame: 256 },               // monstres : cases 256x256 (échelle par monstre)
-  boss:    { frame: 512, scale: 0.8 },   // boss : cases 512x512
-  icon:    { frame: 128, scale: 0.42 },  // objets / icônes : cases 128x128
-};
+// Échelle des planches de personnages (cases de 256 pour les héros, de 512 pour les boss).
+export const HERO_SCALE = 0.6;
+export const BOSS_SCALE = 0.8;
 
 export const TUNING = {
   gravity: 1500,        // « pesanteur » des bottes magiques des héros
@@ -25,9 +19,10 @@ export const TUNING = {
   invulnMs: 1000,       // invincibilité après un coup
   stunMs: 1200,         // étourdi quand on tombe à 0 PV
   leash: 1500,          // distance max entre les 2 joueurs (px)
-  potionHeal: 20,
+  potionHeal: 20,       // potion de vie trouvée dans un niveau
+  bagPotions: 5,        // potions du marché : combien on peut en garder, et ce qu'elles rendent
+  bagPotionHeal: 25,
   koPotions: 5,
-  axeDamage: 10,
   axeCooldown: 340,
   axeReach: 160,
   fallY: 1150,          // en dessous : Plume rattrape le joueur
@@ -35,29 +30,20 @@ export const TUNING = {
   bossStunMs: 9000,
 };
 
-// Les deux héros (planches 1536x1024 = 6x4 cases de 256x256).
-// Ligne 1 : marche (0-5), ligne 2 : saut (6-11), ligne 3 : hache (12-17), ligne 4 : attente (18-21) et blessure (22-23).
+// Ce que coûtent les constructions, en bois et en clous.
+export const COSTS = {
+  plank:  { wood: 2 },
+  bridge: { wood: 6 },
+  spring: { wood: 3, nails: 2 },
+  boat:   { wood: 8 },
+  fire:   { wood: 3 },
+};
+export const PLANK_MAX = 12;   // planches posées en même temps par les joueurs
+
+// Les deux héros : couleur de leurs textes, étiquettes et panneaux.
 export const HEROES = [
-  { id: 'garcon', name: 'Le garçon', file: 'assets/heros/heros_garcon_A.webp', hex: 0x4a7dff, css: '#4a7dff' },
-  { id: 'fille',  name: 'La fille',  file: 'assets/heros/heros_fille_A.webp',  hex: 0xff9a2e, css: '#ff9a2e' },
-];
-
-// Décor du ciel, du plus loin au plus proche (vitesse de défilement).
-export const SKY_LAYERS = [
-  { key: 'fond_ciel_1', file: 'assets/decors/fond_ciel_1.webp', factor: 0 },
-  { key: 'fond_ciel_2', file: 'assets/decors/fond_ciel_2.webp', factor: 0.08 },
-  { key: 'fond_ciel_3', file: 'assets/decors/fond_ciel_3.webp', factor: 0.2 },
-  { key: 'fond_ciel_4', file: 'assets/decors/fond_ciel_4.webp', factor: 0.4 },
-];
-
-// Couleurs de secours (images provisoires).
-export const PLAYER_COLORS = [
-  { id: 'bleu',   name: 'Bleu',   hex: 0x4aa3ff, css: '#4aa3ff' },
-  { id: 'rose',   name: 'Rose',   hex: 0xff6fb5, css: '#ff6fb5' },
-  { id: 'vert',   name: 'Vert',   hex: 0x4fd88a, css: '#4fd88a' },
-  { id: 'orange', name: 'Orange', hex: 0xffa53d, css: '#ffa53d' },
-  { id: 'violet', name: 'Violet', hex: 0xa77bff, css: '#a77bff' },
-  { id: 'rouge',  name: 'Rouge',  hex: 0xff5a5a, css: '#ff5a5a' },
+  { id: 'garcon', hex: 0x4a7dff, css: '#4a7dff' },
+  { id: 'fille', hex: 0xff9a2e, css: '#ff9a2e' },
 ];
 
 // Touches : clavier QWERTY.
@@ -68,6 +54,12 @@ export const CONTROLS = [
 
 // Tir avec l'arc ou la baguette (codes de touches : Q pour le joueur 1, Maj droite ou / pour le joueur 2).
 export const SHOOT_CODES = [['KeyQ'], ['ShiftRight', 'Slash']];
+// Les mêmes touches, telles qu'on les montre aux joueurs (pause, paramètres).
+export const KEY_HELP = [
+  [['A', 'D', 'marcher'], ['W', 'sauter'], ['S', 'descendre'], ['Tab', 'hache'], ['Q', 'tirer']],
+  [['←', '→', 'marcher'], ['↑', 'sauter'], ['↓', 'descendre'], ['Entrée', 'hache'], ['Maj dr.', 'tirer']],
+];
+export const PLANK_KEYS = ['S', '+', 'Tab', 'ou', '↓', '+', 'Entrée'];
 
 export const OUTLINE = 0x2a1740;   // contours foncés (style dessin main)
 export const FONT = '"JeuTexte", "Trebuchet MS", sans-serif';

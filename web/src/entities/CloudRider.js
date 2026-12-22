@@ -4,8 +4,7 @@
 // et le bas du nuage à 85 % de la hauteur. Ligne 1 : sur place (la 3e image, assis, sert de pause).
 // Ligne 2 : en vol vers la droite (la 1re image est le départ).
 import { WORLD_H } from '../worldmap.js';
-import { glowKey } from '../ui/theme.js';
-import { shadowKey, puffKey, twinkleKey } from '../ui/props.js';
+import { glowKey, shadowKey, puffKey, twinkleKey } from '../ui/props.js';
 
 const SCALE = 0.6, FOOT = 0.85;
 const REST_AFTER = 6000;   // au bout de ce temps sans bouger, l'enfant s'assoit

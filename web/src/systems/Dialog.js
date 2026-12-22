@@ -1,5 +1,6 @@
 import { GAME_W, GAME_H } from '../config.js';
-import { UI, TXT, panel, pillKey, ringKey } from '../ui/theme.js';
+import { UI, TXT } from '../ui/theme.js';
+import { panel, pillKey, ringKey } from '../ui/widgets.js';
 
 // Bulle de dialogue en bas de l'écran : Plume, le petit nuage guide, parle aux joueurs.
 export class Dialog {
@@ -40,13 +41,13 @@ export class Dialog {
     this.text.y = top + 52;
   }
 
-  say(text, ms, mood = 0) {
+  say(text, ms) {
     const dur = ms ?? Math.max(3800, text.length * 55);
     if (this.current && this.current.text === text) return;
     if (this.queue.some(q => q.text === text)) return;
     // pas de longue file d'attente : on garde seulement les messages les plus récents
     while (this.queue.length >= 2) this.queue.shift();
-    this.queue.push({ text, dur, mood });
+    this.queue.push({ text, dur });
     if (!this.current) this.next();
   }
 
@@ -60,7 +61,7 @@ export class Dialog {
     this.current = item;
     this.text.setText(item.text);
     this.layout(Math.max(196, Math.ceil(this.text.height) + 96));
-    if (this.icon.texture.key === 'plume_ui') this.icon.setFrame(item.mood || (/attention|vite|danger|aïe|bouclier est revenu/i.test(item.text) ? 2 : /bravo|super|génial|cassé/i.test(item.text) ? 3 : 0));
+    if (this.icon.texture.key === 'plume_ui') this.icon.setFrame(/attention|vite|danger|aïe|bouclier est revenu/i.test(item.text) ? 2 : /bravo|super|génial|cassé/i.test(item.text) ? 3 : 0);
     // d'abord arrêter les anciennes animations (sinon on arrêterait aussi l'apparition), puis faire apparaître la bulle
     this.scene.tweens.killTweensOf(this.parts);
     this.icon.y = this.baseY;

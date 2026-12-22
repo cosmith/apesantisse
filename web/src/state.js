@@ -37,7 +37,7 @@ export const State = {
   },
   has(power) { return this.d.powers.includes(power); },
   // outil fabriqué à l'atelier (marteau, scie, sac à clous) : il sert aux deux joueurs
-  tool(id) { return (this.d.tools || []).includes(id); },
+  tool(id) { return this.d.tools.includes(id); },
   // Univers fini : on garde le cristal et le pouvoir.
   finish(uid) {
     const d = this.d;
@@ -46,7 +46,6 @@ export const State = {
     if (p && !d.powers.includes(p.id)) d.powers.push(p.id);
     this.save();
   },
-  get finalNext() { return this.d.done.length >= 9; },
 
   // ----- caractéristiques d'un joueur (0 ou 1)
   maxHp(i) {
@@ -54,7 +53,7 @@ export const State = {
     return T.maxHp + (this.d.level - 1) * 5 + (p.helmet ? item(p.helmet).hp : 0);
   },
   meleeDamage(i) {
-    return item(this.d.players[i].melee).dmg + (this.has('hacheFeu') ? 5 : 0) + (this.has('force') ? 4 : 0);
+    return item(this.d.players[i].melee).dmg + (this.has('hacheFeu') ? 5 : 0);
   },
   reach(i) { return item(this.d.players[i].melee).reach || T.axeReach; },
   ranged(i) { const r = this.d.players[i].ranged; return r ? item(r) : null; },

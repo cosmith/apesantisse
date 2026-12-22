@@ -1,7 +1,10 @@
-import { GAME_W, GAME_H, FONT } from '../config.js';
+import { GAME_W, GAME_H } from '../config.js';
 import { State } from '../state.js';
 import { music } from '../music.js';
-import { UI, TXT, button } from '../ui/theme.js';
+import { addIcon } from '../icons.js';
+import { UNIVERSES } from '../universes.js';
+import { UI, TXT } from '../ui/theme.js';
+import { button, drawCaption } from '../ui/widgets.js';
 
 // La fin de l'histoire : les 10 cristaux rendent la pesanteur au monde.
 export class EndingScene extends Phaser.Scene {
@@ -19,14 +22,13 @@ export class EndingScene extends Phaser.Scene {
       : this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x3a6a4a);
     bg.setAlpha(0.95);
     // les cristaux tournent en cercle puis se rejoignent
-    const crystals = [];
-    for (let i = 0; i < 10; i++) crystals.push(this.add.image(GAME_W / 2, 300, 'icones2', 24 + i).setScale(0.8));
+    const crystals = UNIVERSES.map(u => addIcon(this, GAME_W / 2, 300, ['i2', u.crystal]).setScale(0.8));
     this.tweens.addCounter({ from: 0, to: 1, duration: 8000, onUpdate: (c) => {
       const v = c.getValue(), r = 340 * (1 - v * 0.85);
       crystals.forEach((s, i) => { const ang = i / 10 * Math.PI * 2 + v * 8; s.setPosition(GAME_W / 2 + Math.cos(ang) * r, 330 + Math.sin(ang) * r * 0.45); });
     }, onComplete: () => {
       crystals.forEach(s => s.destroy());
-      const big = this.add.image(GAME_W / 2, 330, 'icones2', 34).setScale(0.3);
+      const big = addIcon(this, GAME_W / 2, 330, 'allCrystals').setScale(0.3);
       this.tweens.add({ targets: big, scale: 2, duration: 900, ease: 'Back.Out' });
       this.cameras.main.flash(500, 255, 240, 200);
     } });
@@ -35,11 +37,7 @@ export class EndingScene extends Phaser.Scene {
     let i = 0;
     const show = () => {
       txt.setText(lines[i]);
-      const h = txt.height + 50, y0 = GAME_H - 60 - h;
-      txt.y = y0 + h / 2;
-      box.clear().fillStyle(0x140a2a, 0.78).fillRoundedRect(120, y0, GAME_W - 240, h, 40);
-      box.lineStyle(7, 0x140a2a, 1).strokeRoundedRect(120, y0, GAME_W - 240, h, 40);
-      box.lineStyle(3, 0x62f3e4, 0.85).strokeRoundedRect(128, y0 + 8, GAME_W - 256, h - 16, 33);
+      drawCaption(box.clear(), txt, GAME_H - 60);
     };
     show();
     this.time.addEvent({ delay: 4500, repeat: lines.length - 2, callback: () => { i++; show(); } });

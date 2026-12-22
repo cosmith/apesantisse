@@ -1,10 +1,9 @@
 // Le niveau du Ciel, fait à la main : on y apprend tout (hache, bois, clous, construction, courte échelle, vol, bateau).
 // Un niveau = des données. Pour en créer un autre, copier ce fichier et changer les nombres.
 // Coordonnées en pixels, écran = 1920 x 1080. « y » d'une plateforme = son dessus.
+import { COSTS } from '../config.js';
 
 export const SKY1 = {
-  id: 'ciel-test',
-  title: 'Le Ciel',
   width: 13400,
   spawn: [{ x: 160, y: 700 }, { x: 320, y: 700 }],
 
@@ -46,21 +45,21 @@ export const SKY1 = {
   ],
 
   // Courte échelle : le levier en haut fait apparaître des marches.
-  lever: { x: 5850, y: 480 },
-  stairs: [
-    { t: 'cloud', x: 5280, y: 710, w: 170 },
-    { t: 'cloud', x: 5430, y: 600, w: 170 },
-  ],
+  levers: [{
+    x: 5850, y: 480,
+    stairs: [{ t: 'cloud', x: 5280, y: 710, w: 170 }, { t: 'cloud', x: 5430, y: 600, w: 170 }],
+  }],
 
   // ----- construction
-  // Trou à combler avec une passerelle : une planche par morceau de bois.
-  bridge: { x: 3800, y: 820, w: 600, cost: 6, signX: 3735 },
-  // Tremplin (3 bois + 2 clous) : il envoie jusqu'à l'île au trésor.
+  // signX : où est planté le panneau du chantier. Ce que coûte chaque chantier est dans config.js (COSTS).
+  // Trou à combler avec une passerelle.
+  bridges: [{ x: 3800, y: 820, w: 600, signX: 3735 }],
+  // Tremplin : il envoie jusqu'à l'île au trésor.
   springs: [{ x: 4595, y: 820, signX: 4460 }],
   chests: [{ x: 4595, y: 330, coins: 12 }],
-  // Bateau volant : 8 bois pour la coque, et le mât (un grand tronc) à porter à deux.
-  boats: [{ signX: 8830, y: 760, cost: 8, x0: 8900, x1: 10020, w: 380, mast: { x: 8330, y: 760 } }],
-  // Feu de camp (3 bois) : il soigne avant le boss.
+  // Bateau volant : du bois pour la coque, et le mât (un grand tronc) à porter à deux.
+  boats: [{ signX: 8830, y: 760, x0: 8900, x1: 10020, w: 380, mast: { x: 8330, y: 760 } }],
+  // Feu de camp : il soigne avant le boss.
   fires: [{ x: 11010, y: 760, signX: 10870 }],
   // Caisses à casser : des clous dedans.
   crates: [{ x: 1400, y: 820 }, { x: 3190, y: 820 }, { x: 5170, y: 820 }, { x: 8660, y: 760 }],
@@ -77,21 +76,22 @@ export const SKY1 = {
     { x: 9200, y: 640, n: 5 }, { x: 9700, y: 610, n: 5 },
   ],
   lifePotions: [[10540, 690], [10640, 690], [10740, 690]],
-  flyPotion: { x: 6190, y: 405 },
+  flyPotions: [{ x: 6190, y: 405 }],
+  shops: [],
 
   monsters: [
-    { type: 'piquenuage', x: 1770, y: 700, range: 90 },
-    { type: 'piquenuage', x: 2040, y: 700, range: 90 },
-    { type: 'chauveorage', x: 2450, y: 420, range: 150 },
-    { type: 'piquenuage', x: 2780, y: 580, range: 150 },
-    { type: 'piquenuage', x: 3330, y: 760, range: 170 },
-    { type: 'piquenuage', x: 4880, y: 760, range: 120 },
-    { type: 'perroquet', x: 5050, y: 520, range: 180 },
-    { type: 'grognuage', x: 5300, y: 720, range: 200 },
-    { type: 'piquenuage', x: 6000, y: 420, range: 170 },
-    { type: 'chauveorage', x: 6900, y: 420, range: 220 },
-    { type: 'perroquet', x: 7500, y: 640, range: 220 },
-    { type: 'chauveorage', x: 9650, y: 520, range: 200 },
+    { type: 'ciel:1', x: 1770, y: 700, range: 90 },
+    { type: 'ciel:1', x: 2040, y: 700, range: 90 },
+    { type: 'ciel:0', x: 2450, y: 420, range: 150 },
+    { type: 'ciel:1', x: 2780, y: 580, range: 150 },
+    { type: 'ciel:1', x: 3330, y: 760, range: 170 },
+    { type: 'ciel:1', x: 4880, y: 760, range: 120 },
+    { type: 'ciel:2', x: 5050, y: 520, range: 180 },
+    { type: 'ciel:3', x: 5300, y: 720, range: 200 },
+    { type: 'ciel:1', x: 6000, y: 420, range: 170 },
+    { type: 'ciel:0', x: 6900, y: 420, range: 220 },
+    { type: 'ciel:2', x: 7500, y: 640, range: 220 },
+    { type: 'ciel:0', x: 9650, y: 520, range: 200 },
   ],
 
   // Ce que dit Plume quand un joueur arrive à « x ». {p1} et {p2} = prénoms.
@@ -101,9 +101,9 @@ export const SKY1 = {
     { x: 850, text: "Votre hache sert à tout ! Frappez avec Tab (ou Entrée). Coupez cet arbre pour ramasser du bois." },
     { x: 1230, text: "Une caisse ! Cassez-la avec la hache : il y a des clous dedans. Avec du bois et des clous, on construit plein de choses." },
     { x: 1560, text: "Les monstres-nuages piquent ! Chaque monstre vaincu lâche de l'or. Plus il est costaud, plus il donne d'or." },
-    { x: 2600, text: "Une astuce : S + Tab (ou bas + Entrée) pose une planche là où vous êtes. Elle coûte 2 bois, et elle flotte !" },
+    { x: 2600, text: `Une astuce : S + Tab (ou bas + Entrée) pose une planche là où vous êtes. Elle coûte ${COSTS.plank.wood} bois, et elle flotte !` },
     { x: 3350, text: "Oh non, il manque un bout de chemin ! Frappez le chantier avec la hache : chaque coup pose une planche. À deux, ça va plus vite !" },
-    { x: 4420, text: "Regardez ce plan : un tremplin ! Avec 3 bois et 2 clous, il vous enverra jusqu'au trésor, tout là-haut." },
+    { x: 4420, text: `Regardez ce plan : un tremplin ! Avec ${COSTS.spring.wood} bois et ${COSTS.spring.nails} clous, il vous enverra jusqu'au trésor, tout là-haut.` },
     { x: 5200, text: "Ce nuage est trop haut pour sauter seul… Faites la courte échelle : l'un monte sur la tête de l'autre, puis saute ! Là-haut, un levier fera apparaître des marches." },
     { x: 5950, text: "Une potion de vol ! Touchez-la : vous volerez tous les deux un petit moment. W et S (ou haut et bas) pour monter et descendre." },
     { x: 8050, text: "Un grand vide… Construisons un bateau volant ! Du bois pour la coque, et ce grand tronc pour le mât : il faut le porter à deux." },
