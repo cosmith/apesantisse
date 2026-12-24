@@ -150,7 +150,7 @@ export class Terrain {
     sc.tweens.add({ targets: img, scale: { from: 0.5, to: 1 }, duration: 170, ease: 'Back.Out' });
     chips(sc, x, y, 5);
     sfx.plank();
-    p.playSpecial('lever', 260);
+    p.playSpecial('lever');
     floatText(sc, x, y - 50, `-${PLANK_COST} bois`, UI.wood, 24);
     this.planks.push({ img, zone });
     // trop de planches à la fois : la plus vieille s'en va

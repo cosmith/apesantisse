@@ -4,16 +4,17 @@ import { bossPlaceholder } from '../placeholders.js';
 import { UI, TINT } from '../ui/theme.js';
 import { bubbleKey } from '../ui/props.js';
 import { floatText, playFx } from '../systems/effects.js';
+import { creature3d, turn, animKey, bottomOf } from './creature3d.js';
 
 // Un boss. Il est protégé par un bouclier qui ne tombe que si les deux joueurs
 // frappent chacun un cristal en même temps. Ensuite, on peut le frapper un moment.
-// U : l'univers ; sheet : sa planche (null = forme provisoire) ; arena : { x0, x1, floorY, boss: { x, y, hp }, switches… }.
-// Planche (3x2 cases de 512) : 0 attente, 1 bras levés (appel), 2 attaque, 3 cœur qui brille, 4 aïe, 5 KO.
+// U : l'univers (son modèle 3D est dans creatures3d.js ; sans ses images, il a une forme provisoire).
+// arena : { x0, x1, floorY, boss: { x, y, hp }, switches… }.
 export class Boss extends Phaser.Physics.Arcade.Sprite {
-  constructor(scene, U, sheet, arena) {
-    const { x, y, hp } = arena.boss;
-    super(scene, x, y, sheet || bossPlaceholder(scene, U), sheet ? 0 : undefined);
-    this.art = !!sheet;
+  constructor(scene, U, arena) {
+    const { x, y, hp } = arena.boss, model = creature3d(scene, U.id + ':boss');
+    super(scene, x, y, model ? model.texture : bossPlaceholder(scene, U), model ? 0 : undefined);
+    this.model = model;
     this.bossName = U.boss.name;
     this.color = U.boss.color;
     this.attacks = U.boss.attacks;     // 'strike', 'rain' ou 'wave', chacune son tour
@@ -22,10 +23,17 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
     scene.physics.add.existing(this);
     this.body.setAllowGravity(false);
     this.body.setImmovable(true);
-    this.setScale(BOSS_SCALE).setDepth(14);
-    this.body.setSize(270, 330).setOffset(121, 90);
+    this.setDepth(14);
+    if (model) {
+      this.setScale(model.scale);
+      turn(this, model, true);
+      this.playAnim('idle');
+    } else {
+      this.setScale(BOSS_SCALE);
+      this.body.setSize(270, 330).setOffset(121, 90);
+    }
     this.poseUntil = 0;
-    this.pose = 0;
+    this.pose = 'idle';
     this.arena = arena;
     this.homeY = y;
     this.maxHp = hp;
@@ -59,40 +67,43 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
       ty = this.homeY + Math.sin(time / 700) * 35;
       if (time > this.nextAttack) {
         const kind = this.attacks[this.attackIndex++ % this.attacks.length];
-        this.setPose(2, 700);
+        this.setPose('attack', 700);
         this.scene.fight.attack(kind);
         const base = this.final ? 3000 : 3600;
         this.nextAttack = time + base - (1 - this.hp / this.maxHp) * 900;
       }
       if (time > this.nextSummon) {
-        this.setPose(1, 1000);
+        this.setPose('summon', 1000);
         this.scene.fight.summon();
         this.nextSummon = time + (this.final ? 15000 : 20000);
       }
     } else if (this.state === 'stunned') {
-      ty = a.floorY - 200;
-      this.setAngle(Math.sin(time / 120) * 6);
+      ty = a.floorY - (this.model ? bottomOf(this.model) : 200);      // il tombe jusqu'au sol
+      if (!this.model) this.setAngle(Math.sin(time / 120) * 6);
       if (time > this.stunUntil) this.raiseShield();
     } else if (this.state === 'dead') {
       b.setVelocity(0, 0);
-      if (this.art) this.setFrame(5);
+      this.playAnim('dead');
       return;
     }
     b.setVelocity((tx - this.x) * 2.5, (ty - this.y) * 2.5);
-    if (this.art) {
-      let f = time < this.poseUntil ? this.pose : (Math.floor(time / 900) % 3 === 2 ? 3 : 0);
-      if (this.state === 'stunned') f = 4;
-      this.setFrame(f);
-      // les images regardent vers la gauche : on retourne le boss vers les joueurs
-      const avg = this.scene.players.reduce((s, p) => s + p.x, 0) / 2;
-      this.setFlipX(avg > this.x + 40);
-    }
+    this.playAnim(this.state === 'stunned' ? 'stunned' : time < this.poseUntil ? this.pose : 'idle');
+    // il regarde vers les joueurs
+    const avg = this.scene.players.reduce((s, p) => s + p.x, 0) / this.scene.players.length;
+    if (this.model && Math.abs(avg - this.x) > 40 && (avg < this.x) !== this.flipX) turn(this, this.model, avg < this.x);
     this.shield.setPosition(this.x, this.y);
     this.shield.setVisible(this.state === 'shield' || this.state === 'sleep');
     this.shield.setAlpha(0.8 + Math.sin(time / 240) * 0.18).setScale(this.shieldScale * (1 + Math.sin(time / 520) * 0.02));
   }
 
-  setPose(f, ms) { this.pose = f; this.poseUntil = this.scene.time.now + ms; }
+  // Joue une animation de son modèle, sans la relancer si elle est déjà en cours.
+  playAnim(name) {
+    if (!this.model) return;
+    const key = animKey(this.model, name);
+    if (this.anims.currentAnim?.key !== key) this.play(key);
+  }
+
+  setPose(name, ms) { this.pose = name; this.poseUntil = this.scene.time.now + ms; }
 
   breakShield(time) {
     if (this.state !== 'shield') return false;

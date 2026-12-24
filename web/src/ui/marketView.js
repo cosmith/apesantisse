@@ -5,6 +5,7 @@ import { SHELVES, effect, slotName } from '../shop.js';
 import { HEROES, TUNING, COSTS } from '../config.js';
 import { ICON_SHEETS, iconRef } from '../icons.js';
 import { fr } from './typo.js';
+import { COLS, MOODS, ROWS, talkTime, talkerCell } from './talker.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const T = (s) => esc(fr(s));
@@ -14,14 +15,13 @@ function icon(what, size = 64) {
   return `<span class="mk-ico" style="width:${size}px;height:${size}px;background-image:url(${file});background-size:${cols * size}px ${rows * size}px;background-position:-${(f % cols) * size}px -${Math.floor(f / cols) * size}px"></span>`;
 }
 
-// moods : la case de chaque expression sur la planche du personnage
 const LOOK = {
   market: {
-    title: 'Le marché', who: 'Le marchand', img: 'assets/ui/marchand.webp', moods: { hello: 0, search: 1, happy: 2, sorry: 3 }, iconSize: 72,
+    title: 'Le marché', who: 'Le marchand', img: 'assets/ui/marchand.webp', iconSize: 72,
     note: 'L\'or est à vous deux : chacun peut en dépenser la moitié à chaque visite.',
   },
   atelier: {
-    title: 'L\'atelier', who: 'Plume', img: 'assets/ui/plume.webp', moods: { hello: 0, search: 1, happy: 3, sorry: 2 }, iconSize: 64,
+    title: 'L\'atelier', who: 'Plume', img: 'assets/ui/plume.webp', iconSize: 64,
     note: 'Un outil fabriqué sert à vous deux, dans tous les mondes.',
   },
 };
@@ -65,12 +65,24 @@ function playerHtml(p, i, v) {
           <span class="mk-eq">${['melee', 'ranged', 'armor', 'helmet', 'outfit'].map(slot).join('')}${potions}</span></button>`;
 }
 
+// Les planches des deux personnages, chargées à l'avance : la fenêtre s'ouvre avec le sien déjà là.
+export const preloadTalkers = () => Object.values(LOOK).forEach(({ img }) => { new Image().src = img; });
+
+// Où se trouve, sur sa planche, la case du personnage : t secondes après le début de sa phrase (sans t, il se tait).
+const place = (v, t = talkTime(v.say)) => {
+  const { row, col } = talkerCell(MOODS[v.mood], t, talkTime(v.say));
+  return `${col * 100 / (COLS - 1)}% ${row * 100 / (ROWS - 1)}%`;
+};
+export function moveTalker(stage, v, t) {
+  stage.querySelector('.mk-merchant').style.backgroundPosition = place(v, t);
+}
+
 export function marketHtml(v, items) {
   const d = State.d, atelier = v.mode === 'atelier', look = LOOK[v.mode];
   const pill = (k, what, n) => `<span class="mk-pill${v.bump === k ? ' bump' : ''}">${icon(what, 42)}${n}</span>`;
   const shelves = SHELVES[v.mode].map(c => `<button class="mk-chip ${c.id === v.cat ? 'on' : ''}" data-cat="${c.id}">${T(c.name)}</button>`).join('');
   return `<div class="mk-frame${atelier ? ' at' : ''}">
-      <div class="mk-side"><div class="mk-merchant" style="background-image:url(${look.img});background-position:${look.moods[v.mood] * 100 / 3}% 0" role="img" aria-label="${look.who}"></div>
+      <div class="mk-side"><div class="mk-merchant" style="background-image:url(${look.img});background-position:${place(v)}" role="img" aria-label="${look.who}"></div>
         <div class="mk-bubble" aria-live="polite">${T(v.say)}</div><span class="sp"></span>
         <p class="mk-note">${T(look.note)}</p>
         <button class="mk-btn mk-done" data-close>Terminé !</button>

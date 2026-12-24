@@ -1,5 +1,4 @@
 import { COSTS } from '../../config.js';
-import { addPiece } from '../../art.js';
 import { BuildSite } from './BuildSite.js';
 
 // Passerelle : chaque planche posée ouvre un bout de chemin où l'on peut déjà marcher.
@@ -8,15 +7,10 @@ export class BridgeSite extends BuildSite {
   constructor(scene, br, planks, art) {
     super(scene, { signX: br.signX, y: br.y, icon: 'bridge', ...COSTS.bridge, doneText: 'Passerelle construite !' });
     this.br = br; this.planks = planks; this.open = 0;
-    const { poteauGauche, poteauDroit } = scene.A;
     if (art) {
       const add = (depth) => scene.add.image(br.x - 20, br.y, art.key).setOrigin(0, art.line).setScale((br.w + 40) / art.width).setDepth(depth);
       this.ghost(add(7.5));
       this.img = this.rollUp(add(8));
-      if (poteauGauche && poteauDroit) {
-        addPiece(scene, br.x - 30, br.y + 20, poteauGauche).setScale(0.8).setDepth(7);
-        addPiece(scene, br.x + br.w + 30, br.y + 20, poteauDroit).setScale(0.8).setDepth(7);
-      }
     } else {
       // pas d'image peinte : les planches dessinées, presque invisibles tant qu'elles ne sont pas posées
       planks.forEach(pf => pf.img.setAlpha(0.22));

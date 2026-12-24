@@ -1,6 +1,15 @@
 import { GAME_W, GAME_H } from '../config.js';
 import { UI, TXT } from '../ui/theme.js';
 import { panel, pillKey, ringKey } from '../ui/widgets.js';
+import { COLS, MOODS, talkTime, talkerCell } from '../ui/talker.js';
+
+// L'humeur de Plume, d'après ce qu'elle dit : la première ligne qui convient.
+const MOOD_OF = [
+  [MOODS.happy, /bravo|bien joué|cassé|battu|est prête|est en place|montez à bord|marchez dessus|bon feu/i],
+  [MOODS.sorry, /attention|danger|oh non|piquent|est juste là|est revenu|appelle ses monstres|restez ensemble/i],
+  [MOODS.search, /^oh|regardez|trop haut|grand vide|une caisse|une potion|ambulant/i],
+];
+const moodOf = (text) => (MOOD_OF.find(([, words]) => words.test(text)) || [MOODS.hello])[0];
 
 // Bulle de dialogue en bas de l'écran : Plume, le petit nuage guide, parle aux joueurs.
 export class Dialog {
@@ -17,7 +26,7 @@ export class Dialog {
     this.ring = fix(scene.add.image(GAME_W / 2 - w / 2 + 20, 0, ringKey(scene, 170, UI.cyan))).setDepth(201);
     const portrait = scene.textures.exists('plume_ui') ? 'plume_ui' : 'plume';
     this.icon = fix(scene.add.image(this.ring.x, 0, portrait)).setDepth(202);
-    this.icon.setScale(portrait === 'plume_ui' ? 0.66 : 1.15);
+    this.icon.setScale(portrait === 'plume_ui' ? 0.9 : 1.15);
     const nameX = this.ring.x + 120;
     this.tag = fix(scene.add.image(nameX + 70, 0, pillKey(scene, 160, 50, UI.cyan))).setDepth(201);
     this.name = fix(scene.add.text(nameX + 70, 0, 'Plume', TXT.label(28, UI.cyan)).setOrigin(0.5)).setDepth(202);
@@ -27,6 +36,7 @@ export class Dialog {
     this.parts = [this.box, this.ring, this.icon, this.tag, this.name, this.text];
     this.parts.forEach(p => p.setAlpha(0));
     this.layout(196);
+    this.alive = portrait === 'plume_ui';
   }
 
   // Place tout pour une bulle de hauteur h, posée en bas de l'écran.
@@ -39,6 +49,13 @@ export class Dialog {
     this.icon.y = this.baseY;
     this.tag.y = top + 2; this.name.y = top + 2;
     this.text.y = top + 52;
+  }
+
+  // Plume bouge la bouche le temps de sa phrase, puis attend en clignant des yeux.
+  update(time) {
+    if (!this.current || !this.alive) return;
+    const { row, col } = talkerCell(this.mood, (time - this.since) / 1000, this.talk);
+    this.icon.setFrame(row * COLS + col);
   }
 
   say(text, ms) {
@@ -61,7 +78,7 @@ export class Dialog {
     this.current = item;
     this.text.setText(item.text);
     this.layout(Math.max(196, Math.ceil(this.text.height) + 96));
-    if (this.icon.texture.key === 'plume_ui') this.icon.setFrame(/attention|vite|danger|aïe|bouclier est revenu/i.test(item.text) ? 2 : /bravo|super|génial|cassé/i.test(item.text) ? 3 : 0);
+    this.mood = moodOf(item.text); this.since = this.scene.time.now;
     // d'abord arrêter les anciennes animations (sinon on arrêterait aussi l'apparition), puis faire apparaître la bulle
     this.scene.tweens.killTweensOf(this.parts);
     this.icon.y = this.baseY;
@@ -69,6 +86,7 @@ export class Dialog {
     this.scene.tweens.add({ targets: this.icon, y: this.baseY - 12, yoyo: true, duration: 300, repeat: 1 });
     // plus court si d'autres messages attendent
     const dur = this.queue.length ? Math.min(item.dur, 3500) : item.dur;
+    this.talk = Math.min(talkTime(item.text), dur / 1000 - 0.5);
     if (this.timer) this.timer.remove();
     this.timer = this.scene.time.delayedCall(dur, () => this.next());
   }

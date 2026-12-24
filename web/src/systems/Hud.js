@@ -23,7 +23,7 @@ export class Hud {
       fix(scene.add.image(rx, 92, ringKey(scene, 132, accent)));
       let portrait = null;
       if (hasPortraits) {
-        portrait = fix(scene.add.image(rx, 96, 'portraits', 0).setScale(0.3));
+        portrait = fix(scene.add.image(rx, 92, 'portraits', 0).setScale(0.5));   // le bas du buste épouse l'anneau, la tête dépasse un peu en haut
         portrait.base = p.color.id === 'fille' ? 4 : 0;   // ligne du haut : garçon, ligne du bas : fille
       }
       const tx = rx + s * 86;

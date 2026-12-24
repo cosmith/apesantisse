@@ -6,7 +6,8 @@
 .mk-frame{width:1790px;height:1016px;display:grid;grid-template-columns:330px minmax(0,1fr);gap:28px;
   border:58px solid transparent;border-image:url(../assets/ui/cadre_panneau.webp) 78 fill / 58px stretch;filter:drop-shadow(0 0 26px rgba(98,243,228,.45))}
 .mk-side{display:flex;flex-direction:column;align-items:center;gap:14px;min-height:0}
-.mk-merchant{width:296px;height:296px;flex:none;background:no-repeat;background-size:400% 100%;animation:mkbob 2.4s ease-in-out infinite;filter:drop-shadow(0 10px 14px rgba(20,10,42,.55))}
+.mk-merchant{width:296px;height:296px;flex:none;background:no-repeat;background-size:900% 800%;filter:drop-shadow(0 10px 14px rgba(20,10,42,.55))}
+.at .mk-merchant{animation:mkbob 2.4s ease-in-out infinite}
 @keyframes mkbob{50%{transform:translateY(-8px)}}
 .mk-bubble{position:relative;background:#fff;color:#140a2a;border:5px solid #140a2a;border-radius:26px;padding:14px 18px;font-weight:700;font-size:23px;line-height:1.25;width:100%;box-shadow:0 7px 0 #140a2a}
 .mk-bubble:before{content:"";position:absolute;top:-19px;left:50%;margin-left:-15px;border:15px solid transparent;border-bottom-color:#140a2a;border-top:0}
@@ -80,4 +81,4 @@
 .mk-card .mk-btn{width:100%;font-size:23px}
 .mk-ico{display:inline-block;background-repeat:no-repeat;flex:none}
 .mk-empty{grid-column:1/-1;text-align:center;font-size:26px;color:#cbb8ff;margin:60px 0}
-@media(prefers-reduced-motion:reduce){.mk-merchant,#market,.mk-pill.bump{animation:none}}
+@media(prefers-reduced-motion:reduce){.at .mk-merchant,#market,.mk-pill.bump{animation:none}}

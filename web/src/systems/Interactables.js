@@ -79,7 +79,7 @@ export class Lever {
     sc.tweens.killTweensOf(this.glow);
     this.glow.setTint(TINT.green).setAlpha(0.7);
     sc.tweens.add({ targets: this.glow, alpha: 0, scale: 1.4, duration: 700 });
-    p.playSpecial('lever', 450);
+    p.playSpecial('lever');
     sfx.lever();
     this.onPull();
   }
@@ -92,8 +92,10 @@ export class Stall {
     this.onOpen = onOpen;
     scene.add.image(x, y + 6, stallBackKey(scene)).setOrigin(0.5, 1).setDepth(4.8);
     if (scene.textures.exists('marchand')) {
-      const m = scene.add.image(x, y - 150, 'marchand', 0).setScale(0.62).setDepth(4.9);
-      scene.tweens.add({ targets: m, y: y - 158, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      // il salue derrière son comptoir, et cligne des yeux une boucle sur trois
+      const loop = [0, 1, 2, 3, 4, 5, 6, 7], frames = [...loop, ...loop, 8, ...loop.slice(1)];
+      if (!scene.anims.exists('marchand_idle')) scene.anims.create({ key: 'marchand_idle', frames: scene.anims.generateFrameNumbers('marchand', { frames }), frameRate: 8, repeat: -1 });
+      scene.add.sprite(x, y - 154, 'marchand', 0).setDepth(4.9).play('marchand_idle');
     }
     scene.add.image(x, y + 6, stallFrontKey(scene)).setOrigin(0.5, 1).setDepth(5);
     addIcon(scene, x - 96, y - 130, 'sack').setScale(0.5).setDepth(5.1);
@@ -154,8 +156,8 @@ export class CrystalSwitch {
 export class Crate {
   constructor(scene, x, y) {
     this.scene = scene;
-    const painted = scene.textures.exists('caisse');
-    this.sprite = (painted ? scene.add.image(x, y + 8, 'caisse') : addIcon(scene, x, y + 8, 'crate')).setOrigin(0.5, 0.95).setScale(painted ? 0.52 : 0.85).setDepth(6);
+    const key = [scene.U.id + '_caisse', 'caisse'].find(k => scene.textures.exists(k)), painted = !!key;   // celle de ce monde, sinon celle du ciel
+    this.sprite = (painted ? scene.add.image(x, y + 8, key) : addIcon(scene, x, y + 8, 'crate')).setOrigin(0.5, 0.95).setScale(painted ? 0.52 : 0.85).setDepth(6);
     this.base = this.sprite.scale;
     this.hits = 0; this.active = true; this.fresh = true;
   }

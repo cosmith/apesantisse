@@ -4,9 +4,9 @@
 export const GAME_W = 1920;
 export const GAME_H = 1080;
 
-// Échelle des planches de personnages (cases de 256 pour les héros, de 512 pour les boss).
-export const HERO_SCALE = 0.6;
-export const BOSS_SCALE = 0.8;
+// Taille des héros à l'écran : 134 pixels de haut, pour 227,7 sur leur planche. Celle des monstres et des boss est dans creatures3d.js.
+export const HERO_SCALE = 134 / 227.7;
+export const BOSS_SCALE = 0.8;   // le bouclier des boss, et leur forme provisoire
 
 export const TUNING = {
   gravity: 1500,        // « pesanteur » des bottes magiques des héros

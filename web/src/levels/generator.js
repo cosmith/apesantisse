@@ -30,7 +30,9 @@ export function generateLevel(U, idx, withShop) {
     if (flyers.length) mon(anyFlyer(), px, py, range);
     else if (groundY != null) mon(anyWalker(), px, groundY - 60, Math.min(range, 120));
   };
-  const deco = (px, py, o = {}) => L.decor.push({ i: rnd.between(0, 2), x: px, y: py, s: rnd.realInRange(0.45, 0.6), o: 0.85, ...o });
+  // les objets de décor sont posés sur le sol par le bas de leur image, sauf ceux de la Ville, qui ont une petite île sous eux
+  const decoLine = U.id === 'ville' ? 0.85 : 0.95;
+  const deco = (px, py, o = {}) => L.decor.push({ i: rnd.between(0, 2), x: px, y: py, s: rnd.realInRange(0.45, 0.6), o: decoLine, ...o });
   const talk = (px, text) => L.talks.push({ x: px, text });
   const clampY = (v) => Phaser.Math.Clamp(v, 560, 860);
 

@@ -4,8 +4,8 @@
 // final : la Ville est le dernier univers. Gravélius le Flottant, le magicien qui a volé la pesanteur, s'y cache ;
 // elle s'ouvre quand les 9 autres cristaux sont trouvés.
 
-// Monstres : row = ligne de la planche monstres_<id> (4 cases de mouvement, attaque, KO).
-// shape = forme provisoire (blob, flyer, big). facesLeft = l'image regarde vers la gauche.
+// Monstres : row = numéro du monstre dans son univers ; son modèle 3D est à '<id>:<row>' dans creatures3d.js, celui du boss à '<id>:boss'.
+// shape = forme provisoire (blob, flyer, big), si ses images manquent.
 const M = (name, row, o) => ({ name, row, hp: 10, damage: 5, speed: 80, flying: false, shape: 'blob', ...o });
 
 export const UNIVERSES = [
@@ -14,9 +14,9 @@ export const UNIVERSES = [
     sky: ['#24145a', '#5a3a9e', '#3fb6c6'], cloud: 0xcfc4f7, cloudTop: 0xf3efff, rock: 0x8a79b8, glow: 0x5ef0e0,
     monsters: [
       M('Chauve-souris', 0, { hp: 20, damage: 6, speed: 100, flying: true, shape: 'flyer', color: 0x8a55c8 }),
-      M('Nuage grognon', 1, { hp: 10, damage: 5, speed: 80, facesLeft: true, color: 0x8e92c9, body: [170, 120, 43, 75] }),
-      M('Perroquet pirate', 2, { hp: 30, damage: 8, speed: 95, flying: true, shape: 'flyer', facesLeft: true, color: 0x4fd88a }),
-      M('Ballon croqueur', 3, { hp: 40, damage: 10, speed: 55, shape: 'big', color: 0x6b6aa8, body: [130, 150, 63, 25] }),
+      M('Nuage grognon', 1, { hp: 10, damage: 5, speed: 80, color: 0x8e92c9 }),
+      M('Cerf-volant fou', 2, { hp: 30, damage: 8, speed: 95, flying: true, shape: 'flyer', color: 0xe8503a }),
+      M('Ballon croqueur', 3, { hp: 40, damage: 10, speed: 55, shape: 'big', color: 0x6b6aa8 }),
     ],
     boss: { name: 'le Géant des Tempêtes', attacks: ['strike', 'rain'], color: 0xffe14d },
     power: { id: 'doubleSaut', name: 'Double saut', text: 'Appuyez deux fois sur saut pour sauter encore en l\'air !' },
@@ -27,7 +27,7 @@ export const UNIVERSES = [
     sky: ['#2a0d12', '#7a2a1a', '#e2692a'], cloud: 0xd9a27a, cloudTop: 0xffd8a8, rock: 0x5a3a3a, glow: 0xff8a3a,
     monsters: [
       M('Gluant de lave', 0, { hp: 20, damage: 6, speed: 70, color: 0xff7a2a }),
-      M('Salamandre', 1, { hp: 25, damage: 7, speed: 110, facesLeft: true, color: 0xd9632a }),
+      M('Salamandre', 1, { hp: 25, damage: 7, speed: 110, color: 0xd9632a }),
       M('Rocher roulant', 2, { hp: 45, damage: 10, speed: 60, shape: 'big', color: 0x4a3a3a }),
       M('Chauve-souris de cendre', 3, { hp: 20, damage: 6, speed: 105, flying: true, shape: 'flyer', color: 0x3a3030 }),
     ],
@@ -52,8 +52,8 @@ export const UNIVERSES = [
     id: 'sous_terre', name: 'Sous la Terre', crystal: 27,
     sky: ['#120d0a', '#3a2a1a', '#5a7a4a'], cloud: 0xb8a878, cloudTop: 0xe8dca8, rock: 0x6a5a4a, glow: 0x5ef0a0,
     monsters: [
-      M('Taupe mineuse', 0, { hp: 25, damage: 7, speed: 85, facesLeft: true, color: 0x7a5a3a }),
-      M('Ver de terre', 1, { hp: 20, damage: 6, speed: 60, facesLeft: true, color: 0xe08a6a }),
+      M('Taupe mineuse', 0, { hp: 25, damage: 7, speed: 85, color: 0x7a5a3a }),
+      M('Ver de terre', 1, { hp: 20, damage: 6, speed: 60, color: 0xe08a6a }),
       M('Araignée de cristal', 2, { hp: 30, damage: 8, speed: 110, color: 0x5a4a3a }),
       M('Champignon cracheur', 3, { hp: 35, damage: 8, speed: 50, shape: 'big', color: 0xc8b86a }),
     ],
@@ -67,7 +67,7 @@ export const UNIVERSES = [
     monsters: [
       M('Crabe grognon', 0, { hp: 25, damage: 7, speed: 90, color: 0xe0603a }),
       M('Poisson-globe', 1, { hp: 30, damage: 8, speed: 70, flying: true, shape: 'flyer', color: 0xf0c060 }),
-      M('Anguille électrique', 2, { hp: 25, damage: 8, speed: 110, flying: true, shape: 'flyer', facesLeft: true, color: 0x3a9aa0 }),
+      M('Anguille électrique', 2, { hp: 25, damage: 8, speed: 110, flying: true, shape: 'flyer', color: 0x3a9aa0 }),
       M('Méduse', 3, { hp: 20, damage: 6, speed: 60, flying: true, shape: 'flyer', color: 0x8ae0f0 }),
     ],
     boss: { name: 'la Pieuvre des Bulles', attacks: ['wave', 'strike'], color: 0x9ffcf2 },
@@ -79,8 +79,8 @@ export const UNIVERSES = [
     sky: ['#0a1a3a', '#3a6aa8', '#c8ecff'], cloud: 0xd8f0ff, cloudTop: 0xffffff, rock: 0x8ac8e8, glow: 0xb8f4ff,
     monsters: [
       M('Bonhomme de neige', 0, { hp: 25, damage: 7, speed: 70, color: 0xf0f4ff }),
-      M('Pingouin glisseur', 1, { hp: 25, damage: 7, speed: 120, facesLeft: true, color: 0x2a3a5a }),
-      M('Loup des neiges', 2, { hp: 35, damage: 9, speed: 110, facesLeft: true, color: 0xd8e8f8 }),
+      M('Pingouin glisseur', 1, { hp: 25, damage: 7, speed: 120, color: 0x2a3a5a }),
+      M('Loup des neiges', 2, { hp: 35, damage: 9, speed: 110, color: 0xd8e8f8 }),
       M('Flocon grognon', 3, { hp: 20, damage: 6, speed: 90, flying: true, shape: 'flyer', color: 0xb8f4ff }),
     ],
     boss: { name: 'le Yéti des Neiges', attacks: ['strike', 'wave'], color: 0xb8f4ff },
@@ -91,10 +91,10 @@ export const UNIVERSES = [
     id: 'jungle', name: 'La Jungle', crystal: 30,
     sky: ['#0a2a1a', '#1a6a3a', '#8ad86a'], cloud: 0xb8e0a0, cloudTop: 0xe8ffd8, rock: 0x6a8a4a, glow: 0xd8ff6a,
     monsters: [
-      M('Singe voleur', 0, { hp: 25, damage: 7, speed: 110, facesLeft: true, color: 0x9a6a3a }),
-      M('Plante gloutonne', 1, { hp: 40, damage: 9, speed: 40, facesLeft: true, shape: 'big', color: 0x4aa83a }),
-      M('Serpent', 2, { hp: 25, damage: 8, speed: 80, facesLeft: true, color: 0x5ab84a }),
-      M('Scarabée cornu', 3, { hp: 40, damage: 9, speed: 70, facesLeft: true, color: 0x6a5a2a }),
+      M('Singe voleur', 0, { hp: 25, damage: 7, speed: 110, color: 0x9a6a3a }),
+      M('Plante gloutonne', 1, { hp: 40, damage: 9, speed: 40, shape: 'big', color: 0x4aa83a }),
+      M('Serpent', 2, { hp: 25, damage: 8, speed: 80, color: 0x5ab84a }),
+      M('Scarabée cornu', 3, { hp: 40, damage: 9, speed: 70, color: 0x6a5a2a }),
     ],
     boss: { name: 'la Reine Tournesol', attacks: ['wave', 'rain'], color: 0xd8ff6a },
     power: { id: 'volLong', name: 'Ailes de colibri', text: 'Les potions de vol durent plus longtemps.' },
@@ -107,7 +107,7 @@ export const UNIVERSES = [
       M('Petit fantôme', 0, { hp: 20, damage: 6, speed: 80, flying: true, shape: 'flyer', color: 0xf0f0ff }),
       M('Armure hantée', 1, { hp: 40, damage: 9, speed: 65, color: 0x8a8a9a }),
       M('Chandelier', 2, { hp: 30, damage: 8, speed: 60, color: 0xd8b84a }),
-      M('Livre croqueur', 3, { hp: 25, damage: 7, speed: 95, facesLeft: true, color: 0x8a5a3a }),
+      M('Livre croqueur', 3, { hp: 25, damage: 7, speed: 95, color: 0x8a5a3a }),
     ],
     boss: { name: 'le Comte Fantôme', attacks: ['strike', 'rain'], color: 0xa0ffd0 },
     power: { id: 'peau', name: 'Peau de fantôme', text: 'Les monstres vous font moins mal.' },
@@ -117,10 +117,10 @@ export const UNIVERSES = [
     id: 'bonbons', name: 'Le Monde des Bonbons', crystal: 32,
     sky: ['#4a1a4a', '#c85aa8', '#ffc8e8'], cloud: 0xffc8e0, cloudTop: 0xffffff, rock: 0xff8ac8, glow: 0xfff06a,
     monsters: [
-      M('Ourson gélifié', 0, { hp: 25, damage: 7, speed: 85, facesLeft: true, color: 0xff5a7a }),
+      M('Ourson gélifié', 0, { hp: 25, damage: 7, speed: 85, color: 0xff5a7a }),
       M('Sucette sauteuse', 1, { hp: 25, damage: 7, speed: 100, color: 0xff8ac8 }),
-      M('Guimauve molle', 2, { hp: 35, damage: 8, speed: 55, facesLeft: true, color: 0xffd8f0 }),
-      M('Soldat biscuit', 3, { hp: 35, damage: 9, speed: 80, facesLeft: true, color: 0xc88a5a }),
+      M('Guimauve molle', 2, { hp: 35, damage: 8, speed: 55, color: 0xffd8f0 }),
+      M('Soldat biscuit', 3, { hp: 35, damage: 9, speed: 80, color: 0xc88a5a }),
     ],
     boss: { name: 'la Reine Gâteau', attacks: ['rain', 'wave'], color: 0xff8ac8 },
     power: { id: 'tourbillon', name: 'Coup tourbillon', text: 'Votre hache frappe devant ET derrière vous.' },
@@ -130,12 +130,12 @@ export const UNIVERSES = [
     id: 'ville', name: 'La Ville', final: true, crystal: 33,
     sky: ['#1a1a3a', '#4a4a8a', '#f0a86a'], cloud: 0xc8c8d8, cloudTop: 0xf0f0ff, rock: 0x7a7a8a, glow: 0xffe27a,
     monsters: [
-      M('Pigeon voleur', 0, { hp: 20, damage: 6, speed: 105, flying: true, shape: 'flyer', facesLeft: true, color: 0x8a8a9a }),
+      M('Pigeon voleur', 0, { hp: 20, damage: 6, speed: 105, flying: true, shape: 'flyer', color: 0x8a8a9a }),
       M('Poubelle grognon', 1, { hp: 45, damage: 10, speed: 50, shape: 'big', color: 0x5a8a5a }),
-      M('Taxi fou', 2, { hp: 35, damage: 10, speed: 150, facesLeft: true, color: 0xf0c020 }),
+      M('Taxi fou', 2, { hp: 35, damage: 10, speed: 150, color: 0xf0c020 }),
       M('Robot balayeur', 3, { hp: 30, damage: 8, speed: 80, color: 0x8a9aa8 }),
     ],
-    boss: { name: 'Gravélius le Flottant', sheet: 'boss_magicien', attacks: ['strike', 'rain', 'wave'], color: 0xc8a0ff },
+    boss: { name: 'Gravélius le Flottant', attacks: ['strike', 'rain', 'wave'], color: 0xc8a0ff },
     power: null,
     music: { root: 60, scale: [0, 3, 5, 7, 10], tempo: 112, wave: 'sawtooth' },
   },

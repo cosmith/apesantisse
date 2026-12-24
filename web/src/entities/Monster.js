@@ -1,51 +1,59 @@
-// Les monstres. Leur liste est dans universes.js (4 par univers).
-// Avec la planche d'images de l'univers : vraie animation. Sinon : forme provisoire aux couleurs du monstre.
+// Les monstres. Leur liste est dans universes.js (4 par univers), leur modèle 3D dans creatures3d.js.
+// Si les images d'un monstre manquent, il a une forme provisoire à ses couleurs, et il n'attaque pas.
 import { monsterType } from '../universes.js';
 import { monsterPlaceholder } from '../placeholders.js';
 import { UI } from '../ui/theme.js';
 import { floatText } from '../systems/effects.js';
+import { creature3d, turn, animKey, topOf } from './creature3d.js';
 
-// Corps physique avec la vraie image (case 256) : [largeur, hauteur, décalage x, décalage y].
-// Les pieds des monstres dessinés sont vers 200 px du haut de la case ; ceux des formes provisoires vers 230 px.
-const BODY_WALK = [150, 110, 53, 90];
-const BODY_FLY = [140, 120, 58, 60];
-const BODY_BIG = [160, 140, 48, 60];
+// Corps physique des formes provisoires (case de 256) : [largeur, hauteur, décalage x, décalage y].
+const BODY = { blob: [150, 110, 53, 120], flyer: [140, 120, 58, 60], big: [160, 140, 48, 90] };
+const FEET = 43;   // les pieds de ce qui marche, sous le point de départ (en pixels d'écran)
+
+// Attaque : il recule un peu pour prévenir (backMs), se jette sur le héros (dashMs), puis attend (restMs).
+// Il attaque un héros à moins de reach pixels, et à moins de height pixels plus haut ou plus bas.
+const ATTACK = { reach: 175, height: 130, backMs: 160, dashMs: 170, restMs: 1150 };
 
 // Plus le monstre a de PV, plus il donne d'or.
 export const goldFor = (maxHp) => Math.ceil(maxHp / 5);
 
 export class Monster extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, data) {
-    const t = monsterType(data.type);
-    const sheet = 'monstres_' + t.uid;
-    const art = scene.textures.exists(sheet);
-    super(scene, data.x, data.y, art ? sheet : monsterPlaceholder(scene, t), art ? t.row * 6 : undefined);
+    const t = monsterType(data.type), model = creature3d(scene, data.type);
+    super(scene, data.x, data.y, model ? model.texture : monsterPlaceholder(scene, t), model ? 0 : undefined);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.kind = t;
+    this.model = model;                                  // sa fiche (voir creature3d.js), ou null
     const level = scene.difficulty;
     this.maxHp = Math.round(t.hp * (1 + level * 0.12));
     this.hp = this.maxHp;
     this.damage = t.damage + Math.floor(level / 2);
-    this.art = art;
-    this.sheet = sheet;
-    const scale = t.shape === 'big' ? 0.78 : 0.6;
-    let b = t.flying ? BODY_FLY : t.shape === 'big' ? BODY_BIG : BODY_WALK;
-    if (art && t.body) b = t.body;
-    this.setScale(scale).setDepth(15);
-    this.body.setSize(b[0], b[1]).setOffset(b[2], b[3] + (art || t.flying ? 0 : 30));
-    if (art) {
-      this.play(`${sheet}_${t.row}`);
-      this.anims.setProgress(Math.random());
-    }
-    this.attackUntil = 0;
-    this.home = { x: data.x, y: data.y };
-    this.range = data.range;
     this.dir = Math.random() < 0.5 ? -1 : 1;
+    this.setDepth(15);
+    if (model) this.dress(model);
+    else {
+      const [w, h, x, y] = BODY[t.shape];
+      this.setScale(t.shape === 'big' ? 0.78 : 0.6);
+      this.body.setSize(w, h).setOffset(x, y);
+    }
+    this.home = { x: data.x, y: this.y };
+    this.range = data.range;
     this.phase = Math.random() * 6;
     this.hitUntil = 0;
     if (t.flying) this.body.setAllowGravity(false);
     this.bar = scene.add.graphics().setDepth(16);
+  }
+
+  // Lui donne son modèle 3D : taille, corps physique, animations.
+  dress(model) {
+    this.setScale(model.scale);
+    turn(this, model, this.dir < 0);
+    if (!this.kind.flying) this.y += FEET - model.box.height / 2 * model.scale;
+    this.attackUntil = 0;
+    this.nextAttack = 0;
+    this.play(animKey(model, 'move'));
+    this.anims.setProgress(Math.random());
   }
 
   update(time) {
@@ -63,21 +71,62 @@ export class Monster extends Phaser.Physics.Arcade.Sprite {
       }
     } else if (t.flying) {
       b.velocity.scale(0.92);
+    } else if ((this.x - this.home.x) * Math.sign(b.velocity.x) > this.range + 60) {
+      b.setVelocityX(0);                                 // un coup ne le fait pas tomber de sa plateforme
     }
-    // les images regardent vers la droite (ou vers la gauche si facesLeft) ; les formes provisoires vers la droite
-    if (Math.abs(b.velocity.x) > 5) this.setFlipX(this.art && t.facesLeft ? b.velocity.x > 0 : b.velocity.x < 0);
-    this.setAngle(Math.sin(time / 160 + this.phase) * (this.art ? 3 : 5));
-    if (this.art) {
-      if (time < this.attackUntil) { this.anims.pause(); this.setFrame(t.row * 6 + 4); }
-      else if (this.anims.isPaused) this.anims.resume();
+    if (this.model) this.updateModel(time);
+    else {
+      if (Math.abs(b.velocity.x) > 5) this.setFlipX(b.velocity.x < 0);
+      this.setAngle(Math.sin(time / 160 + this.phase) * 5);
     }
 
     this.bar.clear();
     if (this.hp < this.maxHp) {
-      const w = 90, x = this.x - w / 2, y = this.y - this.displayHeight * 0.42;
+      const w = 90, x = this.x - w / 2, y = this.y + (this.model ? topOf(this.model) - 22 : -this.displayHeight * 0.42);
       this.bar.fillStyle(0x2a1740).fillRoundedRect(x - 3, y - 3, w + 6, 16, 6);
       this.bar.fillStyle(0xff5a7a).fillRoundedRect(x, y, w * (this.hp / this.maxHp), 10, 4);
     }
+  }
+
+  // Il attaque dès qu'un héros est tout près ; sinon il bouge, tourné du côté où il va.
+  updateModel(time) {
+    const model = this.model, b = this.body, flying = this.kind.flying, move = animKey(model, 'move');
+    const far = (p) => Math.abs(p.x - this.x);
+    const target = this.scene.players.filter(p => !p.stunned && Math.abs(p.y - this.y) < 170).sort((p, q) => far(p) - far(q))[0];
+    const hit = time < this.hitUntil;
+    if (target && far(target) < ATTACK.reach && Math.abs(target.y - this.y) < ATTACK.height && time > this.nextAttack && !hit) {
+      const [, , count, fps] = model.anims.attack;
+      this.attackAt = time;
+      this.attackUntil = time + 1000 * count / fps;
+      this.nextAttack = this.attackUntil + ATTACK.restMs;
+      this.dash = 0;
+      this.play(animKey(model, 'attack'));
+    } else if (time >= this.attackUntil && this.anims.currentAnim?.key !== move) this.play(move);
+
+    const attacking = time < this.attackUntil;
+    if (!attacking) this.attackLeft = undefined;
+    let left = Math.abs(b.velocity.x) > 5 ? b.velocity.x < 0 : this.flipX;
+    if (attacking) left = this.attackLeft ??= target ? target.x < this.x : this.flipX;   // il garde le même côté pendant toute l'attaque
+    else if (flying && target && far(target) < 450) left = target.x < this.x;            // en vol, il ne tourne pas le dos au héros le plus proche
+    if (hit) left = this.flipX;                                                          // touché, il recule sans se retourner
+    if (left !== this.flipX) turn(this, model, left);
+    if (attacking && !hit) this.lunge(time - this.attackAt, left ? -1 : 1, target ? far(target) : 100);
+  }
+
+  // Le mouvement d'une attaque, ms millisecondes après son début : un pas en arrière, puis l'élan, qui va jusqu'au héros.
+  lunge(ms, side, distance) {
+    const flying = this.kind.flying, { backMs, dashMs } = ATTACK;
+    if (ms >= backMs && !this.dash) this.dash = Phaser.Math.Clamp((distance - 35) / dashMs * 1000, flying ? 250 : 120, flying ? 1000 : 520);
+    let v = ms < backMs ? (flying ? -170 : -70) : ms < backMs + dashMs ? this.dash : 0;
+    if (!flying && Math.abs(this.x + side * v * 0.05 - this.home.x) > this.range + 40) v = 0;   // au sol, il ne quitte pas sa plateforme
+    this.body.setVelocityX(side * v);
+  }
+
+  // La case d'un monstre est bien plus grande que lui : on ne le touche que sur son corps.
+  getBounds(out) {
+    if (!this.model) return super.getBounds(out);
+    const b = this.body;
+    return new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height);
   }
 
   takeHit(dmg, fromX, push = 1) {
@@ -93,12 +142,16 @@ export class Monster extends Phaser.Physics.Arcade.Sprite {
   }
 
   die(silent = false) {
-    if (this.art) {
-      // image « KO » qui s'envole et disparaît
-      const ko = this.scene.add.image(this.x, this.y, this.sheet, this.kind.row * 6 + 5).setScale(this.scaleX).setDepth(15).setFlipX(this.flipX);
-      this.scene.tweens.add({ targets: ko, y: this.y - 90, alpha: 0, angle: 25, duration: 700, onComplete: () => ko.destroy() });
+    const sc = this.scene, model = this.model;
+    if (model) {
+      // assommé : il monte doucement et disparaît
+      const ko = sc.add.sprite(this.x, this.y, model.texture, 0).setScale(model.scale).setDepth(15);
+      turn(ko, model, this.flipX);
+      ko.play(animKey(model, 'ko'));
+      sc.tweens.add({ targets: ko, y: this.y - 60, duration: 1500, ease: 'Sine.Out' });
+      sc.tweens.add({ targets: ko, alpha: 0, delay: 1000, duration: 500, onComplete: () => ko.destroy() });
     }
-    this.scene.onMonsterKilled(this, silent);
+    sc.onMonsterKilled(this, silent);
     this.bar.destroy();
     this.destroy();
   }
