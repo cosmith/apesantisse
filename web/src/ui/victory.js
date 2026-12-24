@@ -2,7 +2,7 @@ import { GAME_W } from '../config.js';
 import { State } from '../state.js';
 import { addIcon } from '../icons.js';
 import { UI, TXT } from './theme.js';
-import { veil, panel, plate, button, title } from './widgets.js';
+import { veil, panel, plate, button, title, fit } from './widgets.js';
 import { clayImage } from './clay.js';
 import { rays, sparkles } from './decor.js';
 
@@ -22,7 +22,7 @@ export function showVictory(scene) {
   scene.tweens.add({ targets: crystal, scale: 1.6, duration: 700, ease: 'Back.Out' });
   scene.tweens.add({ targets: crystal, y: 206, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 700 });
   sparkles(scene, 30, { x: cx - 600, y: 150, w: 1200, h: 800 }, D + 1).forEach(s => s.setScrollFactor(0));
-  fix(title(scene, cx, 424, `Bravo ${a} et ${b} !`, 84));
+  fix(fit(title(scene, cx, 424, `Bravo ${a} et ${b} !`, 84), 1160));
   fix(scene.add.text(cx, 500, `Cristal de gravité récupéré : ${U.name} (${found} / 10)`, TXT.label(38, UI.cyan)).setOrigin(0.5));
   if (U.power) {
     // la plaque prend la hauteur du texte (une ou deux lignes)

@@ -45,8 +45,10 @@ kbd{--h:46px;display:inline-flex;align-items:center;justify-content:center;min-w
 
 /* ---------- Image titre */
 #splash{position:fixed;inset:0;z-index:10;background:var(--night) url(../assets/ui/splash.webp) center/cover;display:grid;align-items:end;justify-items:center;padding-bottom:5vh;cursor:pointer;animation:fadein .6s}
+#splash .logo{position:absolute;top:1.6vh;left:0;right:0;margin:auto;width:min(94vw,107vh);height:auto;filter:drop-shadow(0 .8vh .9vh rgba(43,20,80,.28));animation:flotte 5s ease-in-out infinite}
 #splash .go{--h:clamp(48px,5.2vw,112px);font-size:calc(.44*var(--h));padding:0 calc(.75*var(--h));animation:pulse 1.6s ease-in-out infinite}
 #splash-new{--h:clamp(38px,2.8vw,58px);position:fixed;left:1.4vw;bottom:1.4vw;font:700 calc(.42*var(--h)) "JeuTexte",sans-serif;color:#e7dcff;padding:0 calc(.6*var(--h))}
+@keyframes flotte{50%{transform:translateY(.9vh)}}
 @keyframes pulse{50%{transform:translateY(-.9vw)}}
 @keyframes fadein{from{opacity:0}}
 

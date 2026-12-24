@@ -2,7 +2,7 @@ import { GAME_W, GAME_H, HEROES, KEY_HELP, PLANK_KEYS } from '../config.js';
 import { State } from '../state.js';
 import { music } from '../music.js';
 import { UI, TXT } from './theme.js';
-import { veil, panel, button, title, keyLine } from './widgets.js';
+import { veil, panel, button, title, keyLine, fit } from './widgets.js';
 import { clayImage } from './clay.js';
 import { isFullscreen, toggleFullscreen } from './fullscreen.js';
 
@@ -42,7 +42,7 @@ export function openSettings(scene, { onClose, onStory, onQuit }) {
     add(title(scene, cx, cy - 12, 'Les touches', 42));
     HEROES.forEach((h, i) => {
       const y = cy + 58 + i * 74;
-      add(scene.add.text(left, y + 4, State.d.names[i], TXT.label(28, UI[h.id])).setOrigin(0, 0.5));
+      add(fit(scene.add.text(left, y + 4, State.d.names[i], TXT.label(28, UI[h.id])).setOrigin(0, 0.5), 206));
       keys(left + 222, y, KEY_HELP[i], 16);
     });
     keys(left, cy + 206, [[...PLANK_KEYS, 'poser une planche'], ['M', 'musique'], ['Échap', 'pause']], 30);

@@ -4,7 +4,7 @@ import { cap } from '../ui/typo.js';
 import { State } from '../state.js';
 import { UI, TXT } from '../ui/theme.js';
 import { clayImage } from '../ui/clay.js';
-import { Bar, plate } from '../ui/widgets.js';
+import { Bar, plate, fit } from '../ui/widgets.js';
 
 const PLATE_X = 266, RING_X = 92, TOP_Y = 92;   // plaque d'un joueur et son portrait, comptés depuis le bord de l'écran
 const HP_W = 270, HP_H = 28;
@@ -25,7 +25,7 @@ export class Hud {
       fix(clayImage(scene, at(PLATE_X), TOP_Y, 'hud_' + id));
       const portrait = fix(scene.add.image(at(RING_X), TOP_Y, 'portraits', 0).setScale(0.5));   // le bas du buste épouse l'anneau, la tête dépasse un peu en haut
       portrait.base = id === 'fille' ? 4 : 0;   // ligne du haut : garçon, ligne du bas : fille
-      text(at(180), 56, p.playerName, TXT.label(32, UI[id])).setOrigin(side, 0.5);
+      fit(text(at(180), 56, p.playerName, TXT.label(32, UI[id])).setOrigin(side, 0.5), 184);
       const hp = text(at(472), 58, '', TXT.label(22)).setOrigin(1 - side, 0.5);
       fix(addIcon(scene, at(186), 104, 'heart').setScale(0.3)).setDepth(152);
       const life = bar(left ? 208 : GAME_W - 208 - HP_W, TOP_Y + 12 - HP_H / 2, HP_W, HP_H, { paste: 'pv_vert', dir: left ? 1 : -1 });

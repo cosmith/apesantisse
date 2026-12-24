@@ -8,6 +8,9 @@ import { Bar } from './bar.js';
 
 export { title, Bar };
 
+// Rétrécit un texte ou un titre trop large pour sa place (un prénom peut avoir 12 lettres).
+export const fit = (o, max) => (o.width > max ? o.setScale(max / o.width) : o);
+
 // Un panneau centré en (x, y). piece : « panneau », avec ses étoiles aux coins, ou un « cartouche », plus simple.
 export const panel = (scene, x, y, w, h, piece = 'panneau') => scene.add.image(x, y, clayKey(scene, piece, w, h));
 
