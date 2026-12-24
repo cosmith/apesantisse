@@ -2,19 +2,18 @@ import { byId } from '../../universes.js';
 import { State } from '../../state.js';
 import { addIcon } from '../../icons.js';
 import { UI, TINT, TXT } from '../../ui/theme.js';
-import { pillKey } from '../../ui/widgets.js';
-import { starryBlue } from '../../ui/backdrops.js';
-import { glowKey, veilKey } from '../../ui/props.js';
+import { plate } from '../../ui/widgets.js';
+import { glowKey } from '../../ui/lights.js';
 import { WORLD_W, WORLD_H, PLACES, START, px, isOpen, BRIDGES, ISLAND_SCALE, ISLAND_ORIGIN_Y, landOf } from '../../worldmap.js';
 
 const NEAR = 330;   // à cette distance d'un lieu, on peut y entrer
 
-// Ce qu'on lit sous le nom d'un lieu, et sa couleur.
+// Ce qu'on lit sous le nom d'un lieu, sa couleur et celle de sa plaque.
 function statusOf({ p, u, open, done }) {
-  if (p.shop) return [p.shop.status, UI.lilac];
-  if (done) return ['Cristal trouvé !', UI.green];
-  if (!open) return [u.final ? 'Après les 9 autres' : 'Fermé', UI.lilac];
-  return [u.final ? 'Gravélius !' : 'À explorer', UI.gold];
+  if (p.shop) return [p.shop.status, UI.lilac, 'lilas'];
+  if (done) return ['Cristal trouvé !', UI.green, 'vert'];
+  if (!open) return [u.final ? 'Après les 9 autres' : 'Fermé', UI.lilac, 'ferme'];
+  return [u.final ? 'Gravélius !' : 'À explorer', UI.gold, 'or'];
 }
 
 // Le décor de la carte : le fond, les îles et leurs étiquettes, les passerelles, les voiles de nuages.
@@ -24,20 +23,13 @@ export class Islands {
   // onPick(x, y) : un clic sur un lieu, avec le point où les nuages doivent aller.
   constructor(scene, onPick) {
     this.scene = scene; this.onPick = onPick;
-    // la carte en morceaux (îles séparées) si on l'a, sinon la grande carte peinte, sinon un ciel étoilé
-    this.pieces = scene.textures.exists('carte_fond') && PLACES.every(p => scene.textures.exists('ile_' + p.id));
-    this.addBackground();
+    scene.add.image(0, 0, 'carte_fond').setOrigin(0).setDisplaySize(WORLD_W, WORLD_H);
     this.spots = PLACES.map(p => this.addPlace(p));
-    if (this.pieces) { this.addVillage(); this.addBridges(); }
+    this.addVillage();
+    this.addBridges();
     // le dessus des îles ouvertes : c'est là que l'ombre des nuages se pose
     const v = px(START);
     this.lands = [landOf('village', v.x, v.y), ...this.spots.filter(sp => sp.open).map(sp => landOf(sp.p.id, sp.x, sp.y))].filter(Boolean);
-  }
-
-  addBackground() {
-    const sc = this.scene, whole = this.pieces ? 'carte_fond' : 'carte_monde';
-    if (sc.textures.exists(whole)) sc.add.image(0, 0, whole).setOrigin(0).setDisplaySize(WORLD_W, WORLD_H);
-    else starryBlue(sc, WORLD_W, WORLD_H).setPosition(WORLD_W / 2, WORLD_H / 2).setDisplaySize(WORLD_W, WORLD_H);
   }
 
   addPlace(p) {
@@ -47,14 +39,10 @@ export class Islands {
     spot.glow = sc.add.image(x, y, glowKey(sc)).setScale(2.2).setTint(done ? TINT.green : open ? TINT.cyan : 0x3a2a6a).setBlendMode(Phaser.BlendModes.ADD).setDepth(1);
     this.light(spot, false);
     this.addLabel(spot);
-    if (this.pieces) this.addIsland(spot);
-    else if (done) {
-      const ic = addIcon(sc, x + 120, y - 120, ['i2', u.crystal]).setScale(0.7).setDepth(6);
-      this.sway(ic, { y: y - 140, duration: 1400 });
-    }
+    this.addIsland(spot);
     // monde encore fermé : caché sous un voile de nuages
     if (!open) {
-      const veil = sc.add.image(x, y + 40, veilKey(sc)).setDepth(3).setAlpha(this.pieces ? 0.82 : 0.88).setScale(this.pieces ? 0.62 : 1);
+      const veil = sc.add.image(x, y + 40, 'nuages_voile').setDepth(3).setAlpha(0.82).setScale(0.62);
       this.sway(veil, { x: x + 18, duration: 3000 + Math.random() * 1500 });
     }
     sc.add.zone(x, y, 420, 380).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.onPick(x, y + 40));
@@ -63,14 +51,14 @@ export class Islands {
 
   // Le nom du lieu et son état, au-dessus des héros pour rester lisibles
   addLabel(spot) {
-    const sc = this.scene, { p, u, open, done } = spot, [status, color] = statusOf(spot);
+    const sc = this.scene, { p, u, open, done } = spot, [status, color, paste] = statusOf(spot);
     const box = sc.add.container(spot.x, spot.y + p.label).setDepth(12);
     const name = sc.add.text(0, 0, u ? u.name : p.name, TXT.label(40, open ? UI.white : UI.lilac)).setOrigin(0.5);
-    const w = Math.ceil(Math.max(220, name.width + 50) / 10) * 10;
-    box.add(sc.add.image(0, 0, pillKey(sc, w, 62, done ? UI.green : open ? UI.gold : '#7a68b0')));
+    const w = Math.ceil(Math.max(230, name.width + 64) / 10) * 10;
+    box.add(plate(sc, 0, 56, 236, 44, paste));
+    box.add(sc.add.text(0, 56, status, TXT.label(20, color)).setOrigin(0.5));
+    box.add(plate(sc, 0, 0, w, 68, done ? 'vert' : open ? 'or' : 'ferme'));
     box.add(name);
-    box.add(sc.add.image(0, 52, pillKey(sc, 230, 38, color)));
-    box.add(sc.add.text(0, 52, status, TXT.label(20, color)).setOrigin(0.5));
     if (!open) box.add(addIcon(sc, -w / 2 - 2, -4, 'padlock').setScale(0.5));
   }
 
@@ -79,7 +67,7 @@ export class Islands {
     const sc = this.scene;
     const isle = this.floating('ile_' + p.id, x, y, 2600 + Math.random() * 1200);
     if (!open) isle.setTint(0x7a72a8);
-    if (done && sc.textures.exists('drapeau_cristal')) {
+    if (done) {
       const flag = sc.add.image(x + 170, y + 40, 'drapeau_cristal').setOrigin(0.5, 1).setScale(0.55).setDepth(4);
       this.sway(flag, { angle: 3, duration: 1200 });
     }

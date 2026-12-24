@@ -2,7 +2,7 @@ import { COSTS } from '../../config.js';
 import { sfx } from '../../sfx.js';
 import { addIcon } from '../../icons.js';
 import { UI, TINT } from '../../ui/theme.js';
-import { glowKey } from '../../ui/props.js';
+import { glowKey } from '../../ui/lights.js';
 import { floatText, playFx } from '../effects.js';
 import { oneWay } from '../Terrain.js';
 import { BuildSite } from './BuildSite.js';

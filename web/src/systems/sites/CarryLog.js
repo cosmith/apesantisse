@@ -1,9 +1,11 @@
 import { HEROES } from '../../config.js';
 import { sfx } from '../../sfx.js';
-import { UI, TXT } from '../../ui/theme.js';
-import { pillKey } from '../../ui/widgets.js';
-import { dotKey } from '../../ui/props.js';
+import { UI, TINT, TXT } from '../../ui/theme.js';
+import { plate } from '../../ui/widgets.js';
+import { bead } from '../../ui/decor.js';
 import { floatText, playFx } from '../effects.js';
+
+const OFF = 0x5a4a8c;   // la bille d'un héros qui n'est pas encore là
 
 // Grand tronc : trop lourd pour un seul héros. Quand les deux sont à côté, ils le soulèvent ensemble.
 // Dans ce monde tout flotte : si on le lâche, il reste en l'air, et Plume le rapporte s'il est abandonné.
@@ -16,9 +18,9 @@ export class CarryLog {
     this.state = 'idle';
     this.droppedAt = 0; this.lockUntil = 0; this.away = false; this.t0 = Math.random() * 6;
     this.tag = scene.add.container(x, this.home.y - 62).setDepth(19);
-    this.tag.add(scene.add.image(0, 0, pillKey(scene, 228, 46, UI.cyan)));
+    this.tag.add(plate(scene, 0, 0, 236, 54));
     this.tag.add(scene.add.text(0, 0, 'À deux !', TXT.label(24, UI.white)).setOrigin(0.5));
-    this.dots = HEROES.map((h, i) => { const d = scene.add.image(i ? 88 : -88, 0, dotKey(scene)).setScale(0.8); this.tag.add(d); d.hex = h.hex; return d; });
+    this.dots = HEROES.map((h, i) => { const d = bead(scene, i ? 88 : -88, 0, OFF).setScale(0.75); this.tag.add(d); d.color = TINT[h.id]; return d; });
   }
 
   near(p) {
@@ -34,7 +36,7 @@ export class CarryLog {
   // Posé en l'air : il attend les deux héros. Chaque point de sa plaque s'allume quand un héros est prêt.
   rest(time, a, b) {
     const sc = this.scene, s = this.sprite, ready = [this.near(a), this.near(b)];
-    this.dots.forEach((d, i) => d.setTint(ready[i] ? d.hex : 0x4a3f78));
+    this.dots.forEach((d, i) => d.setTint(ready[i] ? d.color : OFF));
     if (!sc.tweens.isTweening(s)) s.y += Math.sin(time / 420 + this.t0) * 0.25;
     this.tag.setPosition(s.x, s.y - 62);
     if (ready[0] && ready[1] && time > this.lockUntil) {

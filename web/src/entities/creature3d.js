@@ -11,11 +11,9 @@ export const creatureSheets = (uid) => creaturesOf(uid).flatMap(c => c.sheets.ma
 export const creatureAnims = (uid) => creaturesOf(uid).flatMap(c => Object.entries(c.anims).map(([name, [sheet, start, count, fps, loop]]) =>
   [animKey(c, name), sheetKey(c, sheet), start, start + count - 1, fps, loop ? -1 : 0]));
 
-// La fiche d'une créature ('ciel:0', 'ciel:boss'), ou null si ses images ne sont pas là : elle prend alors sa forme provisoire.
-export function creature3d(scene, key) {
-  const c = CREATURES3D[key];
-  if (!c || !c.sheets.every((_, i) => scene.textures.exists(sheetKey(c, i)))) return null;
-  const [left, top, width, h] = c.body, height = c.flies ? h : -top;   // le corps de ce qui marche descend jusqu'au sol
+// La fiche d'une créature ('ciel:0', 'ciel:boss').
+export function creature3d(key) {
+  const c = CREATURES3D[key], [left, top, width, h] = c.body, height = c.flies ? h : -top;   // le corps de ce qui marche descend jusqu'au sol
   return { ...c, texture: sheetKey(c), box: { left, top, width, height }, middle: top + height / 2 };
 }
 

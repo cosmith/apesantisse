@@ -8,11 +8,10 @@ import { sfx } from '../../sfx.js';
 import { State } from '../../state.js';
 import { addIcon } from '../../icons.js';
 import { UI, TXT } from '../../ui/theme.js';
-import { pillKey } from '../../ui/widgets.js';
+import { plate } from '../../ui/widgets.js';
 import { floatText, playFx, chips } from '../effects.js';
 
-const GHOST = 0x3f86ff;
-const fill = (o, c) => o.setTint(c).setTintMode(Phaser.TintModes.FILL);
+const PLAN = 0xbfe4ff;   // teinte des plans : la vraie image, pâle et un peu bleue
 
 // Un coup de marteau à l'endroit où la pièce est posée (k = avancement du chantier, de 0 à 1).
 function stamp(scene, x, y, k) {
@@ -30,7 +29,7 @@ class MatTag {
     this.scene = scene; this.parts = parts; this.x = x;
     const w = 30 + parts.length * 124;
     this.c = scene.add.container(x, y).setDepth(13);
-    this.c.add(scene.add.image(0, 0, pillKey(scene, w, 58, UI.gold)));
+    this.c.add(plate(scene, 0, 0, w, 62, 'or'));
     this.texts = parts.map((pt, i) => {
       const px = -w / 2 + 44 + i * 124;
       this.c.add(addIcon(scene, px, -1, pt.ic).setScale(pt.scale ?? 0.36));
@@ -69,29 +68,21 @@ export class BuildSite {
     if (this.needWood) parts.push({ ic: 'wood', need: this.needWood });
     if (this.needNails) parts.push({ ic: 'nail', need: this.needNails });
     for (const e of o.extra || []) parts.push(e);
-    this.tag = new MatTag(scene, o.signX, o.y - 232, parts);
+    this.tag = new MatTag(scene, o.signX, o.y - 284, parts);   // au-dessus des deux prénoms quand les héros construisent
   }
 
-  // Le plan en transparence : la silhouette de l'objet en bleu de plan d'architecte, avec un liseré clair, qui respire doucement.
+  // Le plan en transparence : l'objet terminé, à travers lequel on voit, et qui respire doucement.
   ghost(img) {
-    const sc = this.scene;
-    img.halo = [[-3, 0], [3, 0], [0, -3], [0, 3]].map(([dx, dy]) => {
-      const h = sc.add.image(img.x + dx, img.y + dy, img.texture.key, img.frame.name)
-        .setOrigin(img.originX, img.originY).setScale(img.scaleX, img.scaleY).setAngle(img.angle).setDepth(img.depth - 0.02);
-      return fill(h, 0xffffff).setAlpha(0.5);
-    });
-    fill(img, GHOST).setAlpha(0.62);
-    sc.tweens.add({ targets: img, alpha: 0.4, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    sc.tweens.add({ targets: img.halo, alpha: 0.26, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    img.setTint(PLAN).setAlpha(0.6);
+    this.scene.tweens.add({ targets: img, alpha: 0.36, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.ghosts.push(img);
     return img;
   }
   dropGhost(img) {
     const i = this.ghosts.indexOf(img);
     if (i >= 0) this.ghosts.splice(i, 1);
-    const all = [img, ...(img.halo || [])];
-    this.scene.tweens.killTweensOf(all);
-    this.scene.tweens.add({ targets: all, alpha: 0, duration: 300, onComplete: () => all.forEach(o => o.destroy()) });
+    this.scene.tweens.killTweensOf(img);
+    this.scene.tweens.add({ targets: img, alpha: 0, duration: 300, onComplete: () => img.destroy() });
   }
 
   // Les images de l'objet (de même taille) se déroulent de gauche à droite, à mesure que les pièces sont posées (k de 0 à 1).
@@ -140,7 +131,7 @@ export class BuildSite {
     if (!placed) return this.missing();
     if (together) {
       this.lastCombo = now;
-      floatText(sc, p.x, p.y - 160, 'Ensemble !', UI.gold, 38);
+      floatText(sc, p.x, p.y - 256, 'Ensemble !', UI.gold, 38);
       sfx.combo();
     }
     this.refreshTag();
@@ -168,7 +159,7 @@ export class BuildSite {
     const wantWood = this.gotWood < this.needWood;
     this.tag.shake();
     sfx.nope();
-    floatText(sc, this.o.signX, this.o.y - 290, wantWood ? 'Il manque du bois !' : 'Il manque des clous !', UI.missing, 30);
+    floatText(sc, this.o.signX, this.o.y - 342, wantWood ? 'Il manque du bois !' : 'Il manque des clous !', UI.missing, 30);
     if (now - this.lastWarn < 9000) return;
     this.lastWarn = now;
     const left = wantWood ? this.needWood - this.gotWood : this.needNails - this.gotNails;

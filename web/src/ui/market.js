@@ -7,6 +7,7 @@ import { State } from '../state.js';
 import { item } from '../items.js';
 import { Visit, SHELVES, find } from '../shop.js';
 import { sfx } from '../sfx.js';
+import { clayHeading } from './clayText.js';
 import { marketHtml, moveTalker } from './marketView.js';
 export { preloadTalkers } from './marketView.js';
 
@@ -43,10 +44,6 @@ export function openMarket({ title, onClose, mode = 'market' }) {
   root.innerHTML = '<div class="mk-stage"></div>';
   document.body.appendChild(root);
   const stage = root.firstChild;
-  // la fenêtre est dessinée en 1920 x 1080 puis mise à l'échelle comme le jeu : même taille que le reste, sur tous les écrans
-  const fit = () => { stage.style.transform = `translate(-50%,-50%) scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`; };
-  fit();
-  window.addEventListener('resize', fit);
 
   // le personnage parle le temps de sa phrase, puis attend en clignant des yeux ; sans animations, il garde la pose de son humeur
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -66,6 +63,7 @@ export function openMarket({ title, onClose, mode = 'market' }) {
     const scroll = stage.querySelector('.mk-grid')?.scrollTop || 0;
     const items = v.query.trim() ? find(v.query) : SHELVES[mode].find(c => c.id === v.cat).items;
     stage.innerHTML = marketHtml(v, items);
+    clayHeading(stage.querySelector('h2'));
     if (!still) pose();
     v.bump = '';
     stage.querySelector('.mk-grid').scrollTop = scroll;
@@ -109,7 +107,6 @@ export function openMarket({ title, onClose, mode = 'market' }) {
   const onKey = (e) => { if (e.key === 'Escape') close(); e.stopPropagation(); };
   function close() {
     window.removeEventListener('keydown', onKey, true);
-    window.removeEventListener('resize', fit);
     root.remove();
     State.save();
     onClose && onClose();

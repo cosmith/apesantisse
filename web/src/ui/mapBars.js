@@ -2,7 +2,7 @@ import { GAME_W, GAME_H } from '../config.js';
 import { State } from '../state.js';
 import { addIcon } from '../icons.js';
 import { UI, TXT } from './theme.js';
-import { pillKey, keyLine } from './widgets.js';
+import { plate, keyLine } from './widgets.js';
 
 const even = (w) => Math.ceil(w / 20) * 20;
 const behind = (o) => o.setScrollFactor(0).setDepth(40), inFront = (o) => o.setScrollFactor(0).setDepth(41);
@@ -21,16 +21,16 @@ export function teamBar(scene) {
   chip('crystal', `${d.done.length} / 10`, UI.cyan);
   chip('star', `Niveau ${d.level}`, UI.white);
   chip('coin', `${d.gold}`, UI.gold);
-  chip('wood', `${d.wood}`, '#f3cf9a');
+  chip('wood', `${d.wood}`, UI.wood);
   chip('nail', `${d.nails}`, UI.nail);
   const width = x - 36;
-  behind(scene.add.image(GAME_W / 2, y, pillKey(scene, even(width + 96), 72, UI.gold)));
+  behind(plate(scene, GAME_W / 2, y, even(width + 96), 76, 'or'));
   parts.forEach(o => { o.x += GAME_W / 2 - width / 2; inFront(o); });
 }
 
 // Aide en bas de l'écran, avec les touches dessinées.
 export function helpBar(scene) {
   const keys = keyLine(scene, GAME_W / 2, GAME_H - 50, [['Tab', 'ou', 'Entrée', 'entrer dans un lieu'], ['Échap', 'paramètres']], { center: true, keyScale: 0.62, size: 22, color: UI.white, gap: 36 });
-  behind(scene.add.image(GAME_W / 2, GAME_H - 46, pillKey(scene, even(keys.width + 80), 60, UI.lilac)));
+  behind(plate(scene, GAME_W / 2, GAME_H - 46, even(keys.width + 80), 64, 'lilas'));
   keys.objs.forEach(inFront);
 }

@@ -1,12 +1,12 @@
 import { TUNING as T } from '../config.js';
 import { sfx } from '../sfx.js';
-import { treePlaceholder } from '../placeholders.js';
 import { addPiece } from '../art.js';
-import { addIcon, ICON_SHEETS } from '../icons.js';
+import { addIcon } from '../icons.js';
 import { State } from '../state.js';
 import { UI, TINT, TXT } from '../ui/theme.js';
-import { pillKey } from '../ui/widgets.js';
-import { glowKey } from '../ui/props.js';
+import { plate } from '../ui/widgets.js';
+import { bead } from '../ui/decor.js';
+import { glowKey } from '../ui/lights.js';
 import { floatText, playFx, chips } from './effects.js';
 
 // Tout ce qu'on peut frapper avec la hache en dehors des monstres et des chantiers (ceux-ci sont dans sites/).
@@ -16,12 +16,8 @@ import { floatText, playFx, chips } from './effects.js';
 export class Tree {
   constructor(scene, x, y) {
     this.scene = scene;
-    const A = scene.A;
-    this.art = !!A.arbre;
-    this.sprite = this.art
-      ? addPiece(scene, x, y + 10, A.arbre).setScale(0.95).setDepth(5)
-      : scene.add.image(x, y, treePlaceholder(scene, scene.U)).setOrigin(0.5, 1).setScale(0.9).setDepth(5);
-    if (this.art && this.sprite.displayHeight > 420) this.sprite.setScale(0.95 * 420 / this.sprite.displayHeight);
+    this.sprite = addPiece(scene, x, y + 10, scene.A.arbre).setScale(0.95).setDepth(5);
+    if (this.sprite.displayHeight > 420) this.sprite.setScale(0.95 * 420 / this.sprite.displayHeight);
     this.look = { key: this.sprite.texture.key, originY: this.sprite.originY, scale: this.sprite.scale };
     this.hits = 0;
     this.active = true;
@@ -38,9 +34,7 @@ export class Tree {
     this.active = false;
     sc.loot.spawnBurst('wood', s.x, s.y - 140, saw ? 3 : 2, 80);
     sc.tweens.add({ targets: s, alpha: 0, angle: 80, duration: 400, onComplete: () => {
-      if (this.art && A.souche) s.setTexture(A.souche.key).setOrigin(0.5, A.souche.line).setScale(0.55).setAngle(0).setAlpha(1);
-      else if (this.art) s.setVisible(false);
-      else s.setTexture('stump').setAngle(0).setAlpha(1);
+      s.setTexture(A.souche.key).setOrigin(0.5, A.souche.line).setScale(0.55).setAngle(0).setAlpha(1);
     } });
     sc.time.delayedCall(24000, () => this.regrow());
   }
@@ -48,7 +42,7 @@ export class Tree {
   regrow() {
     const sc = this.scene, s = this.sprite, k = this.look;
     if (!s.scene) return;
-    s.setVisible(true).setTexture(k.key).setOrigin(0.5, k.originY).setAngle(0).setAlpha(1).setScale(k.scale * 0.2);
+    s.setTexture(k.key).setOrigin(0.5, k.originY).setAngle(0).setAlpha(1).setScale(k.scale * 0.2);
     sc.tweens.add({ targets: s, scale: k.scale, duration: 700, ease: 'Back.Out' });
     playFx(sc, 'sparkle', s.x, s.y - 120, 0.7);
     this.hits = 0;
@@ -60,10 +54,7 @@ export class Tree {
 export class Lever {
   constructor(scene, x, y, onPull) {
     this.scene = scene;
-    this.painted = scene.textures.exists(ICON_SHEETS.i2.key);
-    this.sprite = this.painted
-      ? addIcon(scene, x, y + 12, 'lever').setOrigin(0.5, 0.86).setScale(0.95).setDepth(6)
-      : scene.add.image(x, y, 'lever_off').setOrigin(0.5, 1).setScale(0.8).setDepth(6);
+    this.sprite = addIcon(scene, x, y + 12, 'lever').setOrigin(0.5, 0.86).setScale(0.95).setDepth(6);
     this.glow = scene.add.image(x, y - 50, glowKey(scene)).setTint(TINT.cyan).setBlendMode(Phaser.BlendModes.ADD).setScale(0.55).setAlpha(0.3).setDepth(5.9);
     scene.tweens.add({ targets: this.glow, alpha: 0.55, scale: 0.68, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.onPull = onPull;
@@ -73,9 +64,7 @@ export class Lever {
   onHit(p) {
     const sc = this.scene;
     this.active = false;
-    if (this.painted) {
-      sc.tweens.add({ targets: this.sprite, scaleX: -0.95, duration: 160, ease: 'Back.Out' });
-    } else this.sprite.setTexture('lever_on');
+    sc.tweens.add({ targets: this.sprite, scaleX: -0.95, duration: 160, ease: 'Back.Out' });
     sc.tweens.killTweensOf(this.glow);
     this.glow.setTint(TINT.green).setAlpha(0.7);
     sc.tweens.add({ targets: this.glow, alpha: 0, scale: 1.4, duration: 700 });
@@ -91,17 +80,15 @@ export class Stall {
     this.scene = scene;
     this.onOpen = onOpen;
     scene.add.image(x, y + 6, 'etal').setOrigin(0.5, 1).setDepth(4.8);
-    if (scene.textures.exists('marchand')) {
-      // il salue derrière son comptoir, et cligne des yeux une boucle sur trois
-      const loop = [0, 1, 2, 3, 4, 5, 6, 7], frames = [...loop, ...loop, 8, ...loop.slice(1)];
-      if (!scene.anims.exists('marchand_idle')) scene.anims.create({ key: 'marchand_idle', frames: scene.anims.generateFrameNumbers('marchand', { frames }), frameRate: 8, repeat: -1 });
-      scene.add.sprite(x, y - 154, 'marchand', 0).setDepth(4.9).play('marchand_idle');
-    }
+    // il salue derrière son comptoir, et cligne des yeux une boucle sur trois
+    const loop = [0, 1, 2, 3, 4, 5, 6, 7], frames = [...loop, ...loop, 8, ...loop.slice(1)];
+    if (!scene.anims.exists('marchand_idle')) scene.anims.create({ key: 'marchand_idle', frames: scene.anims.generateFrameNumbers('marchand', { frames }), frameRate: 8, repeat: -1 });
+    scene.add.sprite(x, y - 154, 'marchand', 0).setDepth(4.9).play('marchand_idle');
     scene.add.image(x, y + 6, 'comptoir').setOrigin(0.5, 1).setDepth(5);
     addIcon(scene, x - 96, y - 130, 'sack').setScale(0.5).setDepth(5.1);
     addIcon(scene, x + 96, y - 132, 'life').setScale(0.42).setDepth(5.1);
     const tag = scene.add.container(x, y - 352).setDepth(6);
-    tag.add(scene.add.image(0, 0, pillKey(scene, 230, 52, UI.gold)));
+    tag.add(plate(scene, 0, 0, 230, 56, 'or'));
     tag.add(scene.add.text(0, 0, 'Marchand', TXT.label(28, UI.gold)).setOrigin(0.5));
     scene.tweens.add({ targets: tag, y: y - 360, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.zone = new Phaser.Geom.Rectangle(x - 150, y - 300, 300, 300);
@@ -112,6 +99,7 @@ export class Stall {
 }
 
 // Cristal du boss : reste allumé un court moment après un coup.
+const BEADS = 16, RING_R = 80;   // l'anneau de billes qui dit combien de temps il reste
 export class CrystalSwitch {
   constructor(scene, x, y, onLit) {
     this.scene = scene;
@@ -124,7 +112,10 @@ export class CrystalSwitch {
     this.wasLit = false;
     this.onLit = onLit;
     this.active = true;
-    this.ring = scene.add.graphics().setDepth(7);
+    this.ring = Array.from({ length: BEADS }, (_, i) => {
+      const a = (i + 0.5) / BEADS * Math.PI * 2 - Math.PI / 2;
+      return bead(scene, x + Math.cos(a) * RING_R, y - 108 + Math.sin(a) * RING_R, TINT.magic).setDepth(7).setScale(0.6).setVisible(false);
+    });
   }
   get lit() { return this.scene.time.now < this.litUntil; }
   getBounds() { return this.zone; }
@@ -139,16 +130,12 @@ export class CrystalSwitch {
   reset() { this.litUntil = 0; }
   update(time) {
     const lit = this.lit;
-    // éteint : sombre et immobile. Allumé : brillant, avec un halo et un anneau qui se vide.
+    // éteint : sombre et immobile. Allumé : brillant, avec un halo et un anneau de billes qui s'en vont une à une.
     this.sprite.setTint(lit ? 0xffffff : 0x7a70b0);
     this.sprite.y = this.y - 50 + (lit ? Math.sin(time / 130) * 5 : Math.sin(time / 600 + this.x) * 3);
     this.glow.setAlpha(lit ? 0.6 + Math.sin(time / 110) * 0.2 : 0.12);
-    this.ring.clear();
-    if (!lit) return;
-    const left = (this.litUntil - time) / T.switchWindowMs;
-    const a0 = -Math.PI / 2, a1 = a0 + Math.PI * 2 * left;
-    this.ring.lineStyle(14, TINT.ink, 0.9).beginPath().arc(this.x, this.y - 108, 80, a0, a1).strokePath();
-    this.ring.lineStyle(7, left < 0.3 ? TINT.missing : TINT.magic, 1).beginPath().arc(this.x, this.y - 108, 80, a0, a1).strokePath();
+    const left = lit ? (this.litUntil - time) / T.switchWindowMs : 0;
+    this.ring.forEach((b, i) => b.setVisible(i < left * BEADS).setTint(left < 0.3 ? TINT.missing : TINT.magic));
   }
 }
 
@@ -156,8 +143,7 @@ export class CrystalSwitch {
 export class Crate {
   constructor(scene, x, y) {
     this.scene = scene;
-    const key = scene.U.id + '_caisse', painted = scene.textures.exists(key);
-    this.sprite = (painted ? scene.add.image(x, y + 8, key) : addIcon(scene, x, y + 8, 'crate')).setOrigin(0.5, 0.95).setScale(painted ? 0.52 : 0.85).setDepth(6);
+    this.sprite = scene.add.image(x, y + 8, scene.U.id + '_caisse').setOrigin(0.5, 0.95).setScale(0.52).setDepth(6);
     this.base = this.sprite.scale;
     this.hits = 0; this.active = true; this.fresh = true;
   }

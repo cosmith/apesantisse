@@ -1,62 +1,98 @@
-/* L'écran d'accueil : image titre, prénoms, question « on recommence ? », bouton plein écran. */
+/* L'écran d'accueil : image titre, prénoms, question « on recommence ? », bouton plein écran.
+   Panneaux, boutons, champs et touches sont des images en pâte à modeler (assets/ui/pate), comme dans le jeu. */
 /* Polices du jeu : changer seulement ces lignes pour changer de police partout. */
 @font-face{font-family:"JeuTexte";font-weight:100 900;font-display:swap;src:url(../assets/fonts/grandstander-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2199,U+2212,U+FEFF,U+FFFD}
 @font-face{font-family:"JeuTexte";font-weight:100 900;font-display:swap;src:url(../assets/fonts/grandstander-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+1E00-1E9F,U+2020,U+20A0-20AB,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:"JeuTitre";font-weight:100 900;font-display:swap;src:url(../assets/fonts/grandstander-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2199,U+2212,U+FEFF,U+FFFD}
 @font-face{font-family:"JeuTitre";font-weight:100 900;font-display:swap;src:url(../assets/fonts/grandstander-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+1E00-1E9F,U+2020,U+20A0-20AB,U+2C60-2C7F,U+A720-A7FF}
-:root{color-scheme:dark;--ink:#140a2a;--cyan:#62f3e4;--gold:#ffd968;--pink:#ff9ad8;--lilac:#cbb8ff}
+/* les mêmes couleurs que src/ui/theme.js */
+:root{color-scheme:dark;--ink:#2b1450;--night:#1c0e3e;--cyan:#8decdf;--gold:#ffd675;--pink:#ffb0dc;--lilac:#d8caff;--garcon:#8db4ff;--fille:#ffb866}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:#120930;color:#fff;font:500 18px/1.5 "JeuTexte","Trebuchet MS",sans-serif;overflow:hidden}
-#game{position:fixed;inset:0;z-index:1;background:#120930}
-#game[hidden],#menu[hidden],#fs[hidden],#splash[hidden],#splash-new[hidden]{display:none}
-#splash-new{position:fixed;left:1.2vw;bottom:1.2vw;font:700 clamp(13px,1.15vw,24px) "JeuTexte",sans-serif;color:#e7dcff;background:rgba(18,9,48,.55);border:2px solid rgba(231,220,255,.35);border-radius:999px;padding:6px 14px;cursor:pointer;opacity:.75}
-#splash-new:hover,#splash-new:focus-visible{opacity:1;border-color:#e7dcff}
-#splash{position:fixed;inset:0;z-index:10;background:#120930 url(../assets/ui/splash.webp) center/cover;display:grid;align-items:end;justify-items:center;padding-bottom:5vh;cursor:pointer;animation:fadein .6s}
-#splash .go{font-size:clamp(20px,2.4vw,52px);padding:.2em 1.4em;animation:pulse 1.6s ease-in-out infinite}
-@keyframes pulse{50%{transform:scale(1.06)}}
+body{margin:0;background:var(--night);color:#fff;font:500 18px/1.5 "JeuTexte","Trebuchet MS",sans-serif;overflow:hidden}
+button{color:var(--ink);background:none;padding:0;cursor:pointer}
+#game{position:fixed;inset:0;z-index:1;background:var(--night)}
+#game[hidden],#menu[hidden],#fs[hidden],#splash[hidden],#splash-new[hidden],.ask[hidden],.btns .go[hidden]{display:none}
+
+/* ---------- Pièces de pâte
+   Une capsule (.cap) a la hauteur --h : ses bouts restent ronds, seul son milieu suit la longueur du texte.
+   Les nombres viennent de l'image : 100 de haut, 27 d'ombre autour, 66 pour chaque bout. */
+.cap{--h:56px;height:var(--h);display:inline-flex;align-items:center;justify-content:center;gap:.3em;white-space:nowrap;border:1px solid transparent;
+  border-image:url(../assets/ui/pate/bouton_or.webp) 0 93 fill/0 calc(.93*var(--h))/calc(.27*var(--h)) stretch}
+.cap.eau{border-image-source:url(../assets/ui/pate/bouton_eau.webp)}
+.cap.lilas{border-image-source:url(../assets/ui/pate/bouton_lilas.webp)}
+.cap.gris,.cap:disabled{border-image-source:url(../assets/ui/pate/bouton_gris.webp)}
+/* une plaque : fond sombre et bord de couleur (21 d'ombre, 70 pour chaque bout) */
+.cap.plaque{border-image:url(../assets/ui/pate/plaque_eau.webp) 0 91 fill/0 calc(.91*var(--h))/calc(.21*var(--h)) stretch}
+.cap.plaque.or{border-image-source:url(../assets/ui/pate/plaque_or.webp)}
+.cap.plaque.ferme{border-image-source:url(../assets/ui/pate/plaque_ferme.webp)}
+/* les petites étiquettes ont leur version courte, sinon le milieu serait trop resserré */
+.cap.court{border-image-source:url(../assets/ui/pate/bouton_court_eau.webp)}
+.cap.court.plaque{border-image-source:url(../assets/ui/pate/plaque_courte_eau.webp)}
+.cap.court.plaque.or{border-image-source:url(../assets/ui/pate/plaque_courte_or.webp)}
+/* jamais de « transform: scale » sur ces pièces : agrandies d'un rien, les raccords de leurs bouts se verraient */
+button.cap:hover:not(:disabled){filter:brightness(1.09) saturate(1.05)}
+button.cap:active:not(:disabled){filter:brightness(.92)}
+:is(.card,.ask,#market) button.cap{position:relative}
+:is(.card,.ask,#market) button.cap:hover:not(:disabled){top:-3px}
+:is(.card,.ask,#market) button.cap:active:not(:disabled){top:2px}
+button:focus-visible,input:focus-visible{outline:none;filter:brightness(1.07) drop-shadow(0 0 9px var(--gold)) drop-shadow(0 0 3px var(--gold))}
+/* une touche de clavier (62 de haut, 15 d'ombre, 26 pour chaque bout) ; son dessus est un peu plus haut que son milieu */
+kbd{--h:46px;display:inline-flex;align-items:center;justify-content:center;min-width:var(--h);height:var(--h);padding:0 calc(.26*var(--h)) calc(.13*var(--h));color:var(--ink);font:700 calc(.5*var(--h))/1 "JeuTitre",sans-serif;text-shadow:none;border:1px solid transparent;
+  border-image:url(../assets/ui/pate/touche.webp) 0 41 fill/0 calc(.66*var(--h))/calc(.24*var(--h)) stretch}
+/* un panneau, déjà à la bonne taille (34 d'ombre autour) */
+.panneau{border:1px solid transparent;border-image:url(../assets/ui/pate/panneau_question.webp) 100 fill/100px/34px stretch}
+
+/* ---------- Image titre */
+#splash{position:fixed;inset:0;z-index:10;background:var(--night) url(../assets/ui/splash.webp) center/cover;display:grid;align-items:end;justify-items:center;padding-bottom:5vh;cursor:pointer;animation:fadein .6s}
+#splash .go{--h:clamp(48px,5.2vw,112px);font-size:calc(.44*var(--h));padding:0 calc(.75*var(--h));animation:pulse 1.6s ease-in-out infinite}
+#splash-new{--h:clamp(38px,2.8vw,58px);position:fixed;left:1.4vw;bottom:1.4vw;font:700 calc(.42*var(--h)) "JeuTexte",sans-serif;color:#e7dcff;padding:0 calc(.6*var(--h))}
+@keyframes pulse{50%{transform:translateY(-.9vw)}}
 @keyframes fadein{from{opacity:0}}
-@media(prefers-reduced-motion:reduce){#splash .go{animation:none}}
-#menu{position:fixed;inset:0;z-index:3;overflow:hidden;isolation:isolate}
-#menu:before{content:"";position:fixed;inset:0;z-index:-2;background:url(../assets/intro/intro_6.webp) center/cover;filter:saturate(1.1)}
-#menu:after{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 34%,rgba(18,9,48,.25),rgba(18,9,48,.82) 78%)}
-/* L'écran des prénoms est dessiné en 1920 × 1080 puis mis à la taille de la fenêtre, comme le jeu. */
-.stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%) scale(var(--s,1))}
-.card{position:absolute;inset:0;text-align:center;display:flex;flex-direction:column;align-items:center;padding-top:40px}
+
+/* ---------- Écran des prénoms, dessiné en 1920 × 1080 puis mis à la taille de la fenêtre, comme le jeu
+   (avec zoom, pas « transform: scale » : les images restent posées sur des pixels entiers, sans raccords visibles) */
+#menu{position:fixed;inset:0;z-index:3;overflow:hidden;background:var(--night) url(../assets/ui/fond_chargement.webp) center/cover;display:grid;place-items:center}
+.stage{position:relative;width:1920px;height:1080px;zoom:var(--s,1)}
+.card{position:absolute;inset:0;text-align:center;display:flex;flex-direction:column;align-items:center;padding-top:34px}
 h1{margin:0;line-height:0;width:600px}
-h1 img{width:100%;height:auto;filter:drop-shadow(0 6px 0 rgba(20,10,42,.6)) drop-shadow(0 0 30px rgba(98,243,228,.5));animation:float 4s ease-in-out infinite}
+h1 img{width:100%;height:auto;filter:drop-shadow(0 10px 10px rgba(28,14,62,.45));animation:float 4s ease-in-out infinite}
 @keyframes float{50%{transform:translateY(-8px)}}
-.sub{margin:2px 0 0;font-size:29px;font-weight:800;color:#fff;white-space:nowrap;text-shadow:0 0 6px var(--ink),0 3px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
+.sub{--h:66px;margin:6px 0 0;padding:0 40px;font-size:28px;font-weight:800;color:#fff}
 .players{display:flex;gap:44px;margin-top:30px}
-.p{width:860px;height:506px;border:48px solid transparent;border-image:url(../assets/ui/cadre_panneau.webp) 78 fill / 48px stretch;display:grid;grid-template-columns:262px 1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"h t" "h f" "k k";align-items:center;justify-items:center;filter:drop-shadow(0 0 18px var(--c))}
-.p h2{grid-area:t;margin:0;padding-top:6px;font:700 40px "JeuTitre",sans-serif;color:var(--c);text-shadow:0 4px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
-.hero{grid-area:h;width:256px;height:256px;background-size:3072px 256px;animation:idle 2.4s steps(12) infinite;filter:drop-shadow(0 0 16px var(--c))}
+.p{width:860px;height:506px;padding:46px;display:grid;grid-template-columns:262px 1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"h t" "h f" "k k";align-items:center;justify-items:center}
+.p.garcon{--c:var(--garcon);border-image-source:url(../assets/ui/pate/panneau_garcon.webp)}
+.p.fille{--c:var(--fille);border-image-source:url(../assets/ui/pate/panneau_fille.webp)}
+.p h2{grid-area:t;margin:0;padding-top:6px;font:800 42px/1.25 "JeuTitre",sans-serif;color:var(--c)}
+.hero{grid-area:h;width:256px;height:256px;background-size:3072px 256px;animation:idle 2.4s steps(12) infinite;filter:drop-shadow(0 9px 8px rgba(28,14,62,.5))}
 #hero1{background-image:url(../assets/heros/accueil_garcon.webp)}
 #hero2{background-image:url(../assets/heros/accueil_fille.webp)}
 @keyframes idle{to{background-position:-3072px 0}}
-.field{grid-area:f;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding-right:14px}
-@media(prefers-reduced-motion:reduce){.hero,h1 img{animation:none}}
+.field{grid-area:f;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
 label{font-weight:800;font-size:26px;color:var(--lilac)}
-input{font:700 42px "JeuTexte",sans-serif;width:430px;padding:8px 22px;border-radius:999px;border:6px solid var(--ink);text-align:center;background:#fff;color:var(--ink);box-shadow:0 0 0 4px var(--c),0 8px 0 var(--ink)}
-input::placeholder{color:#b9a9e6}
-input:focus-visible,button:focus-visible{outline:5px solid var(--gold);outline-offset:5px}
-.keys{grid-area:k;display:grid;grid-template-columns:repeat(3,auto);gap:12px 30px;justify-content:center;align-items:center;font-size:23px;font-weight:700;color:#e7dcff;padding-bottom:4px}
+/* un champ (76 de haut, 21 d'ombre, 41 pour chaque bout) */
+input{--h:76px;height:var(--h);font:700 40px "JeuTexte",sans-serif;padding:4px 34px 0;text-align:center;background:none;color:var(--ink);border:1px solid transparent;border-radius:999px;
+  border-image:url(../assets/ui/pate/champ_eau.webp) 0 62 fill/0 calc(.816*var(--h))/calc(.276*var(--h)) stretch}
+.p input{width:460px}
+.garcon input{border-image-source:url(../assets/ui/pate/champ_garcon.webp)}
+.fille input{border-image-source:url(../assets/ui/pate/champ_fille.webp)}
+input::placeholder{color:#a898cc;opacity:1}
+.keys{grid-area:k;display:grid;grid-template-columns:repeat(3,auto);gap:12px 30px;justify-content:center;align-items:center;font-size:23px;font-weight:700;color:#e7dcff;padding-bottom:2px}
 .keys span{white-space:nowrap;display:flex;align-items:center;gap:7px}
 .keys i{font-style:normal;color:var(--lilac)}
-kbd{display:inline-block;min-width:46px;height:44px;line-height:37px;padding:0 10px;border-radius:12px;background:#fff;color:var(--ink);font:700 24px/37px "JeuTitre",sans-serif;text-align:center;text-shadow:none;border:3px solid var(--ink);box-shadow:0 5px 0 #9b86e8,0 5px 0 3px var(--ink)}
-.btns{display:flex;gap:26px;justify-content:center;margin-top:38px}
-.btns .go[hidden]{display:none}
-.go{font:700 44px "JeuTitre",sans-serif;padding:8px 70px;border-radius:999px;border:7px solid var(--ink);background:linear-gradient(#fff1a8,#f2ae3a);color:var(--ink);cursor:pointer;box-shadow:0 10px 0 var(--ink),inset 0 6px 0 rgba(255,255,255,.55),0 0 30px rgba(255,217,104,.6);transition:transform .1s}
-.go.alt{background:linear-gradient(#b6fff5,#3fc9c4);box-shadow:0 10px 0 var(--ink),inset 0 6px 0 rgba(255,255,255,.55),0 0 30px rgba(98,243,228,.6)}
-.go:hover{transform:translateY(-2px) scale(1.04)}
-.go:active{transform:translateY(6px);box-shadow:0 4px 0 var(--ink)}
-.note{margin:26px 0 0;font-size:23px;font-weight:700;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 8px var(--ink)}
-.note kbd{min-width:0;height:36px;line-height:30px;font-size:20px;margin:0 4px;box-shadow:0 4px 0 #9b86e8,0 4px 0 3px var(--ink)}
-#ask{position:fixed;inset:0;z-index:20;background:rgba(18,9,48,.8);display:grid;place-items:center}
-#ask[hidden]{display:none}
-.ask-box{width:1000px;border:56px solid transparent;border-image:url(../assets/ui/cadre_panneau.webp) 78 fill / 56px stretch;text-align:center;transform:scale(var(--s,1));filter:drop-shadow(0 0 24px rgba(255,217,104,.55))}
-.ask-box h2{margin:8px 0 0;font:700 46px "JeuTitre",sans-serif;color:var(--gold);text-shadow:0 4px 0 var(--ink)}
-.ask-box p{margin:10px 0 0;font-size:28px;font-weight:700;color:#e7dcff}
-.ask-box .btns{margin:30px 0 14px}
-.ask-box .go{font-size:34px;padding:8px 40px}
-#fs{position:fixed;right:1vw;bottom:1vw;z-index:5;font:700 clamp(14px,1.15vw,24px) "JeuTitre",sans-serif;padding:6px 16px;border-radius:999px;border:4px solid var(--ink);background:linear-gradient(#e7dcff,#9a83e6);color:var(--ink);cursor:pointer;min-height:44px;box-shadow:0 4px 0 var(--ink)}
+.btns{display:flex;gap:30px;justify-content:center;margin-top:38px}
+.go{--h:92px;font:700 44px "JeuTitre",sans-serif;padding:0 70px}
+.note{margin:26px 0 0;font-size:23px;font-weight:700;color:#fff;text-shadow:0 0 6px var(--ink),0 0 6px var(--ink),0 2px 4px var(--ink)}
+.note kbd{--h:40px;margin:0 5px;vertical-align:middle}
+
+/* ---------- Une question par-dessus tout : recommencer une partie, images qui manquent */
+.ask{position:fixed;inset:0;z-index:20;background:rgba(28,14,62,.78);display:grid;place-items:center}
+.ask-box{width:1000px;height:380px;flex:none;padding:0 60px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;zoom:var(--s,1)}
+.ask-box h2{margin:0;font:800 48px/1.25 "JeuTitre",sans-serif;color:var(--gold)}
+.ask-box p{margin:8px 0 0;font-size:28px;line-height:1.35;font-weight:700;color:#e7dcff}
+.ask-box .btns{margin:30px 0 0}
+.ask-box .go{--h:76px;font-size:33px;padding:0 44px}
+#fs{--h:clamp(44px,2.9vw,60px);position:fixed;right:1.4vw;bottom:1.4vw;z-index:5;font:700 calc(.42*var(--h)) "JeuTitre",sans-serif;padding:0 calc(.5*var(--h))}
+/* un titre en lettres de pâte (src/ui/clayText.js) : l'image des lettres déborde de sa ligne, pour leur ombre */
+.pate{display:block;margin:calc(-1*var(--deb)) auto}
+@media(prefers-reduced-motion:reduce){#splash .go,.hero,h1 img{animation:none}}
