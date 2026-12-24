@@ -21,7 +21,7 @@ const COMMON_SHEETS = [
   ['marchand', 'assets/ui/marchand_etal.webp', 200],            // le marchand ambulant, derrière son étal
 ];
 const COMMON_IMAGES = [
-  ['caisse', 'assets/decors/plateformes/ciel_caisse.webp'],   // la caisse à casser, pour les univers qui n'ont pas la leur
+  ...['coque', 'coque_avant', 'voile', 'helice', 'tronc', 'planche', 'panneau', 'etal', 'comptoir', 'socle'].map(k => [k, `assets/objets/${k}.webp`]),
   ['cadre', 'assets/ui/cadre_panneau.webp'],
   ['logo', 'assets/ui/titre_logo.webp'],
   ['carte_monde', 'assets/ui/carte_monde.webp'],              // la carte d'un seul tenant, si un des morceaux manque
@@ -43,21 +43,22 @@ export function loadCommonArt(scene) {
 
 // ---------- Images d'un univers, chargées au début du niveau
 // walk : ligne de marche (part de la hauteur de l'image, mesurée dessus) du grand nuage, du moyen, du petit, du rocher et de la passerelle.
-// tree, stump : point d'accroche vertical de l'arbre et de la souche (où sont les racines).
-// crate : l'univers a sa propre caisse à casser. decor : ses trois images de décor, si ce n'est pas deco_1, deco_2 et deco_3.
+// decor : ses trois images de décor, si ce n'est pas deco_1, deco_2 et deco_3.
 const UNIVERSE_ART = {
-  ciel:       { walk: [0.089, 0.084, 0.095, 0.15, 0.62], tree: 0.97, stump: 0.95, decor: ['maison', 'caisse', 'chaise'] },
-  volcans:    { walk: [0.091, 0.101, 0.099, 0.087, 0.81], tree: 0.97, stump: 0.95, crate: true },
-  espace:     { walk: [0.087, 0.094, 0.094, 0.068, 0.22], tree: 0.97, stump: 0.95, crate: true },
-  sous_terre: { walk: [0.058, 0.062, 0.065, 0.079, 0.5], tree: 0.97, stump: 0.95, crate: true },
-  mer:        { walk: [0.071, 0.073, 0.074, 0.1, 0.33], tree: 0.97, stump: 0.95, crate: true },
-  glace:      { walk: [0.061, 0.057, 0.061, 0.065, 0.19], tree: 0.97, stump: 0.95, crate: true },
-  jungle:     { walk: [0.175, 0.113, 0.136, 0.115, 0.5], tree: 0.97, stump: 0.95, crate: true },
-  chateau:    { walk: [0.059, 0.063, 0.06, 0.06, 0.8], tree: 0.97, stump: 0.95, crate: true },
-  bonbons:    { walk: [0.059, 0.052, 0.053, 0.062, 0.25], tree: 0.97, stump: 0.95, crate: true },
-  ville:      { walk: [0.153, 0.188, 0.254, 0.254, 0.30], tree: 0.92, stump: 0.85 },
+  ciel:       { walk: [0.089, 0.084, 0.095, 0.15, 0.62], decor: ['maison', 'caisse', 'chaise'] },
+  volcans:    { walk: [0.091, 0.101, 0.099, 0.087, 0.81] },
+  espace:     { walk: [0.087, 0.094, 0.094, 0.068, 0.22] },
+  sous_terre: { walk: [0.058, 0.062, 0.065, 0.079, 0.5] },
+  mer:        { walk: [0.071, 0.073, 0.074, 0.1, 0.33] },
+  glace:      { walk: [0.061, 0.057, 0.061, 0.065, 0.19] },
+  jungle:     { walk: [0.175, 0.113, 0.136, 0.115, 0.5] },
+  chateau:    { walk: [0.059, 0.063, 0.06, 0.06, 0.8] },
+  bonbons:    { walk: [0.059, 0.052, 0.053, 0.062, 0.25] },
+  ville:      { walk: [0.084, 0.105, 0.099, 0.071, 0.515] },
 };
-const PIECES = ['nuage_grand', 'nuage_moyen', 'nuage_petit', 'rocher', 'passerelle', 'arbre', 'souche'];
+const TREE_LINE = 0.97, STUMP_LINE = 0.95;   // point d'accroche vertical de l'arbre et de la souche : où sont les racines
+const PIECES = ['nuage_grand', 'nuage_moyen', 'nuage_petit', 'rocher', 'passerelle', 'arbre', 'souche', 'caisse'];
+const pieceKeys = (uid) => PIECES.map(p => `${uid}_${p}`);
 const backgroundKeys = (uid) => [1, 2, 3, 4].map(i => `fond_${uid}_${i}`);
 const decorKeys = (uid) => (UNIVERSE_ART[uid].decor || ['deco_1', 'deco_2', 'deco_3']).map(n => `${uid}_${n}`);
 
@@ -74,8 +75,7 @@ function freeOtherUniverses(scene, uid) {
 }
 
 export function loadUniverseArt(scene, U) {
-  const uid = U.id, pieces = [...PIECES.map(p => `${uid}_${p}`), ...decorKeys(uid)], sheets = creatureSheets(uid);
-  if (UNIVERSE_ART[uid].crate) pieces.push(uid + '_caisse');
+  const uid = U.id, pieces = [...new Set([...pieceKeys(uid), ...decorKeys(uid)])], sheets = creatureSheets(uid);
   freeOtherUniverses(scene, uid);
   for (const k of backgroundKeys(uid)) loadImage(scene, k, `assets/decors/${k}.webp`);
   for (const k of pieces) loadImage(scene, k, `assets/decors/plateformes/${k}.webp`);
@@ -86,7 +86,7 @@ export function loadUniverseArt(scene, U) {
 // Ce qui est disponible pour un univers (null = formes provisoires).
 // Une pièce : { key, width, height, line }, où line est la hauteur (de 0 à 1) qu'on pose sur le point voulu du niveau.
 export function universeArt(scene, U) {
-  const uid = U.id, { walk, tree, stump } = UNIVERSE_ART[uid];
+  const uid = U.id, { walk } = UNIVERSE_ART[uid];
   const has = (k) => scene.textures.exists(k);
   const piece = (role, line) => {
     const key = `${uid}_${role}`;
@@ -98,7 +98,7 @@ export function universeArt(scene, U) {
     bg: backgroundKeys(uid).every(has) ? backgroundKeys(uid) : null,
     grand: piece('nuage_grand', walk[0]), moyen: piece('nuage_moyen', walk[1]), petit: piece('nuage_petit', walk[2]),
     rocher: piece('rocher', walk[3]), passerelle: piece('passerelle', walk[4]),
-    arbre: piece('arbre', tree), souche: piece('souche', stump),
+    arbre: piece('arbre', TREE_LINE), souche: piece('souche', STUMP_LINE),
     decor: decorKeys(uid).filter(has),
   };
 }

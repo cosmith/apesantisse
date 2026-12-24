@@ -2,28 +2,35 @@ import { COSTS } from '../../config.js';
 import { sfx } from '../../sfx.js';
 import { addIcon } from '../../icons.js';
 import { UI, TINT } from '../../ui/theme.js';
-import { logKey, hullKey, HULL_DECK, glowKey } from '../../ui/props.js';
+import { glowKey } from '../../ui/props.js';
 import { floatText, playFx } from '../effects.js';
 import { oneWay } from '../Terrain.js';
 import { BuildSite } from './BuildSite.js';
-import { CarryLog, LOG_LENGTH } from './CarryLog.js';
+import { CarryLog } from './CarryLog.js';
+
+const HULL_DECK = 72;   // le pont, où l'on marche, à 72 px du haut de l'image de la coque : le bord avant cache les pieds
+const SAIL_UP = 196;    // le milieu de la voile, au-dessus du pont
 
 // Bateau volant : coque en bois (planche par planche), puis le mât porté à deux.
 // Une fois construit, il part quand les deux héros sont à bord et revient les chercher s'ils sont restés à quai.
 export class BoatSite extends BuildSite {
   constructor(scene, bo) {
     super(scene, { signX: bo.signX, y: bo.y, icon: 'boat', ...COSTS.boat, extra: [{ ic: 'sail', need: 1, scale: 0.34 }], doneText: 'Bateau volant construit !', xp: 10 });
-    const w = bo.w, cx = bo.x0 + w / 2, key = hullKey(scene, w);
+    const w = bo.w, cx = bo.x0 + w / 2;
     this.bo = bo; this.w = w; this.mastIn = false;
     this.xs = [cx, bo.x1 + w / 2];
-    this.hull = scene.physics.add.image(cx, bo.y - HULL_DECK + 95, key).setDepth(9);
-    const b = this.hull.body;
+    this.hull = scene.physics.add.image(cx, 0, 'coque').setDepth(8.2);
+    const { width, height } = this.hull, b = this.hull.body;
+    this.hull.y = bo.y - HULL_DECK + height / 2;
+    // le bord avant passe devant les héros : ils sont dans le bateau
+    this.front = scene.physics.add.image(cx, this.hull.y, 'coque_avant').setDepth(20.5);
+    this.front.body.setAllowGravity(false);
     b.setAllowGravity(false).setImmovable(true);
-    b.setSize(w - 90, 30).setOffset(55, HULL_DECK);
+    b.setSize(w - 90, 30).setOffset((width - w + 90) / 2, HULL_DECK);
     oneWay(b);
     b.enable = false;
     this.hull.custom = true;
-    this.rollUp(this.hull);
+    this.rollUp(this.hull, this.front);
     scene.terrain.movers.push(this.hull);
     // le bastingage : deux murs invisibles qui suivent la coque (le côté du quai reste ouvert, voir rails)
     this.walls = [-1, 1].map(side => {
@@ -35,14 +42,14 @@ export class BoatSite extends BuildSite {
       scene.terrain.movers.push(z);
       return z;
     });
-    this.ghost(scene.add.image(cx, this.hull.y, key).setDepth(8.9));
-    const addMast = (depth) => scene.add.image(cx + 10, bo.y + 4, logKey(scene, LOG_LENGTH)).setOrigin(0.03, 0.5).setAngle(-90).setDepth(depth);
+    this.ghost(scene.add.image(cx, this.hull.y, 'coque').setDepth(8.1));
+    const addMast = (depth) => scene.add.image(cx + 10, bo.y + 4, 'tronc').setOrigin(0.03, 0.5).setAngle(-90).setDepth(depth);
     this.mastGhost = this.ghost(addMast(8.3));
     this.mast = addMast(8.5).setVisible(false);
-    this.ghost(addIcon(scene, cx + 10, bo.y - 210, 'sail').setScale(2.1).setDepth(8.4));
-    this.sail = addIcon(scene, cx + 10, bo.y - 210, 'sail').setScale(2.1).setDepth(8.6).setVisible(false);
-    this.prop = addIcon(scene, cx - w / 2 + 4, bo.y + 66, 'propeller').setScale(0.72).setDepth(9.1).setVisible(false);
-    this.lamp = addIcon(scene, cx + w / 2 - 6, bo.y - 46, 'lantern').setScale(0.4).setDepth(9.1).setVisible(false);
+    this.ghost(scene.add.image(cx + 10, bo.y - SAIL_UP, 'voile').setDepth(8.4));
+    this.sail = scene.add.image(cx + 10, bo.y - SAIL_UP, 'voile').setDepth(8.6).setVisible(false);
+    this.prop = scene.add.image(cx - w / 2 + 10, bo.y + 10, 'helice').setDepth(9.1).setVisible(false);
+    this.lamp = addIcon(scene, cx + w / 2 - 2, bo.y - 26, 'lantern').setScale(0.4).setDepth(20.6).setVisible(false);
     this.glow = scene.add.image(cx, bo.y + 120, glowKey(scene)).setTint(TINT.cyan).setBlendMode(Phaser.BlendModes.ADD).setScale(1.5, 0.35).setAlpha(0).setDepth(7);
     this.log = new CarryLog(scene, bo.mast.x, bo.mast.y, () => this.onMast(), (x) => Math.abs(x - (bo.signX + 150)) < 230);
     this.state = 'build'; this.dock = 0; this.target = 0; this.armed = true;
@@ -59,7 +66,7 @@ export class BoatSite extends BuildSite {
     return new Phaser.Geom.Rectangle(x0, this.bo.y - 190, x1 - x0, 320);
   }
   piece() {
-    this.unroll(this.hull, this.got / this.need);
+    this.unroll(this.got / this.need);
     // la coque terminée porte déjà les héros : on peut monter dessus pour dresser le mât
     if (this.gotWood >= this.needWood) this.hull.body.enable = true;
   }
@@ -87,10 +94,10 @@ export class BoatSite extends BuildSite {
   }
   built() {
     const sc = this.scene;
-    this.showWhole(this.hull);
+    this.showWhole();
     this.hull.body.enable = true;
-    this.sail.setVisible(true).setScale(2.1, 0.2);
-    sc.tweens.add({ targets: this.sail, scaleY: 2.1, duration: 600, ease: 'Back.Out' });
+    this.sail.setVisible(true).setScale(1, 0.1);
+    sc.tweens.add({ targets: this.sail, scaleY: 1, duration: 600, ease: 'Back.Out' });
     this.prop.setVisible(true); this.lamp.setVisible(true);
     sc.tweens.add({ targets: this.glow, alpha: 0.32, duration: 600 });
     this.state = 'docked';
@@ -131,7 +138,7 @@ export class BoatSite extends BuildSite {
     const mid = (players[0].x + players[1].x) / 2;
     const nearest = Math.abs(mid - this.xs[0]) <= Math.abs(mid - this.xs[1]) ? 0 : 1;   // le quai le plus proche des héros
     const vx = this.state === 'docked' ? this.waitAtDock(time, aboard, nearest) : this.cruise(time, aboard, nearest);
-    [this.hull, ...this.walls].forEach(o => o.body.setVelocity(vx, 0));
+    [this.hull, this.front, ...this.walls].forEach(o => o.body.setVelocity(vx, 0));
     this.dress(time, delta, vx);
   }
 
@@ -162,7 +169,7 @@ export class BoatSite extends BuildSite {
       const start = Math.min(1, (time - this.startedAt) / 900);
       return Math.sign(dx) * Math.min(300, Math.abs(dx) * 2.4 + 40) * Math.max(0.2, start);
     }
-    h.body.reset(this.xs[this.target], h.y);
+    [h, this.front].forEach(o => o.body.reset(this.xs[this.target], h.y));
     this.walls.forEach((z, i) => z.body.reset(h.x + (i ? 1 : -1) * (this.w / 2 - 17), z.y));
     this.state = 'docked'; this.dock = this.target; this.armed = false; this.aboardSince = 0;
     return 0;
@@ -181,10 +188,10 @@ export class BoatSite extends BuildSite {
   dress(time, delta, vx) {
     const x = this.hull.x, y = this.bo.y;
     this.mast.setPosition(x + 10, y + 4);
-    this.sail.setPosition(x + 10, y - 210).setAngle(-vx / 300 * 4 + Math.sin(time / 700) * 1.2);
-    this.prop.setPosition(x - this.w / 2 + 4, y + 66);
+    this.sail.setPosition(x + 10, y - SAIL_UP).setAngle(-vx / 300 * 4 + Math.sin(time / 700) * 1.2);
+    this.prop.setPosition(x - this.w / 2 + 10, y + 10);
     this.prop.angle += (vx ? 26 : 3) * delta / 16.7;
-    this.lamp.setPosition(x + this.w / 2 - 6, y - 46).setAngle(Math.sin(time / 500) * 6 - vx / 300 * 8);
+    this.lamp.setPosition(x + this.w / 2 - 2, y - 26).setAngle(Math.sin(time / 500) * 6 - vx / 300 * 8);
     this.glow.setPosition(x, y + 120).setAlpha(0.26 + Math.sin(time / 300) * 0.07 + (vx ? 0.12 : 0));
   }
 }

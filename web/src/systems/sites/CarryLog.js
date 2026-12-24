@@ -2,10 +2,8 @@ import { HEROES } from '../../config.js';
 import { sfx } from '../../sfx.js';
 import { UI, TXT } from '../../ui/theme.js';
 import { pillKey } from '../../ui/widgets.js';
-import { logKey, dotKey } from '../../ui/props.js';
+import { dotKey } from '../../ui/props.js';
 import { floatText, playFx } from '../effects.js';
-
-export const LOG_LENGTH = 330;
 
 // Grand tronc : trop lourd pour un seul héros. Quand les deux sont à côté, ils le soulèvent ensemble.
 // Dans ce monde tout flotte : si on le lâche, il reste en l'air, et Plume le rapporte s'il est abandonné.
@@ -14,7 +12,7 @@ export class CarryLog {
   constructor(scene, x, y, onDeliver, inZone) {
     this.scene = scene; this.onDeliver = onDeliver; this.inZone = inZone;
     this.home = { x, y: y - 30 };
-    this.sprite = scene.add.image(x, this.home.y, logKey(scene, LOG_LENGTH)).setDepth(19);
+    this.sprite = scene.add.image(x, this.home.y, 'tronc').setDepth(19);
     this.state = 'idle';
     this.droppedAt = 0; this.lockUntil = 0; this.away = false; this.t0 = Math.random() * 6;
     this.tag = scene.add.container(x, this.home.y - 62).setDepth(19);

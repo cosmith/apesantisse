@@ -126,6 +126,22 @@ function itemTextures(scene) {
   });
 }
 
+// ---------- Bateau, tronc, planche, panneau, étal et socle : à la taille de leurs images ----------
+function propTextures(scene) {
+  const WOOD = 0xb07b48, DARK = 0x8a5a3a;
+  const boxes = (key, w, h, list) => tex(scene, key, w, h, (g) => list.forEach(box => rrectO(g, ...box)));
+  boxes('coque', 392, 156, [[6, 66, 380, 84, 40, WOOD]]);
+  boxes('coque_avant', 392, 156, [[6, 66, 380, 84, 40, WOOD]]);
+  boxes('voile', 212, 234, [[24, 20, 164, 194, 12, 0xf1e6cc], [4, 24, 204, 14, 6, DARK], [4, 200, 204, 14, 6, DARK]]);
+  boxes('helice', 104, 104, [[42, 4, 20, 96, 10, 0xd9a24a], [4, 42, 96, 20, 10, 0xd9a24a]]);
+  boxes('tronc', 338, 58, [[6, 6, 326, 46, 22, DARK]]);
+  boxes('planche', 196, 51, [[6, 9, 184, 30, 10, WOOD]]);
+  boxes('panneau', 160, 170, [[72, 96, 16, 68, 6, DARK], [6, 14, 148, 88, 20, WOOD]]);
+  boxes('etal', 340, 330, [[30, 80, 20, 244, 6, DARK], [290, 80, 20, 244, 6, DARK], [6, 6, 328, 76, 24, 0xff8fca]]);
+  boxes('comptoir', 340, 131, [[16, 20, 308, 105, 12, WOOD], [6, 6, 328, 24, 10, 0xe2b27a]]);
+  boxes('socle', 128, 73, [[6, 38, 116, 29, 10, 0x7a6a9e], [24, 8, 80, 30, 10, 0xa79ad8]]);
+}
+
 // ---------- Plateformes : dessinées à la largeur voulue ----------
 // Le dessus de la plateforme est à 20 px du haut de l'image.
 export const PLATFORM_TOP = 20;
@@ -231,4 +247,5 @@ export function treePlaceholder(scene, U) {
 export function makePlaceholders(scene) {
   HEROES.forEach(h => heroTexture(scene, h));
   itemTextures(scene);
+  propTextures(scene);
 }
