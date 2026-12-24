@@ -6,7 +6,7 @@ export const GAME_H = 1080;
 
 // Taille des héros à l'écran : 134 pixels de haut, pour 227,7 sur leur planche. Celle des monstres et des boss est dans creatures3d.js.
 export const HERO_SCALE = 134 / 227.7;
-export const BOSS_SCALE = 0.8;   // le bouclier des boss, et leur forme provisoire
+export const SHIELD_SCALE = 0.88;   // le bouclier des boss
 
 export const TUNING = {
   gravity: 1500,        // « pesanteur » des bottes magiques des héros
@@ -61,6 +61,5 @@ export const KEY_HELP = [
 ];
 export const PLANK_KEYS = ['S', '+', 'Tab', 'ou', '↓', '+', 'Entrée'];
 
-export const OUTLINE = 0x2a1740;   // contours foncés (style dessin main)
 export const FONT = '"JeuTexte", "Trebuchet MS", sans-serif';
 export const TITLE_FONT = '"JeuTitre", "Trebuchet MS", sans-serif';   // titres, boutons, chiffres

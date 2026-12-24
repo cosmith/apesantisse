@@ -4,29 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Apesantisse</title>
-<meta name="claude:search" content="Jeu de plateforme coopératif pour enfants, à deux sur le même clavier, dans un ciel où la pesanteur a disparu. Dix mondes à explorer (ciel, volcans, espace, mer, glace, jungle, château hanté, bonbons, ville), un boss par monde, un marché, de la construction en bois et le magicien Gravélius à battre à la fin. Vue de côté, couleurs violet et turquoise.">
+<meta name="claude:search" content="Jeu de plateforme coopératif pour enfants, à deux sur le même clavier, dans un ciel où la pesanteur a disparu. Dix mondes à explorer (ciel, volcans, espace, mer, glace, jungle, château hanté, bonbons, ville), un boss par monde, un marché, de la construction en bois et le magicien Gravélius à battre à la fin. Vue de côté, décors et personnages en pâte à modeler.">
 <link rel="stylesheet" href="styles/accueil.css">
 <link rel="stylesheet" href="styles/marche.css">
 </head>
 <body>
 <div id="splash" role="button" tabindex="0" aria-label="Commencer">
-  <button class="go" type="button" id="splash-go">Appuie sur Entrée pour commencer</button>
-  <button type="button" id="splash-new" hidden>Nouvelle partie ou changer les prénoms</button>
+  <img class="logo" src="assets/ui/titre_logo.webp" alt="Apesantisse" width="1380" height="430">
+  <button class="cap go" type="button" id="splash-go">Appuie sur Entrée pour commencer</button>
+  <button class="cap plaque ferme" type="button" id="splash-new" hidden>Nouvelle partie ou changer les prénoms</button>
 </div>
 <div id="menu" hidden>
   <div class="stage">
   <form class="card" id="start">
-    <h1><img src="assets/ui/titre_logo.webp" alt="Apesantisse" width="1380" height="416"></h1>
-    <p class="sub">Le méchant magicien a volé la pesanteur&nbsp;! À deux, rapportez les 10 cristaux de gravité pour la rendre au monde.</p>
+    <h1><img src="assets/ui/titre_logo.webp" alt="Apesantisse" width="1380" height="430"></h1>
+    <p class="sub cap plaque ferme">Le méchant magicien a volé la pesanteur&nbsp;! À deux, rapportez les 10 cristaux de gravité pour la rendre au monde.</p>
     <div class="players">
-      <div class="p" style="--c:#6aa0ff">
+      <div class="panneau p garcon">
         <h2>Joueur 1&nbsp;: le garçon</h2>
         <div class="hero" id="hero1"></div>
         <div class="field"><label for="name1">Ton prénom</label>
         <input id="name1" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Prénom"></div>
         <div class="keys"><span><kbd>A</kbd><kbd>D</kbd> marcher</span><span><kbd>W</kbd> sauter</span><span><kbd>S</kbd> descendre</span><span><kbd>Tab</kbd> hache</span><span><kbd>Q</kbd> tirer</span><span><kbd>S</kbd><i>+</i><kbd>Tab</kbd> planche</span></div>
       </div>
-      <div class="p" style="--c:#ffa23e">
+      <div class="panneau p fille">
         <h2>Joueur 2&nbsp;: la fille</h2>
         <div class="hero" id="hero2"></div>
         <div class="field"><label for="name2">Ton prénom</label>
@@ -34,20 +35,27 @@
         <div class="keys"><span><kbd>←</kbd><kbd>→</kbd> marcher</span><span><kbd>↑</kbd> sauter</span><span><kbd>↓</kbd> descendre</span><span><kbd>Entrée</kbd> hache</span><span><kbd>Maj droite</kbd> tirer</span><span><kbd>↓</kbd><i>+</i><kbd>Entrée</kbd> planche</span></div>
       </div>
     </div>
-    <div class="btns"><button class="go alt" type="button" id="continue" hidden>Continuer</button><button class="go" type="submit" id="start-btn">Jouer&nbsp;!</button></div>
+    <div class="btns"><button class="cap eau go" type="button" id="continue" hidden>Continuer</button><button class="cap go" type="submit" id="start-btn">Jouer&nbsp;!</button></div>
     <p class="note"><kbd>Échap</kbd> pause, <kbd>M</kbd> couper la musique. La partie est sauvegardée toute seule.</p>
   </form>
   </div>
 </div>
-<div id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="ask-t">
-  <div class="ask-box">
+<div class="ask" id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="ask-t">
+  <div class="panneau ask-box">
     <h2 id="ask-t">Recommencer une nouvelle partie&nbsp;?</h2>
     <p>Les cristaux déjà gagnés seront perdus.</p>
-    <div class="btns"><button class="go alt" type="button" id="ask-no">Non, on continue</button><button class="go" type="button" id="ask-yes">Oui, on recommence</button></div>
+    <div class="btns"><button class="cap eau go" type="button" id="ask-no">Non, on continue</button><button class="cap go" type="button" id="ask-yes">Oui, on recommence</button></div>
+  </div>
+</div>
+<div class="ask" id="missing" hidden role="alertdialog" aria-modal="true" aria-labelledby="missing-t">
+  <div class="panneau ask-box">
+    <h2 id="missing-t">Il manque des images</h2>
+    <p>La connexion a dû se couper. Vérifiez-la, puis réessayez&nbsp;: la partie est bien gardée.</p>
+    <div class="btns"><button class="cap go" type="button" id="missing-go">Réessayer</button></div>
   </div>
 </div>
 <div id="game" hidden></div>
-<button id="fs" type="button">Plein écran</button>
+<button class="cap lilas" id="fs" type="button">Plein écran</button>
 <script src="lib/phaser.min.js"></script>
 <script type="module" src="src/main.js"></script>
 <script src="src/splash.js"></script>

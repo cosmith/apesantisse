@@ -1,7 +1,6 @@
-import { COSTS, OUTLINE, PLANK_MAX } from '../config.js';
+import { COSTS, PLANK_MAX } from '../config.js';
 import { sfx } from '../sfx.js';
 import { addPiece } from '../art.js';
-import { platformTexture, PLATFORM_TOP } from '../placeholders.js';
 import { UI } from '../ui/theme.js';
 import { floatText, chips } from './effects.js';
 
@@ -28,12 +27,9 @@ export class Terrain {
 
   // Ajoute un nuage, un rocher ou un bout de passerelle. hidden : il apparaîtra plus tard (voir reveal).
   addPlatform(p, hidden = false) {
-    const sc = this.scene, { grand, rocher } = this.art;
-    let img;
-    if (p.t === 'invisible') img = sc.add.container(0, 0);
-    else if (p.t === 'cloud' && grand) img = this.cloudImage(p.x, p.y, p.w);
-    else if (p.t === 'rock' && rocher) img = this.rockImage(p.x, p.y, p.w);
-    else img = sc.add.image(p.x, p.y - PLATFORM_TOP, platformTexture(sc, p.t, p.w, sc.U)).setOrigin(0).setDepth(8);
+    const img = p.t === 'cloud' ? this.cloudImage(p.x, p.y, p.w)
+      : p.t === 'rock' ? this.rockImage(p.x, p.y, p.w)
+        : this.scene.add.container(0, 0);   // « invisible » : l'image est ailleurs (les passerelles)
     const zone = this.addGround(p.x + p.w / 2, p.y, p.w);
     if (hidden) { img.setAlpha(0); zone.body.enable = false; }
     return { img, zone };
@@ -53,14 +49,13 @@ export class Terrain {
     const sc = this.scene, { grand, moyen, petit } = this.art;
     const c = sc.add.container(0, 0).setDepth(8);
     const rnd = new Phaser.Math.RandomDataGenerator([String(x + y)]);
-    if (w <= 260 && petit) {
+    if (w <= 260) {
       c.add(addPiece(sc, x + w / 2, y, petit).setScale((w + 70) / petit.width));
       return c;
     }
-    const clouds = [grand, moyen].filter(Boolean);
     const n = Math.max(1, Math.round(w / 300)), step = w / n;
     for (let i = 0; i < n; i++) {
-      const cloud = rnd.pick(clouds);
+      const cloud = rnd.pick([grand, moyen]);
       const scale = Phaser.Math.Clamp((step * 1.4) / cloud.width, 0.7, 1.5);
       c.add(addPiece(sc, x + step * (i + 0.5), y, cloud).setScale(scale).setFlipX(rnd.frac() < 0.5));
     }
@@ -74,17 +69,9 @@ export class Terrain {
 
   // Rocher qui bouge tout seul.
   addMover(m) {
-    const sc = this.scene, { rocher } = this.art;
-    let img;
-    if (rocher) {
-      const { key, width, height, line } = rocher;
-      const scale = (m.w * 1.25) / width, top = line * height;
-      img = sc.physics.add.image(m.x + m.w / 2, m.y - top * scale + height * scale / 2, key).setScale(scale).setDepth(8);
-      img.body.setSize(m.w / scale, 30 / scale).setOffset((width - m.w / scale) / 2, top);
-    } else {
-      img = sc.physics.add.image(m.x + m.w / 2, m.y - PLATFORM_TOP + 60, platformTexture(sc, m.t, m.w, sc.U)).setDepth(8);
-      img.body.setSize(m.w, 30).setOffset(0, PLATFORM_TOP);
-    }
+    const { key, width, height, line } = this.art.rocher, scale = (m.w * 1.25) / width, top = line * height;
+    const img = this.scene.physics.add.image(m.x + m.w / 2, m.y - top * scale + height * scale / 2, key).setScale(scale).setDepth(8);
+    img.body.setSize(m.w / scale, 30 / scale).setOffset((width - m.w / scale) / 2, top);
     img.body.setAllowGravity(false).setImmovable(true);
     oneWay(img.body);
     img.start = { x: img.x, y: img.y };
@@ -96,15 +83,8 @@ export class Terrain {
   addCliff(s) {
     const sc = this.scene, { grand, moyen } = this.art;
     this.solids.add(sc.add.zone(s.x + s.w / 2, s.y + s.h / 2, s.w, s.h));
-    if (!grand) {
-      const g = sc.add.graphics().setDepth(7);
-      g.fillStyle(OUTLINE).fillRoundedRect(s.x - 6, s.y - 6, s.w + 12, s.h + 12, 40);
-      g.fillStyle(sc.U.cloud).fillRoundedRect(s.x, s.y, s.w, s.h, 36);
-      g.fillStyle(sc.U.cloudTop).fillRoundedRect(s.x + 10, s.y + 10, s.w - 20, s.h * 0.4, 30);
-      return;
-    }
     const pile = sc.add.container(0, 0).setDepth(7);
-    const clouds = [grand, moyen || grand];
+    const clouds = [grand, moyen];
     const rows = Math.ceil(Math.min(s.h, 700) / 110), n = Math.max(2, Math.round(s.w / 230));
     for (let r = rows - 1; r >= 0; r--) {
       for (let i = 0; i < n; i++) {
@@ -121,7 +101,6 @@ export class Terrain {
     const sc = this.scene, { decor } = this.art;
     for (const d of this.L.decor) {
       const key = d.key || decor[d.i % decor.length];
-      if (!sc.textures.exists(key)) continue;
       const img = sc.add.image(d.x, d.y, key).setOrigin(0.5, d.o ?? 0.5).setScale(d.s ?? 1).setDepth(4);
       if (img.displayHeight > 360) img.setScale(img.scale * 360 / img.displayHeight);
       if (d.float) {

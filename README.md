@@ -19,10 +19,13 @@ Le jeu est en modules JavaScript, sans étape de construction : ce qui est dans 
 - `src/entities/` : les héros, les monstres, le boss, et ce que les monstres et les boss ont en commun (`creature3d.js`).
 - `src/levels/` : le plan du premier niveau, et le générateur des neuf autres.
 - `src/ui/` : panneaux, boutons, couleurs, marché, pause, paramètres, écran de victoire, personnages qui parlent (`talker.js`).
-- `src/art.js`, `src/icons.js`, `src/placeholders.js` : les images, les icônes, et les formes dessinées quand une image manque.
+  - `clay.js` : met une pièce en pâte à modeler (panneau, bouton, plaque, touche…) à la taille voulue. `clayText.js` : les titres en lettres de pâte.
+  - `lights.js` : les lueurs douces et l'ombre sous les héros, les seules choses que le code dessine encore.
+  - `missing.js` : si une image ne se charge pas, le jeu le dit et propose de réessayer.
+- `src/art.js`, `src/icons.js` : les images et les icônes.
 - `src/heroAnims.js`, `src/creatures3d.js` : les animations des héros, et une fiche par monstre et par boss (feuille d'images, taille, corps physique, animations).
 - `styles/` : l'écran d'accueil et la fenêtre du marché.
-- `assets/` : les images. Les personnages sont modélisés en 3D, puis enregistrés en feuilles d'images animées (`heros/`, `monstres/`) : le jeu reste en 2D.
+- `assets/` : les images. Les personnages sont modélisés en 3D, puis enregistrés en feuilles d'images animées (`heros/`, `monstres/`) : le jeu reste en 2D. Les pièces de l'interface (`ui/pate/`) sont faites de la même façon.
 - `lib/phaser.min.js` : Phaser 4.2.1, **modifié pour ce jeu**. Ne pas le remplacer par la version officielle.
 
 Ce qui se règle sans toucher au reste :
@@ -31,7 +34,7 @@ Ce qui se règle sans toucher au reste :
 | --- | --- |
 | Vitesses, PV, dégâts, coûts des constructions, touches | `src/config.js` |
 | Objets du marché et de l'atelier, prix | `src/items.js` (règles d'achat : `src/shop.js`) |
-| Mondes : couleurs, monstres, boss, pouvoirs | `src/universes.js` (leurs images : `src/creatures3d.js`) |
+| Mondes : monstres, boss, pouvoirs | `src/universes.js` (leurs images : `src/creatures3d.js`) |
 | Carte : place des îles, ordre d'ouverture | `src/worldmap.js` |
 | La partie sauvegardée | `src/state.js` |
 

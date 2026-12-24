@@ -1,84 +1,91 @@
-/* La fenêtre du marché et de l'atelier (src/ui/market.js), dessinée en 1920 x 1080. */
-#market{position:fixed;inset:0;z-index:20;overflow:hidden;color:#fff;font:500 22px/1.3 "JeuTexte","Trebuchet MS",sans-serif;
-  background:radial-gradient(ellipse at 50% 120%,rgba(98,243,228,.35),transparent 60%),radial-gradient(ellipse at 50% -20%,rgba(255,154,216,.25),transparent 55%),rgba(18,9,48,.93);animation:mkin .22s ease-out}
+/* La fenêtre du marché et de l'atelier (src/ui/market.js), dessinée en 1920 x 1080.
+   Les boutons, plaques, champs et touches (.cap, kbd, input) sont dans accueil.css. */
+#market{position:fixed;inset:0;z-index:20;overflow:hidden;display:grid;place-items:center;color:#fff;font:500 22px/1.3 "JeuTexte","Trebuchet MS",sans-serif;background:var(--night) url(../assets/ui/fond_chargement.webp) center/cover;animation:mkin .22s ease-out}
 @keyframes mkin{from{opacity:0}}
-.mk-stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;display:grid;place-items:center}
-.mk-frame{width:1790px;height:1016px;display:grid;grid-template-columns:330px minmax(0,1fr);gap:28px;
-  border:58px solid transparent;border-image:url(../assets/ui/cadre_panneau.webp) 78 fill / 58px stretch;filter:drop-shadow(0 0 26px rgba(98,243,228,.45))}
+.mk-stage{width:1920px;height:1080px;zoom:var(--s,1);display:grid;place-items:center}
+.mk-frame{width:1790px;height:1016px;padding:50px 52px 48px;display:grid;grid-template-columns:330px minmax(0,1fr);gap:24px;border:1px solid transparent;border-image:url(../assets/ui/pate/panneau_marche.webp) 100 fill/100px/34px stretch}
+#market .ink{color:var(--ink)}
+
+/* ---------- À gauche : le marchand ou Plume, sa bulle, le bouton pour sortir */
 .mk-side{display:flex;flex-direction:column;align-items:center;gap:14px;min-height:0}
-.mk-merchant{width:296px;height:296px;flex:none;background:no-repeat;background-size:900% 800%;filter:drop-shadow(0 10px 14px rgba(20,10,42,.55))}
+.mk-merchant{width:296px;height:296px;flex:none;background:no-repeat;background-size:900% 800%;filter:drop-shadow(0 10px 10px rgba(28,14,62,.5))}
 .at .mk-merchant{animation:mkbob 2.4s ease-in-out infinite}
 @keyframes mkbob{50%{transform:translateY(-8px)}}
-.mk-bubble{position:relative;background:#fff;color:#140a2a;border:5px solid #140a2a;border-radius:26px;padding:14px 18px;font-weight:700;font-size:23px;line-height:1.25;width:100%;box-shadow:0 7px 0 #140a2a}
-.mk-bubble:before{content:"";position:absolute;top:-19px;left:50%;margin-left:-15px;border:15px solid transparent;border-bottom-color:#140a2a;border-top:0}
-.mk-bubble:after{content:"";position:absolute;top:-11px;left:50%;margin-left:-10px;border:10px solid transparent;border-bottom-color:#fff;border-top:0}
+/* la bulle : sa pointe est au milieu du haut, donc elle garde toujours la largeur de son image */
+.mk-bubble{width:300px;min-height:96px;padding:34px 22px 18px;color:var(--ink);font-weight:700;font-size:23px;line-height:1.25;text-align:center;border:1px solid transparent;border-image:url(../assets/ui/pate/bulle.webp) 80 65 62 fill/80px 65px 62px/25px stretch}
 .mk-side .sp{flex:1}
-.mk-note{margin:0;font-size:20px;line-height:1.25;color:#cbb8ff;text-align:center;padding:0 6px}
-.mk-plans{flex:none;border-radius:26px;background:rgba(20,10,42,.5);box-shadow:inset 0 0 0 2px rgba(255,217,104,.45);padding:8px 14px 12px}
-.mk-plans h3{margin:0 0 6px;font:700 22px "JeuTitre",sans-serif;color:#ffd968}
-.mk-frame.at .mk-card{padding:11px 13px 13px;gap:7px}
-.mk-frame.at .mk-card .ic{width:76px;height:76px}
-.mk-frame.at .mk-grid{padding-bottom:10px;-webkit-mask-image:none;mask-image:none}
-.mk-frame.at .mk-p{min-height:92px;padding:6px 18px}
-.mk-plans .row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
-.mk-plan{display:flex;align-items:center;gap:10px;background:linear-gradient(#3a2378,#1d1045);border:4px solid #140a2a;border-radius:22px;padding:5px 10px;box-shadow:inset 0 0 0 2px rgba(203,184,255,.3)}
-.mk-plan b{display:block;font-size:21px;line-height:1.1}
-.mk-plan span{display:flex;align-items:center;gap:3px;font-size:19px;color:#e3dcff;white-space:nowrap}
-.mk-esc{margin:0;font-size:19px;font-weight:700;color:#cbb8ff;display:flex;align-items:center;gap:8px}
-.mk-esc kbd{display:inline-block;padding:3px 12px 1px;border-radius:10px;background:#fff;color:#140a2a;font:700 20px/1.3 "JeuTitre",sans-serif;border:3px solid #140a2a;box-shadow:0 4px 0 #9b86e8,0 4px 0 3px #140a2a}
+.mk-note{margin:0;font-size:20px;line-height:1.25;color:var(--lilac);text-align:center;padding:0 6px}
+.mk-esc{margin:0;font-size:19px;font-weight:700;color:var(--lilac);display:flex;align-items:center;gap:8px}
+.mk-esc kbd{--h:40px}
+
+/* ---------- En haut : le titre et ce que l'équipe possède */
 .mk-main{display:flex;flex-direction:column;gap:14px;min-height:0;min-width:0}
-#market h2{margin:0;font:700 54px "JeuTitre",sans-serif;color:#ffd968;line-height:1;text-shadow:0 4px 0 #140a2a,3px 0 0 #140a2a,-3px 0 0 #140a2a,0 -3px 0 #140a2a,0 0 22px rgba(98,243,228,.7)}
+#market h2{margin:0;font:800 60px/1.1 "JeuTitre",sans-serif;color:#f6bb45}
 .mk-top{display:flex;align-items:center;gap:14px;flex:none}
 .mk-top .sp{flex:1}
-.mk-res{display:flex;gap:10px}
-.mk-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 18px 3px 8px;border-radius:999px;background:rgba(20,10,42,.85);border:4px solid #140a2a;box-shadow:inset 0 0 0 2px rgba(255,217,104,.7),0 0 12px rgba(255,217,104,.35);font-weight:800;font-size:27px;color:#ffd968}
+.mk-res{display:flex;gap:14px}
+.mk-pill{--h:62px;padding:0 24px 0 14px;gap:6px;font-weight:800;font-size:28px;color:var(--gold)}
 .mk-pill.bump{animation:mkbump .3s}
-@keyframes mkbump{40%{transform:scale(1.18)}}
-.mk-btn{font:700 23px "JeuTitre",sans-serif;padding:6px 20px;border-radius:999px;border:5px solid #140a2a;background:linear-gradient(#fff1a8,#f2ae3a);color:#140a2a;cursor:pointer;min-height:56px;
-  box-shadow:0 6px 0 #140a2a,inset 0 4px 0 rgba(255,255,255,.55);transition:transform .1s;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
-.mk-btn:hover:not(:disabled){transform:translateY(-2px) scale(1.03)}
-.mk-btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #140a2a}
-.mk-btn:disabled{background:linear-gradient(#62549a,#3d3070);color:#cbb8ff;cursor:not-allowed;box-shadow:0 6px 0 #140a2a,inset 0 3px 0 rgba(255,255,255,.12)}
-.mk-btn:disabled .mk-ico{opacity:.75}
-.mk-btn .lack{color:#ff9aaa}
-.mk-btn.eq{background:linear-gradient(#b6fff5,#3fc9c4)}
-.mk-btn.has:disabled{background:rgba(20,10,42,.55);color:#62f3e4;box-shadow:inset 0 0 0 2px rgba(98,243,228,.55);border-color:#140a2a}
-.mk-done{width:100%;font-size:30px;min-height:70px;box-shadow:0 8px 0 #140a2a,inset 0 5px 0 rgba(255,255,255,.55),0 0 26px rgba(255,217,104,.5)}
-.mk-btn:focus-visible,.mk-chip:focus-visible,.mk-p:focus-visible,.mk-search:focus-visible{outline:4px solid #ffd968;outline-offset:3px}
-.mk-players{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:none}
-.mk-p{display:flex;align-items:center;gap:14px;background:linear-gradient(#3a2378,#1d1045);border:5px solid #140a2a;border-radius:28px;padding:10px 18px;cursor:pointer;text-align:left;color:#fff;font:inherit;
-  box-shadow:inset 0 0 0 2px rgba(203,184,255,.35);opacity:.72;transition:opacity .15s,transform .1s;min-height:104px}
-.mk-p:hover{opacity:.9}
-.mk-p.on{opacity:1;box-shadow:inset 0 0 0 3px var(--c),0 0 20px var(--c)}
+@keyframes mkbump{40%{transform:translateY(-12px)}}
+.mk-btn{font:700 23px "JeuTitre",sans-serif;padding:0 20px;color:var(--ink)}
+.mk-btn:disabled{color:#efe8ff;cursor:not-allowed}
+.mk-btn:disabled .mk-ico{opacity:.8}
+.mk-btn .lack{color:#ffb3bd}
+.mk-btn.plaque:disabled{color:var(--cyan)}
+.mk-done{--h:80px;width:100%;font-size:32px}
+
+/* ---------- Les deux joueurs */
+.mk-players{display:grid;grid-template-columns:1fr 1fr;gap:16px;flex:none}
+.mk-p{height:108px;display:flex;align-items:center;gap:10px;padding:0 24px 0 30px;text-align:left;color:#fff;font:inherit;border:1px solid transparent;border-image:url(../assets/ui/pate/joueur_ferme.webp) 71 fill/71px/25px stretch}
+.mk-p:not(.on)>*{opacity:.72}
+.mk-p:hover>*{opacity:1}
+.mk-p.garcon{--c:var(--garcon)}
+.mk-p.fille{--c:var(--fille)}
+.mk-p.garcon.on{border-image-source:url(../assets/ui/pate/joueur_garcon.webp)}
+.mk-p.fille.on{border-image-source:url(../assets/ui/pate/joueur_fille.webp)}
 .mk-p .who{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
-.mk-p b.nm{font:700 32px "JeuTitre",sans-serif;color:var(--c);line-height:1.05;text-shadow:0 2px 0 #140a2a,2px 0 0 #140a2a,-2px 0 0 #140a2a,0 -2px 0 #140a2a}
+.mk-p b.nm{font:700 32px "JeuTitre",sans-serif;color:var(--c);line-height:1.05}
 .mk-p small{font-size:20px;color:#e3dcff;display:flex;align-items:center;gap:5px;white-space:nowrap}
-.mk-p small b{color:#ffd968;font-size:24px}
-.mk-eq{display:flex;gap:7px;align-items:center;flex:none}
-.mk-eq .slot{width:54px;height:54px;border-radius:16px;background:rgba(20,10,42,.7);border:3px solid #140a2a;box-shadow:inset 0 0 0 2px rgba(98,243,228,.4);display:grid;place-items:center}
-.mk-eq .pot{display:flex;align-items:center;font-weight:800;font-size:22px;margin-left:2px}
-.mk-row{display:flex;gap:9px;align-items:center;flex:none}
-.mk-search{font:600 23px "JeuTexte",sans-serif;padding:9px 18px 9px 54px;border-radius:999px;border:5px solid #140a2a;width:400px;max-width:none;flex:none;color:#140a2a;height:58px;text-align:left;
-  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='10' cy='10' r='6' fill='none' stroke='%23140a2a' stroke-width='3'/%3E%3Cpath d='M15 15l6 6' stroke='%23140a2a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 16px 50%/28px;box-shadow:0 0 0 3px rgba(98,243,228,.6)}
-.mk-search::placeholder{color:#6d5fa0;opacity:1}
-.mk-chip{font:700 20px "JeuTitre",sans-serif;padding:4px 16px;border-radius:999px;border:4px solid #140a2a;background:rgba(20,10,42,.8);color:#62f3e4;cursor:pointer;height:52px;white-space:nowrap;box-shadow:inset 0 0 0 2px rgba(98,243,228,.6)}
-.mk-chip:hover{background:rgba(98,243,228,.18)}
-.mk-chip.on{background:linear-gradient(#b6fff5,#3fc9c4);color:#140a2a}
-.mk-hint{margin:0 0 0 8px;font-size:21px;color:#cbb8ff}
-.mk-grid{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-content:start;padding:8px 12px 46px 8px;
-  scrollbar-width:auto;scrollbar-color:#62f3e4 rgba(20,10,42,.55);-webkit-mask-image:linear-gradient(#000 calc(100% - 46px),transparent);mask-image:linear-gradient(#000 calc(100% - 46px),transparent)}
-.mk-grid::-webkit-scrollbar{width:18px}
-.mk-grid::-webkit-scrollbar-track{background:rgba(20,10,42,.55);border-radius:9px}
-.mk-grid::-webkit-scrollbar-thumb{background:linear-gradient(#b6fff5,#3fc9c4);border-radius:9px;border:3px solid #140a2a}
-.mk-card{display:flex;flex-direction:column;gap:8px;background:linear-gradient(#43288a,#1d1045);border:5px solid #140a2a;border-radius:28px;padding:14px;
-  box-shadow:inset 0 0 0 2px rgba(98,243,228,.5),0 0 14px rgba(98,243,228,.22)}
-.mk-card.mine{box-shadow:inset 0 0 0 3px #62f3e4,0 0 20px rgba(98,243,228,.6)}
+.mk-p small b{color:var(--gold);font-size:24px}
+.mk-eq{display:flex;gap:4px;align-items:center;flex:none}
+.mk-eq .slot{width:52px;height:52px;background:url(../assets/ui/pate/case.webp) center/63px no-repeat;display:grid;place-items:center}
+.mk-eq .pot{display:flex;align-items:center;font-weight:800;font-size:22px}
+
+/* ---------- Recherche et rayons */
+.mk-row{display:flex;gap:11px;align-items:center;flex:none}
+.mk-search{--h:60px;width:400px;flex:none;font:600 23px "JeuTexte",sans-serif;padding:2px 24px 0 62px;text-align:left}
+.mk-find{position:relative;flex:none;display:flex}
+.mk-find:before{content:"";position:absolute;left:17px;top:9px;width:42px;height:42px;background:url(../assets/ui/pate/loupe.webp) center/contain no-repeat;pointer-events:none}
+.mk-chip{--h:54px;font:700 20px "JeuTitre",sans-serif;padding:0 20px;color:var(--cyan)}
+.mk-chip.on{color:var(--ink)}
+.mk-hint{margin:0 0 0 8px;font-size:21px;color:var(--lilac)}
+
+/* ---------- Les objets du rayon */
+.mk-grid{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-content:start;margin:0 -14px 0 -18px;padding:14px 12px 46px 18px;-webkit-mask-image:linear-gradient(transparent,#000 12px calc(100% - 46px),transparent);mask-image:linear-gradient(transparent,#000 12px calc(100% - 46px),transparent)}
+.mk-grid::-webkit-scrollbar{width:36px}
+.mk-grid::-webkit-scrollbar-track,.mk-grid::-webkit-scrollbar-corner{background:none}
+.mk-grid::-webkit-scrollbar-thumb{border:1px solid transparent;border-image:url(../assets/ui/pate/ascenseur.webp) 45 26 fill/45px 0/0 stretch}
+.mk-card{display:flex;flex-direction:column;gap:8px;padding:19px 21px 20px;border:1px solid transparent;border-image:url(../assets/ui/pate/fiche_roule.webp) 71 fill/71px/25px stretch}
+.mk-card.mine{border-image-source:url(../assets/ui/pate/fiche_eau.webp)}
 .mk-card .hd{display:flex;gap:12px;align-items:center}
-.mk-card .ic{width:86px;height:86px;flex:none;border-radius:22px;background:radial-gradient(circle,rgba(98,243,228,.38),rgba(20,10,42,.6) 72%);display:grid;place-items:center}
+.mk-card .ic{width:90px;height:90px;flex:none;background:url(../assets/ui/pate/medaillon.webp) center/102px no-repeat;display:grid;place-items:center}
 .mk-card .n{font-weight:800;font-size:25px;line-height:1.08}
-.mk-card .t{font-size:18px;color:#cbb8ff;margin-top:2px}
+.mk-card .t{font-size:18px;color:var(--lilac);margin-top:2px}
 .mk-card .e{font-size:20px;line-height:1.22;color:#ebe5ff;min-height:2.44em;flex:1}
-.mk-card .mk-btn{width:100%;font-size:23px}
+.mk-card .mk-btn{width:100%}
 .mk-ico{display:inline-block;background-repeat:no-repeat;flex:none}
-.mk-empty{grid-column:1/-1;text-align:center;font-size:26px;color:#cbb8ff;margin:60px 0}
+.mk-empty{grid-column:1/-1;text-align:center;font-size:26px;color:var(--lilac);margin:60px 0}
+
+/* ---------- À l'atelier : tout doit tenir sans défiler, avec le rappel des chantiers en bas */
+.mk-frame.at .mk-card{padding:16px 20px 18px;gap:5px}
+.mk-frame.at .mk-card .ic{width:78px;height:78px;background-size:88px}
+.mk-frame.at .mk-grid{overflow:visible;-webkit-mask-image:none;mask-image:none}
+.mk-frame.at .mk-p{height:96px}
+.mk-plans{flex:none;height:132px;padding:24px 38px 0;border:1px solid transparent;border-image:url(../assets/ui/pate/bandeau_or.webp) 77 fill/77px/31px stretch}
+.mk-plans h3{margin:0 0 4px;font:700 22px "JeuTitre",sans-serif;color:var(--gold)}
+.mk-plans .row{display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;gap:12px}
+.mk-plan{display:flex;align-items:center;gap:10px}
+.mk-plan b{display:block;font-size:21px;line-height:1.1}
+.mk-plan span{display:flex;align-items:center;gap:3px;font-size:19px;color:#e3dcff;white-space:nowrap}
+@supports not selector(::-webkit-scrollbar){.mk-grid{scrollbar-color:var(--cyan) transparent}}
 @media(prefers-reduced-motion:reduce){.at .mk-merchant,#market,.mk-pill.bump{animation:none}}

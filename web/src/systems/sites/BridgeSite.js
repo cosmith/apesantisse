@@ -3,19 +3,13 @@ import { BuildSite } from './BuildSite.js';
 
 // Passerelle : chaque planche posée ouvre un bout de chemin où l'on peut déjà marcher.
 export class BridgeSite extends BuildSite {
-  // planks : morceaux de sol cachés (terrain.addPlatform(…, true)) ; art : image peinte de la passerelle (ou null)
+  // planks : morceaux de sol cachés (terrain.addPlatform(…, true)) ; art : l'image de la passerelle
   constructor(scene, br, planks, art) {
     super(scene, { signX: br.signX, y: br.y, icon: 'bridge', ...COSTS.bridge, doneText: 'Passerelle construite !' });
     this.br = br; this.planks = planks; this.open = 0;
-    if (art) {
-      const add = (depth) => scene.add.image(br.x - 20, br.y, art.key).setOrigin(0, art.line).setScale((br.w + 40) / art.width).setDepth(depth);
-      this.ghost(add(7.5));
-      this.img = add(8);
-      this.rollUp(this.img);
-    } else {
-      // pas d'image peinte : les planches dessinées, presque invisibles tant qu'elles ne sont pas posées
-      planks.forEach(pf => pf.img.setAlpha(0.22));
-    }
+    const add = (depth) => scene.add.image(br.x - 20, br.y, art.key).setOrigin(0, art.line).setScale((br.w + 40) / art.width).setDepth(depth);
+    this.ghost(add(7.5));
+    this.rollUp(add(8));
     this.refreshTag();
   }
   spot(i) { return { x: this.br.x + (i + 0.5) * this.br.w / this.need, y: this.br.y }; }
@@ -26,18 +20,13 @@ export class BridgeSite extends BuildSite {
     return new Phaser.Geom.Rectangle(x0, br.y - 190, x1 - x0, 240);
   }
   piece() {
-    const sc = this.scene, k = this.got / this.need;
-    const upTo = Math.floor(k * this.planks.length + 1e-6);
-    for (let j = this.open; j < upTo; j++) {
-      const pf = this.planks[j];
-      pf.zone.body.enable = true;
-      if (!this.img) { pf.img.setAlpha(1); sc.tweens.add({ targets: pf.img, y: { from: pf.img.y - 26, to: pf.img.y }, duration: 180, ease: 'Bounce.Out' }); }
-    }
+    const k = this.got / this.need, upTo = Math.floor(k * this.planks.length + 1e-6);
+    for (let j = this.open; j < upTo; j++) this.planks[j].zone.body.enable = true;
     this.open = upTo;
-    if (this.img) this.unroll(k);
+    this.unroll(k);
   }
   built() {
-    if (this.img) this.showWhole();
+    this.showWhole();
     this.planks.forEach(pf => { pf.zone.body.enable = true; });
     this.scene.say('Bravo ! Une belle passerelle toute neuve. Vous pouvez passer !');
   }

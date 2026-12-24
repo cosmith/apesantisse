@@ -1,4 +1,4 @@
-// Carte du monde vue du ciel (image assets/ui/carte_monde, 3840 x 2160).
+// Carte du monde vue du ciel (image assets/ui/carte/carte_fond, 3840 x 2160).
 // Position de chaque lieu en pourcentage de la largeur et de la hauteur de l'image.
 // label : décalage vertical de l'étiquette du nom (en pixels de la carte).
 // shop : un lieu où l'on achète ou fabrique (le mode de la fenêtre, ce qu'on lit sous son nom et sur l'invite).
@@ -7,18 +7,18 @@ import { UNIVERSES } from './universes.js';
 export const WORLD_W = 3840, WORLD_H = 2160;
 
 export const PLACES = [
-  { id: 'ciel',       x: 13, y: 22, label: 230 },
-  { id: 'volcans',    x: 41, y: 26, label: 260 },
-  { id: 'espace',     x: 63, y: 19, label: 210 },
-  { id: 'glace',      x: 87, y: 26, label: 260 },
-  { id: 'sous_terre', x: 28, y: 43, label: 230 },
+  { id: 'ciel',       x: 13, y: 22, label: 210 },
+  { id: 'volcans',    x: 41, y: 26, label: 250 },
+  { id: 'espace',     x: 63, y: 19, label: 235 },
+  { id: 'glace',      x: 87, y: 26, label: 225 },
+  { id: 'sous_terre', x: 28, y: 43, label: 235 },
   { id: 'atelier',    x: 54, y: 41, label: 230, name: "L'atelier", shop: { mode: 'atelier', status: 'Fabriquer', verb: 'fabriquer' } },
-  { id: 'mer',        x: 11, y: 58, label: 240 },
-  { id: 'marche',     x: 40, y: 59, label: 200, name: 'Le marché', shop: { mode: 'market', status: 'Acheter', verb: 'acheter' } },
-  { id: 'jungle',     x: 72, y: 48, label: 260 },
-  { id: 'chateau',    x: 89, y: 63, label: 240 },
-  { id: 'bonbons',    x: 73, y: 81, label: 220 },
-  { id: 'ville',      x: 27, y: 76, label: 250 },
+  { id: 'mer',        x: 11, y: 58, label: 200 },
+  { id: 'marche',     x: 40, y: 59, label: 220, name: 'Le marché', shop: { mode: 'market', status: 'Acheter', verb: 'acheter' } },
+  { id: 'jungle',     x: 72, y: 48, label: 220 },
+  { id: 'chateau',    x: 89, y: 63, label: 280 },
+  { id: 'bonbons',    x: 73, y: 81, label: 250 },
+  { id: 'ville',      x: 27, y: 76, label: 285 },
 ];
 
 // Village de départ (au centre), où arrivent les héros au début.
@@ -60,10 +60,10 @@ export const ISLAND_SCALE = 0.68, ISLAND_ORIGIN_Y = 0.42;
 // [hauteur de l'image, rangée du bord du plateau, décalage du centre, demi-largeur du plateau].
 // Sert à savoir si un héros survole une île (l'ombre de son nuage s'y pose) ou le vide.
 const LAND = {
-  atelier: [796, 402, 0, 411], bonbons: [923, 493, -1, 414], chateau: [1080, 578, 14, 332], ciel: [735, 413, -8, 408],
-  espace: [602, 345, -46, 318], glace: [834, 415, 0, 412], jungle: [926, 407, 5, 409], marche: [842, 404, 0, 414],
-  mer: [761, 367, -1, 414], sous_terre: [815, 426, -2, 414], village: [782, 355, -2, 414], ville: [1000, 597, -1, 412],
-  volcans: [1057, 583, 0, 410],
+  atelier: [807, 447, 0, 418], bonbons: [998, 528, 0, 414], chateau: [984, 590, 1, 407], ciel: [724, 454, -1, 417],
+  espace: [816, 409, 0, 416], glace: [784, 376, 0, 416], jungle: [765, 413, 1, 377], marche: [764, 399, -2, 416],
+  mer: [693, 277, -1, 417], sous_terre: [820, 408, 0, 418], village: [749, 380, -2, 414], ville: [996, 603, 0, 417],
+  volcans: [863, 453, 0, 416],
 };
 // Ellipse du dessus de l'île « id » posée en (x, y) sur la carte.
 export function landOf(id, x, y) {

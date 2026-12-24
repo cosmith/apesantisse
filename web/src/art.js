@@ -1,5 +1,5 @@
-// Les vraies images du jeu (générées pour Apesantisse) et comment les découper.
-// Si une image manque, le jeu utilise les formes provisoires de placeholders.js.
+// Les images du jeu et comment les découper. Tout ce qu'on voit est une image : le code ne dessine aucune forme.
+// Celles de l'interface (panneaux, boutons, barres…) sont à part, dans ui/clay.js.
 import { HEROES } from './config.js';
 import { ICON_SHEETS, ICON_SIZE } from './icons.js';
 import { PLACES } from './worldmap.js';
@@ -22,9 +22,7 @@ const COMMON_SHEETS = [
 ];
 const COMMON_IMAGES = [
   ...['coque', 'coque_avant', 'voile', 'helice', 'tronc', 'planche', 'panneau', 'etal', 'comptoir', 'socle'].map(k => [k, `assets/objets/${k}.webp`]),
-  ['cadre', 'assets/ui/cadre_panneau.webp'],
   ['logo', 'assets/ui/titre_logo.webp'],
-  ['carte_monde', 'assets/ui/carte_monde.webp'],              // la carte d'un seul tenant, si un des morceaux manque
   ...['carte_fond', 'passerelle', 'nuages_voile', 'drapeau_cristal', 'ile_village', ...PLACES.map(p => 'ile_' + p.id)]
     .map(k => [k, `assets/ui/carte/${k}.webp`]),
 ];
@@ -83,23 +81,21 @@ export function loadUniverseArt(scene, U) {
   universeKeys.set(uid, [...backgroundKeys(uid), ...pieces, ...sheets.map(([key]) => key)]);
 }
 
-// Ce qui est disponible pour un univers (null = formes provisoires).
+// Les images d'un univers, avec ce qu'il faut pour les poser.
 // Une pièce : { key, width, height, line }, où line est la hauteur (de 0 à 1) qu'on pose sur le point voulu du niveau.
 export function universeArt(scene, U) {
   const uid = U.id, { walk } = UNIVERSE_ART[uid];
-  const has = (k) => scene.textures.exists(k);
   const piece = (role, line) => {
     const key = `${uid}_${role}`;
-    if (!has(key)) return null;
     const { width, height } = scene.textures.get(key).getSourceImage();
     return { key, width, height, line };
   };
   return {
-    bg: backgroundKeys(uid).every(has) ? backgroundKeys(uid) : null,
+    bg: backgroundKeys(uid),
     grand: piece('nuage_grand', walk[0]), moyen: piece('nuage_moyen', walk[1]), petit: piece('nuage_petit', walk[2]),
     rocher: piece('rocher', walk[3]), passerelle: piece('passerelle', walk[4]),
     arbre: piece('arbre', TREE_LINE), souche: piece('souche', STUMP_LINE),
-    decor: decorKeys(uid).filter(has),
+    decor: decorKeys(uid),
   };
 }
 export const addPiece = (scene, x, y, piece) => scene.add.image(x, y, piece.key).setOrigin(0.5, piece.line);

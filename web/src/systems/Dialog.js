@@ -1,6 +1,7 @@
 import { GAME_W, GAME_H } from '../config.js';
 import { UI, TXT } from '../ui/theme.js';
-import { panel, pillKey, ringKey } from '../ui/widgets.js';
+import { panel, plate } from '../ui/widgets.js';
+import { clayKey, clayImage } from '../ui/clay.js';
 import { COLS, MOODS, talkTime, talkerCell } from '../ui/talker.js';
 
 // L'humeur de Plume, d'après ce qu'elle dit : la première ligne qui convient.
@@ -11,39 +12,30 @@ const MOOD_OF = [
 ];
 const moodOf = (text) => (MOOD_OF.find(([, words]) => words.test(text)) || [MOODS.hello])[0];
 
+const W = GAME_W - 560, MIN_H = 196, BOTTOM = GAME_H - 18;   // la bulle : sa largeur, sa plus petite hauteur, le bas de l'écran
+
 // Bulle de dialogue en bas de l'écran : Plume, le petit nuage guide, parle aux joueurs.
 export class Dialog {
   constructor(scene) {
     this.scene = scene;
     this.queue = [];
     this.current = null;
-    const w = GAME_W - 560, bottom = GAME_H - 18;
-    const fix = (o) => o.setScrollFactor(0).setDepth(200);
-    this.w = w; this.bottom = bottom;
-    this.cx = GAME_W / 2 + 40;
-    // la bulle est redessinée à la bonne hauteur pour chaque texte (2, 3 ou 4 lignes)
-    this.box = fix(panel(scene, this.cx, bottom - 98, w, 196, { accent: UI.cyan, radius: 44 }));
-    this.ring = fix(scene.add.image(GAME_W / 2 - w / 2 + 20, 0, ringKey(scene, 170, UI.cyan))).setDepth(201);
-    const portrait = scene.textures.exists('plume_ui') ? 'plume_ui' : 'plume';
-    this.icon = fix(scene.add.image(this.ring.x, 0, portrait)).setDepth(202);
-    this.icon.setScale(portrait === 'plume_ui' ? 0.9 : 1.15);
-    const nameX = this.ring.x + 120;
-    this.tag = fix(scene.add.image(nameX + 70, 0, pillKey(scene, 160, 50, UI.cyan))).setDepth(201);
-    this.name = fix(scene.add.text(nameX + 70, 0, 'Plume', TXT.label(28, UI.cyan)).setOrigin(0.5)).setDepth(202);
-    this.text = fix(scene.add.text(nameX, 0, '', {
-      ...TXT.body(34, UI.white, w - 330), align: 'left',
-    })).setDepth(202);
+    const left = GAME_W / 2 - W / 2 + 20, nameX = left + 120;
+    const fix = (o, depth) => o.setScrollFactor(0).setDepth(depth).setAlpha(0);
+    this.box = fix(panel(scene, GAME_W / 2 + 40, 0, W, MIN_H, 'cartouche_eau'), 200);
+    this.ring = fix(clayImage(scene, left, 0, 'anneau_eau'), 201);
+    this.icon = fix(scene.add.image(left, 0, 'plume_ui').setScale(0.9), 202);
+    this.tag = fix(plate(scene, nameX + 70, 0, 170, 54), 201);
+    this.name = fix(scene.add.text(nameX + 70, 0, 'Plume', TXT.label(28, UI.cyan)).setOrigin(0.5), 202);
+    this.text = fix(scene.add.text(nameX, 0, '', { ...TXT.body(34, UI.white, W - 230), align: 'left' }), 202);
     this.parts = [this.box, this.ring, this.icon, this.tag, this.name, this.text];
-    this.parts.forEach(p => p.setAlpha(0));
-    this.layout(196);
-    this.alive = portrait === 'plume_ui';
+    this.layout(MIN_H);
   }
 
-  // Place tout pour une bulle de hauteur h, posée en bas de l'écran.
+  // Place tout pour une bulle de hauteur h (2, 3 ou 4 lignes), posée en bas de l'écran.
   layout(h) {
-    const y = this.bottom - h / 2, top = this.bottom - h;
-    if (this.box.setSize && this.box.height !== h) this.box.setSize(this.w, h);
-    this.box.y = y;
+    const y = BOTTOM - h / 2, top = BOTTOM - h;
+    this.box.setTexture(clayKey(this.scene, 'cartouche_eau', W, h)).y = y;
     this.ring.y = y - 10;
     this.baseY = y - 8;
     this.icon.y = this.baseY;
@@ -53,7 +45,7 @@ export class Dialog {
 
   // Plume bouge la bouche le temps de sa phrase, puis attend en clignant des yeux.
   update(time) {
-    if (!this.current || !this.alive) return;
+    if (!this.current) return;
     const { row, col } = talkerCell(this.mood, (time - this.since) / 1000, this.talk);
     this.icon.setFrame(row * COLS + col);
   }
@@ -68,6 +60,13 @@ export class Dialog {
     if (!this.current) this.next();
   }
 
+  // Plus rien à dire : la bulle se referme.
+  hush() {
+    this.queue.length = 0;
+    this.timer?.remove();
+    this.next();
+  }
+
   next() {
     const item = this.queue.shift();
     if (!item) {
@@ -77,7 +76,7 @@ export class Dialog {
     }
     this.current = item;
     this.text.setText(item.text);
-    this.layout(Math.max(196, Math.ceil(this.text.height) + 96));
+    this.layout(Math.max(MIN_H, Math.ceil(this.text.height) + 96));
     this.mood = moodOf(item.text); this.since = this.scene.time.now;
     // d'abord arrêter les anciennes animations (sinon on arrêterait aussi l'apparition), puis faire apparaître la bulle
     this.scene.tweens.killTweensOf(this.parts);

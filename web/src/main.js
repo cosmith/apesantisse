@@ -8,6 +8,8 @@ import { EndingScene } from './scenes/EndingScene.js';
 import { initAudio } from './sfx.js';
 import { music } from './music.js';
 import { patchPhaserText } from './ui/typo.js';
+import { clayFile } from './ui/clay.js';
+import { clayHeading } from './ui/clayText.js';
 import { toggleFullscreen } from './ui/fullscreen.js';
 
 // typographie française dans tous les textes du jeu (pas de « ! » seul en début de ligne)
@@ -32,6 +34,10 @@ function refreshMenu() {
   }
 }
 refreshMenu();
+
+// Les titres de l'accueil et des questions, en lettres de pâte dès que la police est là.
+document.fonts.load('800 40px "JeuTitre"').then(() => document.querySelectorAll('.p h2, .ask-box h2').forEach(clayHeading), () => { /* police de secours */ });
+new Image().src = clayFile('panneau_question');   // prêt d'avance : la question sur les images qui manquent s'affiche même sans connexion
 
 const names = () => [$('name1').value.trim() || 'Joueur 1', $('name2').value.trim() || 'Joueur 2'];
 
@@ -92,7 +98,7 @@ async function launch() {
     parent: 'game',
     width: GAME_W,
     height: GAME_H,
-    backgroundColor: '#24145a',
+    backgroundColor: '#1c0e3e',
     physics: { default: 'arcade', arcade: { gravity: { x: 0, y: TUNING.gravity }, debug: false } },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     scene: [BootScene, IntroScene, MapScene, LevelScene, EndingScene],

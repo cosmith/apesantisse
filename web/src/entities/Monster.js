@@ -1,14 +1,12 @@
 // Les monstres. Leur liste est dans universes.js (4 par univers), leur modèle 3D dans creatures3d.js.
-// Si les images d'un monstre manquent, il a une forme provisoire à ses couleurs, et il n'attaque pas.
 import { monsterType } from '../universes.js';
-import { monsterPlaceholder } from '../placeholders.js';
 import { UI } from '../ui/theme.js';
+import { Bar } from '../ui/bar.js';
 import { floatText } from '../systems/effects.js';
 import { creature3d, turn, animKey, topOf } from './creature3d.js';
 
-// Corps physique des formes provisoires (case de 256) : [largeur, hauteur, décalage x, décalage y].
-const BODY = { blob: [150, 110, 53, 120], flyer: [140, 120, 58, 60], big: [160, 140, 48, 90] };
 const FEET = 43;   // les pieds de ce qui marche, sous le point de départ (en pixels d'écran)
+const BAR_W = 84;  // la barre de vie
 
 // Attaque : il recule un peu pour prévenir (backMs), se jette sur le héros (dashMs), puis attend (restMs).
 // Il attaque un héros à moins de reach pixels, et à moins de height pixels plus haut ou plus bas.
@@ -19,30 +17,25 @@ export const goldFor = (maxHp) => Math.ceil(maxHp / 5);
 
 export class Monster extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, data) {
-    const t = monsterType(data.type), model = creature3d(scene, data.type);
-    super(scene, data.x, data.y, model ? model.texture : monsterPlaceholder(scene, t), model ? 0 : undefined);
+    const t = monsterType(data.type), model = creature3d(data.type);
+    super(scene, data.x, data.y, model.texture, 0);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.kind = t;
-    this.model = model;                                  // sa fiche (voir creature3d.js), ou null
+    this.model = model;                                  // sa fiche (voir creature3d.js)
     const level = scene.difficulty;
     this.maxHp = Math.round(t.hp * (1 + level * 0.12));
     this.hp = this.maxHp;
     this.damage = t.damage + Math.floor(level / 2);
     this.dir = Math.random() < 0.5 ? -1 : 1;
     this.setDepth(15);
-    if (model) this.dress(model);
-    else {
-      const [w, h, x, y] = BODY[t.shape];
-      this.setScale(t.shape === 'big' ? 0.78 : 0.6);
-      this.body.setSize(w, h).setOffset(x, y);
-    }
+    this.dress(model);
     this.home = { x: data.x, y: this.y };
     this.range = data.range;
     this.phase = Math.random() * 6;
     this.hitUntil = 0;
     if (t.flying) this.body.setAllowGravity(false);
-    this.bar = scene.add.graphics().setDepth(16);
+    this.bar = null;                                     // sa barre de vie, dès qu'il est touché
   }
 
   // Lui donne son modèle 3D : taille, corps physique, animations.
@@ -74,18 +67,11 @@ export class Monster extends Phaser.Physics.Arcade.Sprite {
     } else if ((this.x - this.home.x) * Math.sign(b.velocity.x) > this.range + 60) {
       b.setVelocityX(0);                                 // un coup ne le fait pas tomber de sa plateforme
     }
-    if (this.model) this.updateModel(time);
-    else {
-      if (Math.abs(b.velocity.x) > 5) this.setFlipX(b.velocity.x < 0);
-      this.setAngle(Math.sin(time / 160 + this.phase) * 5);
-    }
-
-    this.bar.clear();
-    if (this.hp < this.maxHp) {
-      const w = 90, x = this.x - w / 2, y = this.y + (this.model ? topOf(this.model) - 22 : -this.displayHeight * 0.42);
-      this.bar.fillStyle(0x2a1740).fillRoundedRect(x - 3, y - 3, w + 6, 16, 6);
-      this.bar.fillStyle(0xff5a7a).fillRoundedRect(x, y, w * (this.hp / this.maxHp), 10, 4);
-    }
+    this.updateModel(time);
+    if (this.hp >= this.maxHp) return;
+    const x = this.x - BAR_W / 2, y = this.y + topOf(this.model) - 24;
+    this.bar ??= new Bar(this.scene, x, y, BAR_W, 14, { paste: 'boudin_rouge', trough: true }).each(o => o.setDepth(16));
+    this.bar.set(this.hp / this.maxHp).moveTo(x, y);
   }
 
   // Il attaque dès qu'un héros est tout près ; sinon il bouge, tourné du côté où il va.
@@ -123,8 +109,7 @@ export class Monster extends Phaser.Physics.Arcade.Sprite {
   }
 
   // La case d'un monstre est bien plus grande que lui : on ne le touche que sur son corps.
-  getBounds(out) {
-    if (!this.model) return super.getBounds(out);
+  getBounds() {
     const b = this.body;
     return new Phaser.Geom.Rectangle(b.x, b.y, b.width, b.height);
   }
@@ -143,21 +128,14 @@ export class Monster extends Phaser.Physics.Arcade.Sprite {
 
   die(silent = false) {
     const sc = this.scene, model = this.model;
-    if (model) {
-      // assommé : il monte doucement et disparaît
-      const ko = sc.add.sprite(this.x, this.y, model.texture, 0).setScale(model.scale).setDepth(15);
-      turn(ko, model, this.flipX);
-      ko.play(animKey(model, 'ko'));
-      sc.tweens.add({ targets: ko, y: this.y - 60, duration: 1500, ease: 'Sine.Out' });
-      sc.tweens.add({ targets: ko, alpha: 0, delay: 1000, duration: 500, onComplete: () => ko.destroy() });
-    }
+    // assommé : il monte doucement et disparaît
+    const ko = sc.add.sprite(this.x, this.y, model.texture, 0).setScale(model.scale).setDepth(15);
+    turn(ko, model, this.flipX);
+    ko.play(animKey(model, 'ko'));
+    sc.tweens.add({ targets: ko, y: this.y - 60, duration: 1500, ease: 'Sine.Out' });
+    sc.tweens.add({ targets: ko, alpha: 0, delay: 1000, duration: 500, onComplete: () => ko.destroy() });
     sc.onMonsterKilled(this, silent);
-    this.bar.destroy();
+    if (this.bar) this.bar.destroy();
     this.destroy();
-  }
-
-  preDestroy() {
-    if (this.bar && this.bar.active) this.bar.destroy();
-    super.preDestroy && super.preDestroy();
   }
 }

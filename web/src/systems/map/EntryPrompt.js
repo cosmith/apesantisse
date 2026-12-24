@@ -1,7 +1,7 @@
 import { byId } from '../../universes.js';
 import { addIcon } from '../../icons.js';
 import { UI, TXT } from '../../ui/theme.js';
-import { pillKey, keyLine } from '../../ui/widgets.js';
+import { plate, keyLine } from '../../ui/widgets.js';
 import { mid } from '../../ui/typo.js';
 import { openedBy } from '../../worldmap.js';
 
@@ -34,13 +34,13 @@ export class EntryPrompt {
   drawKeys(spot) {
     const sc = this.scene, verb = spot.p.shop ? spot.p.shop.verb : spot.done ? 'rejouer' : 'entrer';
     const keys = keyLine(sc, 0, -6, [['Tab', 'ou', 'Entrée', verb]], { center: true, keyScale: 0.72, size: 28, color: UI.white });
-    this.box.add(sc.add.image(0, 0, pillKey(sc, even(keys.width + 70), 76, UI.cyan)));
+    this.box.add(plate(sc, 0, 0, even(keys.width + 74), 80));
     this.box.add(keys.objs);
   }
 
   drawLock(spot) {
     const sc = this.scene, t = sc.add.text(24, -2, lockText(spot.u), TXT.label(28, UI.white)).setOrigin(0.5);
-    this.box.add(sc.add.image(0, 0, pillKey(sc, even(t.width + 130), 70, UI.lilac)));
+    this.box.add(plate(sc, 0, 0, even(t.width + 134), 74, 'lilas'));
     this.box.add(addIcon(sc, -t.width / 2 - 6, -4, 'padlock').setScale(0.36));
     this.box.add(t);
   }

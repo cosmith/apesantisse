@@ -49,18 +49,18 @@ function cardHtml(it, v) {
     wear: () => 'Équiper', worn: () => 'Équipé', bag: () => 'Dans le sac', full: () => `Sac plein (${TUNING.bagPotions})`,
   }[action]();
   return `<div class="mk-card${mine ? ' mine' : ''}"><div class="hd"><span class="ic">${icon(it.icon, LOOK[v.mode].iconSize)}</span><div><div class="n">${T(it.name)}</div><div class="t">${T(slotName(it))}</div></div></div>
-      <div class="e">${T(effect(it))}</div><button class="mk-btn${mine ? ' has' : action === 'wear' ? ' eq' : ''}" data-buy="${it.id}" ${ok ? '' : 'disabled'}>${label}</button></div>`;
+      <div class="e">${T(effect(it))}</div><button class="cap mk-btn${mine ? ' plaque' : action === 'wear' ? ' eau' : ''}" data-buy="${it.id}" ${ok ? '' : 'disabled'}>${label}</button></div>`;
 }
 
 // Un des deux joueurs : son prénom, ce qu'il peut dépenser, ce qu'il porte.
 function playerHtml(p, i, v) {
   const on = i === v.who, budget = v.budget[i];
   const sub = v.mode === 'atelier' ? (on ? 'choisit quoi fabriquer' : 'cliquez pour changer')
-    : budget > 0 ? `peut dépenser ${icon('coin', 30)}<b>${budget}</b>` : 'n\'a plus de pièces à dépenser';
-  const slot = (s) => `<span class="slot" title="${esc(p[s] ? item(p[s]).name : SLOT_NAMES[s])}">${p[s] ? icon(item(p[s]).icon, 44) : ''}</span>`;
-  const potions = p.potions ? `<span class="pot">${icon('life', 44)}x${p.potions}</span>` : '';
+    : budget > 0 ? `peut dépenser ${icon('coin', 30)}<b>${budget}</b>` : 'plus rien à dépenser';
+  const slot = (s) => `<span class="slot" title="${esc(p[s] ? item(p[s]).name : SLOT_NAMES[s])}">${p[s] ? icon(item(p[s]).icon, 40) : ''}</span>`;
+  const potions = p.potions ? `<span class="pot">${icon('life', 40)}x${p.potions}</span>` : '';
   return `
-        <button class="mk-p ${on ? 'on' : ''}" data-who="${i}" style="--c:${HEROES[i].css}" aria-pressed="${on}">
+        <button class="mk-p ${HEROES[i].id}${on ? ' on' : ''}" data-who="${i}" aria-pressed="${on}">
           <span class="who"><b class="nm">${esc(p.name)}</b><small>${sub}</small></span>
           <span class="mk-eq">${['melee', 'ranged', 'armor', 'helmet', 'outfit'].map(slot).join('')}${potions}</span></button>`;
 }
@@ -79,19 +79,19 @@ export function moveTalker(stage, v, t) {
 
 export function marketHtml(v, items) {
   const d = State.d, atelier = v.mode === 'atelier', look = LOOK[v.mode];
-  const pill = (k, what, n) => `<span class="mk-pill${v.bump === k ? ' bump' : ''}">${icon(what, 42)}${n}</span>`;
-  const shelves = SHELVES[v.mode].map(c => `<button class="mk-chip ${c.id === v.cat ? 'on' : ''}" data-cat="${c.id}">${T(c.name)}</button>`).join('');
+  const pill = (k, what, n) => `<span class="cap court plaque or mk-pill${v.bump === k ? ' bump' : ''}">${icon(what, 42)}${n}</span>`;
+  const shelves = SHELVES[v.mode].map(c => `<button class="cap court mk-chip ${c.id === v.cat ? 'eau on' : 'plaque'}" data-cat="${c.id}">${T(c.name)}</button>`).join('');
   return `<div class="mk-frame${atelier ? ' at' : ''}">
       <div class="mk-side"><div class="mk-merchant" style="background-image:url(${look.img});background-position:${place(v)}" role="img" aria-label="${look.who}"></div>
         <div class="mk-bubble" aria-live="polite">${T(v.say)}</div><span class="sp"></span>
         <p class="mk-note">${T(look.note)}</p>
-        <button class="mk-btn mk-done" data-close>Terminé !</button>
+        <button class="cap mk-btn mk-done" data-close>Terminé !</button>
         <p class="mk-esc"><kbd>Échap</kbd> pour fermer</p></div>
       <div class="mk-main">
       <div class="mk-top"><h2>${T(v.title || look.title)}</h2><span class="sp"></span>
         <span class="mk-res">${atelier ? '' : pill('gold', 'coin', d.gold)}${pill('wood', 'wood', d.wood)}${pill('nails', 'nail', d.nails)}</span></div>
       <div class="mk-players">${d.players.map((p, i) => playerHtml(p, i, v)).join('')}</div>
-      <div class="mk-row">${atelier ? '' : `<input class="mk-search" placeholder="Je cherche…" value="${esc(v.query)}" aria-label="Recherche">`}${shelves}
+      <div class="mk-row">${atelier ? '' : `<span class="mk-find"><input class="mk-search" placeholder="Je cherche…" value="${esc(v.query)}" aria-label="Recherche"></span>`}${shelves}
         ${atelier ? `<p class="mk-hint">${T('Il manque des clous ? Cassez des caisses, ou voyez le marchand.')}</p>` : ''}</div>
       <div class="mk-grid">${items.map(it => cardHtml(it, v)).join('') || `<p class="mk-empty">${T('Rien ici… Essayez un autre mot !')}</p>`}</div>
       ${atelier ? plansHtml() : ''}

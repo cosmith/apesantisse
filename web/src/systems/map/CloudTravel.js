@@ -43,7 +43,7 @@ export class CloudTravel {
     s.heroId = h.id; s.vx = 0; s.vy = 0;
     s.keys = sc.input.keyboard.addKeys(CONTROLS[i]);
     s.rider = new CloudRider(sc, h, x, y, i ? -1 : 1);
-    s.nameTag = nameTag(sc, State.d.names[i], h.css).setDepth(13);
+    s.nameTag = nameTag(sc, State.d.names[i], h.id).setDepth(13);
     s.tagLift = 0;
     return s;
   }

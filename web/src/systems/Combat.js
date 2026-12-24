@@ -1,7 +1,8 @@
 import { sfx } from '../sfx.js';
 import { State } from '../state.js';
 import { addIcon } from '../icons.js';
-import { slashKey } from '../ui/props.js';
+import { clayImage } from '../ui/clay.js';
+import { bead } from '../ui/decor.js';
 import { playFx } from './effects.js';
 
 const overlap = Phaser.Geom.Intersects.RectangleToRectangle;
@@ -34,10 +35,10 @@ export class Combat {
     for (const it of sc.interactables) if (it.active && hit(it)) it.onHit(p);
   }
 
-  // Un croissant de lumière du côté « side » du héros (1 : droite, -1 : gauche).
+  // Le croissant du coup de hache, du côté « side » du héros (1 : droite, -1 : gauche).
   slash(p, side) {
     const sc = this.scene;
-    const s = sc.add.image(p.x + side * 58, p.y - 14, slashKey(sc)).setDepth(25).setFlipX(side < 0).setScale(0.6, 0.72).setBlendMode(Phaser.BlendModes.ADD);
+    const s = clayImage(sc, p.x + side * 58, p.y - 14, 'coup').setDepth(25).setFlipX(side < 0).setScale(0.6, 0.72);
     sc.tweens.add({ targets: s, scaleX: 0.86, scaleY: 0.9, x: s.x + side * 30, alpha: 0, duration: 200, ease: 'Quad.Out', onComplete: () => s.destroy() });
   }
 
@@ -48,7 +49,7 @@ export class Combat {
     if (w.shot === 'arrow') s = addIcon(sc, x, y, 'arrow').setScale(0.45).setAngle(p.facing > 0 ? 45 : -135);
     else if (w.shot === 'star') s = addIcon(sc, x, y, 'star').setScale(0.35);
     else if (boomerang) s = addIcon(sc, x, y, 'boomerang').setScale(0.4);
-    else s = sc.add.image(x, y, 'spark').setTint(0x8a7a6a).setScale(1.2);
+    else s = bead(sc, x, y, 0xa09488).setScale(0.8);
     s.setDepth(24);
     Object.assign(s, {
       owner: p, boomerang, dmg: w.dmg, pierce: !!w.pierce, touched: new Set(),

@@ -3,7 +3,8 @@ import { sfx } from '../sfx.js';
 import { State } from '../state.js';
 import { item } from '../items.js';
 import { addIcon } from '../icons.js';
-import { UI } from '../ui/theme.js';
+import { UI, TINT } from '../ui/theme.js';
+import { clayImage } from '../ui/clay.js';
 import { HERO_ANIMS, HERO_CELL } from '../heroAnims.js';
 import { nameTag } from '../ui/widgets.js';
 import { floatText, playFx } from '../systems/effects.js';
@@ -24,14 +25,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.color = opts.color;
 
     this.setScale(HERO_SCALE).setDepth(20);
-    // vraies planches d'images (voir heroAnims.js) ou image provisoire (1 case)
-    this.sheet = opts.texture;
-    this.animated = scene.anims.exists(this.sheet + '_run');
-    if (this.animated) {
-      const w = BODY_W / HERO_SCALE, h = BODY_H / HERO_SCALE;
-      this.setOrigin(0.5, (FEET - HIP / HERO_SCALE) / HERO_CELL);
-      this.body.setSize(w, h).setOffset((HERO_CELL - w) / 2, FEET - h);
-    } else this.body.setSize(110, 205).setOffset(73, 40);
+    this.sheet = opts.texture;            // ses planches d'images : voir heroAnims.js
+    const w = BODY_W / HERO_SCALE, h = BODY_H / HERO_SCALE;
+    this.setOrigin(0.5, (FEET - HIP / HERO_SCALE) / HERO_CELL);
+    this.body.setSize(w, h).setOffset((HERO_CELL - w) / 2, FEET - h);
     this.setCollideWorldBounds(true);
     this.body.maxVelocity.y = 1300;
 
@@ -55,11 +52,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.tilt = 0;
     this.landedAt = null;                 // quand il a touché le sol (null : il est en l'air)
 
-    this.axe = scene.add.image(x, y, 'axe').setOrigin(0.3, 0.92).setScale(0.6).setDepth(21).setVisible(!this.animated);
-    this.tag = nameTag(scene, this.playerName, opts.color.css).setPosition(x, y).setDepth(22);
+    this.tag = nameTag(scene, this.playerName, opts.color.id).setPosition(x, y).setDepth(22);
     this.lastPlank = -9999;
     this.speedMul = 1;
-    this.stars = scene.add.text(x, y, '✦ ✧ ✦', { fontSize: '26px', color: UI.xp }).setOrigin(0.5).setDepth(23).setVisible(false);
+    this.stars = [0, 1, 2].map(() => clayImage(scene, x, y, 'etoile').setTint(TINT.gold).setDepth(23).setVisible(false));   // elles tournent au-dessus de sa tête quand il est assommé
     // petit habit (chapeau, couronne…) affiché à côté du prénom
     const outfit = State.d.players[this.index].outfit;
     this.badge = outfit ? addIcon(scene, x, y, item(outfit).icon).setScale(0.34).setDepth(22) : null;
@@ -163,38 +159,29 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   updateLook(time) {
     this.setFlipX(this.facing < 0);
     // Pas de changement d'échelle ici : cela changerait la taille du corps physique
-    // et ferait passer le héros à travers les nuages. On le fait juste se dandiner.
+    // et ferait passer le héros à travers les nuages.
     const moving = Math.abs(this.body.velocity.x) > 10 && this.grounded;
-    const wobble = moving && !this.animated ? Math.sin(time / 70) * 5 : 0;
     // en vol, il se penche en douceur vers le haut ou vers le bas
     this.tilt += ((this.flying ? this.facing * (this.body.velocity.y / T.flySpeed) * 12 : 0) - this.tilt) * 0.14;
-    this.setAngle(this.stunned ? (this.animated ? 0 : Math.sin(time / 90) * 12) : (this.flying || Math.abs(this.tilt) > 0.5 ? this.tilt : wobble));
-    if (this.animated) this.updateAnim(time, moving);
+    this.setAngle(!this.stunned && (this.flying || Math.abs(this.tilt) > 0.5) ? this.tilt : 0);
+    this.updateAnim(time, moving);
     this.setAlpha(time < this.invulnUntil && !this.stunned ? (Math.floor(time / 80) % 2 ? 0.35 : 1) : 1);
 
-    const tagY = this.y - (this.animated ? 82 : 78);
+    const tagY = this.y - 82;
     // les deux étiquettes ne se recouvrent jamais : quand les héros sont collés, la seconde monte d'un cran
     const mate = this.scene.players && this.scene.players[1 - this.index];
     const crowd = this.index === 1 && mate && mate.tag && Math.abs(mate.x - this.x) < (mate.tag.boxW + this.tag.boxW) / 2 + 8 && Math.abs(mate.y - this.y) < 60;
     this.tagLift = (this.tagLift || 0) + ((crowd ? 44 : 0) - (this.tagLift || 0)) * 0.25;
     this.tag.setPosition(this.x, tagY - 20 - this.tagLift);
     if (this.badge) this.badge.setPosition(this.x + this.tag.boxW / 2 + 22, tagY - 22 - this.tagLift);
-    this.stars.setVisible(this.stunned).setPosition(this.x, tagY - 50);
-    if (this.animated) return;
-    // Hache (images provisoires) : posée sur l'épaule, ou en train de frapper.
-    const swingT = (time - this.lastSwing) / 170;
-    const f = this.facing;
-    this.axe.setPosition(this.x + f * 26, this.y + 18);
-    this.axe.setFlipX(f < 0);
-    this.axe.setOrigin(f > 0 ? 0.3 : 0.7, 0.92);
-    const ang = swingT < 1 ? -50 + swingT * 170 : 25;
-    this.axe.setAngle(f * ang);
-    this.axe.setAlpha(this.alpha);
+    this.stars.forEach((s, i) => {
+      const a = time / 260 + i * Math.PI * 2 / 3;
+      s.setVisible(this.stunned).setPosition(this.x + Math.cos(a) * 38, tagY - 56 + Math.sin(a) * 11).setScale(0.6 + Math.sin(a) * 0.12);
+    });
   }
 
   // Geste court : 'drink' (potion), 'lever' (levier), 'bow' (arc), 'wand' (baguette).
   playSpecial(name) {
-    if (!this.animated) return;
     const [, , count, fps] = HERO_ANIMS[name];
     this.specialUntil = this.scene.time.now + 1000 * count / fps;
     this.anims.play(this.sheet + '_' + name);

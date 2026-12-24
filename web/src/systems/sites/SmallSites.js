@@ -2,7 +2,8 @@ import { COSTS } from '../../config.js';
 import { sfx } from '../../sfx.js';
 import { addIcon, ICON_SIZE } from '../../icons.js';
 import { UI, TINT } from '../../ui/theme.js';
-import { glowKey } from '../../ui/props.js';
+import { bead } from '../../ui/decor.js';
+import { glowKey } from '../../ui/lights.js';
 import { floatText, playFx } from '../effects.js';
 import { BuildSite } from './BuildSite.js';
 
@@ -84,7 +85,7 @@ export class FireSite extends SmallSite {
   // Une braise qui s'envole.
   ember(x, y) {
     const sc = this.scene;
-    const e = sc.add.image(x + (Math.random() - 0.5) * 50, y, 'spark').setTint(Math.random() < 0.5 ? TINT.gold : 0xff8a3a).setScale(0.5 + Math.random() * 0.5).setDepth(6.6).setBlendMode(Phaser.BlendModes.ADD);
+    const e = bead(sc, x + (Math.random() - 0.5) * 50, y, Math.random() < 0.5 ? TINT.gold : 0xff8a3a).setScale(0.25 + Math.random() * 0.25).setDepth(6.6);
     sc.tweens.add({ targets: e, y: e.y - 110 - Math.random() * 70, x: e.x + (Math.random() - 0.5) * 60, alpha: 0, duration: 900 + Math.random() * 500, onComplete: () => e.destroy() });
   }
 }

@@ -24,8 +24,9 @@ import { floatText, playFx } from '../systems/effects.js';
 import { openMarket } from '../ui/market.js';
 import { openPause } from '../ui/pause.js';
 import { showVictory } from '../ui/victory.js';
-import { UI, TINT } from '../ui/theme.js';
+import { UI } from '../ui/theme.js';
 import { loadingBar } from '../ui/widgets.js';
+import { watchImages, askIfMissing } from '../ui/missing.js';
 
 // Scène d'un niveau : elle met tout en place, fait avancer chaque partie du jeu à chaque image,
 // et décide de ce qui arrive (monstre vaincu, héros à 0 PV, vol, cristal, pause…).
@@ -41,6 +42,7 @@ export class LevelScene extends Phaser.Scene {
   }
 
   preload() {
+    watchImages(this);
     loadUniverseArt(this, this.U);
     if (this.load.list.size) loadingBar(this, this.U.name);
   }
@@ -54,6 +56,7 @@ export class LevelScene extends Phaser.Scene {
   set nails(v) { State.d.nails = v; }
 
   create() {
+    if (askIfMissing(this)) { this.paused = true; return; }
     const L = this.L, U = this.U;
     this.A = universeArt(this, U);
     makeCreatureAnims(this, U.id);
@@ -64,6 +67,7 @@ export class LevelScene extends Phaser.Scene {
     this.finished = false;       // le cristal est pris
     this.victoryShown = false;
     this.paused = false;
+    this.time.paused = false;    // reste coupé si on a quitté le niveau d'avant depuis la pause : plus rien de prévu n'arriverait, même pas la victoire
     this.closePause = null;
     this.lastRegen = 0;
     this.talksDone = new Set();
@@ -75,7 +79,7 @@ export class LevelScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, L.width, GAME_H);
 
     // l'ordre compte : à profondeur égale, ce qui est créé en dernier est dessiné devant
-    this.backdrop = new Backdrop(this, U, this.A.bg, L.width);
+    this.backdrop = new Backdrop(this, this.A.bg);
     this.terrain = new Terrain(this, L);
     this.loot = new Loot(this);
     this.interactables = [];     // tout ce qui réagit à un coup de hache
@@ -121,10 +125,10 @@ export class LevelScene extends Phaser.Scene {
     const addSite = (site) => this.sites.push(add(site));
     for (const t of L.trees) add(new Tree(this, t.x, t.y));
     for (const br of L.bridges) {
-      // le chemin est en morceaux cachés, ouverts un par un ; avec l'image peinte, ils restent invisibles
-      const art = this.A.passerelle, n = Math.round(br.w / 100), w = br.w / n;
-      const planks = Array.from({ length: n }, (_, i) => terrain.addPlatform({ t: art ? 'invisible' : 'bridge', x: br.x + i * w, y: br.y, w: Math.ceil(w) }, true));
-      addSite(new BridgeSite(this, br, planks, art));
+      // le chemin est en morceaux invisibles, ouverts un par un sous l'image de la passerelle
+      const n = Math.round(br.w / 100), w = br.w / n;
+      const planks = Array.from({ length: n }, (_, i) => terrain.addPlatform({ t: 'invisible', x: br.x + i * w, y: br.y, w: Math.ceil(w) }, true));
+      addSite(new BridgeSite(this, br, planks, this.A.passerelle));
     }
     for (const bo of L.boats) addSite(new BoatSite(this, bo));
     for (const sp of L.springs) addSite(new SpringSite(this, sp));
@@ -179,7 +183,7 @@ export class LevelScene extends Phaser.Scene {
     Phaser.Utils.Array.Remove(this.monsters, m);
     Phaser.Utils.Array.Remove(this.walkers, m);
     if (silent) return;
-    playFx(this, 'puff', m.x, m.y, 0.8, 0xd7ccff);
+    playFx(this, 'puff', m.x, m.y, 0.8);
     this.loot.spawnBurst('coin', m.x, m.y, goldFor(m.maxHp), 80);
     this.gainXp(m.maxHp, m.x, m.y);
   }
@@ -207,7 +211,7 @@ export class LevelScene extends Phaser.Scene {
   // Potion de vol : elle fait voler toute l'équipe. home : sa place dans le niveau, où elle revient plus tard.
   startFlight(x, y, home) {
     const until = this.time.now + this.flyDuration;
-    this.players.forEach(p => { p.flyUntil = until; playFx(this, 'magic', p.x, p.y, 0.8, TINT.magic); });
+    this.players.forEach(p => { p.flyUntil = until; playFx(this, 'magic', p.x, p.y, 0.8); });
     sfx.potion();
     floatText(this, x, y - 60, 'On vole !', UI.magic);
     if (!home) return;
