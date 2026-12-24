@@ -3,7 +3,7 @@ import { sfx } from '../sfx.js';
 import { music } from '../music.js';
 import { State } from '../state.js';
 import { byId } from '../universes.js';
-import { loadUniverseArt, universeArt, makeMonsterAnims } from '../art.js';
+import { loadUniverseArt, universeArt, makeCreatureAnims } from '../art.js';
 import { SKY1 } from '../levels/sky1.js';
 import { generateLevel } from '../levels/generator.js';
 import { Player } from '../entities/Player.js';
@@ -25,6 +25,7 @@ import { openMarket } from '../ui/market.js';
 import { openPause } from '../ui/pause.js';
 import { showVictory } from '../ui/victory.js';
 import { UI, TINT } from '../ui/theme.js';
+import { loadingBar } from '../ui/widgets.js';
 
 // Scène d'un niveau : elle met tout en place, fait avancer chaque partie du jeu à chaque image,
 // et décide de ce qui arrive (monstre vaincu, héros à 0 PV, vol, cristal, pause…).
@@ -39,7 +40,10 @@ export class LevelScene extends Phaser.Scene {
     this.L = this.U.id === 'ciel' ? SKY1 : generateLevel(this.U, done, done % 3 === 2);
   }
 
-  preload() { loadUniverseArt(this, this.U); }
+  preload() {
+    loadUniverseArt(this, this.U);
+    if (this.load.list.size) loadingBar(this, this.U.name);
+  }
 
   // or, bois et clous : communs aux deux joueurs et gardés dans la partie
   get gold() { return State.d.gold; }
@@ -52,7 +56,7 @@ export class LevelScene extends Phaser.Scene {
   create() {
     const L = this.L, U = this.U;
     this.A = universeArt(this, U);
-    makeMonsterAnims(this, U.id);
+    makeCreatureAnims(this, U.id);
 
     // la scène est réutilisée d'un monde à l'autre : on remet tout à zéro
     this.kills = 0;
@@ -164,7 +168,7 @@ export class LevelScene extends Phaser.Scene {
     ph.add.collider(this.players, movers, unsafe);
     ph.add.collider(this.walkers, platforms);
     ph.add.collider(this.walkers, solids);
-    ph.add.overlap(this.players, this.monsters, (p, m) => { if (m.active && p.hurt(m.damage, m.x)) m.attackUntil = this.time.now + 450; });
+    ph.add.overlap(this.players, this.monsters, (p, m) => { if (m.active) p.hurt(m.damage, m.x); });
     ph.add.overlap(this.players, this.boss, (p, b) => { if (b.state === 'shield') p.hurt(5, b.x); });
   }
 
@@ -272,6 +276,7 @@ export class LevelScene extends Phaser.Scene {
     this.loot.update(time, this.players);
     this.combat.update(time, delta / 1000);
     this.teamwork.update(time);
+    this.dialog.update(time);
 
     // pouvoir « Bulle de soin » : les PV remontent tout seuls
     if (State.has('regen') && time - this.lastRegen > 3000) {

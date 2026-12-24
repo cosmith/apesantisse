@@ -1,33 +1,33 @@
 // Un héros sur son petit nuage : c'est ainsi que les enfants voyagent sur la carte du monde
 // (personne ne marche dans le vide entre les îles).
-// Planche « carte_hero_<id> » : 4 x 2 cases de 432 x 384, le centre du nuage au milieu de la case
-// et le bas du nuage à 85 % de la hauteur. Ligne 1 : sur place (la 3e image, assis, sert de pause).
-// Ligne 2 : en vol vers la droite (la 1re image est le départ).
+// Planche « carte_hero_<id> » : cases de 432 x 384, 7 par ligne, le centre du nuage au milieu de la case
+// et le bas du nuage à 85 % de la hauteur. Le héros regarde vers la droite.
 import { WORLD_H } from '../worldmap.js';
+import { HERO_ANIMS } from '../heroAnims.js';
 import { glowKey, shadowKey, puffKey, twinkleKey } from '../ui/props.js';
 
 const SCALE = 0.6, FOOT = 0.85;
-const REST_AFTER = 6000;   // au bout de ce temps sans bouger, l'enfant s'assoit
+const REST_AFTER = 6000;   // au bout de ce temps sans bouger, l'enfant s'assoit au bord et s'endort
+const ANIMS = { hover: [0, 12, 5, -1], go: [12, 3, 14, 0], fly: [15, 8, 10, -1], rest: [23, 10, 10 / 3, -1] };   // première image, nombre, images par seconde, boucle
 
 export class CloudRider {
   constructor(scene, hero, x, y, face = 1) {
     this.scene = scene; this.hero = hero; this.face = face;
     this.key = 'carte_hero_' + hero.id;
     this.ok = scene.textures.exists(this.key);
-    this.t = Math.random() * 6; this.lean = 0; this.still = 0; this.land = 0; this.trail = 0; this.goAt = 0;
+    this.t = Math.random() * 6; this.lean = 0; this.still = 0; this.land = 0; this.trail = 0;
     this.state = ''; this.away = false;
     this.glow = scene.add.image(x, y, glowKey(scene)).setTint(hero.hex).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
     this.shadow = scene.add.image(x, y, shadowKey(scene)).setAlpha(0);
     if (this.ok) {
-      const A = scene.anims, f = (list) => list.map(n => ({ key: this.key, frame: n }));
-      if (!A.exists(this.key + '_hover')) {
-        A.create({ key: this.key + '_hover', frames: f([0, 1, 3, 1]), frameRate: 3.2, repeat: -1 });
-        A.create({ key: this.key + '_fly', frames: f([5, 6, 7, 6]), frameRate: 9, repeat: -1 });
+      for (const [n, [start, count, frameRate, repeat]] of Object.entries(ANIMS)) {
+        const key = this.key + '_' + n;
+        if (!scene.anims.exists(key)) scene.anims.create({ key, frames: scene.anims.generateFrameNumbers(this.key, { start, end: start + count - 1 }), frameRate, repeat });
       }
       this.sprite = scene.add.sprite(x, y, this.key, 0).setOrigin(0.5, FOOT).setScale(SCALE);
     } else {
       // image de secours si la planche manque : le héros du jeu, debout
-      this.sprite = scene.add.sprite(x, y, 'hero_' + hero.id, 18).setOrigin(0.5, 0.94).setScale(0.62);
+      this.sprite = scene.add.sprite(x, y, 'hero_' + hero.id, HERO_ANIMS.idle[1]).setOrigin(0.5, 0.94).setScale(0.62);
     }
     // arrivée : le nuage apparaît dans une petite bouffée
     const s = this.sprite, sc = s.scale;
@@ -56,11 +56,9 @@ export class CloudRider {
       const want = moving ? 'fly' : this.still > REST_AFTER ? 'rest' : 'hover';
       if (want !== this.state) {
         this.state = want;
-        if (want === 'fly') { s.anims.stop(); s.setFrame(4); this.goAt = this.t + 0.12; this.puffs(x - this.face * 40, base - 20, 3); }
-        else if (want === 'rest') { s.anims.stop(); s.setFrame(2); }
-        else s.anims.play(this.key + '_hover', true);
+        if (want === 'fly') { s.play(this.key + '_go'); s.chain(this.key + '_fly'); this.puffs(x - this.face * 40, base - 20, 3); }
+        else { s.chain(); s.play(this.key + '_' + want); }
       }
-      if (this.state === 'fly' && this.goAt && this.t >= this.goAt) { this.goAt = 0; s.anims.play(this.key + '_fly', true); }
     } else {
       const anim = 'hero_' + this.hero.id + '_idle';
       if (this.scene.anims.exists(anim) && s.anims.currentAnim?.key !== anim) s.anims.play(anim, true);
@@ -74,7 +72,7 @@ export class CloudRider {
       this.trail -= dt;
       if (this.trail <= 0) {
         this.trail = 95;
-        const bx = x - this.face * (64 + Math.random() * 26) - vx * 0.03, by = base - 34 + Math.random() * 30;
+        const bx = x - this.face * (92 + Math.random() * 26) - vx * 0.03, by = base - 34 + Math.random() * 30;
         this.puff(bx, by, -vx * 0.1, -vy * 0.1 - 12, depth - 0.0002);
         if (Math.random() < 0.6) this.twinkle(bx + (Math.random() - 0.5) * 50, by + (Math.random() - 0.5) * 40, depth - 0.0001);
       }
@@ -105,7 +103,7 @@ export class CloudRider {
   dive(tx, ty, ms = 380) {
     this.away = true;
     const s = this.sprite, sc = this.scene;
-    if (this.ok) { s.anims.stop(); s.setFrame(6); }
+    if (this.ok) { s.chain(); s.play(this.key + '_fly'); }
     s.setFlipX(tx < s.x).setRotation(0);
     this.puffs(s.x, s.y - 20, 4);
     sc.tweens.add({ targets: s, x: tx, y: ty, scale: s.scale * 0.35, alpha: 0, duration: ms, ease: 'Cubic.In' });

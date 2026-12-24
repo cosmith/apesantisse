@@ -16,11 +16,13 @@ Le jeu est en modules JavaScript, sans étape de construction : ce qui est dans 
 - `src/systems/` : les pièces d'un niveau (terrain, combat, butin, boss, dialogues, bandeau du haut…).
   - `sites/` : les chantiers (passerelle, bateau volant, tremplin, feu de camp).
   - `map/` : les pièces de la carte du monde (îles, voyage sur les nuages, invite pour entrer).
-- `src/entities/` : les héros, les monstres, le boss.
+- `src/entities/` : les héros, les monstres, le boss, et ce que les monstres et les boss ont en commun (`creature3d.js`).
 - `src/levels/` : le plan du premier niveau, et le générateur des neuf autres.
-- `src/ui/` : panneaux, boutons, couleurs, marché, pause, paramètres, écran de victoire.
+- `src/ui/` : panneaux, boutons, couleurs, marché, pause, paramètres, écran de victoire, personnages qui parlent (`talker.js`).
 - `src/art.js`, `src/icons.js`, `src/placeholders.js` : les images, les icônes, et les formes dessinées quand une image manque.
+- `src/heroAnims.js`, `src/creatures3d.js` : les animations des héros, et une fiche par monstre et par boss (feuille d'images, taille, corps physique, animations).
 - `styles/` : l'écran d'accueil et la fenêtre du marché.
+- `assets/` : les images. Les personnages sont modélisés en 3D, puis enregistrés en feuilles d'images animées (`heros/`, `monstres/`) : le jeu reste en 2D.
 - `lib/phaser.min.js` : Phaser 4.2.1, **modifié pour ce jeu**. Ne pas le remplacer par la version officielle.
 
 Ce qui se règle sans toucher au reste :
@@ -29,7 +31,7 @@ Ce qui se règle sans toucher au reste :
 | --- | --- |
 | Vitesses, PV, dégâts, coûts des constructions, touches | `src/config.js` |
 | Objets du marché et de l'atelier, prix | `src/items.js` (règles d'achat : `src/shop.js`) |
-| Mondes : couleurs, monstres, boss, pouvoirs | `src/universes.js` |
+| Mondes : couleurs, monstres, boss, pouvoirs | `src/universes.js` (leurs images : `src/creatures3d.js`) |
 | Carte : place des îles, ordre d'ouverture | `src/worldmap.js` |
 | La partie sauvegardée | `src/state.js` |
 

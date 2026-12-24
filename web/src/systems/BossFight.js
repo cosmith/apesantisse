@@ -15,7 +15,7 @@ export class BossFight {
   constructor(scene, arena) {
     this.scene = scene; this.arena = arena;
     this.started = false;
-    this.boss = new Boss(scene, scene.U, scene.A.boss, arena);
+    this.boss = new Boss(scene, scene.U, arena);
     this.switches = arena.switches.map(s => new CrystalSwitch(scene, s.x, s.y, () => this.onSwitch()));
     // murs invisibles, fermés quand le combat commence
     this.walls = [arena.x0 - 20, arena.x1 + 20].map(x => {

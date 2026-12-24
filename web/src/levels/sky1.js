@@ -27,11 +27,11 @@ export const SKY1 = {
 
   // Décor sans collision (key = image de decors/plateformes). o = point d'accroche vertical.
   decor: [
-    { key: 'ciel_maison', x: 420, y: 835, s: 0.85, o: 0.62 },
+    { key: 'ciel_maison', x: 420, y: 835, s: 0.85, o: 0.95 },
     { key: 'ciel_chaise', x: 6750, y: 330, s: 0.6, float: true },
     { key: 'ciel_caisse', x: 7250, y: 760, s: 0.55, float: true },
     { key: 'ciel_chaise', x: 7900, y: 520, s: 0.5, float: true },
-    { key: 'ciel_maison', x: 11140, y: 775, s: 0.7, o: 0.62 },
+    { key: 'ciel_maison', x: 11140, y: 775, s: 0.7, o: 0.95 },
   ],
 
   // Rochers qui montent et descendent tout seuls.

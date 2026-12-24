@@ -1,6 +1,6 @@
 import { State } from '../state.js';
 import { music } from '../music.js';
-import { openMarket } from '../ui/market.js';
+import { openMarket, preloadTalkers } from '../ui/market.js';
 import { teamBar, helpBar } from '../ui/mapBars.js';
 import { gearButton, openSettings } from '../ui/settings.js';
 import { Islands } from '../systems/map/Islands.js';
@@ -38,6 +38,7 @@ export class MapScene extends Phaser.Scene {
     music.play({ root: 62, scale: [0, 2, 4, 7, 9], tempo: 90, wave: 'triangle' });
     this.events.once('shutdown', () => music.stop());
     cam.fadeIn(400);
+    preloadTalkers();
     if (this.openWithMarket) this.time.delayedCall(300, () => this.market('Le marché, entre deux mondes'));
   }
 

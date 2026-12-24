@@ -92,10 +92,10 @@ export class Loot {
         if (got <= 0) return false;  // PV déjà pleins : on laisse la potion
         if (s.opts.owner) s.opts.owner.koPotionsLeft--;
         sfx.potion(); floatText(sc, p.x, p.y - 100, `+${got} PV`, UI.heal);
-        playFx(sc, 'sparkle', p.x, p.y, 0.6); p.playSpecial('drink', 450); return true;
+        playFx(sc, 'sparkle', p.x, p.y, 0.6); p.playSpecial('drink'); return true;
       }
       case 'fly':
-        p.playSpecial('drink', 450);
+        p.playSpecial('drink');
         sc.startFlight(s.x, s.y, s.opts.home); return true;
       case 'crystal':
         playFx(sc, 'magic', s.x, s.y, 1.4); sc.onCrystal(); return true;

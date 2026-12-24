@@ -7,7 +7,8 @@ import { State } from '../state.js';
 import { item } from '../items.js';
 import { Visit, SHELVES, find } from '../shop.js';
 import { sfx } from '../sfx.js';
-import { marketHtml } from './marketView.js';
+import { marketHtml, moveTalker } from './marketView.js';
+export { preloadTalkers } from './marketView.js';
 
 const coins = (n) => `${n} ${n > 1 ? 'pièces' : 'pièce'}`;
 
@@ -47,10 +48,25 @@ export function openMarket({ title, onClose, mode = 'market' }) {
   fit();
   window.addEventListener('resize', fit);
 
+  // le personnage parle le temps de sa phrase, puis attend en clignant des yeux ; sans animations, il garde la pose de son humeur
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let line = '', since = 0;
+  function pose() {
+    const now = performance.now() / 1000;
+    if (v.say !== line) { line = v.say; since = now; }
+    moveTalker(stage, v, now - since);
+  }
+  function animate() {
+    if (!root.isConnected) return;
+    pose();
+    requestAnimationFrame(animate);
+  }
+
   function render() {
     const scroll = stage.querySelector('.mk-grid')?.scrollTop || 0;
     const items = v.query.trim() ? find(v.query) : SHELVES[mode].find(c => c.id === v.cat).items;
     stage.innerHTML = marketHtml(v, items);
+    if (!still) pose();
     v.bump = '';
     stage.querySelector('.mk-grid').scrollTop = scroll;
     stage.querySelector('.mk-search')?.addEventListener('input', onSearch);
@@ -102,4 +118,5 @@ export function openMarket({ title, onClose, mode = 'market' }) {
   root.addEventListener('click', onClick);
   window.addEventListener('keydown', onKey, true);
   render();
+  if (!still) animate();
 }

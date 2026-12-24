@@ -1,7 +1,7 @@
 // Kit d'interface : panneaux arrondis à contour foncé et liseré lumineux, petits cristaux,
 // boutons dorés, barres brillantes, touches de clavier.
 // Tout est dessiné sur des canvas (dégradés, halos) puis réutilisé comme texture.
-import { GAME_W, TITLE_FONT } from '../config.js';
+import { GAME_W, GAME_H, TITLE_FONT } from '../config.js';
 import { UI, TINT, TXT } from './theme.js';
 import { canvasTex, roundRect } from './canvas.js';
 
@@ -150,6 +150,15 @@ export function drawBar(g, x, y, w, h, ratio, color, o = {}) {
     g.fillStyle(TINT.ink, 0.35);
     for (let i = 1; i < o.segments; i++) g.fillRect(x + (w * i) / o.segments - 1, y + 3, 2, h - 6);
   }
+}
+
+// Pendant un chargement : un titre et une barre qui avance, retirés dès que tout est là.
+export function loadingBar(scene, title) {
+  const bar = scene.add.graphics(), txt = scene.add.text(GAME_W / 2, GAME_H / 2 - 70, title, TXT.title(56)).setOrigin(0.5);
+  const draw = (v) => { bar.clear(); drawBar(bar, GAME_W / 2 - 400, GAME_H / 2, 800, 34, v, TINT.cyan); };
+  draw(0);
+  scene.load.on('progress', draw);
+  scene.load.once('complete', () => { scene.load.off('progress', draw); bar.destroy(); txt.destroy(); });
 }
 
 // Prénom d'un héros : petite plaque sombre bordée de sa couleur, texte blanc (lisible sur tous les décors).

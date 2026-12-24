@@ -4,8 +4,13 @@ import { State } from '../state.js';
 import { item } from '../items.js';
 import { addIcon } from '../icons.js';
 import { UI } from '../ui/theme.js';
+import { HERO_ANIMS, HERO_CELL } from '../heroAnims.js';
 import { nameTag } from '../ui/widgets.js';
 import { floatText, playFx } from '../systems/effects.js';
+
+// Le corps physique d'un héros, en pixels d'écran, et la hauteur de son point (x, y) au-dessus de ses pieds.
+const BODY_W = 57.6, BODY_H = 110.4, HIP = 64.8;
+const FEET = 262.5;   // ses pieds dans une case de sa planche
 
 // Un héros (joueur 1 = le garçon, joueur 2 = la fille).
 // Ses forces viennent de la partie (State) : niveau, équipement, pouvoirs gagnés sur les boss.
@@ -19,12 +24,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.color = opts.color;
 
     this.setScale(HERO_SCALE).setDepth(20);
-    // vraie planche d'images (24 cases) ou image provisoire (1 case)
+    // vraies planches d'images (voir heroAnims.js) ou image provisoire (1 case)
     this.sheet = opts.texture;
-    this.sheetB = opts.texture.replace('hero_', 'heroB_');
-    this.animated = scene.anims.exists(this.sheet + '_walk');
-    if (this.animated) this.body.setSize(96, 184).setOffset(80, 52);   // pieds à 20 px du bas de la case
-    else this.body.setSize(110, 205).setOffset(73, 40);
+    this.animated = scene.anims.exists(this.sheet + '_run');
+    if (this.animated) {
+      const w = BODY_W / HERO_SCALE, h = BODY_H / HERO_SCALE;
+      this.setOrigin(0.5, (FEET - HIP / HERO_SCALE) / HERO_CELL);
+      this.body.setSize(w, h).setOffset((HERO_CELL - w) / 2, FEET - h);
+    } else this.body.setSize(110, 205).setOffset(73, 40);
     this.setCollideWorldBounds(true);
     this.body.maxVelocity.y = 1300;
 
@@ -44,6 +51,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.friendBelow = null;
     this.koPotionsLeft = 0;
     this.airJumps = 0;
+    this.specialUntil = 0;
+    this.tilt = 0;
+    this.landedAt = null;                 // quand il a touché le sol (null : il est en l'air)
 
     this.axe = scene.add.image(x, y, 'axe').setOrigin(0.3, 0.92).setScale(0.6).setDepth(21).setVisible(!this.animated);
     this.tag = nameTag(scene, this.playerName, opts.color.css).setPosition(x, y).setDepth(22);
@@ -126,7 +136,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       }
       if (shoot && this.rangedWeapon && time - this.lastShot > 450) {
         this.lastShot = time;
-        this.playSpecial(this.rangedWeapon.shot === 'star' ? 'wand' : 'bow', 260);
+        this.playSpecial(this.rangedWeapon.shot === 'star' ? 'wand' : 'bow');
         this.scene.combat.shoot(this, this.rangedWeapon);
       } else if (shoot && !this.rangedWeapon && time - this.lastShot > 3000) {
         this.lastShot = time;
@@ -135,11 +145,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     // potion de vie achetée au marché : bue toute seule quand il reste peu de PV
-    if (this.potions > 0 && this.hp > 0 && this.hp <= this.maxHp * 0.3 && !this.stunned) {
+    // (après le recul, pour qu'on voie le coup, puis la potion)
+    if (this.potions > 0 && this.hp > 0 && this.hp <= this.maxHp * 0.3 && !this.stunned && time > this.knockUntil + 150) {
       this.potions--;
       this.heal(T.bagPotionHeal);
       sfx.potion();
-      this.playSpecial('drink', 450);
+      this.playSpecial('drink');
       floatText(this.scene, this.x, this.y - 120, `+${T.bagPotionHeal} PV (potion)`, UI.heal);
     }
 
@@ -155,7 +166,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // et ferait passer le héros à travers les nuages. On le fait juste se dandiner.
     const moving = Math.abs(this.body.velocity.x) > 10 && this.grounded;
     const wobble = moving && !this.animated ? Math.sin(time / 70) * 5 : 0;
-    this.setAngle(this.stunned ? Math.sin(time / 90) * 12 : (this.flying ? this.facing * 8 : wobble));
+    // en vol, il se penche en douceur vers le haut ou vers le bas
+    this.tilt += ((this.flying ? this.facing * (this.body.velocity.y / T.flySpeed) * 12 : 0) - this.tilt) * 0.14;
+    this.setAngle(this.stunned ? (this.animated ? 0 : Math.sin(time / 90) * 12) : (this.flying || Math.abs(this.tilt) > 0.5 ? this.tilt : wobble));
     if (this.animated) this.updateAnim(time, moving);
     this.setAlpha(time < this.invulnUntil && !this.stunned ? (Math.floor(time / 80) % 2 ? 0.35 : 1) : 1);
 
@@ -179,33 +192,47 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.axe.setAlpha(this.alpha);
   }
 
-  // Animation spéciale courte (planche B) : 'drink' (potion), 'lever' (levier), 'bow' (arc), 'wand' (baguette).
-  playSpecial(name, ms) {
-    const key = this.sheetB + '_' + name;
-    if (!this.animated || !this.scene.anims.exists(key)) return;
-    this.specialUntil = this.scene.time.now + ms;
-    this.anims.play(key);
+  // Geste court : 'drink' (potion), 'lever' (levier), 'bow' (arc), 'wand' (baguette).
+  playSpecial(name) {
+    if (!this.animated) return;
+    const [, , count, fps] = HERO_ANIMS[name];
+    this.specialUntil = this.scene.time.now + 1000 * count / fps;
+    this.anims.play(this.sheet + '_' + name);
   }
 
   // Choisit l'animation selon ce que fait le héros.
-  // Planche A : marche, saut, hache, attente, blessure. Planche B : vol, potion, arc, baguette, levier, courte échelle.
   updateAnim(time, moving) {
-    const k = this.sheet, kb = this.sheetB, vy = this.body.velocity.y;
-    const hasB = this.scene.textures.exists(kb);
-    const play = (key) => { if (this.anims.currentAnim?.key !== key || !this.anims.isPlaying) this.anims.play(key, true); };
-    const still = (tex, f) => { this.anims.stop(); this.setTexture(tex, f); };
-    if (this.stunned || time < this.knockUntil + 150) return play(k + '_hurt');
-    if (time - this.lastSwing < 300) {
-      if (this._swingAt !== this.lastSwing) { this._swingAt = this.lastSwing; this.anims.play(k + '_axe'); }
-      return;
-    }
-    if (time < (this.specialUntil || 0)) return;
-    if (this.flying) return hasB ? play(kb + '_fly') : still(k, 8);
-    if (!this.grounded) return still(k, vy < -350 ? 7 : vy < 150 ? 8 : 10);
-    if (hasB && time < (this.carryingUntil || 0) && !moving) return still(kb, 22);   // courte échelle
-    if (hasB && time < (this.carryLogUntil || 0) && !moving) return still(kb, 23);    // porte le tronc à deux
-    if (moving) return play(k + '_walk');
-    play(k + '_idle');
+    const play = (name) => {
+      const key = this.sheet + '_' + name;
+      if (this.anims.currentAnim?.key === key && this.anims.isPlaying) return;
+      this.anims.play(key);
+      if (this.index && ['idle', 'fly', 'stunned'].includes(name)) this.anims.setProgress(0.45);   // les deux héros ne respirent pas ensemble
+    };
+    // un geste joué une seule fois, qui commence à l'instant at
+    const once = (name, at) => {
+      if (this.lastOnce === name + at) return;
+      this.lastOnce = name + at; this.specialUntil = 0;
+      this.anims.play(this.sheet + '_' + name);
+    };
+    const jump = (i) => {
+      const [, start, count] = HERO_ANIMS.jump;
+      this.anims.stop();
+      this.setTexture(this.sheet, start + Phaser.Math.Clamp(Math.floor(i), 0, count - 1));
+    };
+    if (this.stunned) return play('stunned');
+    if (time < this.knockUntil + 150) return once('hurt', this.knockUntil);
+    if (time - this.lastSwing < 333) return once('axe', this.lastSwing);
+    if (time < this.specialUntil) return;
+    if (this.flying || !this.grounded) this.landedAt = null;
+    if (this.flying) return play('fly');
+    // en l'air, la vitesse verticale choisit l'image ; à l'arrivée, il plie les genoux s'il ne court pas
+    if (!this.grounded) return jump(Math.min(15, (this.body.velocity.y + T.jumpSpeed) / 110.5 + 0.5));
+    this.landedAt ??= time;
+    // les bras levés : son ami est debout sur sa tête, ou ils portent le tronc à deux
+    if (time < Math.max(this.carryingUntil || 0, this.carryLogUntil || 0)) return play(moving ? 'carryRun' : 'carry');
+    if (moving) return play('run');
+    if (time - this.landedAt < 295 && time > 1000) return jump(16 + (time - this.landedAt) / 73.7);
+    play('idle');
   }
 
   // Renvoie true si le coup a porté.
