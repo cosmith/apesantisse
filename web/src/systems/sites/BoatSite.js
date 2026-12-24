@@ -9,6 +9,7 @@ import { BuildSite } from './BuildSite.js';
 import { CarryLog } from './CarryLog.js';
 
 const HULL_DECK = 72;   // le pont, où l'on marche, à 72 px du haut de l'image de la coque : le bord avant cache les pieds
+const SAIL_UP = 196;    // le milieu de la voile, au-dessus du pont
 
 // Bateau volant : coque en bois (planche par planche), puis le mât porté à deux.
 // Une fois construit, il part quand les deux héros sont à bord et revient les chercher s'ils sont restés à quai.
@@ -45,9 +46,9 @@ export class BoatSite extends BuildSite {
     const addMast = (depth) => scene.add.image(cx + 10, bo.y + 4, 'tronc').setOrigin(0.03, 0.5).setAngle(-90).setDepth(depth);
     this.mastGhost = this.ghost(addMast(8.3));
     this.mast = addMast(8.5).setVisible(false);
-    this.ghost(addIcon(scene, cx + 10, bo.y - 210, 'sail').setScale(2.1).setDepth(8.4));
-    this.sail = addIcon(scene, cx + 10, bo.y - 210, 'sail').setScale(2.1).setDepth(8.6).setVisible(false);
-    this.prop = addIcon(scene, cx - w / 2 + 10, bo.y + 10, 'propeller').setScale(0.72).setDepth(9.1).setVisible(false);
+    this.ghost(scene.add.image(cx + 10, bo.y - SAIL_UP, 'voile').setDepth(8.4));
+    this.sail = scene.add.image(cx + 10, bo.y - SAIL_UP, 'voile').setDepth(8.6).setVisible(false);
+    this.prop = scene.add.image(cx - w / 2 + 10, bo.y + 10, 'helice').setDepth(9.1).setVisible(false);
     this.lamp = addIcon(scene, cx + w / 2 - 2, bo.y - 26, 'lantern').setScale(0.4).setDepth(20.6).setVisible(false);
     this.glow = scene.add.image(cx, bo.y + 120, glowKey(scene)).setTint(TINT.cyan).setBlendMode(Phaser.BlendModes.ADD).setScale(1.5, 0.35).setAlpha(0).setDepth(7);
     this.log = new CarryLog(scene, bo.mast.x, bo.mast.y, () => this.onMast(), (x) => Math.abs(x - (bo.signX + 150)) < 230);
@@ -95,8 +96,8 @@ export class BoatSite extends BuildSite {
     const sc = this.scene;
     this.showWhole();
     this.hull.body.enable = true;
-    this.sail.setVisible(true).setScale(2.1, 0.2);
-    sc.tweens.add({ targets: this.sail, scaleY: 2.1, duration: 600, ease: 'Back.Out' });
+    this.sail.setVisible(true).setScale(1, 0.1);
+    sc.tweens.add({ targets: this.sail, scaleY: 1, duration: 600, ease: 'Back.Out' });
     this.prop.setVisible(true); this.lamp.setVisible(true);
     sc.tweens.add({ targets: this.glow, alpha: 0.32, duration: 600 });
     this.state = 'docked';
@@ -187,7 +188,7 @@ export class BoatSite extends BuildSite {
   dress(time, delta, vx) {
     const x = this.hull.x, y = this.bo.y;
     this.mast.setPosition(x + 10, y + 4);
-    this.sail.setPosition(x + 10, y - 210).setAngle(-vx / 300 * 4 + Math.sin(time / 700) * 1.2);
+    this.sail.setPosition(x + 10, y - SAIL_UP).setAngle(-vx / 300 * 4 + Math.sin(time / 700) * 1.2);
     this.prop.setPosition(x - this.w / 2 + 10, y + 10);
     this.prop.angle += (vx ? 26 : 3) * delta / 16.7;
     this.lamp.setPosition(x + this.w / 2 - 2, y - 26).setAngle(Math.sin(time / 500) * 6 - vx / 300 * 8);

@@ -9,7 +9,7 @@ export const ICON_SHEETS = {
 const ICONS = {
   coin: ['i1', 0], wood: ['i1', 2], plank: ['i1', 3], nail: ['i1', 4], crystal: ['i1', 7], life: ['i1', 8], fly: ['i1', 9],
   heart: ['i1', 14], star: ['i1', 15], hammer: ['i1', 20], arrow: ['i1', 27], boomerang: ['i1', 36],
-  bridge: ['i2', 0], boat: ['i2', 2], sail: ['i2', 3], propeller: ['i2', 4], spring: ['i2', 6], lever: ['i2', 8],
+  bridge: ['i2', 0], boat: ['i2', 2], sail: ['i2', 3], spring: ['i2', 6], lever: ['i2', 8],
   crate: ['i2', 9], chest: ['i2', 11], padlock: ['i2', 12], sack: ['i2', 23], allCrystals: ['i2', 34], lantern: ['i2', 40], campfire: ['i2', 43],
 };
 // Formes de placeholders.js, si les planches manquent (sinon : le cristal).
