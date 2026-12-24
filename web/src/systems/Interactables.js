@@ -156,7 +156,7 @@ export class CrystalSwitch {
 export class Crate {
   constructor(scene, x, y) {
     this.scene = scene;
-    const key = [scene.U.id + '_caisse', 'caisse'].find(k => scene.textures.exists(k)), painted = !!key;   // celle de ce monde, sinon celle du ciel
+    const key = scene.U.id + '_caisse', painted = scene.textures.exists(key);
     this.sprite = (painted ? scene.add.image(x, y + 8, key) : addIcon(scene, x, y + 8, 'crate')).setOrigin(0.5, 0.95).setScale(painted ? 0.52 : 0.85).setDepth(6);
     this.base = this.sprite.scale;
     this.hits = 0; this.active = true; this.fresh = true;
