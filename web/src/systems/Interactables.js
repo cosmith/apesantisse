@@ -6,7 +6,7 @@ import { addIcon, ICON_SHEETS } from '../icons.js';
 import { State } from '../state.js';
 import { UI, TINT, TXT } from '../ui/theme.js';
 import { pillKey } from '../ui/widgets.js';
-import { glowKey, pedestalKey, stallBackKey, stallFrontKey } from '../ui/props.js';
+import { glowKey } from '../ui/props.js';
 import { floatText, playFx, chips } from './effects.js';
 
 // Tout ce qu'on peut frapper avec la hache en dehors des monstres et des chantiers (ceux-ci sont dans sites/).
@@ -90,14 +90,14 @@ export class Stall {
   constructor(scene, x, y, onOpen) {
     this.scene = scene;
     this.onOpen = onOpen;
-    scene.add.image(x, y + 6, stallBackKey(scene)).setOrigin(0.5, 1).setDepth(4.8);
+    scene.add.image(x, y + 6, 'etal').setOrigin(0.5, 1).setDepth(4.8);
     if (scene.textures.exists('marchand')) {
       // il salue derrière son comptoir, et cligne des yeux une boucle sur trois
       const loop = [0, 1, 2, 3, 4, 5, 6, 7], frames = [...loop, ...loop, 8, ...loop.slice(1)];
       if (!scene.anims.exists('marchand_idle')) scene.anims.create({ key: 'marchand_idle', frames: scene.anims.generateFrameNumbers('marchand', { frames }), frameRate: 8, repeat: -1 });
       scene.add.sprite(x, y - 154, 'marchand', 0).setDepth(4.9).play('marchand_idle');
     }
-    scene.add.image(x, y + 6, stallFrontKey(scene)).setOrigin(0.5, 1).setDepth(5);
+    scene.add.image(x, y + 6, 'comptoir').setOrigin(0.5, 1).setDepth(5);
     addIcon(scene, x - 96, y - 130, 'sack').setScale(0.5).setDepth(5.1);
     addIcon(scene, x + 96, y - 132, 'life').setScale(0.42).setDepth(5.1);
     const tag = scene.add.container(x, y - 352).setDepth(6);
@@ -116,7 +116,7 @@ export class CrystalSwitch {
   constructor(scene, x, y, onLit) {
     this.scene = scene;
     this.x = x; this.y = y;
-    this.base = scene.add.image(x, y + 8, pedestalKey(scene)).setOrigin(0.5, 1).setDepth(6);
+    this.base = scene.add.image(x, y + 8, 'socle').setOrigin(0.5, 1).setDepth(6);
     this.glow = scene.add.image(x, y - 108, glowKey(scene)).setTint(TINT.cyan).setBlendMode(Phaser.BlendModes.ADD).setScale(0.7).setAlpha(0).setDepth(6.1);
     this.sprite = addIcon(scene, x, y - 50, 'crystal').setOrigin(0.5, 1).setScale(0.92).setDepth(6.2);
     this.zone = new Phaser.Geom.Rectangle(x - 62, y - 170, 124, 170);

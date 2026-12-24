@@ -21,6 +21,7 @@ const COMMON_SHEETS = [
   ['marchand', 'assets/ui/marchand_etal.webp', 200],            // le marchand ambulant, derrière son étal
 ];
 const COMMON_IMAGES = [
+  ...['coque', 'coque_avant', 'tronc', 'planche', 'panneau', 'etal', 'comptoir', 'socle'].map(k => [k, `assets/objets/${k}.webp`]),
   ['cadre', 'assets/ui/cadre_panneau.webp'],
   ['logo', 'assets/ui/titre_logo.webp'],
   ['carte_monde', 'assets/ui/carte_monde.webp'],              // la carte d'un seul tenant, si un des morceaux manque

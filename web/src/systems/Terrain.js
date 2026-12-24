@@ -3,10 +3,9 @@ import { sfx } from '../sfx.js';
 import { addPiece } from '../art.js';
 import { platformTexture, PLATFORM_TOP } from '../placeholders.js';
 import { UI } from '../ui/theme.js';
-import { plankKey, PLANK_TOP } from '../ui/props.js';
 import { floatText, chips } from './effects.js';
 
-const PLANK_W = 190, PLANK_COST = COSTS.plank.wood;
+const PLANK_W = 190, PLANK_LINE = 0.18, PLANK_COST = COSTS.plank.wood;
 
 // Tout flotte : on saute à travers une plateforme par dessous, et on se pose dessus.
 export function oneWay(body) {
@@ -144,7 +143,7 @@ export class Terrain {
     const x = p.grounded ? p.x + p.facing * (PLANK_W / 2 + 30) : p.x + p.facing * 24;
     const y = p.grounded ? feet : feet + 14;
     sc.wood -= PLANK_COST;
-    const img = sc.add.image(x, y - PLANK_TOP + 26, plankKey(sc, PLANK_W)).setDepth(8);
+    const img = sc.add.image(x, y, 'planche').setOrigin(0.5, PLANK_LINE).setDepth(8);
     const zone = this.addGround(x, y, PLANK_W);
     zone.isPlank = true;
     sc.tweens.add({ targets: img, scale: { from: 0.5, to: 1 }, duration: 170, ease: 'Back.Out' });

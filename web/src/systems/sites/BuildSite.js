@@ -9,7 +9,6 @@ import { State } from '../../state.js';
 import { addIcon } from '../../icons.js';
 import { UI, TXT } from '../../ui/theme.js';
 import { pillKey } from '../../ui/widgets.js';
-import { boardKey } from '../../ui/props.js';
 import { floatText, playFx, chips } from '../effects.js';
 
 const GHOST = 0x3f86ff;
@@ -64,8 +63,8 @@ export class BuildSite {
     this.active = true; this.done = false;
     this.lastHit = [-99999, -99999]; this.lastCombo = -99999; this.lastWarn = -99999;
     this.ghosts = [];
-    scene.add.image(o.signX, o.y + 8, boardKey(scene)).setOrigin(0.5, 1).setScale(0.8).setDepth(6);
-    addIcon(scene, o.signX, o.y - 122, o.icon).setScale(0.56).setDepth(6);
+    scene.add.image(o.signX, o.y + 8, 'panneau').setOrigin(0.5, 1).setDepth(6);
+    addIcon(scene, o.signX, o.y - 102, o.icon).setScale(0.54).setDepth(6);
     const parts = [];
     if (this.needWood) parts.push({ ic: 'wood', need: this.needWood });
     if (this.needNails) parts.push({ ic: 'nail', need: this.needNails });
@@ -95,18 +94,23 @@ export class BuildSite {
     this.scene.tweens.add({ targets: all, alpha: 0, duration: 300, onComplete: () => all.forEach(o => o.destroy()) });
   }
 
-  // L'image de l'objet se déroule de gauche à droite, à mesure que les pièces sont posées (k de 0 à 1).
-  rollUp(img) { this.shown = this.unrolled = 0; return img.setCrop(0, 0, 0, img.height); }
-  unroll(img, k) {
-    const from = this.shown; this.shown = k * img.width;
+  // Les images de l'objet (de même taille) se déroulent de gauche à droite, à mesure que les pièces sont posées (k de 0 à 1).
+  rollUp(...images) {
+    this.images = images;
+    this.shown = this.unrolled = 0;
+    this.crop(0);
+  }
+  crop(w) { this.images.forEach(img => img.setCrop(0, 0, w, img.height)); }
+  unroll(k) {
+    const from = this.shown; this.shown = k * this.images[0].width;
     this.scene.tweens.addCounter({ from, to: this.shown, duration: 170, ease: 'Quad.Out', onUpdate: (c) => {
       const w = c.getValue();
       if (w < this.unrolled) return;   // une pièce posée juste après l'a déjà dépassé
       this.unrolled = w;
-      img.setCrop(0, 0, w, img.height);
+      this.crop(w);
     } });
   }
-  showWhole(img) { this.unrolled = img.width; img.setCrop(); }
+  showWhole() { this.unrolled = this.images[0].width; this.images.forEach(img => img.setCrop()); }
 
   refreshTag() {
     let i = 0;

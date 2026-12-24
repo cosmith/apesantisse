@@ -10,7 +10,8 @@ export class BridgeSite extends BuildSite {
     if (art) {
       const add = (depth) => scene.add.image(br.x - 20, br.y, art.key).setOrigin(0, art.line).setScale((br.w + 40) / art.width).setDepth(depth);
       this.ghost(add(7.5));
-      this.img = this.rollUp(add(8));
+      this.img = add(8);
+      this.rollUp(this.img);
     } else {
       // pas d'image peinte : les planches dessinées, presque invisibles tant qu'elles ne sont pas posées
       planks.forEach(pf => pf.img.setAlpha(0.22));
@@ -33,10 +34,10 @@ export class BridgeSite extends BuildSite {
       if (!this.img) { pf.img.setAlpha(1); sc.tweens.add({ targets: pf.img, y: { from: pf.img.y - 26, to: pf.img.y }, duration: 180, ease: 'Bounce.Out' }); }
     }
     this.open = upTo;
-    if (this.img) this.unroll(this.img, k);
+    if (this.img) this.unroll(k);
   }
   built() {
-    if (this.img) this.showWhole(this.img);
+    if (this.img) this.showWhole();
     this.planks.forEach(pf => { pf.zone.body.enable = true; });
     this.scene.say('Bravo ! Une belle passerelle toute neuve. Vous pouvez passer !');
   }
