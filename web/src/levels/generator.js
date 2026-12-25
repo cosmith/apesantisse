@@ -1,8 +1,10 @@
 // Fabrique un niveau d'environ 10 minutes pour un univers, en enchaînant des « morceaux »
 // (sauts, passerelle à construire, tremplin et trésor, courte échelle, zone de vol, bateau volant, feu de camp, monstres…).
-// Le même univers donne toujours le même niveau (graine = nom de l'univers).
+// L'ordre des morceaux est propre à chaque univers (route, dans universes.js).
+// Le même univers donne toujours le même niveau (graine = nom de l'univers), sauf la hauteur des falaises, qui suit les pouvoirs.
 // Le résultat a la même forme que levels/sky1.js.
 import { COSTS } from '../config.js';
+import { State } from '../state.js';
 import { cap, mid } from '../ui/typo.js';
 
 // idx : nombre d'univers déjà finis (difficulté). withShop : un marchand ambulant en chemin.
@@ -19,7 +21,7 @@ export function generateLevel(U, idx, withShop) {
     width: 0, spawn: [{ x: 160, y: 700 }, { x: 320, y: 700 }],
     platforms: [], decor: [], movers: [], solids: [], levers: [], bridges: [], boats: [], shops: [],
     trees: [], wood: [], coins: [], lifePotions: [], flyPotions: [], monsters: [], talks: [],
-    crates: [], springs: [], fires: [], chests: [],
+    crates: [], springs: [], fires: [], chests: [], duos: [],
   };
   let x = 0, y = 820;
   const plat = (t, px, py, w) => L.platforms.push({ t, x: px, y: py, w });
@@ -32,6 +34,8 @@ export function generateLevel(U, idx, withShop) {
   };
   const deco = (px, py, o = {}) => L.decor.push({ i: rnd.between(0, 2), x: px, y: py, s: rnd.realInRange(0.45, 0.6), o: 0.95, ...o });
   const talk = (px, text) => L.talks.push({ x: px, text });
+  // une explication complète dans le premier univers après le Ciel, puis quelques mots seulement
+  const teach = (px, long, short) => talk(px, idx > 1 ? short : long);
   const clampY = (v) => Phaser.Math.Clamp(v, 560, 860);
 
   // ---------- les morceaux
@@ -48,6 +52,11 @@ export function generateLevel(U, idx, withShop) {
     talk(0, `Bienvenue ${where}, {p1} et {p2} ! Ici aussi, tout flotte. Le cristal de gravité est gardé par ${U.boss.name}.`);
     L.crates.push({ x: 1390, y: 820 });
     talk(700, `Coupez les arbres pour avoir du bois, et cassez les caisses : il y a des clous dedans. On en aura besoin pour construire !`);
+    // des pièces que seul le double saut attrape
+    if (State.has('doubleSaut')) {
+      coins(1000, 300, 5);
+      if (idx === 1) talk(930, 'Des pièces tout là-haut ! Sautez, puis sautez encore en l\'air !');
+    }
     x = 1500; y = 820;
   };
 
@@ -77,7 +86,7 @@ export function generateLevel(U, idx, withShop) {
       L.springs.push({ x: sx, y, signX: sx - 140 });
       plat('rock', sx - 115, y - 490, 230);
       L.chests.push({ x: sx, y: y - 490, coins: 12 });
-      talk(x + 150, `Regardez ce plan : un tremplin ! Avec ${COSTS.spring.wood} bois et ${COSTS.spring.nails} clous, il vous enverra jusqu'au trésor, tout là-haut.`);
+      teach(x + 150, `Regardez ce plan : un tremplin ! Avec ${COSTS.spring.wood} bois et ${COSTS.spring.nails} clous, il vous enverra jusqu'au trésor, tout là-haut.`, 'Un tremplin à construire, et un trésor tout là-haut !');
     }
     if (!fight && rnd2.frac() < 0.8) L.crates.push({ x: treasure ? x + w - 180 : x + 430, y });
     if (fight && rnd2.frac() < 0.5) L.crates.push({ x: x + w - 260, y });
@@ -101,8 +110,13 @@ export function generateLevel(U, idx, withShop) {
   };
 
   const bridge = () => {
+    // un dernier nuage avec un arbre, pour ne jamais devoir repartir loin chercher du bois
+    x += 150;
+    plat('cloud', x, y, 520);
+    L.trees.push({ x: x + 170, y });
+    x += 520;
     L.bridges.push({ x, y, w: 600, signX: x - 70 });
-    talk(x - 450, `Oh, il manque un bout de chemin ! Frappez le chantier avec la hache : chaque coup pose une planche. Il faut ${COSTS.bridge.wood} bois.`);
+    teach(x - 450, `Oh, il manque un bout de chemin ! Frappez le chantier avec la hache : chaque coup pose une planche. Il faut ${COSTS.bridge.wood} bois.`, 'Oh, un bout de chemin à construire !');
     x += 600;
     plat('cloud', x, y, 700);
     coins(x + 100, y - 90, 5);
@@ -112,6 +126,7 @@ export function generateLevel(U, idx, withShop) {
 
   const mover = () => {
     const gap = 760;
+    y = clampY(y);
     const vertical = rnd.frac() < 0.5;
     if (vertical) L.movers.push({ t: 'rock', x: x + 280, y: y + 40, w: 200, dx: 0, dy: -200, ms: 2800 });
     else L.movers.push({ t: 'rock', x: x + 130, y, w: 200, dx: 300, dy: 0, ms: 3600 });
@@ -121,15 +136,19 @@ export function generateLevel(U, idx, withShop) {
     x += 500;
   };
 
+  // Trop haute pour un héros seul, même avec les pouvoirs qui font sauter plus haut.
   const cliff = () => {
+    const h = !State.has('doubleSaut') ? 340 : State.has('superSaut') ? 590 : 500;
     x += 150;
+    if (h > 340) y = 860;
     plat('cloud', x, y, 900);
-    talk(x + 100, `Ce gros bloc est trop haut pour sauter seul… Faites la courte échelle : l'un monte sur la tête de l'autre, puis saute ! Là-haut, un levier fera apparaître des marches.`);
-    const cx = x + 900, top = y - 340;
+    teach(x + 100, `Ce gros bloc est trop haut pour sauter seul… Faites la courte échelle : l'un monte sur la tête de l'autre, puis saute ! Là-haut, un levier fera apparaître des marches.`, 'Trop haut pour sauter seul… Vite, la courte échelle !');
+    const cx = x + 900, top = y - h;
     L.solids.push({ x: cx, y: top, w: 700, h: 1100 - top });
-    L.levers.push({ x: cx + 300, y: top, stairs: [{ t: 'cloud', x: cx - 320, y: y - 110, w: 170 }, { t: 'cloud', x: cx - 170, y: y - 220, w: 170 }] });
+    L.levers.push({ x: cx + 300, y: top, stairs: [{ t: 'cloud', x: cx - 320, y: y - h / 3, w: 170 }, { t: 'cloud', x: cx - 170, y: y - h * 2 / 3, w: 170 }] });
     mon(anyWalker(), x + 450, y - 60, 160);
     coins(cx + 120, top - 90, 5);
+    L.chests.push({ x: cx + 560, y: top, coins: 8 });
     x = cx + 700; y = top;
   };
 
@@ -138,13 +157,14 @@ export function generateLevel(U, idx, withShop) {
     y = clampY(y);
     plat('cloud', x, y, 600);
     L.flyPotions.push({ x: x + 420, y: y - 80 });
-    talk(x, `Une potion de vol ! Touchez-la : vous volerez tous les deux un petit moment. Haut et bas pour monter et descendre.`);
+    teach(x, `Une potion de vol ! Touchez-la : vous volerez tous les deux un petit moment. Haut et bas pour monter et descendre.`, 'Une potion de vol ! Allez, on s\'envole !');
     x += 600;
     const gap = 2000;
     for (let i = 0; i < 9; i++) coins(x + 150 + i * 210, 420 + Math.sin(i / 1.4) * 180, 2);
     for (let i = 0; i < 2 + extra; i++) monAir(x + 450 + i * 650, 380 + (i % 2) * 260, null, 200);
     L.decor.push({ i: 0, x: x + 1000, y: 320, s: 0.5, float: true }, { i: 2, x: x + 1600, y: 700, s: 0.45, float: true });
-    plat('rock', x + 950, 760, 180);   // petite île pour se poser si la potion s'arrête
+    plat('rock', x + 950, 760, 180);   // petite île pour se poser si la potion s'arrête, et son trésor
+    L.chests.push({ x: x + 1040, y: 760, coins: 8 });
     x += gap;
     y = 760;
     plat('cloud', x, y, 800);
@@ -154,16 +174,32 @@ export function generateLevel(U, idx, withShop) {
 
   const boat = () => {
     x += 120;
+    y = clampY(y);
     plat('cloud', x, y, 900);
     L.trees.push({ x: x + 110, y }, { x: x + 590, y }, { x: x + 720, y });
     L.crates.push({ x: x + 480, y });
     const gap = 1700;
     // le mât : un grand tronc posé sur le quai, à porter à deux jusqu'au chantier
     L.boats.push({ signX: x + 830, y, x0: x + 900, x1: x + 900 + gap - 380, w: 380, mast: { x: x + 330, y } });
-    talk(x, `Un grand vide… Construisons un bateau volant ! Du bois pour la coque, et ce grand tronc pour le mât : il faut le porter à deux.`);
+    teach(x, `Un grand vide… Construisons un bateau volant ! Du bois pour la coque, et ce grand tronc pour le mât : il faut le porter à deux.`, 'Un grand vide… Au travail, on construit un bateau volant !');
     for (let i = 0; i < 3; i++) coins(x + 1150 + i * 420, y - 130, 4);
     monAir(x + 900 + gap / 2, y - 250, null, 180);
     x += 900 + gap;
+    plat('cloud', x, y, 600);
+    coins(x + 100, y - 90, 5);
+    x += 600;
+  };
+
+  // deux cristaux à frapper ensemble : un pont de nuages apparaît au-dessus d'un trou trop large pour le double saut
+  const duo = () => {
+    const gap = 1400;
+    x += 150;
+    y = clampY(y);
+    plat('cloud', x, y, 1000);
+    const steps = [0, 1, 2, 3, 4].map(i => ({ t: 'cloud', x: x + 1060 + i * 260, y: y - (i % 2 ? 40 : 0), w: 200 }));
+    L.duos.push({ switches: [{ x: x + 120, y }, { x: x + 880, y }], steps });
+    talk(x + 40, 'Deux cristaux ! Chacun le sien, et frappez-les en même temps !');
+    x += 1000 + gap;
     plat('cloud', x, y, 600);
     coins(x + 100, y - 90, 5);
     x += 600;
@@ -204,8 +240,9 @@ export function generateLevel(U, idx, withShop) {
   };
 
   // ---------- le plan du niveau
-  start(); field(false, true); hops(); bridge(); field(true); mover(); cliff(); hops(); fly(); field();
-  boat();
+  const pieces = { hops, bridge, mover, cliff, fly, boat, duo, champ: () => field(), tresor: () => field(false, true), combat: () => field(true) };
+  start();
+  U.route.split(' ').forEach(name => pieces[name]());
   if (withShop) shop();
   hops(); field(true); rest(); arena();
   return L;

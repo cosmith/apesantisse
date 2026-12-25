@@ -2,7 +2,7 @@ import { TUNING as T, SHIELD_SCALE } from '../config.js';
 import { sfx } from '../sfx.js';
 import { UI } from '../ui/theme.js';
 import { clayImage } from '../ui/clay.js';
-import { floatText, playFx } from '../systems/effects.js';
+import { floatText, playFx, flash } from '../systems/effects.js';
 import { creature3d, turn, animKey, bottomOf } from './creature3d.js';
 
 // Un boss. Il est protégé par un bouclier qui ne tombe que si les deux joueurs
@@ -35,9 +35,15 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
     this.nextAttack = 0;
     this.nextSummon = 0;
     this.stunUntil = 0;
+    this.bumpAt = -9999;               // dernier coup reçu par le bouclier
     this.attackIndex = 0;
     this.shield = clayImage(scene, x, y, 'bouclier').setDepth(15).setTint(this.color);
   }
+
+  // Combien de parts de sa vie il lui reste (bossRounds au début).
+  get rounds() { return Math.ceil(this.hp / this.maxHp * T.bossRounds - 0.001); }
+  // Après une pause, tout ce qui était prévu est repoussé d'autant.
+  postpone(ms) { this.nextAttack += ms; this.nextSummon += ms; this.stunUntil += ms; }
 
   get vulnerable() { return this.state === 'stunned'; }
 
@@ -84,7 +90,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
     if (Math.abs(avg - this.x) > 40 && (avg < this.x) !== this.flipX) turn(this, this.model, avg < this.x);
     this.shield.setPosition(this.x, this.y);
     this.shield.setVisible(this.state === 'shield' || this.state === 'sleep');
-    this.shield.setAlpha(0.88 + Math.sin(time / 240) * 0.12).setScale(SHIELD_SCALE * (1 + Math.sin(time / 520) * 0.02));
+    this.shield.setAlpha(0.88 + Math.sin(time / 240) * 0.12).setScale(SHIELD_SCALE * (1 + Math.sin(time / 520) * 0.02 + Math.max(0, 1 - (time - this.bumpAt) / 180) * 0.08));
   }
 
   // Joue une animation de son modèle, sans la relancer si elle est déjà en cours.
@@ -108,23 +114,31 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
   raiseShield() {
     this.state = 'shield';
     this.setAngle(0);
-    this.nextAttack = this.scene.time.now + 1500;
+    const now = this.scene.time.now;
+    this.nextAttack = now + 1500;
+    // le bouclier pique : le temps de s'écarter, il ne fait pas mal
+    this.scene.players.forEach(p => { p.invulnUntil = Math.max(p.invulnUntil, now + 1500); });
     this.scene.fight.onShieldBack();
   }
 
   takeHit(dmg) {
     if (!this.vulnerable) {
       floatText(this.scene, this.x, this.y - 180, 'Bouclier !', UI.magic);
+      this.bumpAt = this.scene.time.now;
+      this.scene.fight.onShieldHit();
       return false;
     }
-    this.hp = Math.max(0, this.hp - dmg);
-    this.setAlpha(0.4);
-    this.scene.time.delayedCall(100, () => this.active && this.setAlpha(1));
+    // un étourdissement ne peut pas lui enlever plus d'une part de sa vie : après, le bouclier revient
+    const floor = this.maxHp * (this.rounds - 1) / T.bossRounds;
+    this.hp = Math.max(floor, this.hp - dmg);
     floatText(this.scene, this.x, this.y - 180, `-${dmg}`, UI.xp);
     if (this.hp <= 0) {
       this.state = 'dead';
       this.scene.fight.onDefeated();
+      return true;
     }
+    flash(this);
+    if (this.hp <= floor) this.raiseShield();
     return true;
   }
 }

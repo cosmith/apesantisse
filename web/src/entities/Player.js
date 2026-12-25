@@ -51,6 +51,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.specialUntil = 0;
     this.tilt = 0;
     this.landedAt = null;                 // quand il a touché le sol (null : il est en l'air)
+    this.moverUntil = 0;                  // il est posé sur un rocher qui bouge ou un bateau (voir setupColliders)
+    this.lastDir = 1;                     // la dernière direction appuyée
+    this.walkFrom = 0;                    // reposé par Plume : il attend un peu avant de repartir
+    this.airFrom = 0; this.fallSpeed = 0;
+    this.forgetKeys();
 
     this.tag = nameTag(scene, this.playerName, opts.color.id).setPosition(x, y).setDepth(22);
     this.lastPlank = -9999;
@@ -78,8 +83,33 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   set potions(v) { State.d.players[this.index].potions = v; }
 
   get flying() { return this.scene.time.now < this.flyUntil; }
-  get grounded() { return this.body.blocked.down || this.body.touching.down || !!this.friendBelow; }
+  // Phaser met aussi touching.down quand il traverse un monstre : seul compte le contact avec ce qui porte.
+  get grounded() { const b = this.body; return b.blocked.down || (b.touching.down && this.scene.time.now < this.moverUntil) || !!this.friendBelow; }
   get stunned() { return this.scene.time.now < this.stunUntil; }
+
+  // Oublie les appuis gardés en mémoire (saut et hache), et le bord qu'il vient de quitter.
+  forgetKeys() { this.jumpAsked = this.swingAsked = this.lastGround = -9999; }
+
+  // Marche : la dernière touche appuyée gagne si les deux directions sont tenues.
+  walkDir(time, k, edge) {
+    if (edge.left) this.lastDir = -1;
+    if (edge.right) this.lastDir = 1;
+    if (edge.left || edge.right) this.walkFrom = 0;
+    if (time < this.walkFrom) return 0;
+    if (k.left.isDown && k.right.isDown) return this.lastDir;
+    return k.left.isDown ? -1 : k.right.isDown ? 1 : 0;
+  }
+
+  // Le bruit et la poussière d'un vrai atterrissage (pas les petites secousses d'un rocher qui bouge).
+  feelLanding(time) {
+    if (this.grounded) {
+      if (this.fallSpeed > 500 && time - this.airFrom > T.landMs) {
+        sfx.land();
+        playFx(this.scene, 'puff', this.x, this.body.bottom - 8, 0.35);
+      }
+      this.airFrom = time; this.fallSpeed = 0;
+    } else this.fallSpeed = this.flying ? 0 : this.body.velocity.y;
+  }
 
   update(time) {
     const k = this.keys, body = this.body, edge = {};
@@ -87,16 +117,17 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     for (const n in k) edge[n] = Phaser.Input.Keyboard.JustDown(k[n]);
     const shoot = this.shootQueued; this.shootQueued = false;
 
-    if (this.grounded) this.airJumps = 0;
+    this.feelLanding(time);
+    if (this.grounded) { this.airJumps = 0; this.lastGround = time; }
+    if (edge.up) this.jumpAsked = time;
     if (this.stunned) {
+      this.forgetKeys();
       body.setVelocityX(body.velocity.x * 0.9);
     } else {
       if (time > this.knockUntil) {
         // ralenti quand on porte quelque chose de lourd à deux (remis à 1 chaque image)
         const speed = this.speed * this.speedMul;
-        let vx = 0;
-        if (k.left.isDown) vx -= speed;
-        if (k.right.isDown) vx += speed;
+        const vx = this.walkDir(time, k, edge) * speed;
         body.setVelocityX(vx);
         if (vx) this.facing = Math.sign(vx);
       }
@@ -105,27 +136,36 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         let vy = 0;
         if (k.up.isDown) vy -= T.flySpeed;
         if (k.down.isDown) vy += T.flySpeed;
+        if (this.y < T.flyTop) vy = Math.max(0, vy);
+        this.forgetKeys();
         if (time > this.knockUntil) body.setVelocityY(vy);
       } else {
         body.setAllowGravity(true);
-        if (edge.up && this.grounded) {
+        const boosted = time < (this.boostUntil || 0);   // lancé par un tremplin
+        const lateJump = time - this.lastGround < T.coyoteMs && time > this.knockUntil && !boosted;
+        if (time - this.jumpAsked < T.jumpBufferMs && (this.grounded || lateJump)) {
+          this.jumpAsked = this.lastGround = -9999;
           body.setVelocityY(-this.jump);
           this.friendBelow = null;
           sfx.jump();
         } else if (edge.up && State.has('doubleSaut') && this.airJumps < 1) {
           // double saut (pouvoir du Ciel)
           this.airJumps++;
+          this.jumpAsked = -9999;
           body.setVelocityY(-this.jump * 0.85);
           playFx(this.scene, 'puff', this.x, this.y + 60, 0.4);
           sfx.jump();
         }
         // (pas de saut raccourci pendant l'élan d'un tremplin)
-        if (!k.up.isDown && body.velocity.y < -T.jumpCut && time > this.knockUntil && time > (this.boostUntil || 0)) body.setVelocityY(-T.jumpCut);
+        if (!k.up.isDown && body.velocity.y < -T.jumpCut && time > this.knockUntil && !boosted) body.setVelocityY(-T.jumpCut);
       }
-      if (edge.action && k.down.isDown && !this.flying) {
+      const plank = edge.action && k.down.isDown && !this.flying;
+      if (edge.action) this.swingAsked = plank ? -9999 : time;
+      if (plank) {
         // bas + hache : poser une planche
         if (time - this.lastPlank > 320) { this.lastPlank = time; this.scene.terrain.placePlank(this); }
-      } else if (edge.action && time - this.lastSwing > T.axeCooldown) {
+      } else if (time - this.swingAsked < T.axeBufferMs && time - this.lastSwing > T.axeCooldown) {
+        this.swingAsked = -9999;
         this.lastSwing = time;
         sfx.swing();
         this.scene.combat.strike(this);
@@ -136,6 +176,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.scene.combat.shoot(this, this.rangedWeapon);
       } else if (shoot && !this.rangedWeapon && time - this.lastShot > 3000) {
         this.lastShot = time;
+        sfx.nope();
         floatText(this.scene, this.x, this.y - 130, 'Pas d\'arme à distance (voir le marché)', UI.white, 24);
       }
     }
@@ -151,8 +192,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     this.speedMul = 1;
-    // dernier endroit sûr (jamais un bateau, un rocher qui bouge ou une planche posée : ils peuvent ne plus être là)
-    if (body.blocked.down && !this.flying && time > (this.unsafeUntil || 0)) this.lastSafe = { x: this.x, y: this.y - 10 };
+    // dernier endroit sûr (jamais tout au bord, ni un bateau, un rocher qui bouge ou une planche posée : ils peuvent ne plus être là)
+    if (body.blocked.down && !this.flying && time > (this.unsafeUntil || 0) && [-60, 60].every(d => this.scene.terrain.groundAt(this.x + d, body.bottom))) this.lastSafe = { x: this.x, y: this.y - 10 };
     this.updateLook(time);
   }
 
@@ -165,7 +206,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.tilt += ((this.flying ? this.facing * (this.body.velocity.y / T.flySpeed) * 12 : 0) - this.tilt) * 0.14;
     this.setAngle(!this.stunned && (this.flying || Math.abs(this.tilt) > 0.5) ? this.tilt : 0);
     this.updateAnim(time, moving);
-    this.setAlpha(time < this.invulnUntil && !this.stunned ? (Math.floor(time / 80) % 2 ? 0.35 : 1) : 1);
+    this.setAlpha(time < this.invulnUntil && !this.stunned ? (Math.floor(time / 170) % 2 ? 0.65 : 1) : 1);
 
     const tagY = this.y - 82;
     // les deux étiquettes ne se recouvrent jamais : quand les héros sont collés, la seconde monte d'un cran
@@ -252,6 +293,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   teleport(x, y) {
     this.body.reset(x, y);
+    this.forgetKeys();
     this.invulnUntil = this.scene.time.now + 1200;
   }
 }

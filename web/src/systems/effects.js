@@ -15,6 +15,12 @@ export function playFx(scene, name, x, y, scale = 0.8) {
   s.once('animationcomplete', () => s.destroy());
 }
 
+// Un éclair blanc sur ce qui vient d'être touché.
+export function flash(sprite, ms = 70) {
+  sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+  sprite.scene.time.delayedCall(ms, () => sprite.active && sprite.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
+}
+
 // n billes qui partent dans tous les sens.
 export function burst(scene, x, y, tint, n) {
   for (let i = 0; i < n; i++) {

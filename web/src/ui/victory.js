@@ -1,3 +1,4 @@
+import { sfx } from '../sfx.js';
 import { GAME_W } from '../config.js';
 import { State } from '../state.js';
 import { addIcon } from '../icons.js';
@@ -41,8 +42,17 @@ export function showVictory(scene) {
     const total = 54 + 14 + Math.max(v.width, l.width), x0 = x - total / 2;
     fix(addImage(x0 + 27, y).setScale(0.42));
     v.x = l.x = x0 + 68;
+    return v;
   };
-  result(0, (x, y) => addIcon(scene, x, y, 'coin'), `${scene.gold}`, 'pièces');
+  // les pièces gagnées dans ce niveau défilent, avec leur son
+  const coins = result(0, (x, y) => addIcon(scene, x, y, 'coin'), `${scene.earned}`, 'pièces gagnées');
+  let heard = 0;
+  coins.setText('0');
+  scene.tweens.addCounter({ from: 0, to: 1, delay: 700, duration: 800, onUpdate: (c) => {
+    const k = c.getValue();
+    coins.setText(String(Math.round(scene.earned * k)));
+    if (scene.earned && Math.floor(k * 8) > heard) { heard++; sfx.coin(); }
+  } });
   result(1, (x, y) => addIcon(scene, x, y, 'star'), `${scene.kills}`, 'monstres');
   result(2, (x, y) => clayImage(scene, x, y, 'horloge'), `${Math.floor(secs / 60)} min ${String(secs % 60).padStart(2, '0')}`, 'temps');
 

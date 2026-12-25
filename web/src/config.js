@@ -12,7 +12,12 @@ export const TUNING = {
   gravity: 1500,        // « pesanteur » des bottes magiques des héros
   runSpeed: 430,
   jumpSpeed: 880,       // saut d'environ 2 héros de haut
-  jumpCut: 320,         // relâcher la touche = saut plus petit
+  jumpCut: 520,         // relâcher la touche = saut plus petit (vitesse qui reste, px/s : plus grand = petits sauts plus hauts)
+  coyoteMs: 120,        // on peut encore sauter ce temps-là après avoir quitté le bord
+  jumpBufferMs: 140,    // un saut demandé un peu avant de toucher le sol part dès l'arrivée
+  ledgePx: 26,          // un saut trop court de si peu est rattrapé : le héros est posé sur le bord
+  landMs: 150,          // il faut être resté en l'air ce temps-là pour que l'atterrissage s'entende
+  flyTop: 200,          // en vol, on ne monte pas plus haut (sinon on sort de l'écran)
   flySpeed: 470,
   flyDuration: 10000,   // durée de la potion de vol (ms)
   maxHp: 50,
@@ -24,9 +29,15 @@ export const TUNING = {
   bagPotionHeal: 25,
   koPotions: 5,
   axeCooldown: 340,
+  axeBufferMs: 250,     // un coup demandé trop tôt part dès que la hache est prête
   axeReach: 160,
   fallY: 1150,          // en dessous : Plume rattrape le joueur
+  rescuePauseMs: 450,   // reposé par Plume, il ne repart pas tout seul vers le vide si la touche est restée appuyée
+  rescueFar: 700,       // si l'ami est plus loin derrière que ça, Plume repose le héros là où il était
+  reviveReach: 110,     // un héros à 0 PV est relevé par son ami qui vient aussi près
   switchWindowMs: 4000, // temps pour frapper les 2 cristaux du boss
+  duoWindowMs: 1200,    // pareil pour les 2 cristaux qui ouvrent un pont
+  bossRounds: 3,        // le bouclier du boss revient à chaque part de sa vie perdue
   bossStunMs: 9000,
 };
 

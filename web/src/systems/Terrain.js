@@ -40,6 +40,10 @@ export class Terrain {
     oneWay(zone.body);
     return zone;
   }
+  // Y a-t-il un sol fixe en x, dont le dessus est à la hauteur y ?
+  groundAt(x, y) {
+    return [this.platforms, this.solids].some(g => g.getChildren().some(({ body: b }) => b.enable && x > b.x && x < b.right && Math.abs(b.y - y) < 12));
+  }
   reveal(pf, delay = 0) {
     this.scene.tweens.add({ targets: pf.img, alpha: 1, delay, duration: 350, onStart: () => { pf.zone.body.enable = true; sfx.build(); } });
   }

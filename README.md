@@ -32,9 +32,9 @@ Ce qui se règle sans toucher au reste :
 
 | Quoi | Où |
 | --- | --- |
-| Vitesses, PV, dégâts, coûts des constructions, touches | `src/config.js` |
+| Vitesses, sauts, délais d'aide aux joueurs, PV, dégâts, manches des boss, coûts des constructions, touches | `src/config.js` |
 | Objets du marché et de l'atelier, prix | `src/items.js` (règles d'achat : `src/shop.js`) |
-| Mondes : monstres, boss, pouvoirs | `src/universes.js` (leurs images : `src/creatures3d.js`) |
+| Mondes : monstres, boss, pouvoirs, ordre des morceaux du niveau (`route`) | `src/universes.js` (leurs images : `src/creatures3d.js`) |
 | Carte : place des îles, ordre d'ouverture | `src/worldmap.js` |
 | La partie sauvegardée | `src/state.js` |
 

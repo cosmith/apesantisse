@@ -82,7 +82,7 @@ export class Loot {
     const sc = this.scene;
     switch (s.kind) {
       case 'coin':
-        sc.gold += 1; sfx.coin(); sc.hud.bump('gold'); return true;
+        sc.gold += 1; sc.earned += 1; sfx.coin(); sc.hud.bump('gold'); return true;
       case 'wood':
         sc.wood += 1; sfx.wood(); floatText(sc, s.x, s.y - 30, '+1 bois', UI.wood, 28); sc.hud.bump('wood'); return true;
       case 'nail':
