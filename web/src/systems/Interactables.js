@@ -98,11 +98,13 @@ export class Stall {
   onHit() { this.onOpen(); }
 }
 
-// Cristal du boss : reste allumé un court moment après un coup.
+// Cristal à frapper à deux (chez le boss, ou pour ouvrir un pont) : il reste allumé windowMs après un coup.
 const BEADS = 16, RING_R = 80;   // l'anneau de billes qui dit combien de temps il reste
 export class CrystalSwitch {
-  constructor(scene, x, y, onLit) {
+  constructor(scene, x, y, onLit, windowMs = T.switchWindowMs) {
     this.scene = scene;
+    this.windowMs = windowMs;
+    this.hintUntil = 0;
     this.x = x; this.y = y;
     this.base = scene.add.image(x, y + 8, 'socle').setOrigin(0.5, 1).setDepth(6);
     this.glow = scene.add.image(x, y - 108, glowKey(scene)).setTint(TINT.cyan).setBlendMode(Phaser.BlendModes.ADD).setScale(0.7).setAlpha(0).setDepth(6.1);
@@ -121,20 +123,21 @@ export class CrystalSwitch {
   getBounds() { return this.zone; }
   onHit() {
     const sc = this.scene;
-    this.litUntil = sc.time.now + T.switchWindowMs;
+    this.litUntil = sc.time.now + this.windowMs;
     sfx.lever();
     playFx(sc, 'sparkle', this.x, this.y - 110, 0.7);
     sc.tweens.add({ targets: this.sprite, scale: { from: 1.15, to: 0.92 }, duration: 220, ease: 'Back.Out' });
     this.onLit();
   }
   reset() { this.litUntil = 0; }
+  hint() { this.hintUntil = this.scene.time.now + 600; }
   update(time) {
     const lit = this.lit;
     // éteint : sombre et immobile. Allumé : brillant, avec un halo et un anneau de billes qui s'en vont une à une.
     this.sprite.setTint(lit ? 0xffffff : 0x7a70b0);
     this.sprite.y = this.y - 50 + (lit ? Math.sin(time / 130) * 5 : Math.sin(time / 600 + this.x) * 3);
-    this.glow.setAlpha(lit ? 0.6 + Math.sin(time / 110) * 0.2 : 0.12);
-    const left = lit ? (this.litUntil - time) / T.switchWindowMs : 0;
+    this.glow.setAlpha(lit ? 0.6 + Math.sin(time / 110) * 0.2 : time < this.hintUntil ? 0.75 : this.active ? 0.22 + Math.sin(time / 320) * 0.12 : 0);
+    const left = lit ? (this.litUntil - time) / this.windowMs : 0;
     this.ring.forEach((b, i) => b.setVisible(i < left * BEADS).setTint(left < 0.3 ? TINT.missing : TINT.magic));
   }
 }

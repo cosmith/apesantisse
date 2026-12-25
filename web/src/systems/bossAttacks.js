@@ -8,13 +8,14 @@ import { beamKey } from '../ui/lights.js';
 import { floatText, playFx, burst } from './effects.js';
 
 const ADD = Phaser.BlendModes.ADD, DAMAGE = 5;
+const WARN = 0xfff27a;   // les annonces ont toujours la même couleur : celle du boss peut se perdre dans le décor
 const RING = 220, BOLT = 640;   // largeur de l'anneau qui annonce une attaque, longueur d'un éclair (images « cible » et « eclair_… »)
 
 // Annonce au sol : un anneau (et une colonne de lumière) là où l'attaque va tomber.
-function warnSpot(sc, x, y, color, w, column = false) {
-  const parts = [clayImage(sc, x, y + 4, 'cible').setTint(color).setScale(w * 1.25 / RING, Math.min(1, w * 1.25 / RING)).setDepth(9)];
-  if (column) parts.push(sc.add.image(x, y, beamKey(sc)).setOrigin(0.5, 1).setTint(color).setBlendMode(ADD).setDisplaySize(w, y + 40).setAlpha(0.3).setDepth(9));
-  parts.forEach(o => sc.tweens.add({ targets: o, alpha: o.alpha * 0.45, duration: 150, yoyo: true, repeat: -1 }));
+function warnSpot(sc, x, y, w, column = false) {
+  const parts = [clayImage(sc, x, y + 4, 'cible').setTint(WARN).setScale(w * 1.25 / RING, Math.min(1, w * 1.25 / RING)).setDepth(9)];
+  if (column) parts.push(sc.add.image(x, y, beamKey(sc)).setOrigin(0.5, 1).setTint(WARN).setBlendMode(ADD).setDisplaySize(w, y + 40).setAlpha(0.3).setDepth(9));
+  parts.forEach(o => sc.tweens.add({ targets: o, alpha: o.alpha * 0.45, duration: 190, yoyo: true, repeat: -1 }));
   return { destroy: () => parts.forEach(o => { sc.tweens.killTweensOf(o); o.destroy(); }) };
 }
 
@@ -44,7 +45,7 @@ function lightning(sc, x0, y0, x1, y1, color) {
 // Un éclair (ou glaçon, comète…) qui tombe là où un joueur se tient.
 function strike(sc, boss) {
   const { x } = Phaser.Utils.Array.GetRandom(sc.players), floor = boss.arena.floorY;
-  announce(sc, warnSpot(sc, x, floor, boss.color, 170, true), 1200, () => {
+  announce(sc, warnSpot(sc, x, floor, 170, true), 1200, () => {
     lightning(sc, boss.x, boss.y + 80, x, floor, boss.color);
     sfx.zap();
     for (const p of sc.players) if (Math.abs(p.x - x) < 80) p.hurt(DAMAGE, x);
@@ -58,7 +59,7 @@ function rain(sc, boss) {
   for (let i = 0; i < 3; i++) spots.push(Phaser.Math.Between(x0 + 150, x1 - 150));
   spots.forEach((x, i) => {
     const y = groundBelow(sc, boss.arena, x);
-    announce(sc, warnSpot(sc, x, y, boss.color, 130), 900 + i * 120, () => fallingOrb(sc, x, y, boss.color));
+    announce(sc, warnSpot(sc, x, y, 130), 900 + i * 120, () => fallingOrb(sc, x, y, boss.color));
   });
   sfx.zap();
 }
@@ -68,6 +69,7 @@ function fallingOrb(sc, x, y, color) {
   sc.tweens.add({ targets: ball, scaleX: 0.94, duration: 90, yoyo: true, repeat: -1 });
   sc.tweens.add({ targets: ball, y: y - 22, duration: 430, ease: 'Quad.In', onComplete: () => {
     ball.destroy();
+    sfx.boom();
     burst(sc, x, y - 10, color, 8);
     playFx(sc, 'hit', x, y - 30, 0.7);
     const ring = clayImage(sc, x, y + 4, 'cible').setTint(color).setScale(0.4).setDepth(9);
@@ -85,7 +87,7 @@ function groundBelow(sc, arena, x) {
 function wave(sc, boss) {
   const { floorY } = boss.arena;
   floatText(sc, boss.x, floorY - 260, 'Sautez !', UI.white, 48);
-  announce(sc, warnSpot(sc, boss.x, floorY, boss.color, 260), 700, () => {
+  announce(sc, warnSpot(sc, boss.x, floorY, 260), 700, () => {
     rollingWave(sc, boss, -1);
     rollingWave(sc, boss, 1);
     sfx.zap();

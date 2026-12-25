@@ -1,5 +1,8 @@
 // Les 10 univers d'Apesantisse. Chaque univers a ses monstres, son boss, son cristal et un pouvoir.
 // id : aussi le préfixe de ses images (voir art.js). crystal : case de son cristal sur la 2e planche d'icônes.
+// route : les morceaux du niveau, dans l'ordre (voir levels/generator.js) : hops (sauts), champ (arbres et monstres),
+// tresor (tremplin et coffre), combat, bridge (passerelle), mover (rocher qui bouge), cliff (courte échelle), fly (vol),
+// boat (bateau volant), duo (deux cristaux à frapper ensemble). Le Ciel est fait à la main (levels/sky1.js).
 // final : la Ville est le dernier univers. Gravélius le Flottant, le magicien qui a volé la pesanteur, s'y cache ;
 // elle s'ouvre quand les 9 autres cristaux sont trouvés.
 
@@ -21,6 +24,7 @@ export const UNIVERSES = [
   },
   {
     id: 'volcans', name: 'Les Volcans', crystal: 25,
+    route: 'tresor mover duo bridge combat fly hops cliff hops',
     monsters: [
       M('Gluant de lave', 0, { hp: 20, damage: 6, speed: 70 }),
       M('Salamandre', 1, { hp: 25, damage: 7, speed: 110 }),
@@ -33,6 +37,7 @@ export const UNIVERSES = [
   },
   {
     id: 'espace', name: "L'Espace", crystal: 26,
+    route: 'fly hops duo tresor mover combat fly champ mover',
     monsters: [
       M('Petit martien', 0, { hp: 20, damage: 6, speed: 85 }),
       M('Astéroïde cornu', 1, { hp: 35, damage: 8, speed: 70, flying: true }),
@@ -45,6 +50,7 @@ export const UNIVERSES = [
   },
   {
     id: 'sous_terre', name: 'Sous la Terre', crystal: 27,
+    route: 'bridge combat cliff duo tresor hops bridge champ cliff',
     monsters: [
       M('Taupe mineuse', 0, { hp: 25, damage: 7, speed: 85 }),
       M('Ver de terre', 1, { hp: 20, damage: 6, speed: 60 }),
@@ -57,6 +63,7 @@ export const UNIVERSES = [
   },
   {
     id: 'mer', name: 'La Mer', crystal: 28,
+    route: 'champ boat hops duo combat tresor boat fly champ',
     monsters: [
       M('Crabe grognon', 0, { hp: 25, damage: 7, speed: 90 }),
       M('Poisson-globe', 1, { hp: 30, damage: 8, speed: 70, flying: true }),
@@ -69,6 +76,7 @@ export const UNIVERSES = [
   },
   {
     id: 'glace', name: 'La Glace', crystal: 29,
+    route: 'hops mover tresor duo mover combat cliff hops mover',
     monsters: [
       M('Bonhomme de neige', 0, { hp: 25, damage: 7, speed: 70 }),
       M('Pingouin glisseur', 1, { hp: 25, damage: 7, speed: 120 }),
@@ -81,6 +89,7 @@ export const UNIVERSES = [
   },
   {
     id: 'jungle', name: 'La Jungle', crystal: 30,
+    route: 'hops tresor duo hops fly combat bridge champ fly',
     monsters: [
       M('Singe voleur', 0, { hp: 25, damage: 7, speed: 110 }),
       M('Plante gloutonne', 1, { hp: 40, damage: 9, speed: 40 }),
@@ -93,6 +102,7 @@ export const UNIVERSES = [
   },
   {
     id: 'chateau', name: 'Le Château hanté', crystal: 31,
+    route: 'cliff duo combat tresor cliff champ mover hops boat',
     monsters: [
       M('Petit fantôme', 0, { hp: 20, damage: 6, speed: 80, flying: true }),
       M('Armure hantée', 1, { hp: 40, damage: 9, speed: 65 }),
@@ -105,6 +115,7 @@ export const UNIVERSES = [
   },
   {
     id: 'bonbons', name: 'Le Monde des Bonbons', crystal: 32,
+    route: 'tresor hops duo champ bridge combat fly hops boat',
     monsters: [
       M('Ourson gélifié', 0, { hp: 25, damage: 7, speed: 85 }),
       M('Sucette sauteuse', 1, { hp: 25, damage: 7, speed: 100 }),
@@ -117,6 +128,7 @@ export const UNIVERSES = [
   },
   {
     id: 'ville', name: 'La Ville', final: true, crystal: 33,
+    route: 'mover combat duo tresor cliff fly combat bridge boat',
     monsters: [
       M('Pigeon voleur', 0, { hp: 20, damage: 6, speed: 105, flying: true }),
       M('Poubelle grognon', 1, { hp: 45, damage: 10, speed: 50 }),

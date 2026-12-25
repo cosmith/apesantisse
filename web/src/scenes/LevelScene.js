@@ -11,7 +11,7 @@ import { Monster, goldFor } from '../entities/Monster.js';
 import { Backdrop } from '../systems/Backdrop.js';
 import { Terrain } from '../systems/Terrain.js';
 import { Loot } from '../systems/Loot.js';
-import { Tree, Lever, Stall, Crate, Chest } from '../systems/Interactables.js';
+import { Tree, Lever, Stall, Crate, Chest, CrystalSwitch } from '../systems/Interactables.js';
 import { BridgeSite } from '../systems/sites/BridgeSite.js';
 import { BoatSite } from '../systems/sites/BoatSite.js';
 import { SpringSite, FireSite } from '../systems/sites/SmallSites.js';
@@ -63,6 +63,7 @@ export class LevelScene extends Phaser.Scene {
 
     // la scène est réutilisée d'un monde à l'autre : on remet tout à zéro
     this.kills = 0;
+    this.earned = 0;             // pièces ramassées dans ce niveau
     this.startTime = this.time.now;
     this.finished = false;       // le cristal est pris
     this.victoryShown = false;
@@ -143,7 +144,24 @@ export class LevelScene extends Phaser.Scene {
         this.say('Des marches ! Maintenant tout le monde peut monter. Bien joué l\'équipe !');
       }));
     }
+    // deux cristaux à frapper ensemble : un pont de nuages apparaît
+    this.duos = [];
+    for (const d of L.duos || []) {
+      const steps = d.steps.map(s => terrain.addPlatform(s, true));
+      const pair = d.switches.map(s => add(new CrystalSwitch(this, s.x, s.y, () => this.onDuo(pair, steps), T.duoWindowMs)));
+      this.duos.push(...pair);
+    }
     for (const sh of L.shops) add(new Stall(this, sh.x, sh.y, () => this.openShop()));
+  }
+
+  // Un des deux cristaux d'un pont vient d'être frappé.
+  onDuo(pair, steps) {
+    if (!pair.every(s => s.lit)) { floatText(this, pair.find(s => s.lit).x, pair[0].y - 220, "L'autre cristal, vite !", UI.magic); return; }
+    pair.forEach(s => { s.active = false; s.reset(); playFx(this, 'magic', s.x, s.y - 100, 0.9); });
+    steps.forEach((pf, i) => this.terrain.reveal(pf, i * 180));
+    sfx.done();
+    floatText(this, (pair[0].x + pair[1].x) / 2, pair[0].y - 260, 'Ensemble !', UI.gold, 48);
+    this.gainXp(5, pair[1].x, pair[1].y - 100);
   }
 
   addMonster(data) {
@@ -169,7 +187,7 @@ export class LevelScene extends Phaser.Scene {
     const unsafe = (p) => { p.unsafeUntil = this.time.now + 250; };
     ph.add.collider(this.players, platforms, (p, z) => { if (z.isPlank) unsafe(p); });
     ph.add.collider(this.players, solids);
-    ph.add.collider(this.players, movers, unsafe);
+    ph.add.collider(this.players, movers, (p) => { unsafe(p); p.moverUntil = this.time.now + 50; });
     ph.add.collider(this.walkers, platforms);
     ph.add.collider(this.walkers, solids);
     ph.add.overlap(this.players, this.monsters, (p, m) => { if (m.active) p.hurt(m.damage, m.x); });
@@ -183,6 +201,7 @@ export class LevelScene extends Phaser.Scene {
     Phaser.Utils.Array.Remove(this.monsters, m);
     Phaser.Utils.Array.Remove(this.walkers, m);
     if (silent) return;
+    sfx.pop();
     playFx(this, 'puff', m.x, m.y, 0.8);
     this.loot.spawnBurst('coin', m.x, m.y, goldFor(m.maxHp), 80);
     this.gainXp(m.maxHp, m.x, m.y);
@@ -200,7 +219,7 @@ export class LevelScene extends Phaser.Scene {
   // Un héros à 0 PV : des potions de vie apparaissent autour de lui.
   onPlayerKo(p) {
     floatText(this, p.x, p.y - 140, 'Aïe ! Vite, les potions !');
-    if (p.koPotionsLeft > 0) return;
+    this.loot.items.forEach(s => { if (s.opts.owner === p) s.destroy(); });   // celles d'avant : il en vient toujours cinq neuves
     p.koPotionsLeft = T.koPotions;
     for (let i = 0; i < T.koPotions; i++) {
       const a = Math.PI + (i / (T.koPotions - 1)) * Math.PI;
@@ -228,8 +247,15 @@ export class LevelScene extends Phaser.Scene {
   }
 
   // --------------------------------------------------------- pause
-  freeze() { this.paused = true; this.physics.pause(); this.tweens.pauseAll(); this.time.paused = true; }
-  unfreeze() { this.physics.resume(); this.tweens.resumeAll(); this.time.paused = false; this.paused = false; }
+  freeze() { this.frozenAt = this.time.now; this.paused = true; this.physics.pause(); this.tweens.pauseAll(); this.time.paused = true; }
+  unfreeze() {
+    // l'horloge a continué : on rend le temps de vol, d'étourdissement du boss… mangé par la pause
+    const ms = this.time.now - this.frozenAt;
+    this.players.forEach(p => { if (p.flyUntil > this.frozenAt) p.flyUntil += ms; p.forgetKeys(); });
+    this.boss.postpone(ms);
+    [...this.fight.switches, ...this.duos].forEach(s => { s.litUntil += ms; });
+    this.physics.resume(); this.tweens.resumeAll(); this.time.paused = false; this.paused = false;
+  }
 
   togglePause() {
     const kb = this.input.keyboard;
@@ -276,6 +302,7 @@ export class LevelScene extends Phaser.Scene {
       m.update(time);
       if (m.active && m.y > T.fallY + 200) m.die(true);
     });
+    this.duos.forEach(s => s.update(time));
     this.fight.update(time);
     this.loot.update(time, this.players);
     this.combat.update(time, delta / 1000);

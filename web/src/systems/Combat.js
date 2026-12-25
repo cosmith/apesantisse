@@ -88,11 +88,11 @@ export class Combat {
     }
     if (!gone && this.bossAwake && touches(sc.boss)) {
       s.touched.add(sc.boss);
-      sc.boss.takeHit(s.dmg);
+      if (sc.boss.takeHit(s.dmg)) { sfx.hit(); playFx(sc, 'hit', s.x, s.y, 0.7); }
       if (!s.pierce) gone = true;
     }
-    for (const sw of sc.fight.switches) {
-      if (touches(sw)) { s.touched.add(sw); sw.onHit(); gone = gone || !s.pierce; }
+    for (const sw of [...sc.fight.switches, ...sc.duos]) {
+      if (sw.active && touches(sw)) { s.touched.add(sw); sw.onHit(); gone = gone || !s.pierce; }
     }
     return gone;
   }

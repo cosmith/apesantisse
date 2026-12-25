@@ -56,7 +56,8 @@ export class CarryLog {
   // Porté : au-dessus des têtes, entre les deux héros, penché si l'un est plus haut que l'autre.
   carry(time, a, b) {
     const s = this.sprite;
-    const apart = Math.abs(a.x - b.x) > 350 || Math.abs(a.y - b.y) > 250;
+    // (la hauteur ne compte que si les deux sont posés : un petit saut ne fait pas lâcher le tronc)
+    const apart = Math.abs(a.x - b.x) > 350 || (a.grounded && b.grounded && Math.abs(a.y - b.y) > 250);
     if (apart || a.flying || b.flying || a.stunned || b.stunned) return this.drop(time);
     const [l, r] = a.x <= b.x ? [a, b] : [b, a];
     const tx = (a.x + b.x) / 2, ty = (a.y + b.y) / 2 - 100;
