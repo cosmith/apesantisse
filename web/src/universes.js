@@ -20,7 +20,6 @@ export const UNIVERSES = [
     ],
     boss: { name: 'le Géant des Tempêtes', attacks: ['strike', 'rain'], color: 0xffe14d },
     power: { id: 'doubleSaut', name: 'Double saut', text: 'Appuyez deux fois sur saut pour sauter encore en l\'air !' },
-    music: { root: 60, scale: [0, 2, 4, 7, 9], tempo: 100, wave: 'triangle' },
   },
   {
     id: 'volcans', name: 'Les Volcans', crystal: 25,
@@ -33,7 +32,6 @@ export const UNIVERSES = [
     ],
     boss: { name: 'le Dragon de Lave', attacks: ['rain', 'wave'], color: 0xff7a2a },
     power: { id: 'hacheFeu', name: 'Hache de feu', text: 'Vos coups de hache font plus mal (+5).' },
-    music: { root: 57, scale: [0, 3, 5, 7, 10], tempo: 118, wave: 'sawtooth' },
   },
   {
     id: 'espace', name: "L'Espace", crystal: 26,
@@ -46,7 +44,6 @@ export const UNIVERSES = [
     ],
     boss: { name: 'la Pieuvre Cosmique', attacks: ['strike', 'rain'], color: 0x9ffcf2 },
     power: { id: 'superSaut', name: 'Super saut', text: 'Vous sautez plus haut qu\'avant !' },
-    music: { root: 62, scale: [0, 2, 5, 7, 11], tempo: 84, wave: 'sine' },
   },
   {
     id: 'sous_terre', name: 'Sous la Terre', crystal: 27,
@@ -59,7 +56,6 @@ export const UNIVERSES = [
     ],
     boss: { name: 'le Roi Taupe', attacks: ['wave', 'rain'], color: 0xb8a878 },
     power: { id: 'aimant', name: 'Aimant à trésors', text: 'L\'or et le bois viennent à vous de beaucoup plus loin.' },
-    music: { root: 55, scale: [0, 2, 3, 7, 8], tempo: 92, wave: 'square' },
   },
   {
     id: 'mer', name: 'La Mer', crystal: 28,
@@ -72,7 +68,6 @@ export const UNIVERSES = [
     ],
     boss: { name: 'la Pieuvre des Bulles', attacks: ['wave', 'strike'], color: 0x9ffcf2 },
     power: { id: 'regen', name: 'Bulle de soin', text: 'Vos PV remontent tout seuls, petit à petit.' },
-    music: { root: 64, scale: [0, 2, 4, 7, 9], tempo: 96, wave: 'sine' },
   },
   {
     id: 'glace', name: 'La Glace', crystal: 29,
@@ -85,7 +80,6 @@ export const UNIVERSES = [
     ],
     boss: { name: 'le Yéti des Neiges', attacks: ['strike', 'wave'], color: 0xb8f4ff },
     power: { id: 'vitesse', name: 'Pas glissés', text: 'Vous courez plus vite !' },
-    music: { root: 67, scale: [0, 2, 4, 7, 11], tempo: 88, wave: 'triangle' },
   },
   {
     id: 'jungle', name: 'La Jungle', crystal: 30,
@@ -98,7 +92,6 @@ export const UNIVERSES = [
     ],
     boss: { name: 'la Reine Tournesol', attacks: ['wave', 'rain'], color: 0xd8ff6a },
     power: { id: 'volLong', name: 'Ailes de colibri', text: 'Les potions de vol durent plus longtemps.' },
-    music: { root: 59, scale: [0, 2, 4, 7, 9], tempo: 124, wave: 'square' },
   },
   {
     id: 'chateau', name: 'Le Château hanté', crystal: 31,
@@ -111,7 +104,6 @@ export const UNIVERSES = [
     ],
     boss: { name: 'le Comte Fantôme', attacks: ['strike', 'rain'], color: 0xa0ffd0 },
     power: { id: 'peau', name: 'Peau de fantôme', text: 'Les monstres vous font moins mal.' },
-    music: { root: 53, scale: [0, 1, 5, 7, 8], tempo: 80, wave: 'triangle' },
   },
   {
     id: 'bonbons', name: 'Le Monde des Bonbons', crystal: 32,
@@ -124,7 +116,6 @@ export const UNIVERSES = [
     ],
     boss: { name: 'la Reine Gâteau', attacks: ['rain', 'wave'], color: 0xff8ac8 },
     power: { id: 'tourbillon', name: 'Coup tourbillon', text: 'Votre hache frappe devant ET derrière vous.' },
-    music: { root: 65, scale: [0, 2, 4, 5, 7, 9], tempo: 130, wave: 'square' },
   },
   {
     id: 'ville', name: 'La Ville', final: true, crystal: 33,
@@ -137,7 +128,6 @@ export const UNIVERSES = [
     ],
     boss: { name: 'Gravélius le Flottant', attacks: ['strike', 'rain', 'wave'], color: 0xc8a0ff },
     power: null,
-    music: { root: 60, scale: [0, 3, 5, 7, 10], tempo: 112, wave: 'sawtooth' },
   },
 ];
 

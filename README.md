@@ -5,7 +5,7 @@ Jeu de plateforme coopératif pour enfants, à deux sur le même clavier, dans u
 Jouer : https://apesantisse.cosmith.fr
 
 - `web/` : le jeu (HTML + Phaser), servi tel quel.
-- `tools/` : scripts de préparation des images.
+- `tools/` : scripts de préparation des images et de la musique.
 
 ## Organisation du code
 
@@ -25,6 +25,8 @@ Le jeu est en modules JavaScript, sans étape de construction : ce qui est dans 
 - `src/art.js`, `src/icons.js` : les images et les icônes.
 - `src/heroAnims.js`, `src/creatures3d.js` : les animations des héros, et une fiche par monstre et par boss (feuille d'images, taille, corps physique, animations).
 - `styles/` : l'écran d'accueil et la fenêtre du marché.
+- `src/music.js`, `src/tracks.js` : la musique. Un morceau par monde, par boss et par écran, avec une couche « danger » qui monte quand un monstre approche.
+- `assets/musique/` : les morceaux, écrits et joués par `tools/musique/` (voir son LISEZMOI).
 - `assets/` : les images. Les personnages sont modélisés en 3D, puis enregistrés en feuilles d'images animées (`heros/`, `monstres/`) : le jeu reste en 2D. Les pièces de l'interface (`ui/pate/`) sont faites de la même façon.
 - `lib/phaser.min.js` : Phaser 4.2.1, **modifié pour ce jeu**. Ne pas le remplacer par la version officielle.
 

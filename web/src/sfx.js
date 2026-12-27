@@ -1,9 +1,11 @@
 // Petits bruitages synthétisés (en attendant de vrais sons).
-let ctx = null;
+let ctx = null, out = null;
+const VOLUME = 2.2;   // pour rester devant la musique
 
 export function initAudio() {
   try {
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (!out) { out = ctx.createGain(); out.gain.value = VOLUME; out.connect(ctx.destination); }
     ctx.resume();
   } catch (e) { ctx = null; }
 }
@@ -20,7 +22,7 @@ function tone(freq, dur, type = 'square', vol = 0.06, slide = 0, delay = 0) {
   if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t + dur);
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(ctx.destination);
+  o.connect(g).connect(out);
   o.start(t);
   o.stop(t + dur + 0.02);
 }
