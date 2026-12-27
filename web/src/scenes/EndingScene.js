@@ -53,7 +53,7 @@ export class EndingScene extends Phaser.Scene {
       button(this, GAME_W / 2, 158, 'Retour à la carte (Entrée)', () => this.scene.start('Map'), { size: 34 });
       this.input.keyboard.once('keydown-ENTER', () => this.scene.start('Map'));
     });
-    music.play({ root: 64, scale: [0, 2, 4, 5, 7, 9, 11], tempo: 100, wave: 'triangle' });
+    music.play('fin');
     this.events.once('shutdown', () => music.stop());
   }
 }

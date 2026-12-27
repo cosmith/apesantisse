@@ -115,7 +115,9 @@ export class LevelScene extends Phaser.Scene {
     });
     kb.addCapture(['SPACE', 'TAB']);
 
-    music.play(U.music);
+    music.play(U.id);
+    music.preload(['boss_' + U.id, 'victoire']);
+    this.dangerUntil = 0;
     this.events.once('shutdown', () => music.stop());
     if (location.hash.includes('debug')) this.physics.world.createDebugGraphic();
   }
@@ -242,12 +244,12 @@ export class LevelScene extends Phaser.Scene {
   onCrystal() {
     this.finished = true;
     State.finish(this.U.id);
-    sfx.win();
+    music.fanfare('victoire').then(ok => { if (!ok) sfx.win(); });
     this.time.delayedCall(800, () => { this.victoryShown = true; showVictory(this); });
   }
 
   // --------------------------------------------------------- pause
-  freeze() { this.frozenAt = this.time.now; this.paused = true; this.physics.pause(); this.tweens.pauseAll(); this.time.paused = true; }
+  freeze() { this.frozenAt = this.time.now; this.paused = true; this.physics.pause(); this.tweens.pauseAll(); this.time.paused = true; music.muffle(true); }
   unfreeze() {
     // l'horloge a continué : on rend le temps de vol, d'étourdissement du boss… mangé par la pause
     const ms = this.time.now - this.frozenAt;
@@ -255,6 +257,7 @@ export class LevelScene extends Phaser.Scene {
     this.boss.postpone(ms);
     [...this.fight.switches, ...this.duos].forEach(s => { s.litUntil += ms; });
     this.physics.resume(); this.tweens.resumeAll(); this.time.paused = false; this.paused = false;
+    music.muffle(false);
   }
 
   togglePause() {
@@ -327,5 +330,17 @@ export class LevelScene extends Phaser.Scene {
 
     this.fight.startIfReady(time);
     this.hud.update(time);
+    this.updateMusic(time);
+  }
+
+  // La musique s'anime quand un monstre est tout près (et encore un peu après), et quand le boss n'a plus son bouclier.
+  updateMusic(time) {
+    if (this.fight.started && this.boss.state !== 'dead') {
+      music.setDanger(this.boss.vulnerable ? 1 : this.boss.rounds === 1 ? 0.6 : 0);
+      return;
+    }
+    const near = this.monsters.some(m => m.active && this.players.some(p => Math.abs(p.x - m.x) < 620 && Math.abs(p.y - m.y) < 420));
+    if (near) this.dangerUntil = time + 2500;
+    music.setDanger(!this.finished && time < this.dangerUntil ? 1 : 0);
   }
 }

@@ -16,6 +16,8 @@ const INTRO = [
   'Plume, le petit nuage, vint chercher deux héros très courageux : {p1} et {p2} !',
   '',
 ];
+// La musique de chaque image : le village tranquille, le magicien, puis le départ des héros (elle continue sur la carte).
+const MUSIC = ['village', 'magicien', 'magicien', 'magicien', 'carte', 'carte'];
 
 export class IntroScene extends Phaser.Scene {
   constructor() { super('Intro'); }
@@ -44,7 +46,7 @@ export class IntroScene extends Phaser.Scene {
     plate(this, 40 + 136, 60, 272, 68, 'lilas').setDepth(11);
     this.dots = INTRO.map((_, k) => clayImage(this, 176 + (k - (INTRO.length - 1) / 2) * 36, 59, 'point_encre').setDepth(12));
     this.texts = INTRO.map(t => t.replaceAll('{p1}', a).replaceAll('{p2}', b));
-    music.play({ root: 60, scale: [0, 2, 4, 7, 9], tempo: 76, wave: 'sine' });
+    music.preload(['magicien', 'carte']);
 
     this.input.keyboard.on('keydown-ENTER', () => this.next());
     this.input.keyboard.on('keydown-SPACE', () => this.next());
@@ -57,6 +59,7 @@ export class IntroScene extends Phaser.Scene {
     if (this.index >= this.texts.length - 1) return this.finish();
     this.index++;
     const i = this.index;
+    music.play(MUSIC[i], { fade: 1.2 });
     if (this.timer) this.timer.remove();
     const img = this.add.image(GAME_W / 2, GAME_H / 2, 'intro_' + (i + 1)).setDisplaySize(GAME_W, GAME_H).setAlpha(0).setDepth(i);
     this.tweens.add({ targets: img, alpha: 1, duration: 700 });
@@ -110,6 +113,6 @@ export class IntroScene extends Phaser.Scene {
     State.d.introSeen = true;
     State.save();
     this.cameras.main.fadeOut(500);
-    this.time.delayedCall(520, () => { music.stop(); this.scene.start('Map'); });
+    this.time.delayedCall(520, () => { this.scene.start('Map'); });
   }
 }

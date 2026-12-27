@@ -51,7 +51,7 @@ export class BossFight {
     this.walls.forEach(z => { z.body.enable = true; });
     sc.cameras.main.setBounds(A.x0 - 40, 0, A.x1 - A.x0 + 80, GAME_H);
     this.boss.wake(time);
-    music.play({ ...sc.U.music, tempo: sc.U.music.tempo + 30 });
+    music.play('boss_' + sc.U.id, { fade: 0.3 });
     sc.say(this.boss.final
       ? 'Gravélius : « Vous ne me prendrez jamais le dernier cristal ! » Chacun va vers un cristal, et frappez-les en même temps !'
       : `${cap(this.boss.bossName)} se réveille ! Chacun va vers un cristal, et frappez-les en même temps !`, 4500);
@@ -114,6 +114,7 @@ export class BossFight {
   onDefeated() {
     const sc = this.scene, boss = this.boss;
     sfx.win();
+    music.play(sc.U.id, { fade: 1.6 });
     sc.cameras.main.shake(500, 0.01);
     burst(sc, boss.x, boss.y, TINT.xp, 40);
     sc.loot.spawnBurst('coin', boss.x, boss.y, goldFor(boss.maxHp), 220);

@@ -35,7 +35,7 @@ export class MapScene extends Phaser.Scene {
     const kb = this.input.keyboard;
     kb.on('keydown', (e) => this.onKey(e.code));
     kb.addCapture(['TAB', 'SPACE', 'UP', 'DOWN', 'LEFT', 'RIGHT']);
-    music.play({ root: 62, scale: [0, 2, 4, 7, 9], tempo: 90, wave: 'triangle' });
+    music.play('carte');
     this.events.once('shutdown', () => music.stop());
     cam.fadeIn(400);
     preloadTalkers();
