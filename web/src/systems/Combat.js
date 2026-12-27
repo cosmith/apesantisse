@@ -24,8 +24,9 @@ export class Combat {
       ? new Phaser.Geom.Rectangle(p.x - r + 10, p.y - 110, r * 2 - 20, 190)
       : new Phaser.Geom.Rectangle(p.facing > 0 ? p.x - 10 : p.x - r + 10, p.y - 110, r, 190);
     const hit = (obj) => overlap(zone, obj.getBounds());
-    this.slash(p, p.facing);
-    if (both) this.slash(p, -p.facing);
+    // l'éclair part quand la lame passe devant lui (voir l'animation axe), pas pendant qu'il lève la hache
+    const side = p.facing;
+    sc.time.delayedCall(65, () => { this.slash(p, side); if (both) this.slash(p, -side); });
     for (const m of [...sc.monsters]) {
       if (m.active && hit(m)) { playFx(sc, 'hit', m.x, m.y, 0.6); m.takeHit(p.damage, p.x); sfx.hit(); }
     }
@@ -35,10 +36,10 @@ export class Combat {
     for (const it of sc.interactables) if (it.active && hit(it)) it.onHit(p);
   }
 
-  // Le croissant du coup de hache, du côté « side » du héros (1 : droite, -1 : gauche).
+  // Le croissant du coup de hache (juste derrière le héros et sa hache), du côté « side » du héros (1 : droite, -1 : gauche).
   slash(p, side) {
     const sc = this.scene;
-    const s = clayImage(sc, p.x + side * 58, p.y - 14, 'coup').setDepth(25).setFlipX(side < 0).setScale(0.6, 0.72);
+    const s = clayImage(sc, p.x + side * 58, p.y - 14, 'coup').setDepth(19.5).setFlipX(side < 0).setScale(0.6, 0.72);
     sc.tweens.add({ targets: s, scaleX: 0.86, scaleY: 0.9, x: s.x + side * 30, alpha: 0, duration: 200, ease: 'Quad.Out', onComplete: () => s.destroy() });
   }
 
