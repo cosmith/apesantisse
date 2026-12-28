@@ -1,0 +1,321 @@
+// Les éléments de l'interface en pâte : panneaux, plaques, boutons, barres, touches, icônes (web/src/ui/widgets.js, bar.js, icons.js, decor.js).
+namespace jeu
+
+// Un bouton de l'écran : quand on clique dedans, il se passe « ev ». Un bouton sans ev arrête le clic (un voile).
+@derive(Copy) struct Bouton { id: Id, w: f64, h: f64, ev: Ev = .Rien, survole: bool = false, grossit: f64 = 1.06, tourne: f64 = 0.0, voile: bool = false }
+struct Ui {
+    boutons: Vec<Bouton> = []
+    piece_a: f64 = -9.0          // quand la dernière pièce a sonné, et à quelle note
+    piece_pas: i32 = 0
+    main: bool = false           // la souris est sur un bouton
+}
+
+// ---------- icônes
+fn case_icone(nom: str) -> i32 {
+    match nom {
+        "piece" => 0
+        "bois" => 2
+        "planche" => 3
+        "clou" => 4
+        "cristal" => 7
+        "vie" => 8
+        "vol" => 9
+        "coeur" => 14
+        "etoile" => 15
+        "marteau" => 20
+        "fleche" => 27
+        "boomerang" => 36
+        "pont" => 1000
+        "bateau" => 1002
+        "voile" => 1003
+        "tremplin" => 1006
+        "levier" => 1008
+        "caisse" => 1009
+        "coffre" => 1011
+        "cadenas" => 1012
+        "sac" => 1023
+        "cristaux" => 1034
+        "lanterne" => 1040
+        "feu" => 1043
+        _ => 0
+    }
+}
+// Une icône par sa case (+ 1000 pour la deuxième planche).
+fn Jeu.icone_no(g: Jeu, c: i32) -> Obj { if c >= 1000 { Obj { tex: g.img("icones2"), cadre: c - 1000 } } else { Obj { tex: g.img("icones"), cadre: c } } }
+fn Jeu.icone(g: Jeu, nom: str) -> Obj { g.icone_no(case_icone(nom)) }
+// Une pièce en pâte à sa propre taille.
+fn Jeu.modele(g: Jeu, nom: str) -> Obj { Obj { tex: g.img("pate_${nom}") } }
+fn Jeu.bille(g: Jeu, x: f64, y: f64, teinte: u32) -> Obj { Obj { x, y, teinte, ..g.modele("point_blanc") } }
+
+// ---------- panneaux et plaques
+fn Jeu.voile_nuit(mut g: Jeu, alpha: f64, prof: f64) -> Id {
+    g.pose(Obj { tex: Tex { s: .Blanc }, x: LARGE / 2.0, y: HAUTE / 2.0, sx: LARGE, sy: HAUTE, teinte: C_NUIT, alpha, prof, fixe: true })
+}
+fn Jeu.panneau(mut g: Jeu, x: f64, y: f64, w: f64, h: f64, piece: str, prof: f64) -> Id {
+    g.pose(Obj { tex: g.pate(piece, w, h), x, y, prof, fixe: true })
+}
+fn Jeu.titre(mut g: Jeu, x: f64, y: f64, s: str, taille: f64, prof: f64) -> Id { g.titre_en(x, y, s, taille, 0xf6bb45, prof) }
+fn Jeu.titre_en(mut g: Jeu, x: f64, y: f64, s: str, taille: f64, couleur: u32, prof: f64) -> Id {
+    let tex = g.titre_tex(s, taille, couleur)
+    g.pose(Obj { tex, x, y, prof, fixe: true })
+}
+
+// ---------- boutons
+@derive(Copy) struct Allure { taille: f64 = 34.0, h: f64 = 84.0, w: f64 = 0.0, prof: f64 = 0.0 }
+fn Jeu.bouton(mut g: Jeu, x: f64, y: f64, s: str, sorte: str, a: Allure, ev: Ev) -> Id {
+    let nb: f64 = 0.0
+    for _ in s.chars() { nb += 1.0 }
+    let w = if a.w > 0.0 { a.w } else { max2(220.0, arrondi(nb * a.taille * 0.55 + 90.0)) }
+    let c = g.pose(Obj { x, y, prof: a.prof, fixe: true })
+    g.pose(Obj { tex: g.pate("bouton_${sorte}", w, a.h), parent: c })
+    g.ecris(Obj { parent: c }, s, encre(a.taille))
+    g.ui.boutons.push(Bouton { id: c, w, h: a.h, ev })
+    c
+}
+// Rend un objet cliquable.
+fn Jeu.cliquable(mut g: Jeu, id: Id, w: f64, h: f64, ev: Ev) { g.ui.boutons.push(Bouton { id, w, h, ev, grossit: 1.0 }) }
+fn Jeu.barre_les_clics(mut g: Jeu, id: Id) { g.ui.boutons.push(Bouton { id, w: 1.0, h: 1.0, voile: true }) }
+
+fn Jeu.souris(mut g: Jeu) {
+    let la: Vec<Bouton> = []
+    for b in g.ui.boutons { if g.vit(b.id) { la.push(b) } }
+    g.ui.boutons = la
+    g.ui.main = false
+    let trouve = false
+    let clic: Ev = .Rien
+    for r in 0..g.ui.boutons.len() {
+        let j = g.ui.boutons.len() - 1 - r           // le dernier posé est devant
+        let b = g.ui.boutons[j]
+        let sur = false
+        if !trouve {
+            if g.dans_ecran(b.id.i) is .Some(q) {
+                let (m, _) = q
+                let det = m.a * m.d - m.b * m.c
+                if det != 0.0 {
+                    let dx = g.e.x - m.e
+                    let dy = g.e.y - m.f
+                    let o = g.o[b.id.i]
+                    let u = (dx * m.d - dy * m.c) / det + (o.ox - 0.5) * o.w
+                    let v = (dy * m.a - dx * m.b) / det + (o.oy - 0.5) * o.h
+                    sur = u.abs() <= b.w / 2.0 && v.abs() <= b.h / 2.0
+                    if o.masque && !dedans(g.masque, g.e.x, g.e.y) { sur = false }
+                }
+            }
+        }
+        if sur { trouve = true }
+        if b.voile { continue }
+        if sur { g.ui.main = true }
+        if sur != b.survole {
+            g.ui.boutons[j].survole = sur
+            if b.grossit != 1.0 {
+                g.bouge(Tw { cible: b.id, ech: if sur { b.grossit } else { 1.0 }, angle: if b.tourne == 0.0 { RIEN } else if sur { b.tourne } else { 0.0 }, duree: if b.tourne == 0.0 { 120.0 } else { 220.0 }, hors_pause: true })
+            }
+        }
+        if sur && g.e.clic {
+            clic = b.ev
+            if b.grossit != 1.0 { g.bouge(Tw { cible: b.id, ech: 0.95, duree: 70.0, retour: true, hors_pause: true }) }
+        }
+    }
+    if clic is .Rien {} else {
+        g.e.clic = false
+        g.fait(clic)
+    }
+}
+
+// ---------- barres de vie, d'expérience, de chargement : un boudin de pâte coupé à la bonne longueur
+@derive(Copy) struct Barre {
+    creux: Id = Id {}
+    corps: Id = Id {}
+    bout: Id = Id {}
+    miette: Id = Id {}        // presque vide : il ne reste qu'une petite boule
+    x: f64 = 0.0
+    y: f64 = 0.0
+    w: f64 = 0.0
+    h: f64 = 0.0
+    dir: f64 = 1.0
+    m: f64 = 0.0
+    pate: i32 = -1
+}
+fn Jeu.barre(mut g: Jeu, x: f64, y: f64, w: f64, h: f64, pate: str, dir: f64, creux: bool, prof: f64, fixe: bool) -> Barre {
+    let b = Barre { x, y, w, h, dir }
+    if creux {
+        let k = h / 34.0
+        b.creux = g.pose(Obj { tex: g.pate("auge_libre", arrondi(w + 10.0 * k), arrondi(44.0 * k)), x: x + w / 2.0, y: y + h / 2.0, prof, fixe })
+    }
+    let base = Obj { tex: Tex { s: .Blanc }, x: x + w / 2.0, y: y + h / 2.0, prof, fixe, visible: false }
+    b.corps = g.pose(base)
+    b.bout = g.pose(Obj { ox: if dir > 0.0 { 1.0 } else { 0.0 }, ..base })
+    b.miette = g.pose(Obj { ox: if dir > 0.0 { 0.0 } else { 1.0 }, ..base })
+    g.barre_pate(b, pate)
+}
+fn Jeu.barre_pate(mut g: Jeu, avant: Barre, nom: str) -> Barre {
+    let b = avant
+    let p = g.rang_de_piece(nom)
+    if b.pate == p { return b }
+    b.pate = p
+    b.m = g.marge_de(nom, b.h)
+    let t = g.pate(nom, b.w, b.h)
+    g.montre(b.corps, t, 0)
+    g.montre(b.bout, Tex { s: if b.dir > 0.0 { .BoutDroit } else { .BoutGauche }, ..t }, 0)
+    g.montre(b.miette, g.pate(nom, b.h, b.h), 0)
+    b
+}
+fn Jeu.barre_va(mut g: Jeu, b: Barre, part: f64, vue: bool) {
+    let l = borne(part, 0.0, 1.0) * b.w
+    let mi = b.y + b.h / 2.0
+    let pleine = l >= b.w
+    let petite = l < b.h
+    let c = g.ix(b.corps)
+    let e = g.ix(b.bout)
+    let r = g.ix(b.miette)
+    g.o[c].visible = vue && !petite
+    g.o[e].visible = vue && !petite && !pleine
+    g.o[r].visible = vue && petite && l > 1.0
+    let debut = if b.dir > 0.0 { b.x } else { b.x + b.w }
+    let bout = debut + b.dir * l
+    g.o[c].x = b.x + b.w / 2.0
+    g.o[c].y = mi
+    g.o[c].coupe = !pleine
+    if !pleine {
+        let vu = b.m + max2(0.0, l - b.h * 0.55)
+        g.o[c].cx = if b.dir > 0.0 { 0.0 } else { g.o[c].w - vu }
+        g.o[c].cy = 0.0
+        g.o[c].cw = vu
+        g.o[c].ch = g.o[c].h
+    }
+    g.o[e].x = bout + b.dir * b.m
+    g.o[e].y = mi
+    g.o[r].x = debut - b.dir * b.m * l / b.h
+    g.o[r].y = mi
+    g.o[r].sx = l / b.h
+    if g.vit(b.creux) {
+        g.o[b.creux.i].x = b.x + b.w / 2.0
+        g.o[b.creux.i].y = mi
+        g.o[b.creux.i].visible = vue
+    }
+}
+fn Jeu.barre_opaque(mut g: Jeu, b: Barre, a: f64) { for id in [b.creux, b.corps, b.bout, b.miette] { g.opaque(id, a) } }
+fn Jeu.barre_efface(mut g: Jeu, b: Barre) { for id in [b.creux, b.corps, b.bout, b.miette] { g.efface(id) } }
+
+// ---------- le prénom d'un héros, sur une petite plaque à sa couleur ; rend aussi sa largeur
+fn heros_id(i: u64) -> str { if i == 0 { "garcon" } else { "fille" } }
+fn Jeu.plaque_nom(mut g: Jeu, nom: str, i: u64, prof: f64) -> (Id, f64) {
+    let c = g.pose(Obj { prof })
+    let w = max2(74.0, largeur(nom, 1, 24.0).ceil() + 38.0)
+    g.pose(Obj { tex: g.pate("plaque_${heros_id(i)}", w, 40.0), parent: c })
+    g.ecris(Obj { parent: c }, nom, Style { gras: 1, taille: 24.0 })
+    (c, w)
+}
+
+// ---------- une ligne de touches, chacune suivie de sa légende. mots : les touches, « + » et « ou » en clair, puis « = légende ».
+@derive(Copy) struct Ligne_touches { taille: f64 = 24.0, couleur: u32 = C_LILAS, espace: f64 = 20.0, ech: f64 = 1.0, prof: f64 = 0.0, milieu: bool = false, alpha: f64 = 1.0 }
+fn Jeu.touches(mut g: Jeu, x: f64, y: f64, mots: Vec<str>, l: Ligne_touches) -> (Vec<Id>, f64) {
+    let r: Vec<Id> = []
+    let cx = x
+    for i in 0..mots.len() {
+        let m: view str = mots[i]
+        if m.starts_with("=") {
+            let s = m[1..m.len()].clone()
+            if s != "" {
+                let id = g.ecris(Obj { x: cx + 6.0, y: y + 6.0 * l.ech, ox: 0.0, prof: l.prof, fixe: true }, s, etiquette(l.taille, l.couleur))
+                cx += g.ob(id).w + 6.0
+                r.push(id)
+            }
+            cx += l.espace
+        } else if m == "+" || m == "ou" {
+            let id = g.ecris(Obj { x: cx + 2.0, y: y + 6.0 * l.ech, ox: 0.0, prof: l.prof, fixe: true }, m, etiquette(l.taille, C_BLANC))
+            cx += g.ob(id).w + 10.0
+            r.push(id)
+        } else {
+            let nb: f64 = 0.0
+            for _ in m.chars() { nb += 1.0 }
+            let w = max2(62.0, nb * 18.0 + 34.0)
+            let c = g.pose(Obj { x: cx, y: y + 8.0 * l.ech, sx: l.ech, sy: l.ech, prof: l.prof, fixe: true })
+            g.pose(Obj { tex: g.pate("touche", w, 62.0), x: w / 2.0, parent: c })
+            g.ecris(Obj { x: w / 2.0, y: -4.0, parent: c }, m, encre(28.0))
+            r.push(c)
+            cx += (w + 10.0) * l.ech + 4.0
+        }
+    }
+    let large = cx - l.espace - x
+    if l.milieu { for id in r { g.o[g.ix(id)].x -= large / 2.0 } }
+    (move r, large)
+}
+fn aide_touches(i: u64) -> Vec<str> {
+    if i == 0 { ["A", "D", "=marcher", "W", "=sauter", "S", "=descendre", "Tab", "=hache", "Q", "=tirer"] }
+    else { ["←", "→", "=marcher", "↑", "=sauter", "↓", "=descendre", "Entrée", "=hache", "Maj dr.", "=tirer"] }
+}
+fn aide_planche(legende: str) -> Vec<str> { ["S", "+", "Tab", "ou", "↓", "+", "Entrée", "=${legende}"] }
+
+// ---------- petits décors
+// Une couronne de rayons qui se balance.
+fn Jeu.rayons(mut g: Jeu, x: f64, y: f64, e: f64, prof: f64) -> Id {
+    let r = g.pose(Obj { x, y, sx: e, sy: e, rot: rad(-7.0), prof, fixe: true, ..g.modele("rayons") })
+    g.bouge(Tw { cible: r, angle: 7.0, duree: 2600.0, retour: true, encore: -1, courbe: .SinInOut })
+    r
+}
+// Des étoiles qui apparaissent et disparaissent dans une zone.
+fn Jeu.scintille(mut g: Jeu, nb: i32, z: Rect, prof: f64) {
+    for _ in 0..nb {
+        let y = z.y + g.alea() * z.h
+        let gros = 0.3 + g.alea() * 0.6
+        let q = g.alea() * 3.0
+        let teinte = if q < 1.0 { C_BLANC } else if q < 2.0 { C_OR } else { C_EAU }
+        let x = z.x + g.alea() * z.w
+        let s = g.pose(Obj { x, y, sx: 0.0, sy: 0.0, teinte, prof, fixe: true, ..g.modele("etoile") })
+        g.bouge(Tw { cible: s, ech: gros, angle: 40.0, y: y - 40.0 - g.alea() * 60.0, duree: 1500.0 + g.alea() * 1500.0, retour: true, encore: -1, delai: g.alea() * 3000.0, courbe: .SinInOut })
+    }
+}
+
+// ---------- effets (web/src/systems/effects.js)
+fn Jeu.mot(mut g: Jeu, x: f64, y: f64, s: str, couleur: u32, taille: f64) {
+    let t = g.ecris(Obj { x, y, prof: 60.0 }, s, etiquette(taille, couleur))
+    g.bouge(Tw { cible: t, y: y - 70.0, alpha: 0.0, duree: 1100.0, courbe: .SinOut, efface: true })
+}
+@derive(Copy, Eq) enum Fx { Coup, Pouf, Etincelle, Magie }
+fn Jeu.effet(mut g: Jeu, f: Fx, x: f64, y: f64, e: f64) {
+    let rang: i32 = match f {
+        .Coup => 0
+        .Pouf => 1
+        .Etincelle => 2
+        .Magie => 3
+    }
+    let s = g.pose(Obj { tex: g.img("effets"), x, y, sx: e, sy: e, prof: 45.0 })
+    g.joue(s, Anim { cle: rang, debut: rang * 6, nb: 6, ips: 18.0, efface: true })
+}
+// Un éclair blanc sur ce qui vient d'être touché.
+fn Jeu.blanchit(mut g: Jeu, id: Id) {
+    let i = g.ix(id)
+    g.o[i].plein = true
+    g.apres(70.0, .Deblanchit(id))
+}
+fn Jeu.gerbe(mut g: Jeu, x: f64, y: f64, teinte: u32, nb: i32) {
+    for _ in 0..nb {
+        let e = g.entre(0.4, 0.8)
+        let s = g.pose(Obj { sx: e, sy: e, prof: 40.0, ..g.bille(x, y, teinte) })
+        let a = g.alea() * 6.2831853
+        let d = g.entre(60.0, 200.0)
+        g.bouge(Tw { cible: s, x: x + a.cos() * d, y: y + a.sin() * d, alpha: 0.0, ech: 0.12, duree: g.entre(400.0, 800.0), efface: true })
+    }
+}
+fn Jeu.copeaux(mut g: Jeu, x: f64, y: f64, nb: i32) {
+    for _ in 0..nb {
+        let ang = g.alea() * 360.0
+        let e = 0.7 + g.alea() * 0.6
+        let s = g.pose(Obj { x, y, rot: rad(ang), sx: e, sy: e, prof: 41.0, ..g.modele("eclat") })
+        let a = -1.5707963 + (g.alea() - 0.5) * 2.4
+        let d = 60.0 + g.alea() * 90.0
+        g.bouge(Tw { cible: s, x: x + a.cos() * d, y: y + a.sin() * d + 50.0, angle: ang + 300.0, alpha: 0.0, duree: 450.0 + g.alea() * 250.0, courbe: .QuadOut, efface: true })
+    }
+}
+// Le rectangle qu'un objet occupe (sans compter s'il est penché).
+fn Jeu.cadre_de(g: Jeu, id: Id) -> Rect {
+    let o = g.ob(id)
+    let w = o.w * o.sx.abs()
+    let h = o.h * o.sy.abs()
+    Rect { x: o.x - o.ox * w, y: o.y - o.oy * h, w, h }
+}
+fn Jeu.en_mouvement(g: Jeu, id: Id) -> bool {
+    for m in g.tw { if !m.mort && m.cible == id { return true } }
+    false
+}

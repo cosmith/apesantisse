@@ -1,0 +1,360 @@
+// Un héros : le premier joueur est le garçon, le second la fille (web/src/entities/Player.js).
+namespace jeu
+
+const CORPS_W: f64 = 57.6
+const CORPS_H: f64 = 110.4
+const HANCHE: f64 = 64.8        // hauteur de son point (x, y) au-dessus de ses pieds
+
+// Ses animations : [planche B, première case, nombre, images par seconde, en boucle] (web/src/heroAnims.js).
+@derive(Copy, Eq) enum Geste { Course, Saut, Hache, Vol, Attente, Aie, Boit, Arc, Baguette, Levier, Assomme, Porte, PorteCourse }
+const GESTES: [[i32; 5]; 13] = [
+    [0, 0, 12, 30, 1], [0, 12, 20, 0, 0], [0, 32, 10, 30, 0], [0, 42, 12, 15, 1], [0, 54, 12, 5, 1], [1, 0, 8, 20, 0], [1, 8, 11, 20, 0]
+    [1, 19, 12, 30, 0], [1, 31, 12, 30, 0], [1, 43, 12, 27, 0], [1, 55, 12, 10, 1], [1, 67, 8, 5, 1], [1, 75, 12, 23, 1]
+]
+fn rang_geste(q: Geste) -> u64 {
+    match q {
+        .Course => 0
+        .Saut => 1
+        .Hache => 2
+        .Vol => 3
+        .Attente => 4
+        .Aie => 5
+        .Boit => 6
+        .Arc => 7
+        .Baguette => 8
+        .Levier => 9
+        .Assomme => 10
+        .Porte => 11
+        .PorteCourse => 12
+    }
+}
+
+@derive(Copy) struct Joueur {
+    id: Id = Id {}
+    c: Corps = Corps {}
+    x: f64 = 0.0                 // son point à l'écran ; il suit le corps à la fin de chaque image
+    y: f64 = 0.0
+    pv: f64 = 0.0
+    pv_max: f64 = 0.0
+    degats: f64 = 0.0
+    portee: f64 = 0.0
+    armure: f64 = 0.0
+    vitesse: f64 = 0.0
+    saut: f64 = 0.0
+    arme: i32 = -1               // son arme à distance
+    face: f64 = 1.0
+    invincible: f64 = 0.0        // jusqu'à quand
+    assomme: f64 = 0.0
+    recul: f64 = 0.0
+    vol: f64 = 0.0
+    elan: f64 = 0.0              // lancé par un tremplin
+    dernier_coup: f64 = -9999.0
+    dernier_tir: f64 = -9999.0
+    derniere_planche: f64 = -9999.0
+    sur_x: f64 = 0.0             // dernier endroit sûr
+    sur_y: f64 = 0.0
+    pas_sur: f64 = 0.0           // debout sur quelque chose qui peut partir, jusqu'à quand
+    secours: f64 = -99999.0
+    ami: bool = false            // debout sur la tête de l'autre
+    sauts_en_l_air: i32 = 0
+    geste_fin: f64 = 0.0
+    pench: f64 = 0.0
+    atterri: f64 = -1.0          // quand il a touché le sol (-1 : il est en l'air)
+    mobile: f64 = 0.0            // posé sur un rocher qui bouge ou un bateau
+    der_dir: f64 = 1.0
+    attend: f64 = 0.0            // reposé par Plume : il attend un peu avant de repartir
+    en_l_air: f64 = 0.0
+    chute: f64 = 0.0
+    veut_saut: f64 = -9999.0
+    veut_hache: f64 = -9999.0
+    der_sol: f64 = -9999.0
+    freine: f64 = 1.0            // il porte quelque chose de lourd
+    porte_ami: f64 = 0.0
+    porte_tronc: f64 = 0.0
+    avant_x: f64 = 0.0
+    seul_cle: i32 = -1           // le dernier geste joué une seule fois, et quand il a commencé
+    seul_a: f64 = 0.0
+    plaque: Id = Id {}
+    plaque_w: f64 = 0.0
+    plaque_haut: f64 = 0.0
+    insigne: Id = Id {}
+    etoiles: [Id; 3] = [Id {}, Id {}, Id {}]
+}
+// gauche, droite, haut, bas, hache
+const COMMANDES: [[u64; 5]; 2] = [[0, 1, 2, 3, 4], [6, 7, 8, 9, 10]]
+
+fn Jeu.pose_joueur(mut g: Jeu, i: u64) {
+    let x = DEPART[i]
+    let y = DEPART[2]
+    let c = Corps { w: CORPS_W, h: CORPS_H, dx: CORPS_W / 2.0, dy: CORPS_H - HANCHE, vmax: 1300.0 }
+    c.va(x, y)
+    let id = g.pose(Obj { tex: g.img("hero_${heros_id(i)}"), x, y, sx: TAILLE_HEROS, sy: TAILLE_HEROS, oy: (262.5 - HANCHE / TAILLE_HEROS) / 280.0, prof: 20.0 })
+    let nom = g.p.h[i].nom.clone()
+    let (plaque, w) = g.plaque_nom(nom, i, 22.0)
+    let p = Joueur { id, c, x, y, sur_x: x, sur_y: y, plaque, plaque_w: w }
+    for k in 0..3u64 { p.etoiles[k] = g.pose(Obj { teinte: C_OR, prof: 23.0, visible: false, ..g.modele("etoile") }) }
+    let habit = g.p.h[i].habit
+    if habit >= 0 { p.insigne = g.pose(Obj { sx: 0.34, sy: 0.34, prof: 22.0, ..g.icone_no(g.p.objets[habit.to_u64()].icone) }) }
+    g.n.j[i] = p
+    g.forces(i)
+    g.n.j[i].pv = g.n.j[i].pv_max
+}
+
+// Recalcule ses forces depuis la partie (après un niveau gagné, un achat…).
+fn Jeu.forces(mut g: Jeu, i: u64) {
+    g.n.j[i].pv_max = g.p.pv_max(i)
+    g.n.j[i].degats = g.p.degats(i)
+    g.n.j[i].portee = g.p.portee(i)
+    g.n.j[i].armure = g.p.armure(i)
+    g.n.j[i].vitesse = g.p.vitesse(i)
+    g.n.j[i].saut = VITESSE_SAUT * (if g.p.peut("superSaut") { 1.12 } else { 1.0 })
+    g.n.j[i].arme = g.p.h[i].distance
+    g.n.j[i].pv = min2(g.n.j[i].pv, g.n.j[i].pv_max)
+}
+fn Jeu.vole(g: Jeu, i: u64) -> bool { g.t < g.n.j[i].vol }
+fn Jeu.dort(g: Jeu, i: u64) -> bool { g.t < g.n.j[i].assomme }
+fn Jeu.au_sol(g: Jeu, i: u64) -> bool {
+    let p = g.n.j[i]
+    p.c.pose || (p.c.porte && g.t < p.mobile) || p.ami
+}
+// Oublie les appuis gardés en mémoire, et le bord qu'il vient de quitter.
+fn Jeu.oublie(mut g: Jeu, i: u64) {
+    g.n.j[i].veut_saut = -9999.0
+    g.n.j[i].veut_hache = -9999.0
+    g.n.j[i].der_sol = -9999.0
+}
+
+fn Jeu.joueur_vit(mut g: Jeu, i: u64) {
+    let t = g.t
+    let k = COMMANDES[i]
+    let gauche = g.e.bas[k[0]]
+    let droite = g.e.bas[k[1]]
+    let haut = g.e.bas[k[2]]
+    let bas = g.e.bas[k[3]]
+    let vient_haut = g.e.vient[k[2]]
+    let coup = g.e.vient[k[4]]
+    let tir = if i == 0 { g.e.vient[T_Q] } else { g.e.vient[T_MAJ] || g.e.vient[T_BARRE] }
+    let sol = g.au_sol(i)
+    // le bruit et la poussière d'un vrai atterrissage
+    if sol {
+        if g.n.j[i].chute > 500.0 && t - g.n.j[i].en_l_air > ATTERRIT {
+            g.son(.Arrive)
+            g.effet(.Pouf, g.n.j[i].x, g.n.j[i].c.bas() - 8.0, 0.35)
+        }
+        g.n.j[i].en_l_air = t
+        g.n.j[i].chute = 0.0
+        g.n.j[i].sauts_en_l_air = 0
+        g.n.j[i].der_sol = t
+    } else { g.n.j[i].chute = if g.vole(i) { 0.0 } else { g.n.j[i].c.vy } }
+    if vient_haut { g.n.j[i].veut_saut = t }
+    if g.dort(i) {
+        g.oublie(i)
+        g.n.j[i].c.vx *= 0.9
+    } else {
+        let libre = t > g.n.j[i].recul
+        if g.e.vient[k[0]] { g.n.j[i].der_dir = -1.0 }
+        if g.e.vient[k[1]] { g.n.j[i].der_dir = 1.0 }
+        if g.e.vient[k[0]] || g.e.vient[k[1]] { g.n.j[i].attend = 0.0 }
+        if libre {
+            // la dernière touche appuyée gagne si les deux directions sont tenues
+            let dir = if t < g.n.j[i].attend { 0.0 } else if gauche && droite { g.n.j[i].der_dir } else if gauche { -1.0 } else if droite { 1.0 } else { 0.0 }
+            g.n.j[i].c.vx = dir * g.n.j[i].vitesse * g.n.j[i].freine
+            if dir != 0.0 { g.n.j[i].face = dir }
+        }
+        if g.vole(i) {
+            g.n.j[i].c.pesant = false
+            let vy = (if haut { -VITESSE_VOL } else { 0.0 }) + (if bas { VITESSE_VOL } else { 0.0 })
+            if g.n.j[i].y < VOL_HAUT { vy = max2(0.0, vy) }
+            g.oublie(i)
+            if libre { g.n.j[i].c.vy = vy }
+        } else {
+            g.n.j[i].c.pesant = true
+            let lance = t < g.n.j[i].elan
+            let tard = t - g.n.j[i].der_sol < COYOTE && libre && !lance
+            if t - g.n.j[i].veut_saut < SAUT_AVANCE && (sol || tard) {
+                g.n.j[i].veut_saut = -9999.0
+                g.n.j[i].der_sol = -9999.0
+                g.n.j[i].c.vy = -g.n.j[i].saut
+                g.n.j[i].ami = false
+                g.son(.Saut)
+            } else if vient_haut && g.n.j[i].sauts_en_l_air < 1 && g.p.peut("doubleSaut") {
+                g.n.j[i].sauts_en_l_air += 1
+                g.n.j[i].veut_saut = -9999.0
+                g.n.j[i].c.vy = -g.n.j[i].saut * 0.85
+                g.effet(.Pouf, g.n.j[i].x, g.n.j[i].y + 60.0, 0.4)
+                g.son(.Saut)
+            }
+            if !haut && g.n.j[i].c.vy < -SAUT_COURT && libre && !lance { g.n.j[i].c.vy = -SAUT_COURT }
+        }
+        let planche = coup && bas && !g.vole(i)
+        if coup { g.n.j[i].veut_hache = if planche { -9999.0 } else { t } }
+        if planche {
+            if t - g.n.j[i].derniere_planche > 320.0 {
+                g.n.j[i].derniere_planche = t
+                g.pose_planche(i)
+            }
+        } else if t - g.n.j[i].veut_hache < HACHE_AVANCE && t - g.n.j[i].dernier_coup > HACHE_REPOS {
+            g.n.j[i].veut_hache = -9999.0
+            g.n.j[i].dernier_coup = t
+            g.son(.Hache)
+            g.frappe(i)
+        }
+        let arme = g.n.j[i].arme
+        if tir && arme >= 0 && t - g.n.j[i].dernier_tir > 450.0 {
+            g.n.j[i].dernier_tir = t
+            g.geste(i, if g.p.objets[arme.to_u64()].tir == .Etoile { .Baguette } else { .Arc })
+            g.tire(i, arme)
+        } else if tir && arme < 0 && t - g.n.j[i].dernier_tir > 3000.0 {
+            g.n.j[i].dernier_tir = t
+            g.son(.Non)
+            g.mot(g.n.j[i].x, g.n.j[i].y - 130.0, "Pas d'arme à distance (voir le marché)", C_BLANC, 24.0)
+        }
+    }
+    // potion achetée au marché : bue toute seule quand il reste peu de PV
+    let p = g.n.j[i]
+    if g.p.h[i].potions > 0 && p.pv > 0.0 && p.pv <= p.pv_max * 0.3 && !g.dort(i) && t > p.recul + 150.0 {
+        g.p.h[i].potions -= 1
+        let _ = g.soigne(i, PV_POTION_SAC)
+        g.son(.Potion)
+        g.geste(i, .Boit)
+        g.mot(p.x, p.y - 120.0, "+${PV_POTION_SAC.to_i32()} PV (potion)", C_SOIN, 34.0)
+    }
+    g.n.j[i].freine = 1.0
+    // dernier endroit sûr (jamais tout au bord, ni sur ce qui peut partir)
+    let q = g.n.j[i]
+    if q.c.pose && !g.vole(i) && t > q.pas_sur && g.sol_en(q.x - 60.0, q.c.bas()) && g.sol_en(q.x + 60.0, q.c.bas()) {
+        g.n.j[i].sur_x = q.x
+        g.n.j[i].sur_y = q.y - 10.0
+    }
+    g.allure(i)
+}
+
+// Ce qu'on voit : l'animation, l'inclinaison, le prénom, les étoiles.
+fn Jeu.allure(mut g: Jeu, i: u64) {
+    let t = g.t
+    let p = g.n.j[i]
+    let o = g.ix(p.id)
+    let marche = p.c.vx.abs() > 10.0 && g.au_sol(i)
+    let vise = if g.vole(i) { p.face * p.c.vy / VITESSE_VOL * 12.0 } else { 0.0 }
+    let pench = p.pench + (vise - p.pench) * 0.14
+    g.n.j[i].pench = pench
+    g.o[o].retourne = p.face < 0.0
+    g.o[o].rot = if !g.dort(i) && (g.vole(i) || pench.abs() > 0.5) { rad(pench) } else { 0.0 }
+    g.anime(i, marche)
+    g.o[o].alpha = if t < p.invincible && !g.dort(i) && (t / 170.0).floor().to_i64() % 2 == 1 { 0.65 } else { 1.0 }
+}
+// Sa plaque et ses étoiles, une fois tout le monde à sa place.
+fn Jeu.etiquettes(mut g: Jeu) {
+    for i in 0..2u64 {
+        let p = g.n.j[i]
+        let y = p.y - 82.0
+        // les deux étiquettes ne se recouvrent jamais : la seconde monte d'un cran
+        let a = g.n.j[0]
+        let serre2 = i == 1 && (a.x - p.x).abs() < (a.plaque_w + p.plaque_w) / 2.0 + 8.0 && (a.y - p.y).abs() < 60.0
+        let haut = p.plaque_haut + ((if serre2 { 44.0 } else { 0.0 }) - p.plaque_haut) * 0.25
+        g.n.j[i].plaque_haut = haut
+        g.place(p.plaque, p.x, y - 20.0 - haut)
+        g.place(p.insigne, p.x + p.plaque_w / 2.0 + 22.0, y - 22.0 - haut)
+        for k in 0..3u64 {
+            let r = g.t / 260.0 + k.to_f64() * 2.0943951
+            let o = g.ix(p.etoiles[k])
+            let e = 0.6 + r.sin() * 0.12
+            g.o[o].visible = g.dort(i)
+            g.o[o].x = p.x + r.cos() * 38.0
+            g.o[o].y = y - 56.0 + r.sin() * 11.0
+            g.o[o].sx = e
+            g.o[o].sy = e
+        }
+    }
+}
+
+fn Jeu.lance_anim(mut g: Jeu, i: u64, q: Geste) {
+    let r = rang_geste(q)
+    let a = GESTES[r]
+    let id = g.n.j[i].id
+    g.montre(id, g.img("${if a[0] == 1 { "heroB_" } else { "hero_" }}${heros_id(i)}"), a[1])
+    g.joue(id, Anim { cle: r.to_i32(), debut: a[1], nb: a[2], ips: a[3].to_f64(), boucle: a[4] == 1 })
+}
+// Un geste court : potion, levier, arc, baguette.
+fn Jeu.geste(mut g: Jeu, i: u64, q: Geste) {
+    let a = GESTES[rang_geste(q)]
+    g.n.j[i].geste_fin = g.t + 1000.0 * a[2].to_f64() / a[3].to_f64()
+    g.lance_anim(i, q)
+}
+fn Jeu.joue_boucle(mut g: Jeu, i: u64, q: Geste) {
+    let o = g.ix(g.n.j[i].id)
+    if g.o[o].anim.cle == rang_geste(q).to_i32() && g.o[o].anim.joue { return }
+    g.lance_anim(i, q)
+    // les deux héros ne respirent pas ensemble
+    if i == 1 && (q == .Attente || q == .Vol || q == .Assomme) { g.o[o].anim.t = 0.45 * 1000.0 * g.o[o].anim.nb.to_f64() / g.o[o].anim.ips }
+}
+// Un geste joué une seule fois, qui commence à l'instant a.
+fn Jeu.joue_seul(mut g: Jeu, i: u64, q: Geste, a: f64) {
+    let r = rang_geste(q).to_i32()
+    if g.n.j[i].seul_cle == r && g.n.j[i].seul_a == a { return }
+    g.n.j[i].seul_cle = r
+    g.n.j[i].seul_a = a
+    g.n.j[i].geste_fin = 0.0
+    g.lance_anim(i, q)
+}
+fn Jeu.case_saut(mut g: Jeu, i: u64, n: f64) {
+    let id = g.n.j[i].id
+    let o = g.ix(id)
+    g.o[o].anim.joue = false
+    g.o[o].anim.cle = -1
+    g.montre(id, g.img("hero_${heros_id(i)}"), 12 + borne(n.floor(), 0.0, 19.0).to_i32())
+}
+fn Jeu.anime(mut g: Jeu, i: u64, marche: bool) {
+    let t = g.t
+    let p = g.n.j[i]
+    if g.dort(i) { return g.joue_boucle(i, .Assomme) }
+    if t < p.recul + 150.0 { return g.joue_seul(i, .Aie, p.recul) }
+    if t - p.dernier_coup < 333.0 { return g.joue_seul(i, .Hache, p.dernier_coup) }
+    if t < p.geste_fin { return }
+    let sol = g.au_sol(i)
+    if g.vole(i) || !sol { g.n.j[i].atterri = -1.0 }
+    if g.vole(i) { return g.joue_boucle(i, .Vol) }
+    // en l'air, la vitesse choisit l'image ; à l'arrivée, il plie les genoux s'il ne court pas
+    if !sol { return g.case_saut(i, min2(15.0, (p.c.vy + VITESSE_SAUT) / 110.5 + 0.5)) }
+    if g.n.j[i].atterri < 0.0 { g.n.j[i].atterri = t }
+    if t < max2(p.porte_ami, p.porte_tronc) { return g.joue_boucle(i, if marche { .PorteCourse } else { .Porte }) }
+    if marche { return g.joue_boucle(i, .Course) }
+    let d = t - g.n.j[i].atterri
+    if d < 295.0 { return g.case_saut(i, 16.0 + d / 73.7) }
+    g.joue_boucle(i, .Attente)
+}
+
+// Il prend un coup, venu de x.
+fn Jeu.blesse(mut g: Jeu, i: u64, coup: f64, x: f64) {
+    let t = g.t
+    if t < g.n.j[i].invincible { return }
+    g.n.j[i].invincible = t + INVINCIBLE * (if g.p.peut("peau") { 1.3 } else { 1.0 })
+    g.n.j[i].recul = t + 220.0
+    let p = g.n.j[i]
+    let dir = if p.x == x { -p.face } else { signe(p.x - x) }
+    g.n.j[i].c.vx = dir * 380.0
+    g.n.j[i].c.vy = if g.vole(i) { -150.0 } else { -420.0 }
+    g.son(.Aie)
+    if p.pv <= 0.0 { return }
+    let d = max2(1.0, arrondi(coup * (1.0 - p.armure)))
+    g.n.j[i].pv = max2(0.0, p.pv - d)
+    g.mot(p.x, p.y - 100.0, "-${d.to_i32()}", C_AIE, 34.0)
+    g.tremble(120.0, 0.004)
+    if g.n.j[i].pv == 0.0 {
+        g.n.j[i].assomme = t + ETOURDI
+        g.n.j[i].invincible = t + ETOURDI + 1500.0
+        g.ko(i)
+    }
+}
+fn Jeu.soigne(mut g: Jeu, i: u64, n: f64) -> f64 {
+    let avant = g.n.j[i].pv
+    g.n.j[i].pv = min2(g.n.j[i].pv_max, avant + n)
+    g.n.j[i].pv - avant
+}
+fn Jeu.teleporte(mut g: Jeu, i: u64, x: f64, y: f64) {
+    g.n.j[i].c.va(x, y)
+    g.n.j[i].x = x
+    g.n.j[i].y = y
+    g.oublie(i)
+    g.n.j[i].invincible = g.t + 1200.0
+}

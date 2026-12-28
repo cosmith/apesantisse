@@ -2,16 +2,17 @@
 namespace jeu
 
 // ---------- minuteries : dans « ms » millisecondes, il se passe « ev »
-fn Jeu.apres(mut g: Jeu, ms: f64, ev: Ev) -> u64 {
+fn Jeu.apres(mut g: Jeu, ms: f64, ev: Ev) { let _ = g.apres_no(ms, ev) }
+// Pareil, et rend de quoi l'annuler.
+fn Jeu.apres_no(mut g: Jeu, ms: f64, ev: Ev) -> u64 {
     g.numero += 1
     g.min.push(Minuterie { a: g.t + ms, ev, num: g.numero })
     g.numero
 }
 // Toutes les « ms » millisecondes, fois fois (-1 : toujours).
-fn Jeu.chaque(mut g: Jeu, ms: f64, fois: i32, ev: Ev) -> u64 {
+fn Jeu.chaque(mut g: Jeu, ms: f64, fois: i32, ev: Ev) {
     g.numero += 1
     g.min.push(Minuterie { a: g.t + ms, chaque: ms, reste: fois, ev, num: g.numero })
-    g.numero
 }
 fn Jeu.annule(mut g: Jeu, num: u64) { g.min.retain { m => m.num != num } }
 fn Jeu.minuteries(mut g: Jeu) {

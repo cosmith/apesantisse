@@ -1,0 +1,67 @@
+// D'un écran à l'autre, et la boucle du jeu : une image tous les soixantièmes de seconde.
+namespace jeu
+
+struct Carte { a: i32 = 0 }
+struct Scenes {
+    vers: Ecran = .Accueil        // l'écran qu'on prépare pendant que ses images arrivent
+    k: i32 = 0
+    marche: bool = false          // le marché ou l'atelier est ouvert
+    barre: Barre = Barre {}
+    attente: i32 = 0
+}
+fn Jeu.va(mut g: Jeu, e: Ecran, k: i32) {
+    g.efface_tout()
+    g.ui.boutons = []
+    g.s.vers = e
+    g.s.k = k
+    g.s.marche = false
+    g.s.attente = 0
+    g.ecran = .Charge
+    g.groupes = match e {
+        .Niveau => [0, k + 1]
+        .Histoire | .Fin => [0, 20]
+        .Accueil | .Prenoms => [0, 21]
+        _ => [0]
+    }
+    if e == .Niveau {
+        g.pose(Obj { tex: g.img("fond_chargement"), x: LARGE / 2.0, y: HAUTE / 2.0, fixe: true })
+        let i = g.o.len() - 1
+        let _ = g.titre(LARGE / 2.0, HAUTE / 2.0 - 70.0, g.us[k.to_u64()].nom, 76.0, 1.0)
+        g.s.barre = g.barre(LARGE / 2.0 - 400.0, HAUTE / 2.0 + 20.0, 800.0, 34.0, "boudin_eau", 1.0, true, 1.0, true)
+        g.barre_va(g.s.barre, 0.0, true)
+    }
+}
+fn Jeu.charge_vit(mut g: Jeu) {
+    g.s.attente += 1
+    if g.s.vers == .Niveau { g.barre_va(g.s.barre, g.e.charge, true) }
+    // la première image laisse à l'ordinateur le temps de voir ce qu'on demande
+    if g.s.attente < 3 || g.e.charge < 1.0 { return }
+    let e = g.s.vers
+    let k = g.s.k
+    g.efface_tout()
+    g.ecran = e
+    match e {
+        .Niveau => g.monte_niveau(k)
+        _ => {}
+    }
+}
+fn Jeu.ouvre_marche(mut g: Jeu, titre: str, genre: Genre) { g.degele() }
+
+// Une image du jeu.
+fn Jeu.image(mut g: Jeu) {
+    g.images_vues += 1
+    if !g.pause {
+        g.t += PAS
+        g.minuteries()
+    }
+    g.mouvements(PAS)
+    if !g.pause { g.animations(PAS) }
+    g.souris()
+    match g.ecran {
+        .Charge => g.charge_vit()
+        .Niveau => g.niveau_vit()
+        _ => {}
+    }
+    g.camera(PAS)
+    if g.ecran == .Niveau { g.fonds_vont() }
+}

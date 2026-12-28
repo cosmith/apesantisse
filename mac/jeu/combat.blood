@@ -1,0 +1,124 @@
+// Les coups des héros : la hache de près, et les tirs (web/src/systems/Combat.js).
+namespace jeu
+
+struct Trait_lance {
+    id: Id
+    j: u64
+    boomerang: bool
+    coup: f64
+    perce: bool
+    vx: f64
+    ne: f64
+    vie: f64
+    touches: Vec<Id> = []
+    boss: bool = false
+    cristaux: Vec<u64> = []
+}
+
+fn Jeu.frappe(mut g: Jeu, i: u64) {
+    let p = g.n.j[i]
+    let r = p.portee
+    let deux = g.p.peut("tourbillon")
+    let z = if deux { Rect { x: p.x - r + 10.0, y: p.y - 110.0, w: r * 2.0 - 20.0, h: 190.0 } } else { Rect { x: if p.face > 0.0 { p.x - 10.0 } else { p.x - r + 10.0 }, y: p.y - 110.0, w: r, h: 190.0 } }
+    // l'éclair part quand la lame passe devant lui, pas pendant qu'il lève la hache
+    g.apres(65.0, .Croissant { i, cote: p.face })
+    if deux { g.apres(65.0, .Croissant { i, cote: -p.face }) }
+    for q in 0..g.n.m.len() {
+        let m = g.n.m[q]
+        if m.actif && touche(z, m.c.rect()) {
+            g.effet(.Coup, m.x, m.y, 0.6)
+            g.frappe_monstre(q, p.degats, p.x, 1.0)
+            g.son(.Touche)
+        }
+    }
+    if g.boss_eveille() && touche(z, g.cadre_de(g.n.b.id)) && g.frappe_boss(p.degats) {
+        g.son(.Touche)
+        g.effet(.Coup, p.x + p.face * 90.0, p.y - 30.0, 0.8)
+    }
+    g.frappe_objets(i, z)
+}
+fn Jeu.croissant(mut g: Jeu, i: u64, cote: f64) {
+    let p = g.n.j[i]
+    let x = p.x + cote * 58.0
+    let s = g.pose(Obj { x, y: p.y - 14.0, sx: 0.6, sy: 0.72, retourne: cote < 0.0, prof: 19.5, ..g.modele("coup") })
+    g.bouge(Tw { cible: s, sx: 0.86, sy: 0.9, x: x + cote * 30.0, alpha: 0.0, duree: 200.0, courbe: .QuadOut, efface: true })
+}
+
+fn Jeu.tire(mut g: Jeu, i: u64, arme: i32) {
+    let p = g.n.j[i]
+    let w: view Objet = g.p.objets[arme.to_u64()]
+    let tir = w.tir
+    let coup = w.degats
+    let perce = w.perce
+    let x = p.x + p.face * 50.0
+    let y = p.y - 20.0
+    let boom = tir == .Boomerang
+    let base = match tir {
+        .Fleche => Obj { sx: 0.45, sy: 0.45, rot: rad(if p.face > 0.0 { 45.0 } else { -135.0 }), ..g.icone("fleche") }
+        .Etoile => Obj { sx: 0.35, sy: 0.35, ..g.icone("etoile") }
+        .Boomerang => Obj { sx: 0.4, sy: 0.4, ..g.icone("boomerang") }
+        _ => Obj { sx: 0.8, sy: 0.8, ..g.bille(x, y, 0xa09488) }
+    }
+    let id = g.pose(Obj { x, y, prof: 24.0, ..base })
+    if tir == .Etoile { g.bouge(Tw { cible: id, angle: 360.0, duree: 500.0, encore: -1 }) }
+    if boom { g.bouge(Tw { cible: id, angle: 360.0 * p.face, duree: 300.0, encore: -1 }) }
+    g.n.traits.push(Trait_lance { id, j: i, boomerang: boom, coup, perce, vx: p.face * (if boom { 900.0 } else { 1150.0 }), ne: g.t, vie: if boom { 1100.0 } else { 700.0 } })
+    g.son(.Hache)
+}
+fn Jeu.traits_vont(mut g: Jeu) {
+    let reste: Vec<Trait_lance> = []
+    let tous: Vec<Trait_lance> = []
+    std.mem.swap(mut tous, mut g.n.traits)
+    for s in move tous {
+        let a = move s
+        if g.trait_avance(mut a) { g.efface(a.id) } else { reste.push(move a) }
+    }
+    g.n.traits = move reste
+}
+// Avance un tir et touche ce qu'il rencontre (une seule fois chacun). Dit s'il a fini sa course.
+fn Jeu.trait_avance(mut g: Jeu, mut s: Trait_lance) -> bool {
+    let age = g.t - s.ne
+    let vx = if s.boomerang { s.vx * (std.f64.PI * age / s.vie).cos() } else { s.vx }
+    let o = g.ix(s.id)
+    g.o[o].x += vx * DT
+    if s.boomerang { g.o[o].y += (g.n.j[s.j].y - 20.0 - g.o[o].y) * 0.05 }
+    let x = g.o[o].x
+    let y = g.o[o].y
+    let co = g.o[o].rot.cos().abs()
+    let si = g.o[o].rot.sin().abs()
+    let w = g.o[o].w * g.o[o].sx
+    let h = g.o[o].h * g.o[o].sy
+    let z = Rect { x: x - (w * co + h * si) / 2.0, y: y - (w * si + h * co) / 2.0, w: w * co + h * si, h: w * si + h * co }
+    for q in 0..g.n.m.len() {
+        let m = g.n.m[q]
+        if !m.actif || !touche(z, m.c.rect()) { continue }
+        let deja = false
+        for t in s.touches { if t == m.id { deja = true } }
+        if deja { continue }
+        s.touches.push(m.id)
+        g.effet(.Coup, m.x, m.y, 0.5)
+        g.frappe_monstre(q, s.coup, x - signe(vx) * 50.0, 0.6)
+        g.son(.Touche)
+        if !s.perce && !s.boomerang { return true }
+    }
+    let fini = age > s.vie
+    if !fini && g.boss_eveille() && !s.boss && touche(z, g.cadre_de(g.n.b.id)) {
+        s.boss = true
+        if g.frappe_boss(s.coup) {
+            g.son(.Touche)
+            g.effet(.Coup, x, y, 0.7)
+        }
+        if !s.perce { fini = true }
+    }
+    for k in 0..g.n.cristaux.len() {
+        let c = g.n.cristaux[k]
+        if !c.actif || !touche(z, c.zone) { continue }
+        let deja = false
+        for t in s.cristaux { if t == k { deja = true } }
+        if deja { continue }
+        s.cristaux.push(k)
+        g.frappe_cristal(k)
+        fini = fini || !s.perce
+    }
+    fini
+}

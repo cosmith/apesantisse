@@ -1,0 +1,134 @@
+// Bulle de dialogue en bas de l'écran : Plume, le petit nuage guide, parle aux joueurs (web/src/systems/Dialog.js, ui/talker.js).
+namespace jeu
+
+const BULLE_W: f64 = LARGE - 560.0
+const BULLE_H: f64 = 196.0
+const BULLE_BAS: f64 = HAUTE - 18.0
+struct Message { s: str, ms: f64 }
+struct Dialogue {
+    attend: Vec<Message> = []
+    dit: str = ""                 // ce qu'elle dit en ce moment (vide : la bulle est fermée)
+    ligne: u64 = 0                // quelle minuterie la fait taire
+    humeur: i32 = 0
+    depuis: f64 = 0.0
+    parle: f64 = 0.0              // combien de secondes elle remue la bouche
+    base: f64 = 0.0
+    bulle: Id = Id {}
+    anneau: Id = Id {}
+    plume: Id = Id {}
+    plaque: Id = Id {}
+    nom: Id = Id {}
+    texte: Id = Id {}
+}
+
+// 0 bonjour, 1 cherche, 2 désolée, 3 contente : d'après ce qu'elle dit.
+fn humeur_de(s: str) -> i32 {
+    let m = s.lower()
+    for w in ["bravo", "bien joué", "cassé", "battu", "est prête", "est en place", "montez à bord", "marchez dessus", "bon feu"] { if m.contains(w) { return 3 } }
+    for w in ["attention", "danger", "oh non", "piquent", "est juste là", "est revenu", "appelle ses monstres", "restez ensemble"] { if m.contains(w) { return 2 } }
+    if m.starts_with("oh") { return 1 }
+    for w in ["regardez", "trop haut", "grand vide", "une caisse", "une potion", "ambulant"] { if m.contains(w) { return 1 } }
+    0
+}
+fn temps_de_parole(s: str) -> f64 {
+    let n: f64 = 0.0
+    for _ in s.chars() { n += 1.0 }
+    min2(6.0, 0.4 + n * 0.042)
+}
+// La case de la planche d'un personnage qui parle. t : secondes depuis le début de la phrase ; parle : combien de temps il parle.
+// Ensuite il attend, et cligne des yeux toutes les trois secondes.
+fn case_parole(humeur: i32, t: f64, parle: f64) -> i32 {
+    if t < parle { return (humeur * 2 + 1) * 9 + (t * 11.0).floor().to_i32() % 8 }
+    let i = ((t - parle) * 8.0).floor().to_i32()
+    humeur * 18 + (if i % 8 == 0 && (i / 8) % 3 == 1 { 8 } else { i % 8 })
+}
+
+fn Jeu.pose_dialogue(mut g: Jeu) {
+    let x = LARGE / 2.0 - BULLE_W / 2.0 + 20.0
+    let nx = x + 120.0
+    let d = Dialogue {}
+    d.bulle = g.panneau(LARGE / 2.0 + 40.0, 0.0, BULLE_W, BULLE_H, "cartouche_eau", 200.0)
+    d.anneau = g.pose(Obj { x, prof: 201.0, fixe: true, ..g.modele("anneau_eau") })
+    d.plume = g.pose(Obj { tex: g.img("plume_ui"), x, sx: 0.9, sy: 0.9, prof: 202.0, fixe: true })
+    d.plaque = g.panneau(nx + 70.0, 0.0, 170.0, 54.0, "plaque_eau", 201.0)
+    d.nom = g.ecris(Obj { x: nx + 70.0, prof: 202.0, fixe: true }, "Plume", etiquette(28.0, C_EAU))
+    d.texte = g.ecris(Obj { x: nx, ox: 0.0, oy: 0.0, prof: 202.0, fixe: true }, " ", Style { cale: 0, ..corps(34.0, C_BLANC, BULLE_W - 230.0) })
+    g.n.d = move d
+    for id in g.bulle_objets() { g.opaque(id, 0.0) }
+    g.range_bulle(BULLE_H)
+}
+fn Jeu.bulle_objets(g: Jeu) -> [Id; 6] { [g.n.d.bulle, g.n.d.anneau, g.n.d.plume, g.n.d.plaque, g.n.d.nom, g.n.d.texte] }
+fn Jeu.met_y(mut g: Jeu, id: Id, y: f64) {
+    let i = g.ix(id)
+    g.o[i].y = y
+}
+// Place tout pour une bulle de hauteur h, posée en bas de l'écran.
+fn Jeu.range_bulle(mut g: Jeu, h: f64) {
+    let y = BULLE_BAS - h / 2.0
+    let haut = BULLE_BAS - h
+    let t = g.pate("cartouche_eau", BULLE_W, h)
+    g.montre(g.n.d.bulle, t, 0)
+    g.n.d.base = y - 8.0
+    g.met_y(g.n.d.bulle, y)
+    g.met_y(g.n.d.anneau, y - 10.0)
+    g.met_y(g.n.d.plume, y - 8.0)
+    g.met_y(g.n.d.plaque, haut + 2.0)
+    g.met_y(g.n.d.nom, haut + 2.0)
+    g.met_y(g.n.d.texte, haut + 52.0)
+}
+fn Jeu.dialogue_vit(mut g: Jeu) {
+    if g.n.d.dit == "" { return }
+    let i = g.ix(g.n.d.plume)
+    g.o[i].cadre = case_parole(g.n.d.humeur, (g.t - g.n.d.depuis) / 1000.0, g.n.d.parle)
+}
+
+// Plume parle. ms : combien de temps (0 : selon la longueur). {p1} et {p2} deviennent les prénoms.
+fn Jeu.plume(mut g: Jeu, s: str, ms: f64) {
+    let t = s.replace("{p1}", g.p.h[0].nom).replace("{p2}", g.p.h[1].nom)
+    if g.n.d.dit == t { return }
+    for m in g.n.d.attend { if m.s == t { return } }
+    let n: f64 = 0.0
+    for _ in t.chars() { n += 1.0 }
+    let dure = if ms > 0.0 { ms } else { max2(3800.0, n * 55.0) }
+    // pas de longue file d'attente : on garde seulement les messages les plus récents
+    if g.n.d.attend.len() >= 2 {
+        let q: Vec<Message> = []
+        for k in g.n.d.attend.len() - 1..g.n.d.attend.len() { q.push(Message { s: g.n.d.attend[k].s.clone(), ms: g.n.d.attend[k].ms }) }
+        g.n.d.attend = move q
+    }
+    g.n.d.attend.push(Message { s: move t, ms: dure })
+    if g.n.d.dit == "" { g.parole_suivante() }
+}
+// Plus rien à dire : la bulle se referme.
+fn Jeu.plume_se_tait(mut g: Jeu) {
+    g.n.d.attend = []
+    g.parole_suivante()
+}
+fn Jeu.parole_suivante(mut g: Jeu) {
+    g.annule(g.n.d.ligne)
+    if g.n.d.attend.len() == 0 {
+        g.n.d.dit = ""
+        for id in g.bulle_objets() { g.bouge(Tw { cible: id, alpha: 0.0, duree: 250.0 }) }
+        return
+    }
+    let s = g.n.d.attend[0].s.clone()
+    let ms = g.n.d.attend[0].ms
+    let q: Vec<Message> = []
+    for k in 1..g.n.d.attend.len() { q.push(Message { s: g.n.d.attend[k].s.clone(), ms: g.n.d.attend[k].ms }) }
+    // plus court si d'autres messages attendent
+    if q.len() > 0 { ms = min2(ms, 3500.0) }
+    g.n.d.attend = move q
+    g.dit(g.n.d.texte, s)
+    let h = g.ob(g.n.d.texte).h
+    g.range_bulle(max2(BULLE_H, h.ceil() + 96.0))
+    g.n.d.humeur = humeur_de(s)
+    g.n.d.depuis = g.t
+    g.n.d.parle = min2(temps_de_parole(s), ms / 1000.0 - 0.5)
+    g.n.d.dit = move s
+    for id in g.bulle_objets() {
+        g.arrete(id)
+        g.bouge(Tw { cible: id, alpha: 1.0, duree: 200.0 })
+    }
+    g.bouge(Tw { cible: g.n.d.plume, y: g.n.d.base - 12.0, duree: 300.0, retour: true, encore: 1 })
+    g.n.d.ligne = g.apres_no(ms, .ParoleSuivante)
+}

@@ -1,0 +1,103 @@
+// Les bruitages : de petites notes calculées (web/src/sfx.js).
+namespace jeu
+
+@derive(Copy, Eq) enum Son {
+    Saut, Hache, Touche, Aie, Piece, Bois, Coupe, Potion, Pose, Marteau, Fini, Ensemble, Non, Caisse, Clou, Tremplin, Planche, Leve, Feu, Corne
+    Levier, Eclair, Bouclier, Arrive, Pouf, Cling, Boum, Attention, Rugit, Plume, Gagne
+}
+
+fn Jeu.note(mut g: Jeu, f: f64, d: f64, forme: Forme, vol: f64, gliss: f64, retard: f64) {
+    g.ordres.push(.Note { f, d, forme, vol, gliss, retard })
+}
+fn Jeu.airs(mut g: Jeu, l: Vec<f64>, d: f64, forme: Forme, vol: f64, pas: f64) {
+    for i in 0..l.len() { g.note(l[i], d, forme, vol, 0.0, i.to_f64() * pas) }
+}
+fn Jeu.son(mut g: Jeu, s: Son) {
+    match s {
+        .Saut => g.note(380.0, 0.15, .Sinus, 0.05, 320.0, 0.0)
+        .Hache => g.note(220.0, 0.08, .Triangle, 0.04, -120.0, 0.0)
+        .Touche => g.note(160.0, 0.12, .Scie, 0.05, -80.0, 0.0)
+        .Aie => g.note(330.0, 0.25, .Scie, 0.05, -220.0, 0.0)
+        .Piece => g.son_piece()
+        .Bois => g.note(520.0, 0.08, .Triangle, 0.06, 0.0, 0.0)
+        .Coupe => g.note(120.0, 0.1, .Carre, 0.05, -40.0, 0.0)
+        .Potion => {
+            g.note(600.0, 0.12, .Sinus, 0.05, 400.0, 0.0)
+            g.note(900.0, 0.15, .Sinus, 0.04, 500.0, 0.1)
+        }
+        .Pose => g.note(300.0, 0.09, .Carre, 0.04, 120.0, 0.0)
+        .Marteau => g.son_marteau(0.0)
+        .Fini => g.airs([523.0, 659.0, 784.0, 1047.0], 0.16, .Triangle, 0.05, 0.09)
+        .Ensemble => {
+            g.note(784.0, 0.08, .Sinus, 0.05, 0.0, 0.0)
+            g.note(1175.0, 0.14, .Sinus, 0.05, 0.0, 0.07)
+        }
+        .Non => {
+            g.note(180.0, 0.09, .Carre, 0.04, -30.0, 0.0)
+            g.note(140.0, 0.14, .Carre, 0.04, -30.0, 0.1)
+        }
+        .Caisse => {
+            g.note(110.0, 0.12, .Scie, 0.06, -50.0, 0.0)
+            g.note(240.0, 0.07, .Carre, 0.04, -100.0, 0.03)
+        }
+        .Clou => g.note(1480.0, 0.07, .Triangle, 0.035, 300.0, 0.0)
+        .Tremplin => g.note(240.0, 0.28, .Sinus, 0.06, 700.0, 0.0)
+        .Planche => {
+            g.note(260.0, 0.06, .Carre, 0.04, 60.0, 0.0)
+            g.note(390.0, 0.09, .Triangle, 0.05, 80.0, 0.05)
+        }
+        .Leve => g.note(200.0, 0.2, .Triangle, 0.05, 180.0, 0.0)
+        .Feu => g.note(420.0, 0.3, .Sinus, 0.04, 260.0, 0.0)
+        .Corne => {
+            g.note(196.0, 0.35, .Triangle, 0.06, 0.0, 0.0)
+            g.note(294.0, 0.45, .Triangle, 0.05, 0.0, 0.12)
+        }
+        .Levier => {
+            g.note(200.0, 0.1, .Carre, 0.05, 0.0, 0.0)
+            g.note(400.0, 0.15, .Carre, 0.05, 0.0, 0.1)
+        }
+        .Eclair => g.note(90.0, 0.35, .Scie, 0.07, 500.0, 0.0)
+        .Bouclier => g.note(1200.0, 0.3, .Sinus, 0.05, -900.0, 0.0)
+        .Arrive => g.note(150.0, 0.07, .Sinus, 0.035, -60.0, 0.0)
+        .Pouf => {
+            g.note(420.0, 0.12, .Triangle, 0.05, 260.0, 0.0)
+            g.note(700.0, 0.16, .Triangle, 0.045, 400.0, 0.08)
+        }
+        .Cling => g.note(1250.0, 0.09, .Triangle, 0.045, -350.0, 0.0)
+        .Boum => g.note(110.0, 0.16, .Sinus, 0.07, -50.0, 0.0)
+        .Attention => {
+            g.note(520.0, 0.1, .Sinus, 0.04, 0.0, 0.0)
+            g.note(520.0, 0.1, .Sinus, 0.04, 0.0, 0.18)
+        }
+        .Rugit => {
+            g.note(85.0, 0.7, .Scie, 0.06, 45.0, 0.0)
+            g.note(127.0, 0.7, .Triangle, 0.05, 60.0, 0.05)
+        }
+        .Plume => g.note(500.0, 0.2, .Sinus, 0.045, 350.0, 0.0)
+        .Gagne => g.airs([523.0, 659.0, 784.0, 1047.0, 1319.0], 0.28, .Carre, 0.04, 0.14)
+    }
+}
+// Coup de marteau : de plus en plus aigu quand le chantier avance (k de 0 à 1).
+fn Jeu.son_marteau(mut g: Jeu, k: f64) {
+    g.note(150.0, 0.05, .Carre, 0.05, -40.0, 0.0)
+    g.note(330.0 + k * 330.0, 0.09, .Triangle, 0.06, 60.0, 0.03)
+}
+// Des pièces ramassées à la suite montent la gamme, et ne sonnent jamais toutes en même temps.
+const GAMME: [f64; 8] = [1.0, 1.122462, 1.259921, 1.498307, 1.681793, 2.0, 2.244924, 2.519842]
+fn Jeu.son_piece(mut g: Jeu) {
+    let ici = g.images_vues.to_f64() / 60.0
+    let attend = max2(0.0, g.ui.piece_a + 0.06 - ici)
+    if attend > 0.5 { return }
+    g.ui.piece_pas = if ici - g.ui.piece_a > 0.8 { 0 } else { mini(g.ui.piece_pas + 1, 7) }
+    g.ui.piece_a = ici + attend
+    let k = GAMME[g.ui.piece_pas.to_u64()]
+    g.note(784.0 * k, 0.06, .Carre, 0.03, 0.0, attend)
+    g.note(1047.0 * k, 0.1, .Carre, 0.03, 0.0, attend + 0.05)
+}
+
+// ---------- la musique : un morceau par son nom
+fn Jeu.rang_morceau(g: Jeu, nom: str) -> i32 {
+    for i in 0..g.morceaux.len() { if g.morceaux[i].nom == nom { return i.to_i32() } }
+    -1
+}
+fn Jeu.musique(mut g: Jeu, nom: str, fondu: f64) { g.ordres.push(.Musique { id: g.rang_morceau(nom), fondu }) }

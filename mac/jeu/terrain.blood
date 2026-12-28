@@ -1,0 +1,158 @@
+// Ce sur quoi on marche dans un niveau : nuages, rochers (certains bougent), falaises, planches posées (web/src/systems/Terrain.js).
+namespace jeu
+
+// Une image de décor de l'univers : son nom, et la hauteur (de 0 à 1) qu'on pose sur le point voulu.
+fn Jeu.decor(g: Jeu, nom: str, ligne: f64) -> Obj { Obj { tex: g.img("${g.n.uid}_${nom}"), oy: ligne } }
+fn Jeu.ligne(g: Jeu, i: u64) -> f64 { g.us[g.n.u.to_u64()].lignes[i] }
+
+// Un nuage, un rocher ou un bout de passerelle. cache : il apparaîtra plus tard (voir devoile). Rend sa place dans g.n.sols.
+fn Jeu.pose_sol(mut g: Jeu, p: PlanSol, cache: bool) -> u64 {
+    let img = match p.t {
+        .Nuage => g.nuage(p.x, p.y, p.w)
+        .Rocher => {
+            let c = g.pose(Obj { prof: 8.0 })
+            let r = g.decor("rocher", g.ligne(3))
+            let e = p.w * 1.25 / g.largeur_de(r.tex)
+            g.pose(Obj { x: p.x + p.w / 2.0, y: p.y, sx: e, sy: e, parent: c, ..r })
+            c
+        }
+        .Cache => Id {}
+    }
+    if cache { g.opaque(img, 0.0) }
+    g.n.sols.push(Sol { r: Rect { x: p.x, y: p.y, w: p.w, h: 30.0 }, actif: !cache, img })
+    g.n.sols.len() - 1
+}
+fn Jeu.largeur_de(g: Jeu, t: Tex) -> f64 {
+    let (w, _) = g.taille_tex(t)
+    w
+}
+fn Jeu.devoile(mut g: Jeu, k: u64, delai: f64) {
+    g.bouge(Tw { cible: g.n.sols[k].img, alpha: 1.0, delai, duree: 350.0 })
+    g.apres(delai, .Devoile(k))
+}
+
+// Un nuage de largeur w : plusieurs images de nuages qui se chevauchent.
+fn Jeu.nuage(mut g: Jeu, x: f64, y: f64, w: f64) -> Id {
+    let c = g.pose(Obj { prof: 8.0 })
+    if w <= 260.0 {
+        let p = g.decor("nuage_petit", g.ligne(2))
+        let e = (w + 70.0) / g.largeur_de(p.tex)
+        g.pose(Obj { x: x + w / 2.0, y, sx: e, sy: e, parent: c, ..p })
+        return c
+    }
+    let h = Hasard.graine(nombre(x + y))
+    let n = maxi(1, arrondi(w / 300.0).to_i32())
+    let pas = w / n.to_f64()
+    for i in 0..n {
+        let p = if h.entre(0, 1) == 0 { g.decor("nuage_grand", g.ligne(0)) } else { g.decor("nuage_moyen", g.ligne(1)) }
+        let e = borne(pas * 1.4 / g.largeur_de(p.tex), 0.7, 1.5)
+        g.pose(Obj { x: x + pas * (i.to_f64() + 0.5), y, sx: e, sy: e, retourne: h.frac() < 0.5, parent: c, ..p })
+    }
+    c
+}
+// Un nombre comme JavaScript l'écrit : « 1250 », pas « 1250.0 ».
+fn nombre(v: f64) -> str { if v == v.floor() { "${v.to_i64()}" } else { "${v}" } }
+
+// Un rocher qui bouge tout seul.
+fn Jeu.pose_mobile(mut g: Jeu, m: PlanMobile) {
+    let r = g.decor("rocher", g.ligne(3))
+    let e = m.w * 1.25 / g.largeur_de(r.tex)
+    let img = g.pose(Obj { x: m.x + m.w / 2.0, y: m.y, sx: e, sy: e, prof: 8.0, ..r })
+    g.n.mobiles.push(Mobile { r: Rect { x: m.x, y: m.y, w: m.w, h: 30.0 }, px: m.x, py: m.y, chemin: true, img, dx: m.w / 2.0, dy: 0.0, x0: m.x, y0: m.y, lx: m.dx, ly: m.dy, ms: m.ms })
+}
+
+// Falaise de la courte échelle : un gros tas de nuages, solide de tous les côtés.
+fn Jeu.pose_falaise(mut g: Jeu, s: Rect) {
+    g.n.sols.push(Sol { r: s, plein: true })
+    let c = g.pose(Obj { prof: 7.0 })
+    let rangs = (min2(s.h, 700.0) / 110.0).ceil().to_i32()
+    let n = maxi(2, arrondi(s.w / 230.0).to_i32())
+    for k in 0..rangs {
+        let r = rangs - 1 - k
+        for i in 0..n {
+            let p = if (i + r) % 2 == 0 { g.decor("nuage_grand", g.ligne(0)) } else { g.decor("nuage_moyen", g.ligne(1)) }
+            let e = min2(0.95, 600.0 / g.largeur_de(p.tex))
+            g.pose(Obj { x: s.x + s.w / n.to_f64() * (i.to_f64() + 0.5), y: s.y + r.to_f64() * 110.0, sx: e, sy: e, teinte: if r > 0 { 0xd9d0f5 } else { 0xffffff }, parent: c, ..p })
+        }
+    }
+}
+
+// Petits décors sans collision.
+fn Jeu.pose_decors(mut g: Jeu) {
+    for d in g.n.plan.decor.clone() {
+        let liste = g.us[g.n.u.to_u64()].decor.clone()
+        let tex = g.img(liste[(d.i.to_u64()) % liste.len()])
+        let (_, h) = g.taille_tex(tex)
+        let e = if h * d.e > 360.0 { 360.0 / h } else { d.e }
+        let img = g.pose(Obj { tex, x: d.x, y: d.y, oy: d.oy, sx: e, sy: e, prof: 4.0 })
+        if d.flotte { g.bouge(Tw { cible: img, y: d.y - 25.0, angle0: -6.0, angle: 6.0, duree: 2200.0 + d.x % 900.0, retour: true, encore: -1, courbe: .SinInOut }) }
+    }
+}
+
+// Y a-t-il un sol fixe en x, dont le dessus est à la hauteur y ?
+fn Jeu.sol_en(g: Jeu, x: f64, y: f64) -> bool {
+    for s in g.n.sols { if s.actif && x > s.r.x && x < s.r.x + s.r.w && (s.r.y - y).abs() < 12.0 { return true } }
+    false
+}
+
+// Bas + hache : pose une planche. Au sol, elle prolonge le chemin devant soi ; en l'air, elle se met sous les pieds.
+fn Jeu.pose_planche(mut g: Jeu, i: u64) {
+    let p = g.n.j[i]
+    if g.p.bois < BOIS_PLANCHE {
+        g.son(.Non)
+        g.mot(p.x, p.y - 150.0, "Il faut $BOIS_PLANCHE bois pour une planche", C_MANQUE, 28.0)
+        return
+    }
+    let pieds = p.c.bas()
+    let sol = g.au_sol(i)
+    let x = if sol { p.x + p.face * 125.0 } else { p.x + p.face * 24.0 }
+    let y = if sol { pieds } else { pieds + 14.0 }
+    g.p.bois -= BOIS_PLANCHE
+    let img = g.pose(Obj { tex: g.img("planche"), x, y, oy: 0.18, prof: 8.0 })
+    g.n.sols.push(Sol { r: Rect { x: x - 95.0, y, w: 190.0, h: 30.0 }, planche: true, img })
+    g.bouge(Tw { cible: img, ech0: 0.5, ech: 1.0, duree: 170.0, courbe: .DosOut })
+    g.copeaux(x, y, 5)
+    g.son(.Planche)
+    g.geste(i, .Levier)
+    g.mot(x, y - 50.0, "-$BOIS_PLANCHE bois", C_BOIS, 24.0)
+    // trop de planches à la fois : la plus vieille s'en va
+    let la: Vec<u64> = []
+    for k in 0..g.n.sols.len() { if g.n.sols[k].planche && g.n.sols[k].actif { la.push(k) } }
+    if la.len() > PLANCHES_MAX {
+        let k = la[0]
+        g.n.sols[k].actif = false
+        let vieille = g.n.sols[k].img
+        g.bouge(Tw { cible: vieille, alpha: 0.0, y: g.ob(vieille).y + 40.0, duree: 400.0, efface: true })
+    }
+    if !g.n.planche_dite {
+        g.n.planche_dite = true
+        g.plume("Une planche ! Elle flotte là où vous la posez. Chaque planche coûte $BOIS_PLANCHE bois.", 3600.0)
+    }
+}
+
+// Fait aller et venir les rochers.
+fn Jeu.rochers(mut g: Jeu) {
+    for m in mut g.n.mobiles {
+        if !m.chemin { continue }
+        let k = ((g.t / m.ms * std.f64.PI * 2.0).sin() + 1.0) / 2.0
+        m.vx = (m.x0 + m.lx * k - m.px) * 10.0
+        m.vy = (m.y0 + m.ly * k - m.py) * 10.0
+    }
+}
+
+// Le grand nuage le plus proche de x, du bon côté du mur de l'arène : un endroit toujours sûr.
+fn Jeu.nuage_proche(g: Jeu, x: f64, arene: bool) -> (f64, f64) {
+    let bx = DEPART[0]
+    let by = DEPART[2]
+    let bd: f64 = 1e18
+    for p in g.n.plan.sols {
+        if p.t != .Nuage || p.w < 300.0 || arene != (p.x >= g.n.plan.arene.x0 - 10.0) { continue }
+        let cx = borne(x, p.x + 90.0, p.x + p.w - 90.0)
+        if (cx - x).abs() < bd {
+            bd = (cx - x).abs()
+            bx = cx
+            by = p.y - 130.0
+        }
+    }
+    (bx, by)
+}
