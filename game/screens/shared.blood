@@ -1,0 +1,43 @@
+// What several screens draw the same way.
+namespace screens
+
+const PALE_LILAC: u32 = 0xe7dcff
+// The words in an empty text field.
+const PLACEHOLDER_COLOR: u32 = 0xa898cc
+const CARET_BLINK_MS: f64 = 530.0
+
+// ---------- title and names
+
+// The game's title and its shadow. It floats from `y` to `y + rise` and back.
+fn engine.Stage.spawn_logo(mut stage: engine.Stage, y: f64, scale: f64, rise: f64, duration: f64) {
+    let logo = stage.spawn(engine.Sprite { x: engine.CENTER_X, y, scale_x: scale, scale_y: scale, depth: 2.0, pinned: true })
+    let texture = stage.picture("logo")
+    // Three faint copies, lower and lower, make a soft shadow.
+    for shadow_y in [4.0f64, 9.0, 14.0] { stage.spawn(engine.Sprite { texture, y: shadow_y, solid: true, tint: content.INK, alpha: 0.09, parent: logo }) }
+    stage.spawn(engine.Sprite { texture, parent: logo })
+    stage.tween(engine.Tween { target: logo, y: y + rise, duration, yoyo: true, repeat: -1, easing: .SinInOut })
+}
+
+fn engine.Stage.spawn_fullscreen_button(mut stage: engine.Stage) {
+    let _ = stage.spawn_line_button(engine.SCREEN_W - 27.0, engine.SCREEN_H - 27.0 - 28.0, 2, [ui.float_text("Plein écran", 1, 23.4, content.INK)], 56.0, 28.0, "bouton_lilas", 5.0, .ToggleFullscreen)
+}
+
+// ---------- story and ending
+
+// Puts the heroes' names in the place of {p1} and {p2}.
+fn save.Profile.with_names(profile: save.Profile, text: str) -> str { text.replace("{p1}", profile.heroes[0].name).replace("{p2}", profile.heroes[1].name) }
+
+fn caption_style(size: f64) -> engine.TextStyle { engine.TextStyle { wrap_width: engine.SCREEN_W - 340.0, ..engine.label_style(size, content.WHITE) } }
+
+// A box as high as its text. Its bottom stays at `bottom`, and it grows upwards.
+fn engine.Stage.spawn_caption_box(mut stage: engine.Stage, caption: events.Handle, bottom: f64, depth: f64) -> events.Handle {
+    let h = core.max2(120.0, stage.sprite(caption).h.ceil() + 62.0)
+    let y = bottom - h / 2.0
+    stage.set_y(caption, y)
+    stage.spawn_panel(engine.CENTER_X, y, engine.SCREEN_W - 240.0, h, "cartouche_eau", depth)
+}
+
+// ---------- map and story
+
+// Plates come in widths that are multiples of 20.
+fn round_up_to_20(w: f64) -> f64 { (w / 20.0).ceil() * 20.0 }

@@ -34,7 +34,7 @@ fn buy_what_we_can(mut game: Game) {
             if affordable && offer == .Buy { game.shop.take_item(mut game.stage, mut game.profile, item) }
         }
     }
-    game.shop.close_shop(mut game.stage)
+    game.shop.close(mut game.stage)
 }
 
 // A whole world. Stops at the first failure.

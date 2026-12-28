@@ -1,0 +1,115 @@
+// The saved game: JSON text, with places, worlds and items written by their id.
+// The French keys and the order of the fields must never change, or players lose their game.
+namespace save
+
+const FORMAT_VERSION: i32 = 1
+
+@derive(std.Json, Default) struct SavedHero {
+    @std.Json(rename: "nom") name: str
+    melee: str
+    @std.Json(rename: "distance") ranged: str
+    @std.Json(rename: "armure") armor: str
+    @std.Json(rename: "casque") helmet: str
+    @std.Json(rename: "habit") outfit: str
+    @std.Json(rename: "a") owned: Vec<str>
+    potions: i32
+}
+
+@derive(std.Json, Default) struct SavedProfile {
+    @std.Json(rename: "v") version: i32
+    @std.Json(rename: "h") heroes: Vec<SavedHero>
+    @std.Json(rename: "or") gold: i32
+    @std.Json(rename: "bois") wood: i32
+    @std.Json(rename: "clous") nails: i32
+    xp: i32
+    @std.Json(rename: "niveau") level: i32
+    @std.Json(rename: "finis") finished_worlds: Vec<str>
+    @std.Json(rename: "pouvoirs") powers: Vec<str>
+    @std.Json(rename: "outils") tools: Vec<str>
+    @std.Json(rename: "histoire") story_seen: bool
+    @std.Json(rename: "vaincus") kills: i32
+    @std.Json(rename: "lieu") last_place: str
+}
+
+pub fn Profile.to_json(profile: Profile, worlds: Vec<content.World>, places: Vec<content.Place>) -> str {
+    std.json.encode(SavedProfile {
+        version: FORMAT_VERSION
+        heroes: [profile.saved_hero(0), profile.saved_hero(1)]
+        gold: profile.gold
+        wood: profile.wood
+        nails: profile.nails
+        xp: profile.xp
+        level: profile.level
+        finished_worlds: [worlds[world.to_u64()].id.clone() for world in profile.finished_worlds]
+        powers: profile.powers.clone()
+        tools: profile.tools.clone()
+        story_seen: profile.story_seen
+        kills: profile.kills
+        last_place: if profile.last_place < 0 { "" } else { places[profile.last_place.to_u64()].id.clone() }
+    })
+}
+
+// Takes up a saved game. Returns false, and changes nothing, when the text is not one.
+pub fn Profile.load_json(mut profile: Profile, text: str, worlds: Vec<content.World>, places: Vec<content.Place>) -> bool {
+    let saved = try { std.json.decode<SavedProfile>(text)? } catch { std.json.Bad { .. } => return false }
+    profile.restore(saved, worlds, places)
+}
+
+fn Profile.restore(mut profile: Profile, saved: SavedProfile, worlds: Vec<content.World>, places: Vec<content.Place>) -> bool {
+    if saved.heroes.len() != 2 || saved.level < 1 { return false }
+    profile.reset(saved.heroes[0].name, saved.heroes[1].name)
+    for i in 0..2u64 { profile.restore_hero(i, saved.heroes[i]) }
+    profile.gold = saved.gold
+    profile.wood = saved.wood
+    profile.nails = saved.nails
+    profile.xp = saved.xp
+    profile.level = saved.level
+    for id in saved.finished_worlds {
+        for i in 0..worlds.len() { if worlds[i].id == id { profile.finished_worlds.push(i.to_i32()) } }
+    }
+    profile.powers = saved.powers.clone()
+    profile.tools = saved.tools.clone()
+    profile.story_seen = saved.story_seen
+    profile.kills = saved.kills
+    for i in 0..places.len() { if places[i].id == saved.last_place { profile.last_place = i.to_i32() } }
+    true
+}
+
+priv fn Profile.saved_hero(profile: Profile, hero_index: u64) -> SavedHero {
+    let hero: view HeroProfile = profile.heroes[hero_index]
+    SavedHero {
+        name: hero.name.clone()
+        melee: profile.item_id(hero.melee)
+        ranged: profile.item_id(hero.ranged)
+        armor: profile.item_id(hero.armor)
+        helmet: profile.item_id(hero.helmet)
+        outfit: profile.item_id(hero.outfit)
+        owned: [profile.item_id(item) for item in hero.owned]
+        potions: hero.potions
+    }
+}
+
+// Items that no longer exist are dropped. A hero always has the first axe.
+priv fn Profile.restore_hero(mut profile: Profile, hero_index: u64, saved: SavedHero) {
+    profile.heroes[hero_index].melee = core.max_i32(FIRST_AXE, profile.item_index(saved.melee))
+    profile.heroes[hero_index].ranged = profile.item_index(saved.ranged)
+    profile.heroes[hero_index].armor = profile.item_index(saved.armor)
+    profile.heroes[hero_index].helmet = profile.item_index(saved.helmet)
+    profile.heroes[hero_index].outfit = profile.item_index(saved.outfit)
+    profile.heroes[hero_index].potions = saved.potions
+    profile.heroes[hero_index].owned = []
+    for id in saved.owned {
+        let item = profile.item_index(id)
+        if item != NO_ITEM { profile.heroes[hero_index].owned.push(item) }
+    }
+    if !profile.owns(hero_index, FIRST_AXE) { profile.heroes[hero_index].owned.push(FIRST_AXE) }
+}
+
+fn Profile.item_index(profile: Profile, id: str) -> i32 {
+    for i in 0..profile.items.len() { if profile.items[i].id == id { return i.to_i32() } }
+    NO_ITEM
+}
+
+priv fn Profile.item_id(profile: Profile, item_index: i32) -> str {
+    if item_index == NO_ITEM { "" } else { profile.items[item_index.to_u64()].id.clone() }
+}

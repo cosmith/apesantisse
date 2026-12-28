@@ -1,0 +1,47 @@
+// The events of a level, given to the system that handles them.
+namespace app
+
+fn Game.handle_level_event(mut game: Game, event: events.Event) {
+    match event {
+        // the ground, the heroes and what they find
+        .RevealGround(ground) => game.level.grounds[ground].active = true
+        .Slash { index, side } => game.level.spawn_slash(mut game.stage, index, side)
+        .Bounce(id) => game.stage.tween(engine.Tween { target: id, from_scale_y: 1.55, scale_y: 1.3, duration: 260.0, easing: .BounceOut })
+        .RespawnFlightPotion(spot) => game.respawn_flight_potion(spot)
+        .ShowStump(tree) => game.level.show_stump(mut game.stage, tree)
+        .RegrowTree(tree) => game.level.regrow_tree(mut game.stage, tree)
+        .RespawnCrate(crate) => game.level.respawn_crate(mut game.stage, crate)
+        .PlaceSlice { site, slice } => game.level.place_slice(mut game.stage, site, slice)
+        .MastRaised(site) => game.level.mast_raised(mut game.stage, mut game.profile, site)
+        .NextSpeech => game.level.next_speech(mut game.stage)
+
+        // the boss
+        .Lightning(x) => game.level.strike_lightning(mut game.stage, game.profile, game.catalog, x)
+        .FlickerBolt { id, count } => game.stage.flicker_bolt(id, count)
+        .Fireball { x, y } => game.level.drop_fireball(mut game.stage, game.catalog, x, y)
+        .Burst { x, y } => game.level.burst_fireball(mut game.stage, game.profile, game.catalog, x, y)
+        .Waves => game.level.launch_waves(mut game.stage, game.catalog)
+        .RollWave(direction) => game.level.roll_wave(mut game.stage, game.profile, game.catalog, direction)
+
+        // pause and victory
+        .TogglePause => game.level.toggle_pause(mut game.stage, game.profile)
+        .LeaveLevel => game.stage.leave_level()
+        .ShowVictory => game.level.show_victory(mut game.stage, game.profile, game.catalog)
+        .CountCoins => game.level.count_coins(mut game.stage)
+        .LeaveVictory => game.level.leave_victory(mut game.stage)
+        _ => {}
+    }
+}
+
+// Unless the last one is still there.
+priv fn Game.respawn_flight_potion(mut game: Game, spot: i32) {
+    for pickup in game.level.pickups { if pickup.potion_spot == spot { return } }
+    game.level.spawn_flight_potion(mut game.stage, spot)
+}
+
+// A bolt changes between two pictures, and turns over every two changes.
+priv fn engine.Stage.flicker_bolt(mut stage: engine.Stage, id: events.Handle, count: i32) {
+    stage.set_texture(id, stage.picture("pate_eclair_${count % 2 + 1}"), 0)
+    let slot = stage.slot(id)
+    stage.sprites[slot].flip_x = count % 4 > 1
+}

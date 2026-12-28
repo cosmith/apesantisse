@@ -1,0 +1,34 @@
+// Buying, searching, and what equipment and experience change.
+namespace save
+
+fn new_profile() -> Profile {
+    let profile = Profile { items: content.items() }
+    profile.reset("Ana", "Bob")
+    profile
+}
+
+test "a hero buys an item, wears it, and cannot take it twice" {
+    let profile = new_profile()
+    profile.gold = 100
+    let budget: i32 = 50
+    let iron_axe = profile.item_index("hache_fer")
+    assert profile.take_item(iron_axe, 0, mut budget) is .Some(action) && action == .Buy
+    assert budget == 10 && profile.gold == 60 && profile.heroes[0].melee == iron_axe
+    assert profile.take_item(iron_axe, 0, mut budget) is .None
+    assert profile.take_item(iron_axe, 1, mut budget) is .None
+}
+
+test "the search ignores accents, capitals and plurals" {
+    let profile = new_profile()
+    let found = profile.search_market("Épées haches")
+    assert found.len() == 3 && found[0] == profile.item_index("hache_fer")
+    assert profile.search_market("zzz").len() == 0
+}
+
+test "a level gives 5 more HP" {
+    let profile = new_profile()
+    assert profile.gain_xp(70) == 1
+    assert profile.max_hp(1) == 55.0
+}
+
+test "a number stays on the same line as its unit" { assert core.french_spacing("Il faut 6 bois !") == "Il faut 6\u{a0}bois\u{a0}!" }

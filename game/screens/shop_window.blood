@@ -1,0 +1,204 @@
+// The shop's window. It is drawn again from nothing at each change.
+namespace screens
+
+// In front of everything else.
+const SHOP_DEPTH: f64 = 500.0
+// The right part of the window; the merchant is on the left.
+const SHOP_X: f64 = 472.0
+const SHOP_W: f64 = 1330.0
+const SHOP_BOTTOM: f64 = 999.0
+const HEADER_Y: f64 = 121.0
+// The middle of the merchant's column.
+const MERCHANT_X: f64 = 283.0
+const BUBBLE_TOP: f64 = 393.0
+const BUBBLE_LINE_H: f64 = 28.75
+const SEARCH_W: f64 = 400.0
+const SEARCH_TEXT_W: f64 = 310.0
+const PALE_TEXT: u32 = 0xe3dcff
+// Frames of the first icon sheet.
+const COIN_ICON: i32 = 0
+const WOOD_ICON: i32 = 2
+const NAIL_ICON: i32 = 4
+const POTION_ICON: i32 = 8
+
+fn ShopScreen.draw(mut shop: ShopScreen, mut stage: engine.Stage, profile: save.Profile) {
+    for id in shop.sprites { stage.remove(id) }
+    shop.sprites = []
+    shop.list.cards = []
+    let backdrop = shop.spawn(mut stage, engine.Sprite { texture: stage.picture("fond_chargement"), x: engine.CENTER_X, y: engine.SCREEN_H / 2.0, covers_screen: true })
+    stage.block_clicks_below(backdrop)
+    shop.spawn_clay(mut stage, 65.0, 32.0, 1790.0, 1016.0, "panneau_marche")
+    shop.draw_merchant(mut stage)
+    shop.draw_header(mut stage, profile)
+    for i in 0..2u64 { shop.draw_shopper(mut stage, profile, i) }
+    match shop.kind {
+        .Market => {
+            shop.draw_search_box(mut stage)
+            shop.draw_aisles(mut stage, SHOP_X + 411.0, 297.0)
+            shop.draw_items(mut stage, profile)
+        }
+        .Workshop => {
+            let y = 282.0
+            let right = shop.draw_aisles(mut stage, SHOP_X, y)
+            shop.spawn_text(mut stage, right + 8.0, y + 27.0, 0.0, "Il manque des clous ? Cassez des caisses, ou voyez le marchand.", engine.TextStyle { weight: 0, size: 21.0, color: content.LILAC, page_metrics: true })
+            shop.draw_items(mut stage, profile)
+            shop.draw_building_plans(mut stage)
+        }
+    }
+}
+
+// ---------- on the left
+
+// The merchant (Plume at the workshop), what they say, a rule to remember, and the button to leave.
+priv fn ShopScreen.draw_merchant(mut shop: ShopScreen, mut stage: engine.Stage) {
+    let is_workshop = shop.kind == .Workshop
+    let speech_style = page_style(1, 23.0, content.INK, 254.0, 1.25, 1)
+    let speech_h = (engine.wrap_lines(core.french_spacing(shop.speech), speech_style).len().to_f64() * BUBBLE_LINE_H).ceil()
+    shop.spawn_clay(mut stage, 133.0, BUBBLE_TOP, 300.0, core.max2(96.0, speech_h + 54.0), "bulle")
+    let speech = shop.speech.clone()
+    shop.spawn_text(mut stage, MERCHANT_X, BUBBLE_TOP + 35.0 + speech_h / 2.0, 0.5, speech, speech_style)
+    let portrait = stage.picture(if is_workshop { "plume_grand" } else { "marchand_grand" })
+    shop.merchant = shop.spawn(mut stage, engine.Sprite { texture: portrait, x: MERCHANT_X, y: 231.0, scale_x: 0.925, scale_y: 0.925 })
+    let rule = if is_workshop { "Un outil fabriqué sert à vous deux, dans tous les mondes." } else { "L'or est à vous deux : chacun peut en dépenser la moitié à chaque visite." }
+    let rule_text = shop.spawn_text(mut stage, MERCHANT_X, 851.0, 0.5, rule, page_style(0, 20.0, content.LILAC, 318.0, 1.25, 1))
+    stage.sprites[stage.slot(rule_text)].origin_y = 1.0
+    shop.spawn_button(mut stage, core.Rect { x: 118.0, y: 865.0, w: 330.0, h: 80.0 }, "bouton_or", [ui.float_text("Terminé !", 1, 32.0, content.INK)], .CloseShop)
+    shop.spawn_line(mut stage, MERCHANT_X, 979.0, [ui.key_inline("Échap", 40.0), ui.float_text("pour fermer", 1, 19.0, content.LILAC)], 8.0, 1, 1.0)
+}
+
+// ---------- at the top
+
+// The title, and what the team owns, from the right.
+priv fn ShopScreen.draw_header(mut shop: ShopScreen, mut stage: engine.Stage, profile: save.Profile) {
+    let title = stage.title_texture(shop.title, 60.0, 0xf6bb45)
+    shop.spawn(mut stage, engine.Sprite { texture: title, x: SHOP_X, y: HEADER_Y, origin_x: 0.0 })
+    let right = SHOP_X + SHOP_W
+    let stocks: Vec<Stock> = if shop.kind == .Workshop { [.Nails, .Wood] } else { [.Nails, .Wood, .Gold] }
+    for stock in stocks { right -= shop.draw_stock(mut stage, profile, stock, right) + 14.0 }
+    shop.changed_stock = .None
+}
+
+// Returns its width.
+priv fn ShopScreen.draw_stock(mut shop: ShopScreen, mut stage: engine.Stage, profile: save.Profile, stock: Stock, right: f64) -> f64 {
+    let (count, icon) = match stock {
+        .Gold => (profile.gold, COIN_ICON)
+        .Wood => (profile.wood, WOOD_ICON)
+        .Nails => (profile.nails, NAIL_ICON)
+    }
+    let line: Vec<ui.Inline> = [ui.icon_inline(icon, 42.0), ui.float_text("$count", 2, 28.0, content.GOLD)]
+    let w = (ui.line_width(line, 6.0) + 40.0).ceil()
+    let plate = shop.spawn(mut stage, engine.Sprite { x: right - w + w / 2.0, y: HEADER_Y })
+    stage.spawn(engine.Sprite { texture: stage.clay("plaque_courte_or", w, 62.0), parent: plate })
+    stage.spawn_line(-w / 2.0 + 15.0, 0.0, line, 6.0, 0, engine.Sprite { parent: plate })
+    if shop.changed_stock is .Some(changed) && changed == stock { stage.tween(engine.Tween { target: plate, y: HEADER_Y - 12.0, duration: 150.0, yoyo: true, easing: .SinInOut, runs_paused: true }) }
+    w
+}
+
+// One of the two heroes: their name, what they can spend, what they carry. A click gives them the turn.
+priv fn ShopScreen.draw_shopper(mut shop: ShopScreen, mut stage: engine.Stage, profile: save.Profile, hero_index: u64) {
+    let is_turn = shop.shopper == hero_index
+    let w = 657.0
+    let h = if shop.kind == .Workshop { 96.0 } else { 108.0 }
+    let x = SHOP_X + hero_index.to_f64() * 673.0
+    let top = 172.0
+    let y = top + h / 2.0
+    let alpha = if is_turn { 1.0 } else { 0.72 }
+    let plate = shop.spawn_clay(mut stage, x, top, w, h, if is_turn { "joueur_${ui.hero_picture_id(hero_index)}" } else { "joueur_ferme" })
+    stage.add_click_area(plate, w, h, .SelectShopper(hero_index))
+    let name = shop.spawn_text(mut stage, x + 31.0, y - 16.0, 0.0, profile.heroes[hero_index].name, engine.TextStyle { size: 32.0, color: content.HERO_TINTS[hero_index], page_metrics: true })
+    stage.set_alpha(name, alpha)
+    shop.spawn_line(mut stage, x + 31.0, y + 18.0, shop.shopper_status(hero_index), 5.0, 0, alpha)
+    let right = x + w - 25.0
+    let potions = profile.heroes[hero_index].potions
+    if potions > 0 {
+        let line: Vec<ui.Inline> = [ui.icon_inline(POTION_ICON, 40.0), ui.float_text("x$potions", 2, 22.0, content.WHITE)]
+        shop.spawn_line(mut stage, right, y, line, 0.0, 2, alpha)
+        right -= ui.line_width(line, 0.0) + 4.0
+    }
+    shop.draw_equipment(mut stage, profile, hero_index, right, y, alpha)
+}
+
+priv fn ShopScreen.shopper_status(shop: ShopScreen, hero_index: u64) -> Vec<ui.Inline> {
+    if shop.kind == .Workshop { return [ui.float_text(if shop.shopper == hero_index { "choisit quoi fabriquer" } else { "cliquez pour changer" }, 0, 20.0, PALE_TEXT)] }
+    let budget = shop.budget[hero_index]
+    if budget > 0 { [ui.float_text("peut dépenser", 0, 20.0, PALE_TEXT), ui.icon_inline(COIN_ICON, 30.0), ui.float_text("$budget", 1, 24.0, content.GOLD)] }
+    else { [ui.float_text("plus rien à dépenser", 0, 20.0, PALE_TEXT)] }
+}
+
+// Five boxes that end at `right`, with what the hero wears.
+priv fn ShopScreen.draw_equipment(mut shop: ShopScreen, mut stage: engine.Stage, profile: save.Profile, hero_index: u64, right: f64, y: f64, alpha: f64) {
+    let hero: view save.HeroProfile = profile.heroes[hero_index]
+    let worn = [hero.melee, hero.ranged, hero.armor, hero.helmet, hero.outfit]
+    for i in 0..5u64 {
+        let x = right - 26.0 - (4 - i).to_f64() * 56.0
+        shop.spawn(mut stage, engine.Sprite { texture: stage.picture("pate_case"), x, y, scale_x: 0.9, scale_y: 0.9, alpha })
+        if worn[i] >= 0 { shop.spawn_line(mut stage, x, y, [ui.icon_inline(profile.items[worn[i].to_u64()].icon, 40.0)], 0.0, 1, alpha) }
+    }
+}
+
+// ---------- the search box and the aisles
+
+priv fn ShopScreen.draw_search_box(mut shop: ShopScreen, mut stage: engine.Stage) {
+    let top = 294.0
+    shop.spawn_clay(mut stage, SHOP_X, top, SEARCH_W, 60.0, "champ_eau")
+    shop.spawn(mut stage, engine.Sprite { texture: stage.picture("pate_loupe"), x: SHOP_X + 38.0, y: top + 30.0, scale_x: 0.636, scale_y: 0.636 })
+    let is_empty = shop.search == ""
+    let words = if is_empty { "Je cherche…" } else { shop.search.clone() }
+    let text = shop.spawn_text(mut stage, SHOP_X + 63.0, top + 31.0, 0.0, words, engine.TextStyle { weight: 1, size: 23.0, color: if is_empty { PLACEHOLDER_COLOR } else { content.INK }, page_metrics: true })
+    let text_w = stage.sprite(text).w
+    stage.fit_width(text, SEARCH_TEXT_W)
+    let caret_x = SHOP_X + 65.0 + (if is_empty { -4.0 } else { core.min2(text_w, SEARCH_TEXT_W) })
+    shop.caret = shop.spawn(mut stage, engine.Sprite { texture: engine.Texture { kind: .White }, x: caret_x, y: top + 29.0, scale_x: 2.0, scale_y: 28.0, tint: content.INK })
+}
+
+// Returns where the row of buttons ends.
+priv fn ShopScreen.draw_aisles(mut shop: ShopScreen, mut stage: engine.Stage, left: f64, top: f64) -> f64 {
+    let x = left
+    let names = aisle_names(shop.kind)
+    for i in 0..names.len() {
+        let is_chosen = i.to_i32() == shop.aisle
+        let line: Vec<ui.Inline> = [ui.float_text(names[i], 1, 20.0, if is_chosen { content.INK } else { content.WATER })]
+        let w = (ui.line_width(line, 0.0) + 42.0).ceil()
+        shop.spawn_button(mut stage, core.Rect { x, y: top, w, h: 54.0 }, if is_chosen { "bouton_court_eau" } else { "plaque_courte_eau" }, line, .SelectAisle(i.to_i32()))
+        x += w + 11.0
+    }
+    x
+}
+
+// ---------- pieces of the window: each one is kept in `sprites`, to be removed at the next change
+
+fn ShopScreen.spawn(mut shop: ShopScreen, mut stage: engine.Stage, sprite: engine.Sprite) -> events.Handle {
+    let id = stage.spawn(engine.Sprite { depth: SHOP_DEPTH, pinned: true, ..sprite })
+    shop.sprites.push(id)
+    id
+}
+
+// x and y are the top left corner.
+fn ShopScreen.spawn_clay(mut shop: ShopScreen, mut stage: engine.Stage, x: f64, y: f64, w: f64, h: f64, piece: str) -> events.Handle {
+    let texture = stage.clay(piece, w, h)
+    shop.spawn(mut stage, engine.Sprite { texture, x: x + w / 2.0, y: y + h / 2.0 })
+}
+
+fn ShopScreen.spawn_text(mut shop: ShopScreen, mut stage: engine.Stage, x: f64, y: f64, origin_x: f64, text: str, style: engine.TextStyle) -> events.Handle {
+    let id = stage.spawn_text(engine.Sprite { x, y, origin_x, depth: SHOP_DEPTH, pinned: true }, text, style)
+    shop.sprites.push(id)
+    id
+}
+
+fn ShopScreen.spawn_line(mut shop: ShopScreen, mut stage: engine.Stage, x: f64, y: f64, line: Vec<ui.Inline>, gap: f64, align: i32, alpha: f64) {
+    for id in stage.spawn_line(x, y, line, gap, align, engine.Sprite { depth: SHOP_DEPTH, pinned: true, alpha }) { shop.sprites.push(id) }
+}
+
+priv fn ShopScreen.spawn_button(mut shop: ShopScreen, mut stage: engine.Stage, area: core.Rect, piece: str, line: Vec<ui.Inline>, event: events.Event) {
+    let button = shop.spawn(mut stage, engine.Sprite { x: area.x + area.w / 2.0, y: area.y + area.h / 2.0 })
+    stage.spawn(engine.Sprite { texture: stage.clay(piece, area.w, area.h), parent: button })
+    stage.spawn_line(0.0, 0.0, line, 0.0, 1, engine.Sprite { parent: button })
+    stage.pointer.buttons.push(engine.Button { id: button, w: area.w, h: area.h, event, hover_scale: 1.03 })
+}
+
+// A paragraph of `width` pixels. `line_height` is a multiple of the text's size.
+fn page_style(weight: u8, size: f64, color: u32, width: f64, line_height: f64, align: u8) -> engine.TextStyle {
+    let style = engine.TextStyle { weight, size, color, wrap_width: width, align, page_metrics: true }
+    style.line_gap = size * line_height - engine.line_height(style)
+    style
+}

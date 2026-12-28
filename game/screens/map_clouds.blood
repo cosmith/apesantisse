@@ -1,0 +1,257 @@
+// The heroes on the map: how their clouds glide, what they look like, and the puffs they leave behind.
+namespace screens
+
+const CLOUD_SPEED: f64 = 520.0
+// How fast a cloud gains and loses its speed: it glides.
+const CLOUD_GRIP: f64 = 8.0
+// The heroes stay close enough to be on the screen together.
+const MAX_GAP_X: f64 = 1500.0
+const MAX_GAP_Y: f64 = 800.0
+// Clouds slow down this close to the edge of the map.
+const EDGE_BRAKING: f64 = 160.0
+const TRIP_BRAKING: f64 = 150.0
+const FLYING_SPEED: f64 = 90.0
+const TURNING_SPEED: f64 = 40.0
+const ASLEEP_AFTER_MS: f64 = 6000.0
+const TRAIL_EVERY_MS: f64 = 95.0
+const FEET_Y: f64 = 62.0
+
+@derive(Copy, Eq) enum CloudPose { Appearing, Floating, TakingOff, Flying, Asleep }
+
+// A hero on their cloud.
+@derive(Copy) struct MapCloud {
+    x: f64 = 0.0
+    y: f64 = 0.0
+    vx: f64 = 0.0
+    vy: f64 = 0.0
+    // 1 to the right, -1 to the left.
+    facing: f64 = 1.0
+    // In seconds, for the gentle movements.
+    time: f64 = 0.0
+    tilt: f64 = 0.0
+    still_ms: f64 = 0.0
+    // From 0 over the void to 1 over an island.
+    over_land: f64 = 0.0
+    trail_wait_ms: f64 = 0.0
+    pose: CloudPose = .Appearing
+    glow: events.Handle = events.Handle {}
+    shadow: events.Handle = events.Handle {}
+    body: events.Handle = events.Handle {}
+    name_plate: events.Handle = events.Handle {}
+    name_w: f64 = 0.0
+    // How far the name is raised, to stay clear of the other one.
+    name_rise: f64 = 0.0
+}
+
+// Where a cloud wants to go: a direction, and a share of CLOUD_SPEED.
+@derive(Copy) struct Heading {
+    x: f64 = 0.0
+    y: f64 = 0.0
+    speed_share: f64 = 1.0
+    // It takes this speed at once instead of gliding, to stop on the right spot.
+    is_immediate: bool = false
+    has_arrived: bool = false
+}
+
+fn MapScreen.spawn_cloud(mut map: MapScreen, mut stage: engine.Stage, profile: save.Profile, hero_index: u64, x: f64, y: f64) {
+    let cloud = MapCloud { x, y, facing: if hero_index == 0 { 1.0 } else { -1.0 }, time: stage.random() * 6.0 }
+    cloud.glow = stage.spawn(engine.Sprite { texture: engine.Texture { kind: .Glow }, x, y, tint: if hero_index == 0 { 0x4a7dff } else { 0xff9a2e }, additive: true, alpha: 0.0 })
+    cloud.shadow = stage.spawn(engine.Sprite { texture: engine.Texture { kind: .Shadow }, x, y, alpha: 0.0 })
+    cloud.body = stage.spawn(engine.Sprite { texture: stage.picture("carte_hero_${ui.hero_picture_id(hero_index)}"), x, y: y + FEET_Y, origin_y: 0.85, depth: 10.0 })
+    stage.tween(engine.Tween { target: cloud.body, from_scale: 0.3, scale: 0.6, from_alpha: 0.0, alpha: 1.0, duration: 320.0, easing: .BackOut })
+    let (name_plate, name_w) = stage.spawn_name_plate(profile.heroes[hero_index].name, hero_index, 13.0)
+    cloud.name_plate = name_plate
+    cloud.name_w = name_w
+    map.clouds[hero_index] = cloud
+    stage.spawn_puffs(x, y + 50.0, 5, 10.0)
+}
+
+// ---------- movement
+
+fn MapCloud.advance(mut cloud: MapCloud) {
+    cloud.x = core.clamp(cloud.x + cloud.vx * engine.FRAME_MS / 1000.0, EDGE_LEFT, EDGE_RIGHT)
+    cloud.y = core.clamp(cloud.y + cloud.vy * engine.FRAME_MS / 1000.0, EDGE_TOP, EDGE_BOTTOM)
+}
+
+// Changes a cloud's speed from the keys or the trip. Returns true when it has reached the end of the trip.
+fn MapScreen.steer_cloud(mut map: MapScreen, stage: engine.Stage, hero_index: u64, is_blocked: bool) -> bool {
+    let cloud = map.clouds[hero_index]
+    let other = map.clouds[1 - hero_index]
+    let heading = if is_blocked { Heading {} } else { heading_from_keys(stage, hero_index) }
+    if heading.x != 0.0 || heading.y != 0.0 { map.trip.is_active = false }
+    else if map.trip.is_active && !is_blocked { heading = map.trip.heading_for(cloud, hero_index) }
+    if heading.has_arrived {
+        cloud.vx = 0.0
+        cloud.vy = 0.0
+    }
+    let length = core.hypotenuse(heading.x, heading.y)
+    if length == 0.0 { length = 1.0 }
+    let vx = keep_together(heading.x / length * CLOUD_SPEED * heading.speed_share, cloud.x - other.x, MAX_GAP_X)
+    let vy = keep_together(heading.y / length * CLOUD_SPEED * heading.speed_share, cloud.y - other.y, MAX_GAP_Y)
+    vx = brake_near_edge(vx, cloud.x, EDGE_LEFT, EDGE_RIGHT)
+    vy = brake_near_edge(vy, cloud.y, EDGE_TOP, EDGE_BOTTOM)
+    let grip = if heading.is_immediate { 1.0 } else { 1.0 - (-engine.FRAME_MS / 1000.0 * CLOUD_GRIP).exp() }
+    cloud.vx = next_speed(cloud.vx, vx, grip, cloud.x, EDGE_LEFT, EDGE_RIGHT)
+    cloud.vy = next_speed(cloud.vy, vy, grip, cloud.y, EDGE_TOP, EDGE_BOTTOM)
+    map.clouds[hero_index] = cloud
+    heading.has_arrived
+}
+
+priv fn heading_from_keys(stage: engine.Stage, hero_index: u64) -> Heading {
+    let (left, right, up, down) = if hero_index == 0 { (engine.KEY_A, engine.KEY_D, engine.KEY_W, engine.KEY_S) } else { (engine.KEY_LEFT, engine.KEY_RIGHT, engine.KEY_UP, engine.KEY_DOWN) }
+    let heading = Heading {}
+    if stage.input.down[left] { heading.x -= 1.0 }
+    if stage.input.down[right] { heading.x += 1.0 }
+    if stage.input.down[up] { heading.y -= 1.0 }
+    if stage.input.down[down] { heading.y += 1.0 }
+    heading
+}
+
+priv fn Trip.heading_for(trip: Trip, cloud: MapCloud, hero_index: u64) -> Heading {
+    let dx = trip.x + landing_side(hero_index) - cloud.x
+    let dy = trip.y - cloud.y
+    let distance = core.hypotenuse(dx, dy)
+    if distance <= 4.0 { return Heading { has_arrived: true } }
+    // Never more than what is left to travel in one frame.
+    let last_step = distance / (engine.FRAME_MS / 1000.0 * CLOUD_SPEED) * 0.85
+    Heading {
+        x: dx / distance
+        y: dy / distance
+        speed_share: core.min2(1.0, core.min2(distance / TRIP_BRAKING + 0.03, last_step))
+        is_immediate: distance < TRIP_BRAKING || last_step < 1.0
+    }
+}
+
+// Stops a cloud that moves away from the other one when they are already far apart.
+priv fn keep_together(speed: f64, gap: f64, max_gap: f64) -> f64 { if gap * speed > 0.0 && gap.abs() > max_gap { 0.0 } else { speed } }
+
+priv fn brake_near_edge(speed: f64, position: f64, low: f64, high: f64) -> f64 {
+    if speed < 0.0 { speed * core.clamp((position - low) / EDGE_BRAKING, 0.0, 1.0) }
+    else if speed > 0.0 { speed * core.clamp((high - position) / EDGE_BRAKING, 0.0, 1.0) }
+    else { speed }
+}
+
+priv fn next_speed(speed: f64, wanted: f64, grip: f64, position: f64, low: f64, high: f64) -> f64 {
+    let next = speed + (wanted - speed) * grip
+    let is_nearly_still = wanted.abs() < 1.0 && next.abs() < 3.0
+    let hits_edge = (position <= low && next < 0.0) || (position >= high && next > 0.0)
+    if is_nearly_still || hits_edge { 0.0 } else { next }
+}
+
+// ---------- looks
+
+fn MapScreen.animate_cloud(mut map: MapScreen, mut stage: engine.Stage, hero_index: u64) {
+    let cloud = map.clouds[hero_index]
+    let seconds = engine.FRAME_MS / 1000.0
+    cloud.time += seconds
+    let is_moving = core.hypotenuse(cloud.vx, cloud.vy) > FLYING_SPEED
+    if cloud.vx.abs() > TURNING_SPEED { cloud.facing = if cloud.vx < 0.0 { -1.0 } else { 1.0 } }
+    cloud.still_ms = if is_moving { 0.0 } else { cloud.still_ms + engine.FRAME_MS }
+    let land = if map.is_over_land(cloud.x, cloud.y + 78.0) { 1.0 } else { 0.0 }
+    cloud.over_land += (land - cloud.over_land) * seconds * 6.0
+    let tilt = if is_moving { core.clamp(cloud.vx / CLOUD_SPEED, -1.0, 1.0) * 0.1 } else { 0.0 }
+    cloud.tilt += (tilt - cloud.tilt) * seconds * 9.0
+    // The clouds overlap from top to bottom.
+    let depth = 10.0 + cloud.y / MAP_H
+    cloud.place_sprites(mut stage, depth)
+    cloud.update_pose(mut stage, is_moving, depth)
+    if is_moving { cloud.leave_trail(mut stage, content.HERO_TINTS[hero_index], depth) }
+    map.clouds[hero_index] = cloud
+}
+
+priv fn MapCloud.place_sprites(cloud: MapCloud, mut stage: engine.Stage, depth: f64) {
+    let bob = (cloud.time * 2.3).sin() * 5.0 + (cloud.time * 1.1 + 1.0).sin() * 2.0
+    let feet_y = cloud.y + FEET_Y
+    let body = stage.slot(cloud.body)
+    stage.sprites[body].x = cloud.x
+    stage.sprites[body].y = feet_y + bob
+    stage.sprites[body].flip_x = cloud.facing < 0.0
+    stage.sprites[body].rotation = cloud.tilt
+    stage.sprites[body].depth = depth
+    // The shadow only falls on an island. Over the void, only the cloud's glow remains.
+    let shadow = stage.slot(cloud.shadow)
+    stage.sprites[shadow].x = cloud.x
+    stage.sprites[shadow].y = feet_y + 16.0
+    stage.sprites[shadow].depth = depth - 0.0006
+    stage.sprites[shadow].alpha = cloud.over_land * 0.9
+    stage.sprites[shadow].scale_x = 1.2 - bob * 0.008
+    let glow = stage.slot(cloud.glow)
+    stage.sprites[glow].x = cloud.x
+    stage.sprites[glow].y = feet_y - 6.0 + bob
+    stage.sprites[glow].depth = depth - 0.0004
+    stage.sprites[glow].scale_x = 0.66
+    stage.sprites[glow].scale_y = 0.2
+    stage.sprites[glow].alpha = (0.36 + 0.06 * (cloud.time * 3.0).sin()) * (1.0 - cloud.over_land * 0.45)
+}
+
+priv fn MapCloud.update_pose(mut cloud: MapCloud, mut stage: engine.Stage, is_moving: bool, depth: f64) {
+    let wanted: CloudPose = if is_moving { .Flying } else if cloud.still_ms > ASLEEP_AFTER_MS { .Asleep } else { .Floating }
+    let is_taking_off = cloud.pose == .TakingOff
+    if wanted != cloud.pose && !(wanted == .Flying && is_taking_off) {
+        cloud.pose = if wanted == .Flying { .TakingOff } else { wanted }
+        stage.play(cloud.body, pose_animation(cloud.pose))
+        if wanted == .Flying { stage.spawn_puffs(cloud.x - cloud.facing * 40.0, cloud.y + FEET_Y - 20.0, 3, depth - 0.0002) }
+    } else if is_taking_off && !stage.sprite(cloud.body).animation.playing {
+        cloud.pose = .Flying
+        stage.play(cloud.body, pose_animation(.Flying))
+    }
+}
+
+priv fn pose_animation(pose: CloudPose) -> engine.Animation {
+    match pose {
+        .Appearing | .Floating => engine.Animation { key: 1, first: 0, count: 12, fps: 5.0, loops: true }
+        .TakingOff => engine.Animation { key: 2, first: 12, count: 3, fps: 14.0 }
+        .Flying => engine.Animation { key: 3, first: 15, count: 8, fps: 10.0, loops: true }
+        .Asleep => engine.Animation { key: 4, first: 23, count: 10, fps: 10.0 / 3.0, loops: true }
+    }
+}
+
+// Puffs, and sometimes a star, behind a moving cloud.
+priv fn MapCloud.leave_trail(mut cloud: MapCloud, mut stage: engine.Stage, star_tint: u32, depth: f64) {
+    cloud.trail_wait_ms -= engine.FRAME_MS
+    if cloud.trail_wait_ms > 0.0 { return }
+    cloud.trail_wait_ms = TRAIL_EVERY_MS
+    let x = cloud.x - cloud.facing * (92.0 + stage.random() * 26.0) - cloud.vx * 0.03
+    let y = cloud.y + FEET_Y - 34.0 + stage.random() * 30.0
+    stage.spawn_puff(x, y, -cloud.vx * 0.1, -cloud.vy * 0.1 - 12.0, depth - 0.0002)
+    if stage.random() < 0.6 {
+        let star = stage.spawn(engine.Sprite { x: x + (stage.random() - 0.5) * 50.0, y: y + (stage.random() - 0.5) * 40.0, scale_x: 0.0, scale_y: 0.0, tint: star_tint, depth: depth - 0.0001, ..stage.clay_model("etoile") })
+        stage.tween(engine.Tween { target: star, scale: 0.3 + stage.random() * 0.35, angle: 90.0, duration: 220.0, yoyo: true, easing: .SinOut, removes: true })
+    }
+}
+
+// The names follow the clouds. When they would overlap, the second hero's goes up a little.
+fn MapScreen.place_name_plates(mut map: MapScreen, mut stage: engine.Stage) {
+    let first = map.clouds[0]
+    let second = map.clouds[1]
+    let overlap = (first.x - second.x).abs() < (first.name_w + second.name_w) / 2.0 + 8.0 && (first.y - second.y).abs() < 40.0
+    map.clouds[1].name_rise = core.lerp(second.name_rise, if overlap { 42.0 } else { 0.0 }, 0.25)
+    for cloud in map.clouds { stage.move_to(cloud.name_plate, cloud.x, cloud.y - 146.0 - cloud.name_rise) }
+}
+
+// The cloud shrinks into the place that was chosen.
+fn MapCloud.fly_into(cloud: MapCloud, mut stage: engine.Stage, x: f64, y: f64) {
+    let body = stage.slot(cloud.body)
+    stage.play(cloud.body, pose_animation(.Flying))
+    stage.sprites[body].flip_x = x < stage.sprites[body].x
+    stage.sprites[body].rotation = 0.0
+    stage.spawn_puffs(stage.sprites[body].x, stage.sprites[body].y - 20.0, 4, stage.sprites[body].depth - 0.0002)
+    stage.tween(engine.Tween { target: cloud.body, x, y, scale: 0.21, alpha: 0.0, duration: 380.0, easing: .CubicIn })
+    for id in [cloud.glow, cloud.shadow, cloud.name_plate] { stage.tween(engine.Tween { target: id, alpha: 0.0, duration: 190.0 }) }
+}
+
+// ---------- puffs
+
+priv fn engine.Stage.spawn_puff(mut stage: engine.Stage, x: f64, y: f64, dx: f64, dy: f64, depth: f64) {
+    let scale = 0.28 + stage.random() * 0.2
+    let puff = stage.spawn(engine.Sprite { x, y, scale_x: scale, scale_y: scale, alpha: 0.9, rotation: stage.random() * 6.2831853, depth, ..stage.clay_model("bouffee") })
+    stage.tween(engine.Tween { target: puff, x: x + dx, y: y + dy, scale: scale * 2.1, alpha: 0.0, duration: 520.0 + stage.random() * 180.0, easing: .SinOut, removes: true })
+}
+
+// Puffs around a cloud, spread like a fan.
+priv fn engine.Stage.spawn_puffs(mut stage: engine.Stage, x: f64, y: f64, count: i32, depth: f64) {
+    for i in 0..count {
+        let angle = std.f64.PI * (1.15 + 0.7 * i.to_f64() / core.max2(1.0, (count - 1).to_f64()))
+        stage.spawn_puff(x + angle.cos() * 40.0, y + 10.0 + angle.sin() * 10.0, angle.cos() * 46.0, angle.sin() * 30.0 + 26.0, depth)
+    }
+}

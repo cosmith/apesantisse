@@ -1,72 +1,44 @@
-// Tout ce qui peut arriver plus tard : à la fin d'une minuterie, d'un mouvement, ou quand on clique sur un bouton.
+// Who handles what: every event raised by a timer, a tween, a button or a lower layer comes here,
+// and goes to the screen or the level it belongs to. What concerns several of them is decided here.
 namespace app
-pub fn Game.handle(mut g: Game, event: events.Event) {
+
+const WORLD_COUNT: u64 = 10
+
+// Every event is named, so that the compiler refuses a new one that nobody handles.
+pub fn Game.handle(mut game: Game, event: events.Event) {
     match event {
         .None => {}
-        .Remove(id) => g.stage.remove(id)
+        .Remove(id) => game.stage.remove(id)
         .EndFlash(id) => {
-            let i = g.stage.slot(id)
-            g.stage.sprites[i].solid = false
+            let slot = game.stage.slot(id)
+            game.stage.sprites[slot].solid = false
         }
-        .RevealGround(k) => g.level.grounds[k].active = true
-        .Slash { index: i, side } => g.level.spawn_slash(mut g.stage, i, side)
-        .RespawnFlightPotion(k) => {
-            for b in g.level.pickups { if b.potion_spot == k { return } }
-            g.level.spawn_flight_potion(mut g.stage, k)
-        }
-        .ShowStump(k) => g.level.show_stump(mut g.stage, k)
-        .RegrowTree(k) => g.level.regrow_tree(mut g.stage, k)
-        .RespawnCrate(k) => g.level.respawn_crate(mut g.stage, k)
-        .PlaceSlice { site: q, slice: r } => g.level.place_slice(mut g.stage, q, r)
-        .Bounce(id) => g.stage.tween(engine.Tween { target: id, from_scale_y: 1.55, scale_y: 1.3, duration: 260.0, easing: .BounceOut })
-        .MastRaised(q) => g.level.mast_raised(mut g.stage, mut g.profile, q)
-        .NextSpeech => g.level.next_speech(mut g.stage)
-        .Lightning(x) => g.level.strike_lightning(mut g.stage, g.profile, g.catalog, x)
-        .FlickerBolt { id, count: k } => {
-            g.stage.set_texture(id, g.stage.picture("pate_eclair_${k % 2 + 1}"), 0)
-            let i = g.stage.slot(id)
-            g.stage.sprites[i].flip_x = k % 4 > 1
-        }
-        .Fireball { x, y } => g.level.drop_fireball(mut g.stage, g.catalog, x, y)
-        .Burst { x, y } => g.level.burst_fireball(mut g.stage, g.profile, g.catalog, x, y)
-        .Waves => g.level.launch_waves(mut g.stage, g.catalog)
-        .RollWave(direction) => g.level.roll_wave(mut g.stage, g.profile, g.catalog, direction)
-        .TogglePause => g.level.toggle_pause(mut g.stage, g.profile)
-        .LeaveLevel => g.stage.leave_level()
-        .ShowVictory => g.level.show_victory(mut g.stage, g.profile, g.catalog)
-        .CountCoins => g.level.count_coins(mut g.stage)
-        .LeaveVictory => g.level.leave_victory(mut g.stage)
-        .AfterVictory => if g.profile.finished_worlds.len() >= 10 { g.go_to(.Ending, 0) } else { g.go_to(.Map, 1) }
-        .OpenScreen { screen: e, argument: k } => g.go_to(e, k)
+
+        // from one screen to another
+        .OpenScreen { screen, argument } => game.go_to(screen, argument)
+        .AfterVictory => if game.profile.finished_worlds.len() >= WORLD_COUNT { game.go_to(.Ending, 0) } else { game.go_to(.Map, 1) }
+        .ShopClosed => if game.stage.screen == .Level { game.level.unfreeze(mut game.stage) } else { game.go_to(.Map, 0) }
+
+        // the screens
+        .Start => game.title.handle(mut game.stage, game.profile, event)
+        .FocusField(_) | .ContinueGame | .NewGame | .RestartGame | .CancelQuestion => game.names.handle(mut game.stage, mut game.profile, event)
+        .NextPage | .FinishStory => game.story.handle(mut game.stage, mut game.profile, event)
+        .GatherCrystals | .ShowGreatCrystal | .NextEndingLine | .ShowScore => game.ending.handle(mut game.stage, game.profile, event)
+        .TravelTo { .. } | .CloseSettings | .ToggleMusic => game.map.handle(mut game.stage, game.profile, game.shop, event)
+        // It can come late, when the players have already left the map.
+        .OpenSettings => if game.stage.screen == .Map { game.map.handle(mut game.stage, game.profile, game.shop, event) }
+        // Asked from the title and the names too, but only the map has words to change.
         .ToggleFullscreen => {
-            g.stage.commands.push(.ToggleFullscreen)
-            if g.map.settings.len() > 0 { g.stage.after(350.0, .OpenSettings) }
+            game.stage.commands.push(.ToggleFullscreen)
+            game.map.handle(mut game.stage, game.profile, game.shop, event)
         }
-        .ToggleMusic => {
-            g.stage.toggle_music()
-            g.map.open_settings(mut g.stage, g.profile)
-        }
-        .Start => g.stage.start(g.profile)
-        .FocusField(i) => g.title.focus_field(mut g.stage, i)
-        .ContinueGame => g.title.continue_game(mut g.stage, mut g.profile)
-        .NewGame => g.title.new_profile(mut g.stage, mut g.profile)
-        .RestartGame => g.title.restart_game(mut g.stage, mut g.profile)
-        .CancelQuestion => g.title.cancel_question(mut g.stage)
-        .NextPage => g.story.next_page(mut g.stage, mut g.profile)
-        .FinishStory => g.story.finish_story(mut g.stage, mut g.profile)
-        .GatherCrystals => g.story.gather_crystals(mut g.stage)
-        .ShowGreatCrystal => g.story.show_great_crystal(mut g.stage)
-        .NextEndingLine => g.story.next_ending_line(mut g.stage, g.profile)
-        .ShowScore => g.story.show_score(mut g.stage, g.profile)
-        .TravelTo { x, y } => g.map.travel_to(g.stage, x, y)
-        .OpenSettings => if g.stage.screen == .Map { g.map.open_settings(mut g.stage, g.profile) }
-        .CloseSettings => g.map.close_settings(mut g.stage)
-        .OpenShop { kind, between_worlds } => g.shop.open_shop(mut g.stage, g.profile, if between_worlds { "Le marché, entre deux mondes" } else { "" }, kind)
-        .CloseShop => g.shop.close_shop(mut g.stage)
-        .SelectShopper(i) => g.shop.select_shopper(mut g.stage, g.profile, i)
-        .SelectAisle(k) => g.shop.select_aisle(mut g.stage, g.profile, k)
-        .TakeItem(o) => g.shop.take_item(mut g.stage, mut g.profile, o)
-        .OpenStall => g.shop.open_shop(mut g.stage, g.profile, "Le marchand ambulant", .Market)
-        .ShopClosed => if g.stage.screen == .Level { g.level.unfreeze(mut g.stage) } else { g.go_to(.Map, 0) }
+        .OpenShop { .. } | .OpenStall | .CloseShop | .SelectShopper(_) | .SelectAisle(_) | .TakeItem(_) => game.shop.handle(mut game.stage, mut game.profile, event)
+
+        // the level
+        .RevealGround(_) | .Slash { .. } | .Bounce(_) => game.handle_level_event(event)
+        .RespawnFlightPotion(_) | .ShowStump(_) | .RegrowTree(_) | .RespawnCrate(_) => game.handle_level_event(event)
+        .PlaceSlice { .. } | .MastRaised(_) | .NextSpeech => game.handle_level_event(event)
+        .Lightning(_) | .FlickerBolt { .. } | .Fireball { .. } | .Burst { .. } | .Waves | .RollWave(_) => game.handle_level_event(event)
+        .TogglePause | .LeaveLevel | .ShowVictory | .CountCoins | .LeaveVictory => game.handle_level_event(event)
     }
 }

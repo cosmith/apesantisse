@@ -1,19 +1,27 @@
-// Le petit dessin animé du début, et la fin de l'histoire (web/src/scenes/IntroScene.js et EndingScene.js).
+// The little cartoon at the beginning: six pictures with a caption, which turn by themselves or with a key.
 namespace screens
 
-pub struct Story {
-    page: i32 = -1                   // l'image en cours
+const PAGE_COUNT: i32 = 6
+const LAST_PAGE: i32 = PAGE_COUNT - 1
+const SHORTEST_PAGE_MS: f64 = 6000.0
+const READING_MS_PER_LETTER: f64 = 75.0
+const TOP_BANNER_Y: f64 = 60.0
+
+pub struct StoryScreen {
+    page: i32 = -1
     pictures: Vec<events.Handle> = []
-    text: events.Handle = events.Handle {}
-    box: events.Handle = events.Handle {}
+    caption: events.Handle = events.Handle {}
+    caption_box: events.Handle = events.Handle {}
+    // One bead for each page, to show how far the story is.
     beads: Vec<events.Handle> = []
-    help: Vec<events.Handle> = []
-    page_timer: u64 = 0                // la minuterie qui tourne la page
-    finished: bool = false
-    can_leave: bool = false          // à la fin : Entrée ramène à la carte
-    crystals: Vec<events.Handle> = []
+    key_help: Vec<events.Handle> = []
+    // The timer that turns the page.
+    page_timer: u64 = 0
+    is_finished: bool = false
 }
-fn story_lines() -> Vec<str> {
+
+// The last picture has no caption: the logo takes its place.
+priv fn story_lines() -> [str; 6] {
     [
         "Avant, dans le pays des Collines Rondes, tout tenait bien par terre."
         "Mais un soir, Gravélius le Flottant, un magicien très grognon, arriva sur la colline…"
@@ -23,161 +31,135 @@ fn story_lines() -> Vec<str> {
         ""
     ]
 }
-fn ending_lines() -> Vec<str> {
-    [
-        "Les 10 cristaux de gravité se mettent à briller tous ensemble…"
-        "La pesanteur revient ! Les maisons, les arbres et même la vache redescendent tout doucement."
-        "Gravélius, tout penaud, promet de ne plus jamais voler la pesanteur. Il deviendra même jardinier !"
-        "Merci {p1} et {p2} ! Vous êtes les héros des 10 mondes."
-    ]
-}
-fn save.Profile.with_names(profile: save.Profile, s: str) -> str { s.replace("{p1}", profile.heroes[0].name).replace("{p2}", profile.heroes[1].name) }
 
-// Un cartouche à la hauteur du texte, qui grandit vers le haut ; son bas reste à « bas ».
-fn engine.Stage.spawn_caption_box(mut stage: engine.Stage, text: events.Handle, bottom: f64, depth: f64) -> events.Handle {
-    let h = core.max2(120.0, stage.sprite(text).h.ceil() + 62.0)
-    let y = bottom - h / 2.0
-    stage.set_y(text, y)
-    stage.spawn_panel(engine.CENTER_X, y, engine.SCREEN_W - 240.0, h, "cartouche_eau", depth)
-}
-
-pub fn Story.open_story(mut story: Story, mut stage: engine.Stage, mut profile: save.Profile) {
-    story = Story {}
-    story.text = stage.spawn_text(engine.Sprite { x: engine.CENTER_X, y: engine.SCREEN_H - 120.0, depth: 11.0, pinned: true }, " ", engine.TextStyle { wrap_width: engine.SCREEN_W - 340.0, line_gap: 2.0, ..engine.label_style(42.0, content.WHITE) })
-    // en haut à droite : les touches ; en haut à gauche : où on en est dans l'histoire
-    let style = ui.KeyRow { size: 22.0, color: content.WHITE, gap: 26.0, scale: 0.62, depth: 12.0 }
-    let (l, w) = stage.spawn_key_row(0.0, 55.0, ["Entrée", "=suite", "Échap", "=passer"], style)
-    let hw = round_up_to_20(w + 72.0)
-    let hx = engine.SCREEN_W - 40.0 - hw / 2.0
-    story.help.push(stage.spawn_panel(hx, 60.0, hw, 68.0, "plaque_eau", 11.0))
-    for id in l {
-        stage.sprites[stage.slot(id)].x += hx - w / 2.0
-        story.help.push(id)
-    }
-    stage.spawn_panel(176.0, 60.0, 272.0, 68.0, "plaque_lilas", 11.0)
-    for k in 0..6 { story.beads.push(stage.spawn(engine.Sprite { x: 176.0 + (k.to_f64() - 2.5) * 36.0, y: 59.0, depth: 12.0, pinned: true, ..stage.clay_model("point_encre") })) }
-    for m in ["magicien", "carte"] { stage.commands.push(.PreloadMusic(stage.track_index(m))) }
+pub fn StoryScreen.open(mut story: StoryScreen, mut stage: engine.Stage, mut profile: save.Profile) {
+    story = StoryScreen {}
+    story.caption = stage.spawn_text(engine.Sprite { x: engine.CENTER_X, y: engine.SCREEN_H - 120.0, depth: 11.0, pinned: true }, " ", engine.TextStyle { line_gap: 2.0, ..caption_style(42.0) })
+    story.spawn_top_banners(mut stage)
+    for name in ["magicien", "carte"] { stage.commands.push(.PreloadMusic(stage.track_index(name))) }
     story.next_page(mut stage, mut profile)
 }
-pub fn Story.update_story(mut story: Story, mut stage: engine.Stage, mut profile: save.Profile) {
-    if story.finished { return }
-    if stage.input.pressed[engine.KEY_ESCAPE] { return story.finish_story(mut stage, mut profile) }
+
+pub fn StoryScreen.update(mut story: StoryScreen, mut stage: engine.Stage, mut profile: save.Profile) {
+    if story.is_finished { return }
+    if stage.input.pressed[engine.KEY_ESCAPE] { return story.finish(mut stage, mut profile) }
     if stage.input.pressed[engine.KEY_ENTER] || stage.input.pressed[engine.KEY_SPACE] || stage.input.clicked { story.next_page(mut stage, mut profile) }
 }
-pub fn Story.next_page(mut story: Story, mut stage: engine.Stage, mut profile: save.Profile) {
-    if story.page >= 5 { return story.finish_story(mut stage, mut profile) }
+
+pub fn StoryScreen.handle(mut story: StoryScreen, mut stage: engine.Stage, mut profile: save.Profile, event: events.Event) {
+    match event {
+        .NextPage => story.next_page(mut stage, mut profile)
+        .FinishStory => story.finish(mut stage, mut profile)
+        _ => {}
+    }
+}
+
+priv fn StoryScreen.next_page(mut story: StoryScreen, mut stage: engine.Stage, mut profile: save.Profile) {
+    if story.page >= LAST_PAGE { return story.finish(mut stage, mut profile) }
     story.page += 1
-    let i = story.page
-    stage.play_music(if i == 0 { "village" } else if i < 4 { "magicien" } else { "carte" }, 1.2)
+    let page = story.page
+    stage.play_music(if page == 0 { "village" } else if page < 4 { "magicien" } else { "carte" }, 1.2)
     stage.cancel_timer(story.page_timer)
-    let im = stage.spawn(engine.Sprite { texture: stage.picture("intro_${i + 1}"), x: engine.CENTER_X, y: engine.SCREEN_H / 2.0, covers_screen: true, alpha: 0.0, depth: i.to_f64(), pinned: true })
-    stage.tween(engine.Tween { target: im, alpha: 1.0, duration: 700.0 })
-    // léger zoom, comme une caméra qui avance
-    stage.tween(engine.Tween { target: im, scale: 1.07, duration: 9000.0, easing: .SinOut })
-    if i == 2 { stage.tween(engine.Tween { target: im, from_angle: -1.5, angle: 1.5, duration: 1200.0, yoyo: true, repeat: -1, easing: .SinInOut }) }
-    story.pictures.push(im)
-    if story.pictures.len() > 2 {
-        let oldest = story.pictures[story.pictures.len() - 3]
-        stage.remove(oldest)
-    }
-    let l = story_lines()
-    let s = profile.with_names(l[i.to_u64()])
-    stage.remove(story.box)
-    stage.set_visible(story.text, s != "")
-    if s != "" {
-        stage.set_text(story.text, s)
-        story.box = stage.spawn_caption_box(story.text, engine.SCREEN_H - 44.0, 10.0)
-        for id in [story.text, story.box] {
-            stage.stop_tweens(id)
-            stage.set_alpha(id, 0.0)
-            stage.tween(engine.Tween { target: id, alpha: 1.0, duration: 500.0, delay: 300.0 })
-        }
-    }
-    // les six petites billes : passées, en cours, à venir
-    for k in 0..6i32 {
-        let b = story.beads[k.to_u64()]
-        stage.set_texture(b, stage.picture(if k == i { "pate_point_or" } else if k < i { "pate_point_eau" } else { "pate_point_encre" }), 0)
-        stage.set_scale(b, if k == i { 0.95 } else { 0.62 })
-    }
-    if i == 5 { story.show_logo(mut stage, profile) } else {
-        let n: f64 = 0.0
-        for _ in s.chars() { n += 1.0 }
-        story.page_timer = stage.schedule(core.max2(6000.0, n * 75.0), .NextPage)
+    story.show_picture(mut stage)
+    let lines = story_lines()
+    let line = profile.with_names(lines[page.to_u64()])
+    story.show_caption(mut stage, line)
+    story.show_progress(mut stage)
+    if page == LAST_PAGE { story.show_logo(mut stage, profile) } else {
+        let letters: f64 = 0.0
+        for _ in line.chars() { letters += 1.0 }
+        story.page_timer = stage.schedule(core.max2(SHORTEST_PAGE_MS, letters * READING_MS_PER_LETTER), .NextPage)
     }
 }
-// Dernière image : le titre et l'appel à jouer se posent en bas, sur les nuages.
-fn Story.show_logo(story: Story, mut stage: engine.Stage, profile: save.Profile) {
-    for id in story.help.clone() { stage.set_visible(id, false) }
-    let t = stage.spawn(engine.Sprite { texture: stage.picture("logo"), x: 600.0, y: 920.0, depth: 12.0, pinned: true, alpha: 0.0 })
-    stage.tween(engine.Tween { target: t, from_scale: 0.372, scale: 0.62, alpha: 1.0, duration: 900.0, easing: .BackOut })
-    stage.tween(engine.Tween { target: t, y: 930.0, duration: 1800.0, yoyo: true, repeat: -1, easing: .SinInOut, delay: 900.0 })
-    let cx = 1580.0
-    let w = 600.0
-    let a = stage.spawn_text(engine.Sprite { x: cx, depth: 12.0, pinned: true, alpha: 0.0 }, profile.with_names("À vous de jouer,\n{p1} et {p2} !"), engine.TextStyle { wrap_width: w - 80.0, line_gap: 2.0, ..engine.label_style(42.0, content.GOLD) })
-    let b = stage.spawn_text(engine.Sprite { x: cx, depth: 12.0, pinned: true, alpha: 0.0 }, "Rapportez les 10 cristaux\nde gravité !", engine.TextStyle { line_gap: 2.0, ..engine.label_style(34.0, content.WHITE) })
-    let ha = stage.sprite(a).h
-    let hb = stage.sprite(b).h
-    let h = (ha + hb).ceil() + 220.0
-    let y0 = engine.SCREEN_H - 20.0 - h
-    stage.set_y(a, y0 + 46.0 + ha / 2.0)
-    stage.set_y(b, y0 + 46.0 + ha + 14.0 + hb / 2.0)
-    let p = stage.spawn_panel(cx, y0 + h / 2.0, w, h, "cartouche_or", 11.0)
-    let go = stage.spawn_button(cx, y0 + h - 86.0, "C'est parti ! (Entrée)", "or", ui.ButtonLook { size: 36.0, w: 480.0, depth: 12.0 }, .FinishStory)
-    for id in [a, b, p, go] {
-        stage.set_alpha(id, 0.0)
-        stage.tween(engine.Tween { target: id, alpha: 1.0, delay: 800.0, duration: 600.0 })
-    }
-    stage.tween(engine.Tween { target: go, scale: 1.05, duration: 700.0, yoyo: true, repeat: -1, easing: .SinInOut, delay: 1400.0 })
-}
-pub fn Story.finish_story(mut story: Story, mut stage: engine.Stage, mut profile: save.Profile) {
-    if story.finished { return }
-    story.finished = true
+
+priv fn StoryScreen.finish(mut story: StoryScreen, mut stage: engine.Stage, mut profile: save.Profile) {
+    if story.is_finished { return }
+    story.is_finished = true
     profile.story_seen = true
     stage.commands.push(.Save)
     stage.fade_out(500.0)
     stage.after(520.0, .OpenScreen { screen: .Map, argument: 0 })
 }
 
-// ---------- la fin : les 10 cristaux rendent la pesanteur au monde
-pub fn Story.open_ending(mut story: Story, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog) {
-    story = Story {}
-    stage.spawn(engine.Sprite { texture: stage.picture("intro_1"), x: engine.CENTER_X, y: engine.SCREEN_H / 2.0, covers_screen: true, alpha: 0.95, pinned: true })
-    for k in 0..10u64 { story.crystals.push(stage.spawn(engine.Sprite { x: engine.CENTER_X, y: 160.0, scale_x: 0.8, scale_y: 0.8, pinned: true, ..stage.icon_at(1000 + catalog.worlds[k].crystal) })) }
-    stage.tween(engine.Tween { value: 1.0, duration: 8000.0, on_step: .GatherCrystals, on_end: .ShowGreatCrystal })
-    story.text = stage.spawn_text(engine.Sprite { x: engine.CENTER_X, depth: 2.0, pinned: true }, " ", engine.TextStyle { wrap_width: engine.SCREEN_W - 340.0, ..engine.label_style(44.0, content.WHITE) })
-    story.next_ending_line(mut stage, profile)
-    stage.every(4500.0, 3, .NextEndingLine)
-    stage.after(18000.0, .ShowScore)
-    stage.play_music("fin", 0.8)
+// ---------- drawing
+
+// Top right, the keys; top left, how far the story is.
+priv fn StoryScreen.spawn_top_banners(mut story: StoryScreen, mut stage: engine.Stage) {
+    let style = ui.KeyRow { size: 22.0, color: content.WHITE, gap: 26.0, scale: 0.62, depth: 12.0 }
+    let (keys, keys_w) = stage.spawn_key_row(0.0, 55.0, ["Entrée", "=suite", "Échap", "=passer"], style)
+    let banner_w = round_up_to_20(keys_w + 72.0)
+    let banner_x = engine.SCREEN_W - 40.0 - banner_w / 2.0
+    story.key_help.push(stage.spawn_panel(banner_x, TOP_BANNER_Y, banner_w, 68.0, "plaque_eau", 11.0))
+    for id in keys {
+        stage.sprites[stage.slot(id)].x += banner_x - keys_w / 2.0
+        story.key_help.push(id)
+    }
+    let beads_x = 176.0
+    stage.spawn_panel(beads_x, TOP_BANNER_Y, 272.0, 68.0, "plaque_lilas", 11.0)
+    for i in 0..PAGE_COUNT { story.beads.push(stage.spawn(engine.Sprite { x: beads_x + (i.to_f64() - 2.5) * 36.0, y: 59.0, depth: 12.0, pinned: true, ..stage.clay_model("point_encre") })) }
 }
-pub fn Story.next_ending_line(mut story: Story, mut stage: engine.Stage, profile: save.Profile) {
-    story.page += 1
-    let l = ending_lines()
-    stage.remove(story.box)
-    stage.set_text(story.text, profile.with_names(l[story.page.to_u64()]))
-    story.box = stage.spawn_caption_box(story.text, engine.SCREEN_H - 60.0, 1.0)
+
+// The new picture fades in over the last one, and grows slowly, as if a camera moved forward.
+priv fn StoryScreen.show_picture(mut story: StoryScreen, mut stage: engine.Stage) {
+    let page = story.page
+    let picture = stage.spawn(engine.Sprite { texture: stage.picture("intro_${page + 1}"), x: engine.CENTER_X, y: engine.SCREEN_H / 2.0, covers_screen: true, alpha: 0.0, depth: page.to_f64(), pinned: true })
+    stage.tween(engine.Tween { target: picture, alpha: 1.0, duration: 700.0 })
+    stage.tween(engine.Tween { target: picture, scale: 1.07, duration: 9000.0, easing: .SinOut })
+    // The picture where everything starts to float sways.
+    if page == 2 { stage.tween(engine.Tween { target: picture, from_angle: -1.5, angle: 1.5, duration: 1200.0, yoyo: true, repeat: -1, easing: .SinInOut }) }
+    story.pictures.push(picture)
+    // Two are enough for the fade.
+    if story.pictures.len() > 2 { stage.remove(story.pictures[story.pictures.len() - 3]) }
 }
-// Les cristaux tournent en cercle dans le ciel, puis descendent se rejoindre entre les deux héros.
-pub fn Story.gather_crystals(story: Story, mut stage: engine.Stage) {
-    let v = stage.tween_value
-    let r = 440.0 * (1.0 - v * 0.85)
-    let y = 150.0 + 180.0 * v * v
-    for i in 0..story.crystals.len() {
-        let a = i.to_f64() / 10.0 * 6.2831853 + v * 8.0
-        stage.move_to(story.crystals[i], engine.CENTER_X + a.cos() * r, y + a.sin() * r * 0.22)
+
+priv fn StoryScreen.show_caption(mut story: StoryScreen, mut stage: engine.Stage, line: str) {
+    stage.remove(story.caption_box)
+    stage.set_visible(story.caption, line != "")
+    if line == "" { return }
+    stage.set_text(story.caption, line)
+    story.caption_box = stage.spawn_caption_box(story.caption, engine.SCREEN_H - 44.0, 10.0)
+    for id in [story.caption, story.caption_box] {
+        stage.stop_tweens(id)
+        stage.set_alpha(id, 0.0)
+        stage.tween(engine.Tween { target: id, alpha: 1.0, duration: 500.0, delay: 300.0 })
     }
 }
-pub fn Story.show_great_crystal(mut story: Story, mut stage: engine.Stage) {
-    for id in story.crystals.clone() { stage.remove(id) }
-    story.crystals = []
-    let c = stage.spawn(engine.Sprite { x: engine.CENTER_X, y: 330.0, scale_x: 0.3, scale_y: 0.3, pinned: true, ..stage.icon("cristaux") })
-    stage.tween(engine.Tween { target: c, scale: 2.0, duration: 900.0, easing: .BackOut })
-    stage.flash(500.0, 0xfff0c8)
+
+priv fn StoryScreen.show_progress(story: StoryScreen, mut stage: engine.Stage) {
+    for i in 0..PAGE_COUNT {
+        let bead = story.beads[i.to_u64()]
+        let picture = if i == story.page { "pate_point_or" } else if i < story.page { "pate_point_eau" } else { "pate_point_encre" }
+        stage.set_texture(bead, stage.picture(picture), 0)
+        stage.set_scale(bead, if i == story.page { 0.95 } else { 0.62 })
+    }
 }
-pub fn Story.show_score(mut story: Story, mut stage: engine.Stage, profile: save.Profile) {
-    let s = stage.spawn_hud_text(engine.CENTER_X, 66.0, "Monstres vaincus : ${profile.kills}   ·   Niveau ${profile.level}   ·   ${profile.gold} pièces d'or", engine.label_style(32.0, content.GOLD), 0.5, 2.0)
-    stage.spawn_panel(engine.CENTER_X, 66.0, stage.sprite(s).w.ceil() + 90.0, 72.0, "plaque_or", 1.0)
-    stage.spawn_button(engine.CENTER_X, 158.0, "Retour à la carte (Entrée)", "or", ui.ButtonLook { size: 34.0, depth: 2.0 }, .OpenScreen { screen: .Map, argument: 0 })
-    story.can_leave = true
+
+// The last picture: the logo and the call to play settle at the bottom, on the clouds.
+priv fn StoryScreen.show_logo(story: StoryScreen, mut stage: engine.Stage, profile: save.Profile) {
+    for id in story.key_help { stage.set_visible(id, false) }
+    let logo = stage.spawn(engine.Sprite { texture: stage.picture("logo"), x: 600.0, y: 920.0, depth: 12.0, pinned: true, alpha: 0.0 })
+    stage.tween(engine.Tween { target: logo, from_scale: 0.372, scale: 0.62, alpha: 1.0, duration: 900.0, easing: .BackOut })
+    stage.tween(engine.Tween { target: logo, y: 930.0, duration: 1800.0, yoyo: true, repeat: -1, easing: .SinInOut, delay: 900.0 })
+    stage.spawn_call_to_play(profile)
 }
-pub fn Story.update_ending(story: Story, mut stage: engine.Stage) { if story.can_leave && stage.input.pressed[engine.KEY_ENTER] { stage.go_to(.Map, 0) } }
+
+priv fn engine.Stage.spawn_call_to_play(mut stage: engine.Stage, profile: save.Profile) {
+    let x = 1580.0
+    let w = 600.0
+    let hidden = engine.Sprite { x, depth: 12.0, pinned: true, alpha: 0.0 }
+    let call = stage.spawn_text(hidden, profile.with_names("À vous de jouer,\n{p1} et {p2} !"), engine.TextStyle { wrap_width: w - 80.0, line_gap: 2.0, ..engine.label_style(42.0, content.GOLD) })
+    let goal = stage.spawn_text(hidden, "Rapportez les 10 cristaux\nde gravité !", engine.TextStyle { line_gap: 2.0, ..engine.label_style(34.0, content.WHITE) })
+    let call_h = stage.sprite(call).h
+    let goal_h = stage.sprite(goal).h
+    let h = (call_h + goal_h).ceil() + 220.0
+    let top = engine.SCREEN_H - 20.0 - h
+    stage.set_y(call, top + 46.0 + call_h / 2.0)
+    stage.set_y(goal, top + 46.0 + call_h + 14.0 + goal_h / 2.0)
+    let panel = stage.spawn_panel(x, top + h / 2.0, w, h, "cartouche_or", 11.0)
+    let button = stage.spawn_button(x, top + h - 86.0, "C'est parti ! (Entrée)", "or", ui.ButtonLook { size: 36.0, w: 480.0, depth: 12.0 }, .FinishStory)
+    for id in [call, goal, panel, button] {
+        stage.set_alpha(id, 0.0)
+        stage.tween(engine.Tween { target: id, alpha: 1.0, delay: 800.0, duration: 600.0 })
+    }
+    stage.tween(engine.Tween { target: button, scale: 1.05, duration: 700.0, yoyo: true, repeat: -1, easing: .SinInOut, delay: 1400.0 })
+}

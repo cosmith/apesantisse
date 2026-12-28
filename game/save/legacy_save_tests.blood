@@ -1,0 +1,32 @@
+// The import of the first game's saves.
+namespace save
+
+const LEGACY_SAVE: str = r#"{"v":1,"names":["Zoé","Tom"],"gold":37,"wood":4,"nails":6,"xp":12,"level":3,"done":["ciel","volcans"],"powers":["hacheFeu"],"tools":["scie"],"players":[{"name":"Zoé","melee":"hache_fer","ranged":"arc","armor":null,"helmet":"bonnet","outfit":null,"owned":["hache","hache_fer","arc","bonnet"],"potions":2},{"name":"Tom","melee":"hache","ranged":null,"armor":null,"helmet":null,"outfit":null,"owned":["hache"],"potions":0}],"introSeen":true,"kills":40,"lastPlace":"marche"}"#
+// From before the workshop existed: no wood, no nails, no tools.
+const OLDEST_SAVE: str = r#"{"v":1,"names":["A","B"],"gold":5,"xp":0,"level":1,"done":[],"powers":[],"players":[{"name":"A","melee":"hache","ranged":null,"armor":null,"helmet":null,"outfit":null,"owned":["hache"],"potions":0},{"name":"B","melee":"hache","ranged":null,"armor":null,"helmet":null,"outfit":null,"owned":["hache"],"potions":0}],"introSeen":false,"kills":0}"#
+
+test "a save of the first game is imported completely" {
+    let places = content.places()
+    let profile = Profile { items: content.items() }
+    assert profile.load_legacy_json(LEGACY_SAVE, content.worlds(), places)
+    assert profile.started && profile.heroes[0].name == "Zoé" && profile.heroes[1].name == "Tom"
+    assert profile.gold == 37 && profile.wood == 4 && profile.nails == 6 && profile.level == 3 && profile.xp == 12
+    assert profile.heroes[0].melee == profile.item_index("hache_fer") && profile.heroes[0].ranged == profile.item_index("arc")
+    assert profile.heroes[0].helmet == profile.item_index("bonnet") && profile.heroes[0].armor == NO_ITEM && profile.heroes[0].potions == 2
+    assert profile.heroes[0].owned.len() == 4 && profile.heroes[1].owned.len() == 1
+    assert profile.has_finished(0) && profile.has_finished(1) && profile.has_power("hacheFeu") && profile.has_tool("scie")
+    assert profile.story_seen && profile.kills == 40
+    assert places[profile.last_place.to_u64()].id == "marche"
+}
+
+test "the oldest saves of the first game are imported too" {
+    let profile = Profile { items: content.items() }
+    assert profile.load_legacy_json(OLDEST_SAVE, content.worlds(), content.places())
+    assert profile.gold == 5 && profile.wood == 0 && profile.nails == 0 && profile.last_place == -1
+}
+
+test "what is not a save of the first game is refused" {
+    let profile = Profile { items: content.items() }
+    assert !profile.load_legacy_json("null", content.worlds(), content.places())
+    assert !profile.started
+}

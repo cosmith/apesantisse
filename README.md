@@ -46,7 +46,7 @@ By hand: `sh game/web/build.sh`, then `npx wrangler deploy`. On a machine withou
 | Items of the shop and the workshop, prices | `game/content/items.blood` |
 | Islands of the map | `game/content/places.blood` |
 | The plan of a level | `game/levels/<world>.blood`, with the pieces of `builder.blood` and `passages.blood` |
-| The order of the worlds | `ORDER` in `game/levels/worlds.blood` |
+| The order of the worlds | `WORLD_ORDER` in `game/levels/worlds.blood` |
 
 Each world teaches something new, and the next ones use it again:
 
@@ -73,7 +73,7 @@ On the desktop, these environment variables drive the game:
 
 | Variable | Effect |
 | --- | --- |
-| `APESANTISSE_SCRIPT=file` | Plays the orders of a file, one per line, each starting with the frame it happens at: `90 shot view.png`, `10 level 3`, `20 down 10`, `22 up 10`, `200 end x` |
+| `APESANTISSE_SCRIPT=file` | Plays the orders of a file, one per line, each starting with the frame it happens at: `10 level 3`, `90 shot view.png`, `20 down 10`, `22 up 10`, `200 end x` |
 | `APESANTISSE_SIZE=1920x1080` | Size of the window |
 | `APESANTISSE_SILENT=1` | No sound |
 | `APESANTISSE_SAVES=folder` | Keeps the saved game elsewhere |

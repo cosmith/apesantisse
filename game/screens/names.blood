@@ -1,0 +1,247 @@
+// The screen where the players type their names, and continue their game or start a new one.
+namespace screens
+
+const LONGEST_NAME: i32 = 12
+// The golden glow around the field in use is made of a few panels, each a little larger.
+const HALO_LAYERS: u64 = 4
+// Everything on a hero's card is placed from its top left corner.
+const CARD_TOP: f64 = 323.0
+const CARD_W: f64 = 860.0
+const CARD_H: f64 = 506.0
+const FIELD_X: f64 = 561.0
+const FIELD_Y: f64 = 252.0
+const FIELD_W: f64 = 460.0
+const FIELD_H: f64 = 76.0
+const MAIN_BUTTONS_Y: f64 = 913.0
+const QUESTION_DEPTH: f64 = 20.0
+
+pub struct NamesScreen {
+    names: [str; 2] = ["", ""]
+    // The hero whose name is being typed.
+    focused: u64 = 0
+    name_texts: [events.Handle; 2] = [events.Handle {}, events.Handle {}]
+    // HALO_LAYERS for the first hero, then as many for the second.
+    halos: Vec<events.Handle> = []
+    caret: events.Handle = events.Handle {}
+    // The window that asks before erasing a game. Empty when it is closed.
+    question: Vec<events.Handle> = []
+}
+
+pub fn NamesScreen.open(mut screen: NamesScreen, mut stage: engine.Stage, profile: save.Profile) {
+    screen = NamesScreen {}
+    if profile.started { for i in 0..2u64 { screen.names[i] = profile.heroes[i].name.clone() } }
+    stage.spawn(engine.Sprite { texture: stage.picture("fond_chargement"), x: engine.CENTER_X, y: engine.SCREEN_H / 2.0, covers_screen: true, pinned: true })
+    stage.spawn_logo(127.0, 0.4348, -8.0, 2000.0)
+    let summary = "Le méchant magicien a volé la pesanteur ! À deux, rapportez les 10 cristaux de gravité pour la rendre au monde."
+    let _ = stage.spawn_line_button(engine.CENTER_X, 260.0, 1, [ui.float_text(summary, 2, 28.0, content.WHITE)], 66.0, 40.0, "plaque_ferme", 2.0, .None)
+    for i in 0..2u64 { screen.spawn_hero_card(mut stage, i) }
+    stage.spawn_main_buttons(profile)
+    stage.spawn_key_note()
+    screen.caret = stage.spawn(engine.Sprite { texture: engine.Texture { kind: .White }, scale_x: 3.0, scale_y: 44.0, tint: content.INK, depth: 4.0, pinned: true })
+    stage.spawn_fullscreen_button()
+    screen.show_names(mut stage)
+}
+
+pub fn NamesScreen.update(mut screen: NamesScreen, mut stage: engine.Stage, mut profile: save.Profile) {
+    if screen.is_asking() {
+        // Both keys give the safe answer: keep the game.
+        if stage.input.pressed[engine.KEY_ESCAPE] || stage.input.pressed[engine.KEY_ENTER] { screen.close_question(mut stage) }
+        return
+    }
+    stage.set_visible(screen.caret, !core.blinks(stage.now, CARET_BLINK_MS))
+    let focused = screen.focused
+    let name = screen.names[focused].clone()
+    if stage.type_into(mut name, LONGEST_NAME) {
+        screen.names[focused] = move name
+        screen.show_names(mut stage)
+    }
+    let enter = stage.input.pressed[engine.KEY_ENTER]
+    let second_name_is_missing = focused == 0 && screen.names[1] == ""
+    if stage.input.pressed[engine.KEY_TAB] || (enter && second_name_is_missing) { screen.focus(mut stage, 1 - focused) }
+    else if enter { screen.ask_or_restart(mut stage, mut profile) }
+}
+
+pub fn NamesScreen.handle(mut screen: NamesScreen, mut stage: engine.Stage, mut profile: save.Profile, event: events.Event) {
+    match event {
+        .FocusField(hero_index) => screen.focus(mut stage, hero_index)
+        .ContinueGame => screen.continue_game(mut stage, mut profile)
+        .NewGame => screen.ask_or_restart(mut stage, mut profile)
+        .RestartGame => screen.restart_game(mut stage, mut profile)
+        .CancelQuestion => screen.close_question(mut stage)
+        _ => {}
+    }
+}
+
+// ---------- the fields
+
+priv fn NamesScreen.focus(mut screen: NamesScreen, mut stage: engine.Stage, hero_index: u64) {
+    if screen.is_asking() { return }
+    screen.focused = hero_index
+    screen.show_names(mut stage)
+}
+
+// Writes both names, and puts the halo and the caret on the field in use.
+priv fn NamesScreen.show_names(screen: NamesScreen, mut stage: engine.Stage) {
+    for i in 0..2u64 {
+        let is_empty = screen.names[i] == ""
+        let placeholder = if screen.focused == i { " " } else { "Prénom" }
+        stage.set_text(screen.name_texts[i], if is_empty { placeholder } else { screen.names[i] })
+        stage.set_text_color(screen.name_texts[i], if is_empty { PLACEHOLDER_COLOR } else { content.INK })
+    }
+    for i in 0..screen.halos.len() { stage.set_visible(screen.halos[i], i / HALO_LAYERS == screen.focused) }
+    let text = stage.sprite(screen.name_texts[screen.focused])
+    let width = if screen.names[screen.focused] == "" { 0.0 } else { text.w }
+    stage.move_to(screen.caret, text.x + width / 2.0 + 3.0, text.y - 2.0)
+}
+
+priv fn NamesScreen.chosen_names(screen: NamesScreen) -> [str; 2] {
+    let first = screen.names[0].trim().clone()
+    let second = screen.names[1].trim().clone()
+    [if first == "" { "Joueur 1" } else { move first }, if second == "" { "Joueur 2" } else { move second }]
+}
+
+// ---------- continue or start again
+
+priv fn NamesScreen.continue_game(screen: NamesScreen, mut stage: engine.Stage, mut profile: save.Profile) {
+    let names = screen.chosen_names()
+    for i in 0..2u64 { profile.heroes[i].name = names[i].clone() }
+    stage.commands.push(.Save)
+    stage.go_to(if profile.story_seen { .Map } else { .Story }, 0)
+}
+
+priv fn NamesScreen.ask_or_restart(mut screen: NamesScreen, mut stage: engine.Stage, mut profile: save.Profile) {
+    if profile.started && profile.finished_worlds.len() > 0 { return screen.open_question(mut stage) }
+    screen.restart_game(mut stage, mut profile)
+}
+
+priv fn NamesScreen.restart_game(screen: NamesScreen, mut stage: engine.Stage, mut profile: save.Profile) {
+    let names = screen.chosen_names()
+    profile.reset(names[0], names[1])
+    stage.commands.push(.Save)
+    stage.go_to(.Story, 0)
+}
+
+priv fn NamesScreen.is_asking(screen: NamesScreen) -> bool { screen.question.len() > 0 }
+
+priv fn NamesScreen.open_question(mut screen: NamesScreen, mut stage: engine.Stage) {
+    let text_depth = QUESTION_DEPTH + 2.0
+    let veil = stage.spawn_night_veil(0.78, QUESTION_DEPTH)
+    stage.block_clicks_below(veil)
+    let panel = stage.spawn_panel(engine.CENTER_X, 540.0, 1000.0, 380.0, "panneau_question", QUESTION_DEPTH + 1.0)
+    let title = stage.spawn_title_in(engine.CENTER_X, 464.0, "Recommencer une nouvelle partie ?", 48.0, content.GOLD, text_depth)
+    stage.fit_width(title, 920.0)
+    let warning = stage.spawn_text(engine.Sprite { x: engine.CENTER_X, y: 521.0, depth: text_depth, pinned: true }, "Les cristaux déjà gagnés seront perdus.", engine.TextStyle { size: 28.0, color: PALE_LILAC, page_metrics: true })
+    let look = PairLook { y: 608.0, h: 76.0, padding: 44.0, depth: text_depth }
+    let no: Vec<ui.Inline> = [ui.float_text("Non, on continue", 1, 33.0, content.INK)]
+    let yes: Vec<ui.Inline> = [ui.float_text("Oui, on recommence", 1, 33.0, content.INK)]
+    let (no_button, yes_button) = stage.spawn_button_pair(look, no, .CancelQuestion, yes, .RestartGame)
+    screen.question = [veil, panel, title, warning, no_button, yes_button]
+}
+
+priv fn NamesScreen.close_question(mut screen: NamesScreen, mut stage: engine.Stage) {
+    for id in screen.question { stage.remove(id) }
+    screen.question = []
+}
+
+// ---------- drawing
+
+@derive(Copy) struct PairLook { y: f64, h: f64, padding: f64, depth: f64 }
+
+// Two buttons side by side in the middle of the screen: a blue one, then a golden one.
+priv fn engine.Stage.spawn_button_pair(mut stage: engine.Stage, look: PairLook, left: Vec<ui.Inline>, left_event: events.Event, right: Vec<ui.Inline>, right_event: events.Event) -> (events.Handle, events.Handle) {
+    let gap = 30.0
+    let left_w = (ui.line_width(left, 0.0) + 2.0 * look.padding).ceil()
+    let right_w = (ui.line_width(right, 0.0) + 2.0 * look.padding).ceil()
+    let x = engine.CENTER_X - (left_w + right_w + gap) / 2.0
+    let (left_button, _) = stage.spawn_line_button(x, look.y, 0, left, look.h, look.padding, "bouton_eau", look.depth, left_event)
+    let (right_button, _) = stage.spawn_line_button(x + left_w + gap, look.y, 0, right, look.h, look.padding, "bouton_or", look.depth, right_event)
+    (left_button, right_button)
+}
+
+priv fn engine.Stage.spawn_main_buttons(mut stage: engine.Stage, profile: save.Profile) {
+    let look = PairLook { y: MAIN_BUTTONS_Y, h: 92.0, padding: 70.0, depth: 2.0 }
+    let new_game: Vec<ui.Inline> = [ui.float_text(if profile.started { "Nouvelle partie" } else { "Jouer !" }, 1, 44.0, content.INK)]
+    if !profile.started {
+        let _ = stage.spawn_line_button(engine.CENTER_X, look.y, 1, new_game, look.h, look.padding, "bouton_or", look.depth, .NewGame)
+        return
+    }
+    let count = profile.finished_worlds.len()
+    let resume: Vec<ui.Inline> = [ui.float_text("Continuer ($count ${if count > 1 { "cristaux" } else { "cristal" }} sur 10)", 1, 44.0, content.INK)]
+    let _ = stage.spawn_button_pair(look, resume, .ContinueGame, new_game, .NewGame)
+}
+
+priv fn engine.Stage.spawn_key_note(mut stage: engine.Stage) {
+    let note: Vec<ui.Inline> = [
+        ui.key_inline("Échap", 40.0), ui.gap_inline(7.0), ui.float_text("pause,", 1, 23.0, content.WHITE), ui.gap_inline(11.0)
+        ui.key_inline("M", 40.0), ui.gap_inline(7.0), ui.float_text("couper la musique. La partie est sauvegardée toute seule.", 1, 23.0, content.WHITE)
+    ]
+    for part in mut note { if part.kind == .Text { part.style.outline = 4.0 } }
+    let _ = stage.spawn_line(engine.CENTER_X, 1005.0, note, 0.0, 1, engine.Sprite { depth: 2.0, pinned: true })
+}
+
+// A hero's portrait, name field and keys.
+priv fn NamesScreen.spawn_hero_card(mut screen: NamesScreen, mut stage: engine.Stage, hero_index: u64) {
+    let left = engine.CENTER_X + (if hero_index == 0 { -882.0 } else { 22.0 })
+    let id = ui.hero_picture_id(hero_index)
+    stage.spawn_panel(left + CARD_W / 2.0, CARD_TOP + CARD_H / 2.0, CARD_W, CARD_H, "panneau_$id", 1.0)
+    let title = stage.spawn_title_in(left + FIELD_X, CARD_TOP + 79.0, if hero_index == 0 { "Joueur 1 : le garçon" } else { "Joueur 2 : la fille" }, 42.0, content.HERO_TINTS[hero_index], 2.0)
+    stage.fit_width(title, 560.0)
+    let portrait = stage.spawn(engine.Sprite { texture: stage.picture("accueil_$id"), x: left + 178.0, y: CARD_TOP + 200.0, depth: 2.0, pinned: true })
+    stage.play(portrait, engine.Animation { count: 12, fps: 5.0, loops: true })
+    screen.spawn_name_field(mut stage, hero_index, left + FIELD_X)
+    stage.spawn_card_keys(hero_index, left + CARD_W / 2.0)
+}
+
+priv fn NamesScreen.spawn_name_field(mut screen: NamesScreen, mut stage: engine.Stage, hero_index: u64, x: f64) {
+    let y = CARD_TOP + FIELD_Y
+    let piece = "champ_${ui.hero_picture_id(hero_index)}"
+    stage.spawn_text(engine.Sprite { x, y: CARD_TOP + 188.5, depth: 2.0, pinned: true }, "Ton prénom", engine.TextStyle { weight: 2, size: 26.0, color: content.LILAC, page_metrics: true })
+    for layer in 0..HALO_LAYERS {
+        let growth = layer.to_f64() * 7.0
+        let halo = stage.spawn_panel(x, y, FIELD_W + 6.0 + growth, FIELD_H + 6.0 + growth, piece, 2.0)
+        let slot = stage.slot(halo)
+        stage.sprites[slot].solid = true
+        stage.sprites[slot].tint = content.GOLD
+        stage.sprites[slot].alpha = 0.3
+        screen.halos.push(halo)
+    }
+    let field = stage.spawn_panel(x, y, FIELD_W, FIELD_H, piece, 2.0)
+    stage.add_click_area(field, FIELD_W, FIELD_H, .FocusField(hero_index))
+    screen.name_texts[hero_index] = stage.spawn_text(engine.Sprite { x, y: y + 2.0, depth: 3.0, pinned: true }, " ", engine.TextStyle { weight: 1, size: 40.0, color: content.INK, page_metrics: true })
+}
+
+// What each key does: the key, a second key ("+Tab" when both go together), the action.
+priv fn card_key_help(hero_index: u64) -> [[str; 3]; 6] {
+    if hero_index == 0 {
+        [["A", "D", "marcher"], ["W", "", "sauter"], ["S", "", "descendre"], ["Tab", "", "hache"], ["Q", "", "tirer"], ["S", "+Tab", "planche"]]
+    } else {
+        [["←", "→", "marcher"], ["↑", "", "sauter"], ["↓", "", "descendre"], ["Entrée", "", "hache"], ["Maj droite", "", "tirer"], ["↓", "+Entrée", "planche"]]
+    }
+}
+
+priv fn key_help_line(help: [str; 3]) -> Vec<ui.Inline> {
+    let line: Vec<ui.Inline> = [ui.key_inline(help[0], 46.0)]
+    let second = help[1].clone()
+    if second.starts_with("+") {
+        line.push(ui.float_text("+", 1, 23.0, content.LILAC))
+        line.push(ui.key_inline(second[1..second.len()].clone(), 46.0))
+    } else if second != "" { line.push(ui.key_inline(second, 46.0)) }
+    line.push(ui.float_text(help[2], 1, 23.0, PALE_LILAC))
+    line
+}
+
+// The six keys, in two rows of three columns, centered on the card.
+priv fn engine.Stage.spawn_card_keys(mut stage: engine.Stage, hero_index: u64, center_x: f64) {
+    let inner_gap = 7.0
+    let column_gap = 30.0
+    let lines = [key_help_line(help) for help in card_key_help(hero_index)]
+    let column_w: [f64; 3] = [0.0, 0.0, 0.0]
+    for i in 0..6u64 { column_w[i % 3] = core.max2(column_w[i % 3], ui.line_width(lines[i], inner_gap)) }
+    let total_w = column_w[0] + column_w[1] + column_w[2] + 2.0 * column_gap
+    for i in 0..6u64 {
+        let x = center_x - total_w / 2.0
+        for column in 0..i % 3 { x += column_w[column] + column_gap }
+        let y = CARD_TOP + (if i < 3 { 376.0 } else { 434.0 })
+        stage.spawn_line(x, y, lines[i], inner_gap, 0, engine.Sprite { depth: 2.0, pinned: true })
+    }
+}

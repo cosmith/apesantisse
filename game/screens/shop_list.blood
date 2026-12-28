@@ -1,0 +1,57 @@
+// The market's list of items: it scrolls with the wheel, or with the scroll bar on its right.
+namespace screens
+
+const LIST_TOP: f64 = 368.0
+const LIST_H: f64 = SHOP_BOTTOM - LIST_TOP
+const WHEEL_STEP: f64 = 90.0
+const SHORTEST_THUMB: f64 = 90.0
+// Where the mouse can take the scroll bar.
+const SCROLL_BAR: core.Rect = core.Rect { x: 1770.0, y: LIST_TOP, w: 56.0, h: LIST_H }
+
+struct ItemList {
+    cards: Vec<ListedCard> = []
+    // The height of all the rows together.
+    content_h: f64 = 0.0
+    scroll: f64 = 0.0
+    // The part of the scroll bar that moves.
+    thumb: events.Handle = events.Handle {}
+    // How far below the thumb's top the mouse holds it, or -1.
+    grab_y: f64 = -1.0
+}
+
+// A card, and its height when the list is not scrolled.
+@derive(Copy) struct ListedCard { id: events.Handle, y: f64 }
+
+fn ItemList.update(mut list: ItemList, mut stage: engine.Stage) {
+    let limit = list.scroll_limit()
+    let scroll = list.scroll - stage.input.wheel * WHEEL_STEP
+    if !stage.input.held { list.grab_y = -1.0 }
+    if limit > 0.0 {
+        let thumb_h = list.thumb_h()
+        let thumb_top = LIST_TOP + list.scroll / limit * (LIST_H - thumb_h)
+        let mouse_y = stage.input.y
+        if stage.input.clicked && core.contains(SCROLL_BAR, stage.input.x, mouse_y) {
+            let is_on_thumb = mouse_y >= thumb_top && mouse_y <= thumb_top + thumb_h
+            list.grab_y = if is_on_thumb { mouse_y - thumb_top } else { thumb_h / 2.0 }
+        }
+        if list.grab_y >= 0.0 { scroll = (mouse_y - list.grab_y - LIST_TOP) / (LIST_H - thumb_h) * limit }
+    }
+    scroll = core.clamp(scroll, 0.0, limit)
+    if scroll == list.scroll { return }
+    list.scroll = scroll
+    list.place(mut stage)
+}
+
+// Moves the cards and the thumb to where the list is scrolled.
+fn ItemList.place(list: ItemList, mut stage: engine.Stage) {
+    for card in list.cards { stage.set_y(card.id, card.y - list.scroll) }
+    let limit = list.scroll_limit()
+    if limit > 0.0 {
+        let thumb_h = list.thumb_h()
+        stage.set_y(list.thumb, LIST_TOP + list.scroll / limit * (LIST_H - thumb_h) + thumb_h / 2.0)
+    }
+}
+
+fn ItemList.scroll_limit(list: ItemList) -> f64 { core.max2(0.0, list.content_h - LIST_H) }
+
+fn ItemList.thumb_h(list: ItemList) -> f64 { core.max2(SHORTEST_THUMB, LIST_H * LIST_H / core.max2(1.0, list.content_h)) }
