@@ -1,0 +1,57 @@
+// The parts of the content that point to each other must agree.
+namespace content
+
+fn has_picture(all: Vec<Picture>, name: str, group: i32) -> bool {
+    for p in all {
+        if p.name == name && p.group == group { return true }
+    }
+    false
+}
+
+test "each world is complete" {
+    let all = pictures()
+    let ws = worlds()
+    assert ws.len() == 10
+    for i in 0..ws.len() {
+        let w = ws[i]
+        assert w.species.len() == 4
+        assert w.attacks.len() > 0
+        assert w.is_last == (i == ws.len() - 1)
+        for name in w.decor {
+            assert has_picture(all, name, GROUP_FIRST_WORLD + i.to_i32())
+        }
+    }
+}
+
+test "a creature flies like its species" {
+    let ws = worlds()
+    for i in 0..ws.len() {
+        for k in 0..ws[i].species.len() {
+            assert CREATURES[i * 5 + k].flies == ws[i].species[k].flies
+        }
+    }
+}
+
+test "each place of the map leads to a world or a shop" {
+    let ws = worlds()
+    let ps = places()
+    assert ps.len() == ws.len() + 2
+    for p in ps {
+        if p.world >= 0 { assert ws[p.world.to_u64()].id == p.id } else { assert p.verb != "" }
+    }
+    for b in MAP_BRIDGES {
+        assert b.from < ps.len().to_i32()
+        assert b.to < ps.len().to_i32()
+    }
+}
+
+test "each world and each boss has its music" {
+    let ts = tracks()
+    for w in worlds() {
+        let found: i32 = 0
+        for t in ts {
+            if t.name == w.id || t.name == "boss_${w.id}" { found += 1 }
+        }
+        assert found == 2
+    }
+}

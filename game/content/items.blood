@@ -1,0 +1,58 @@
+// Everything the heroes can buy at the market or make at the workshop.
+namespace content
+
+pub fn items() -> Vec<Item> {
+    [
+        // Close weapons
+        Item { id: "hache", name: "Hache", slot: .Melee, price: 0, icon: 16, keywords: "hache", shop: .Market, damage: 10.0, hidden: true }
+        Item { id: "hache_fer", name: "Hache en fer", slot: .Melee, price: 40, icon: 17, keywords: "hache arme fer", shop: .Market, damage: 14.0 }
+        Item { id: "massue", name: "Massue à pointes", slot: .Melee, price: 60, icon: 35, keywords: "massue baton arme", shop: .Market, damage: 16.0 }
+        Item { id: "hache_or", name: "Hache en or", slot: .Melee, price: 110, icon: 18, keywords: "hache or arme", shop: .Market, damage: 19.0 }
+        Item { id: "hache_cristal", name: "Hache de cristal", slot: .Melee, price: 200, icon: 19, keywords: "hache cristal arme magique", shop: .Market, damage: 25.0 }
+        Item { id: "lance", name: "Lance", slot: .Melee, price: 80, icon: 37, keywords: "lance pique arme", shop: .Market, damage: 17.0, reach: 210.0 }
+        // Ranged weapons
+        Item { id: "arc", name: "Arc", slot: .Ranged, price: 50, icon: 25, keywords: "arc fleche arme distance tirer", shop: .Market, damage: 9.0, projectile: .Arrow }
+        Item { id: "arbalete", name: "Arbalète", slot: .Ranged, price: 90, icon: 38, keywords: "arbalete arc fleche arme distance tirer", shop: .Market, damage: 13.0, projectile: .Arrow }
+        Item { id: "arc_magique", name: "Arc magique", slot: .Ranged, price: 150, icon: 26, keywords: "arc magique fleche arme distance tirer", shop: .Market, damage: 16.0, projectile: .Arrow, pierces: true }
+        Item { id: "baguette_etoile", name: "Baguette étoile", slot: .Ranged, price: 70, icon: 30, keywords: "baguette magie magique etoile sort distance", shop: .Market, damage: 11.0, projectile: .Star, pierces: true }
+        Item { id: "baguette_cristal", name: "Baguette de cristal", slot: .Ranged, price: 170, icon: 31, keywords: "baguette magie magique cristal sort distance", shop: .Market, damage: 18.0, projectile: .Star, pierces: true }
+        Item { id: "boomerang", name: "Boomerang", slot: .Ranged, price: 45, icon: 36, keywords: "boomerang distance lancer", shop: .Market, damage: 10.0, projectile: .Boomerang }
+        // Armor: less damage
+        Item { id: "gilet", name: "Gilet en cuir", slot: .Armor, price: 30, icon: 48, keywords: "gilet cuir armure habit veste protection", shop: .Market, armor: 0.15 }
+        Item { id: "armure_fer", name: "Armure en fer", slot: .Armor, price: 80, icon: 49, keywords: "armure fer protection", shop: .Market, armor: 0.3 }
+        Item { id: "armure_or", name: "Armure en or", slot: .Armor, price: 140, icon: 50, keywords: "armure or protection", shop: .Market, armor: 0.4 }
+        Item { id: "armure_cristal", name: "Armure de cristal", slot: .Armor, price: 220, icon: 55, keywords: "armure cristal protection magique", shop: .Market, armor: 0.5 }
+        Item { id: "manteau", name: "Manteau de fourrure", slot: .Armor, price: 50, icon: 53, keywords: "manteau fourrure habit chaud froid glace armure", shop: .Market, armor: 0.2 }
+        Item { id: "combinaison", name: "Combinaison de cosmonaute", slot: .Armor, price: 120, icon: 52, keywords: "combinaison cosmonaute astronaute espace habit armure", shop: .Market, armor: 0.35 }
+        // Helmets: more health
+        Item { id: "bonnet", name: "Bonnet chaud", slot: .Helmet, price: 15, icon: 40, keywords: "bonnet chapeau casque habit", shop: .Market, hp: 5.0 }
+        Item { id: "casque_cuir", name: "Casque en cuir", slot: .Helmet, price: 35, icon: 41, keywords: "casque cuir", shop: .Market, hp: 10.0 }
+        Item { id: "casque_fer", name: "Casque en fer", slot: .Helmet, price: 70, icon: 42, keywords: "casque fer", shop: .Market, hp: 15.0 }
+        Item { id: "casque_or", name: "Casque en or", slot: .Helmet, price: 120, icon: 43, keywords: "casque or", shop: .Market, hp: 20.0 }
+        Item { id: "casque_chevalier", name: "Casque de chevalier", slot: .Helmet, price: 160, icon: 45, keywords: "casque chevalier heaume", shop: .Market, hp: 25.0 }
+        Item { id: "casque_cosmo", name: "Casque de cosmonaute", slot: .Helmet, price: 100, icon: 46, keywords: "casque cosmonaute astronaute espace", shop: .Market, hp: 18.0 }
+        Item { id: "scaphandre", name: "Casque de scaphandrier", slot: .Helmet, price: 100, icon: 47, keywords: "casque scaphandre plongee mer", shop: .Market, hp: 18.0 }
+        // Outfits: mostly for looks
+        Item { id: "cape", name: "Cape de héros", slot: .Outfit, price: 25, icon: 51, keywords: "cape habit vetement super heros", shop: .Market }
+        Item { id: "chapeau_magicien", name: "Chapeau de magicien", slot: .Outfit, price: 25, icon: 44, keywords: "chapeau magicien habit", shop: .Market }
+        Item { id: "chapeau_pirate", name: "Chapeau de pirate", slot: .Outfit, price: 25, icon: 62, keywords: "chapeau pirate habit", shop: .Market }
+        Item { id: "couronne", name: "Couronne", slot: .Outfit, price: 60, icon: 63, keywords: "couronne roi reine princesse habit", shop: .Market }
+        Item { id: "echarpe", name: "Écharpe", slot: .Outfit, price: 15, icon: 59, keywords: "echarpe habit vetement", shop: .Market }
+        Item { id: "lunettes", name: "Lunettes d'aviateur", slot: .Outfit, price: 20, icon: 61, keywords: "lunettes habit", shop: .Market }
+        Item { id: "bottes_ailees", name: "Bottes ailées", slot: .Outfit, price: 90, icon: 57, keywords: "bottes chaussures ailees habit vitesse", shop: .Market, speed: 0.12 }
+        Item { id: "baskets", name: "Baskets", slot: .Outfit, price: 20, icon: 56, keywords: "baskets chaussures habit", shop: .Market, speed: 0.05 }
+        // Supplies
+        Item { id: "potion", name: "Potion de vie", slot: .Potion, price: 15, icon: 8, keywords: "potion vie soin sante coeur", shop: .Market }
+        Item { id: "clous", name: "Boîte de 5 clous", slot: .Nails, price: 10, icon: 5, keywords: "clous clou boite fabriquer construire", shop: .Market, count: 5 }
+        // Workshop: wooden gear, weaker than the real thing
+        Item { id: "epee_bois", name: "Épée en bois", slot: .Melee, price: 0, icon: 32, keywords: "epee bois", shop: .Workshop, damage: 12.0, wood: 4, nails: 2 }
+        Item { id: "lance_pierre", name: "Lance-pierre", slot: .Ranged, price: 0, icon: 34, keywords: "lance pierre", shop: .Workshop, damage: 6.0, projectile: .Pebble, wood: 3, nails: 1 }
+        Item { id: "arc_bois", name: "Arc en bois", slot: .Ranged, price: 0, icon: 24, keywords: "arc bois", shop: .Workshop, damage: 7.0, projectile: .Arrow, wood: 5, nails: 3 }
+        Item { id: "bouclier_bois", name: "Bouclier en bois", slot: .Armor, price: 0, icon: 33, keywords: "bouclier bois", shop: .Workshop, armor: 0.12, wood: 4, nails: 2 }
+        Item { id: "baguette_bois", name: "Baguette en bois", slot: .Ranged, price: 0, icon: 29, keywords: "baguette bois", shop: .Workshop, damage: 7.0, projectile: .Star, wood: 3, nails: 2 }
+        // Workshop: tools, made once and shared by both heroes
+        Item { id: "marteau", name: "Marteau", slot: .Tool, price: 0, icon: 20, keywords: "marteau outil construire", shop: .Workshop, wood: 3, nails: 3, text: "Vos chantiers avancent deux fois plus vite." }
+        Item { id: "scie", name: "Scie", slot: .Tool, price: 0, icon: 21, keywords: "scie outil bois arbre", shop: .Workshop, wood: 2, nails: 3, text: "Un arbre tombe en un seul coup et donne 3 bûches." }
+        Item { id: "sac", name: "Sac à clous", slot: .Tool, price: 0, icon: 60, keywords: "sac clous outil", shop: .Workshop, wood: 3, nails: 2, text: "Chaque caisse donne 2 clous de plus." }
+    ]
+}

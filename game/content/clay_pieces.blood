@@ -1,0 +1,75 @@
+// The modelled pieces of the interface (game/assets/ui/pate/<name>.webp). Their measures come with the render that made them.
+namespace content
+
+pub fn clay_pieces() -> Vec<ClayPiece> {
+    [
+        ClayPiece { name: "anneau_eau", picture: PICTURE_PATE_ANNEAU_EAU, w: 176, h: 176, margin: 31, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "auge_libre", picture: PICTURE_PATE_AUGE_LIBRE, w: 850, h: 44, margin: 17, cap_x: 40, cap_y: 0 }
+        ClayPiece { name: "bouclier", picture: PICTURE_PATE_BOUCLIER, w: 520, h: 520, margin: 6, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "boudin_eau", picture: PICTURE_PATE_BOUDIN_EAU, w: 840, h: 34, margin: 10, cap_x: 28, cap_y: 0 }
+        ClayPiece { name: "boudin_rouge", picture: PICTURE_PATE_BOUDIN_ROUGE, w: 840, h: 34, margin: 10, cap_x: 28, cap_y: 0 }
+        ClayPiece { name: "bouffee", picture: PICTURE_PATE_BOUFFEE, w: 80, h: 64, margin: 6, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "boule", picture: PICTURE_PATE_BOULE, w: 112, h: 262, margin: 6, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "bouton_eau", picture: PICTURE_PATE_BOUTON_EAU, w: 700, h: 100, margin: 27, cap_x: 66, cap_y: 0 }
+        ClayPiece { name: "bouton_lilas", picture: PICTURE_PATE_BOUTON_LILAS, w: 700, h: 100, margin: 27, cap_x: 66, cap_y: 0 }
+        ClayPiece { name: "bouton_or", picture: PICTURE_PATE_BOUTON_OR, w: 700, h: 100, margin: 27, cap_x: 66, cap_y: 0 }
+        ClayPiece { name: "bouton_rose", picture: PICTURE_PATE_BOUTON_ROSE, w: 700, h: 100, margin: 27, cap_x: 66, cap_y: 0 }
+        ClayPiece { name: "cartouche_eau", picture: PICTURE_PATE_CARTOUCHE_EAU, w: 900, h: 300, margin: 31, cap_x: 62, cap_y: 62 }
+        ClayPiece { name: "cartouche_or", picture: PICTURE_PATE_CARTOUCHE_OR, w: 900, h: 300, margin: 31, cap_x: 62, cap_y: 62 }
+        ClayPiece { name: "cible", picture: PICTURE_PATE_CIBLE, w: 230, h: 64, margin: 6, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "coup", picture: PICTURE_PATE_COUP, w: 220, h: 260, margin: 6, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "eclair_1", picture: PICTURE_PATE_ECLAIR_1, w: 190, h: 640, margin: 6, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "eclair_2", picture: PICTURE_PATE_ECLAIR_2, w: 190, h: 640, margin: 6, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "eclat", picture: PICTURE_PATE_ECLAT, w: 34, h: 20, margin: 6, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "engrenage", picture: PICTURE_PATE_ENGRENAGE, w: 108, h: 108, margin: 25, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "etoile", picture: PICTURE_PATE_ETOILE, w: 60, h: 60, margin: 6, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "horloge", picture: PICTURE_PATE_HORLOGE, w: 112, h: 112, margin: 14, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "hud_boss", picture: PICTURE_PATE_HUD_BOSS, w: 820, h: 92, margin: 27, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "hud_centre", picture: PICTURE_PATE_HUD_CENTRE, w: 800, h: 112, margin: 27, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "hud_fille", picture: PICTURE_PATE_HUD_FILLE, w: 484, h: 144, margin: 27, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "hud_garcon", picture: PICTURE_PATE_HUD_GARCON, w: 484, h: 144, margin: 27, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "panneau", picture: PICTURE_PATE_PANNEAU, w: 1000, h: 760, margin: 34, cap_x: 110, cap_y: 110 }
+        ClayPiece { name: "plaque_eau", picture: PICTURE_PATE_PLAQUE_EAU, w: 1000, h: 100, margin: 21, cap_x: 70, cap_y: 0 }
+        ClayPiece { name: "plaque_ferme", picture: PICTURE_PATE_PLAQUE_FERME, w: 1000, h: 100, margin: 21, cap_x: 70, cap_y: 0 }
+        ClayPiece { name: "plaque_fille", picture: PICTURE_PATE_PLAQUE_FILLE, w: 1000, h: 100, margin: 21, cap_x: 70, cap_y: 0 }
+        ClayPiece { name: "plaque_garcon", picture: PICTURE_PATE_PLAQUE_GARCON, w: 1000, h: 100, margin: 21, cap_x: 70, cap_y: 0 }
+        ClayPiece { name: "plaque_lilas", picture: PICTURE_PATE_PLAQUE_LILAS, w: 1000, h: 100, margin: 21, cap_x: 70, cap_y: 0 }
+        ClayPiece { name: "plaque_or", picture: PICTURE_PATE_PLAQUE_OR, w: 1000, h: 100, margin: 21, cap_x: 70, cap_y: 0 }
+        ClayPiece { name: "plaque_rose", picture: PICTURE_PATE_PLAQUE_ROSE, w: 1000, h: 100, margin: 21, cap_x: 70, cap_y: 0 }
+        ClayPiece { name: "plaque_vert", picture: PICTURE_PATE_PLAQUE_VERT, w: 1000, h: 100, margin: 21, cap_x: 70, cap_y: 0 }
+        ClayPiece { name: "point_blanc", picture: PICTURE_PATE_POINT_BLANC, w: 36, h: 36, margin: 9, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "point_eau", picture: PICTURE_PATE_POINT_EAU, w: 36, h: 36, margin: 9, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "point_encre", picture: PICTURE_PATE_POINT_ENCRE, w: 36, h: 36, margin: 9, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "point_or", picture: PICTURE_PATE_POINT_OR, w: 36, h: 36, margin: 9, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "pv_rouge", picture: PICTURE_PATE_PV_ROUGE, w: 270, h: 28, margin: 9, cap_x: 24, cap_y: 0 }
+        ClayPiece { name: "pv_vert", picture: PICTURE_PATE_PV_VERT, w: 270, h: 28, margin: 9, cap_x: 24, cap_y: 0 }
+        ClayPiece { name: "rayons", picture: PICTURE_PATE_RAYONS, w: 364, h: 364, margin: 25, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "touche", picture: PICTURE_PATE_TOUCHE, w: 220, h: 62, margin: 15, cap_x: 26, cap_y: 0 }
+        ClayPiece { name: "vague", picture: PICTURE_PATE_VAGUE, w: 230, h: 250, margin: 6, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "vie_ambre", picture: PICTURE_PATE_VIE_AMBRE, w: 720, h: 26, margin: 9, cap_x: 22, cap_y: 0 }
+        ClayPiece { name: "vie_rose", picture: PICTURE_PATE_VIE_ROSE, w: 720, h: 26, margin: 9, cap_x: 22, cap_y: 0 }
+        ClayPiece { name: "xp_or", picture: PICTURE_PATE_XP_OR, w: 590, h: 14, margin: 7, cap_x: 12, cap_y: 0 }
+        ClayPiece { name: "bouton_gris", picture: PICTURE_PATE_BOUTON_GRIS, w: 700, h: 100, margin: 27, cap_x: 66, cap_y: 0 }
+        ClayPiece { name: "bouton_court_eau", picture: PICTURE_PATE_BOUTON_COURT_EAU, w: 220, h: 100, margin: 27, cap_x: 66, cap_y: 0 }
+        ClayPiece { name: "plaque_courte_eau", picture: PICTURE_PATE_PLAQUE_COURTE_EAU, w: 220, h: 100, margin: 21, cap_x: 70, cap_y: 0 }
+        ClayPiece { name: "plaque_courte_or", picture: PICTURE_PATE_PLAQUE_COURTE_OR, w: 220, h: 100, margin: 21, cap_x: 70, cap_y: 0 }
+        ClayPiece { name: "champ_eau", picture: PICTURE_PATE_CHAMP_EAU, w: 460, h: 76, margin: 21, cap_x: 41, cap_y: 0 }
+        ClayPiece { name: "champ_garcon", picture: PICTURE_PATE_CHAMP_GARCON, w: 460, h: 76, margin: 21, cap_x: 41, cap_y: 0 }
+        ClayPiece { name: "champ_fille", picture: PICTURE_PATE_CHAMP_FILLE, w: 460, h: 76, margin: 21, cap_x: 41, cap_y: 0 }
+        ClayPiece { name: "fiche_roule", picture: PICTURE_PATE_FICHE_ROULE, w: 304, h: 236, margin: 25, cap_x: 46, cap_y: 46 }
+        ClayPiece { name: "fiche_eau", picture: PICTURE_PATE_FICHE_EAU, w: 304, h: 236, margin: 25, cap_x: 46, cap_y: 46 }
+        ClayPiece { name: "joueur_ferme", picture: PICTURE_PATE_JOUEUR_FERME, w: 640, h: 108, margin: 25, cap_x: 46, cap_y: 46 }
+        ClayPiece { name: "joueur_garcon", picture: PICTURE_PATE_JOUEUR_GARCON, w: 640, h: 108, margin: 25, cap_x: 46, cap_y: 46 }
+        ClayPiece { name: "joueur_fille", picture: PICTURE_PATE_JOUEUR_FILLE, w: 640, h: 108, margin: 25, cap_x: 46, cap_y: 46 }
+        ClayPiece { name: "bandeau_or", picture: PICTURE_PATE_BANDEAU_OR, w: 1332, h: 132, margin: 31, cap_x: 46, cap_y: 46 }
+        ClayPiece { name: "panneau_question", picture: PICTURE_PATE_PANNEAU_QUESTION, w: 1000, h: 380, margin: 34, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "panneau_garcon", picture: PICTURE_PATE_PANNEAU_GARCON, w: 860, h: 506, margin: 34, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "panneau_fille", picture: PICTURE_PATE_PANNEAU_FILLE, w: 860, h: 506, margin: 34, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "panneau_marche", picture: PICTURE_PATE_PANNEAU_MARCHE, w: 1790, h: 1016, margin: 34, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "bulle", picture: PICTURE_PATE_BULLE, w: 300, h: 200, margin: 25, cap_x: 40, cap_y: 50 }
+        ClayPiece { name: "ascenseur", picture: PICTURE_PATE_ASCENSEUR, w: 88, h: 248, margin: 0, cap_x: 30, cap_y: 45 }
+        ClayPiece { name: "case", picture: PICTURE_PATE_CASE, w: 70, h: 70, margin: 0, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "medaillon", picture: PICTURE_PATE_MEDAILLON, w: 102, h: 102, margin: 0, cap_x: 0, cap_y: 0 }
+        ClayPiece { name: "loupe", picture: PICTURE_PATE_LOUPE, w: 66, h: 66, margin: 0, cap_x: 0, cap_y: 0 }
+    ]
+}

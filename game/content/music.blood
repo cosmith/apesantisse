@@ -1,0 +1,32 @@
+// The music. tools/music/export.py prints these lines when the tracks are rendered again.
+namespace content
+
+pub fn tracks() -> Vec<Track> {
+    [
+        Track { name: "ciel", seconds: 85.71429, has_danger_layer: true }
+        Track { name: "volcans", seconds: 85.16129, has_danger_layer: true }
+        Track { name: "espace", seconds: 104.34783, has_danger_layer: true }
+        Track { name: "sous_terre", seconds: 96.0, has_danger_layer: true }
+        Track { name: "mer", seconds: 63.39623, has_danger_layer: true }
+        Track { name: "glace", seconds: 76.19048, has_danger_layer: true }
+        Track { name: "jungle", seconds: 91.03448, has_danger_layer: true }
+        Track { name: "chateau", seconds: 96.0, has_danger_layer: true }
+        Track { name: "bonbons", seconds: 69.56521, has_danger_layer: true }
+        Track { name: "ville", seconds: 81.35594, has_danger_layer: true }
+        Track { name: "boss_ciel", seconds: 38.91892, has_danger_layer: true }
+        Track { name: "boss_volcans", seconds: 37.4026, has_danger_layer: true }
+        Track { name: "boss_espace", seconds: 46.4516, has_danger_layer: true }
+        Track { name: "boss_sous_terre", seconds: 41.14285, has_danger_layer: true }
+        Track { name: "boss_mer", seconds: 46.95652, has_danger_layer: true }
+        Track { name: "boss_glace", seconds: 38.4, has_danger_layer: true }
+        Track { name: "boss_jungle", seconds: 41.73913, has_danger_layer: true }
+        Track { name: "boss_chateau", seconds: 45.47369, has_danger_layer: true }
+        Track { name: "boss_bonbons", seconds: 36.92308, has_danger_layer: true }
+        Track { name: "boss_ville", seconds: 50.52631, has_danger_layer: true }
+        Track { name: "carte", seconds: 57.6, has_danger_layer: false }
+        Track { name: "village", seconds: 45.71429, has_danger_layer: false }
+        Track { name: "magicien", seconds: 41.73913, has_danger_layer: false }
+        Track { name: "fin", seconds: 71.1111, has_danger_layer: false }
+        Track { name: "victoire", seconds: 9.09092, has_danger_layer: false }
+    ]
+}

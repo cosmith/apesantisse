@@ -1,0 +1,163 @@
+// The shapes of the game's content: what a world, a creature, an item… is made of.
+// The values are in the other files of this folder.
+namespace content
+
+// ---------- pictures
+
+// One picture file, cut into frames when it is a sheet.
+pub struct Picture {
+    pub name: str
+    pub file: str
+    pub w: i32
+    pub h: i32
+    pub frame_w: i32
+    pub frame_h: i32
+    // What is loaded together: see GROUP_* in pictures.blood.
+    pub group: i32
+}
+
+// A modelled piece of the interface. The picture is larger than the piece by `margin` on each side, for the shadow.
+// `cap_x` and `cap_y` are what stays untouched at each end when the piece is stretched; 0 when it never is.
+pub struct ClayPiece {
+    pub name: str
+    pub picture: i32
+    pub w: i32
+    pub h: i32
+    pub margin: i32
+    pub cap_x: i32
+    pub cap_y: i32
+}
+
+// ---------- worlds
+
+@derive(Copy, Eq) pub enum BossAttack { Lightning, Rain, Wave }
+
+pub struct Species {
+    pub name: str
+    pub hp: f64
+    pub damage: f64
+    pub speed: f64
+    pub flies: bool
+}
+
+pub struct World {
+    // In saved games and in picture names: never change it.
+    pub id: str
+    pub name: str
+    // Its crystal's frame on the second icon sheet.
+    pub crystal: i32
+    pub is_last: bool
+    pub species: Vec<Species>
+    pub boss: str
+    pub color: u32
+    pub attacks: Vec<BossAttack>
+    // What the heroes win with the boss.
+    pub power: str
+    pub power_name: str
+    pub power_text: str
+    // How far down its picture you walk, for each kind of ground, as a share of the picture's height.
+    pub ground_lines: [f64; 5]
+    pub decor: Vec<str>
+}
+
+// How to draw a creature and where its body is. The sheet looks to the right.
+// Distances are in pixels of the sheet, from the anchor: the ground under a walker, the middle of a flyer.
+@derive(Copy) pub struct Creature {
+    pub picture: i32
+    pub w: f64
+    pub h: f64
+    pub scale: f64
+    // The anchor's place in the frame, from 0 to 1.
+    pub anchor_x: f64
+    pub anchor_y: f64
+    // Left, top, width, height.
+    pub body: [f64; 4]
+    pub flies: bool
+    pub top: f64
+    // The lowest point when it is knocked out.
+    pub bottom: f64
+    // First frame, number of frames, frames per second, 1 to loop.
+    // A monster: move, attack, knocked out. A boss: idle, summon, attack, stunned, dead.
+    pub animations: [[i32; 4]; 5]
+}
+
+// ---------- items
+
+@derive(Copy, Eq) pub enum Slot { Melee, Ranged, Armor, Helmet, Outfit, Potion, Nails, Tool }
+@derive(Copy, Eq) pub enum Projectile { None, Arrow, Star, Boomerang, Pebble }
+@derive(Copy, Eq) pub enum ShopKind { Market, Workshop }
+
+pub struct Item {
+    // In saved games: never change it.
+    pub id: str
+    pub name: str
+    pub slot: Slot
+    // In gold. A workshop item costs `wood` and `nails` instead.
+    pub price: i32
+    // A frame of the first icon sheet, or 1000 + a frame of the second one.
+    pub icon: i32
+    // The words the shop's search box knows, without accents.
+    pub keywords: str
+    pub shop: ShopKind
+    pub damage: f64 = 0.0
+    // In pixels; 0 for the usual reach.
+    pub reach: f64 = 0.0
+    pub projectile: Projectile = .None
+    pub pierces: bool = false
+    // The share of the damage it stops.
+    pub armor: f64 = 0.0
+    pub hp: f64 = 0.0
+    // The share of speed it adds.
+    pub speed: f64 = 0.0
+    pub count: i32 = 0
+    pub wood: i32 = 0
+    pub nails: i32 = 0
+    // Owned from the start, so never on sale.
+    pub hidden: bool = false
+    pub text: str = ""
+}
+
+// ---------- the map
+
+pub struct Place {
+    pub id: str
+    // In percent of the map picture.
+    pub x: f64
+    pub y: f64
+    // How far under the island its name is written.
+    pub label_y: f64
+    // The island's picture.
+    pub island: i32
+    // The island's flat top, measured on its picture (850 pixels wide):
+    // the picture's height, the row of the top's edge, how far its middle is from the picture's, half its width.
+    pub top: [f64; 4]
+    // Its rank in `worlds()`, or -1 for a shop.
+    pub world: i32
+    // The worlds to finish first, any one of them.
+    pub opened_by: Vec<i32>
+    pub name: str = ""
+    pub status: str = ""
+    pub verb: str = ""
+    pub is_workshop: bool = false
+}
+
+// A footbridge between two places, by their rank in `places()`; -1 is the village. x and y are the middle of its picture.
+@derive(Copy) pub struct MapBridge {
+    pub picture: i32
+    pub from: i32
+    pub to: i32
+    pub x: f64
+    pub y: f64
+    // It reaches the village behind the houses.
+    pub behind_village: bool
+}
+
+// ---------- music
+
+// musique/<name>_base.mp3, and musique/<name>_danger.mp3 played over it when a fight starts.
+pub struct Track {
+    pub name: str
+    // The exact length of the loop.
+    pub seconds: f64
+    pub has_danger_layer: bool
+}

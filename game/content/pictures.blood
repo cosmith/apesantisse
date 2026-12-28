@@ -1,0 +1,513 @@
+// Written by game/scripts/pictures.mjs: do not edit.
+namespace content
+
+// Pictures of the same group are loaded together. The world of rank n has the group GROUP_FIRST_WORLD + n.
+pub const GROUP_COMMON: i32 = 0
+pub const GROUP_FIRST_WORLD: i32 = 1
+pub const GROUP_STORY: i32 = 20
+pub const GROUP_TITLE: i32 = 21
+
+pub fn pictures() -> Vec<Picture> {
+    [
+        Picture { name: "fond_bonbons_1", file: "decors/fond_bonbons_1.webp", w: 1920, h: 1080, frame_w: 1920, frame_h: 1080, group: 9 }
+        Picture { name: "fond_bonbons_2", file: "decors/fond_bonbons_2.webp", w: 1369, h: 1080, frame_w: 1369, frame_h: 1080, group: 9 }
+        Picture { name: "fond_bonbons_3", file: "decors/fond_bonbons_3.webp", w: 1353, h: 1080, frame_w: 1353, frame_h: 1080, group: 9 }
+        Picture { name: "fond_bonbons_4", file: "decors/fond_bonbons_4.webp", w: 1465, h: 1080, frame_w: 1465, frame_h: 1080, group: 9 }
+        Picture { name: "fond_chateau_1", file: "decors/fond_chateau_1.webp", w: 1920, h: 1080, frame_w: 1920, frame_h: 1080, group: 8 }
+        Picture { name: "fond_chateau_2", file: "decors/fond_chateau_2.webp", w: 1497, h: 1080, frame_w: 1497, frame_h: 1080, group: 8 }
+        Picture { name: "fond_chateau_3", file: "decors/fond_chateau_3.webp", w: 1433, h: 1080, frame_w: 1433, frame_h: 1080, group: 8 }
+        Picture { name: "fond_chateau_4", file: "decors/fond_chateau_4.webp", w: 1465, h: 1080, frame_w: 1465, frame_h: 1080, group: 8 }
+        Picture { name: "fond_ciel_1", file: "decors/fond_ciel_1.webp", w: 1920, h: 1080, frame_w: 1920, frame_h: 1080, group: 1 }
+        Picture { name: "fond_ciel_2", file: "decors/fond_ciel_2.webp", w: 1417, h: 1080, frame_w: 1417, frame_h: 1080, group: 1 }
+        Picture { name: "fond_ciel_3", file: "decors/fond_ciel_3.webp", w: 1353, h: 1080, frame_w: 1353, frame_h: 1080, group: 1 }
+        Picture { name: "fond_ciel_4", file: "decors/fond_ciel_4.webp", w: 1407, h: 1080, frame_w: 1407, frame_h: 1080, group: 1 }
+        Picture { name: "fond_espace_1", file: "decors/fond_espace_1.webp", w: 1920, h: 1080, frame_w: 1920, frame_h: 1080, group: 3 }
+        Picture { name: "fond_espace_2", file: "decors/fond_espace_2.webp", w: 1377, h: 1080, frame_w: 1377, frame_h: 1080, group: 3 }
+        Picture { name: "fond_espace_3", file: "decors/fond_espace_3.webp", w: 1447, h: 1080, frame_w: 1447, frame_h: 1080, group: 3 }
+        Picture { name: "fond_espace_4", file: "decors/fond_espace_4.webp", w: 1321, h: 1080, frame_w: 1321, frame_h: 1080, group: 3 }
+        Picture { name: "fond_glace_1", file: "decors/fond_glace_1.webp", w: 1920, h: 1080, frame_w: 1920, frame_h: 1080, group: 6 }
+        Picture { name: "fond_glace_2", file: "decors/fond_glace_2.webp", w: 1369, h: 1080, frame_w: 1369, frame_h: 1080, group: 6 }
+        Picture { name: "fond_glace_3", file: "decors/fond_glace_3.webp", w: 1369, h: 1080, frame_w: 1369, frame_h: 1080, group: 6 }
+        Picture { name: "fond_glace_4", file: "decors/fond_glace_4.webp", w: 1497, h: 1080, frame_w: 1497, frame_h: 1080, group: 6 }
+        Picture { name: "fond_jungle_1", file: "decors/fond_jungle_1.webp", w: 1920, h: 1080, frame_w: 1920, frame_h: 1080, group: 7 }
+        Picture { name: "fond_jungle_2", file: "decors/fond_jungle_2.webp", w: 1369, h: 1080, frame_w: 1369, frame_h: 1080, group: 7 }
+        Picture { name: "fond_jungle_3", file: "decors/fond_jungle_3.webp", w: 1465, h: 1080, frame_w: 1465, frame_h: 1080, group: 7 }
+        Picture { name: "fond_jungle_4", file: "decors/fond_jungle_4.webp", w: 1401, h: 1080, frame_w: 1401, frame_h: 1080, group: 7 }
+        Picture { name: "fond_mer_1", file: "decors/fond_mer_1.webp", w: 1920, h: 1080, frame_w: 1920, frame_h: 1080, group: 5 }
+        Picture { name: "fond_mer_2", file: "decors/fond_mer_2.webp", w: 1385, h: 1080, frame_w: 1385, frame_h: 1080, group: 5 }
+        Picture { name: "fond_mer_3", file: "decors/fond_mer_3.webp", w: 1001, h: 1080, frame_w: 1001, frame_h: 1080, group: 5 }
+        Picture { name: "fond_mer_4", file: "decors/fond_mer_4.webp", w: 1225, h: 1080, frame_w: 1225, frame_h: 1080, group: 5 }
+        Picture { name: "fond_sous_terre_1", file: "decors/fond_sous_terre_1.webp", w: 1920, h: 1080, frame_w: 1920, frame_h: 1080, group: 4 }
+        Picture { name: "fond_sous_terre_2", file: "decors/fond_sous_terre_2.webp", w: 1353, h: 1080, frame_w: 1353, frame_h: 1080, group: 4 }
+        Picture { name: "fond_sous_terre_3", file: "decors/fond_sous_terre_3.webp", w: 1001, h: 1080, frame_w: 1001, frame_h: 1080, group: 4 }
+        Picture { name: "fond_sous_terre_4", file: "decors/fond_sous_terre_4.webp", w: 1481, h: 1080, frame_w: 1481, frame_h: 1080, group: 4 }
+        Picture { name: "fond_ville_1", file: "decors/fond_ville_1.webp", w: 1920, h: 1080, frame_w: 1920, frame_h: 1080, group: 10 }
+        Picture { name: "fond_ville_2", file: "decors/fond_ville_2.webp", w: 1417, h: 1080, frame_w: 1417, frame_h: 1080, group: 10 }
+        Picture { name: "fond_ville_3", file: "decors/fond_ville_3.webp", w: 1257, h: 1080, frame_w: 1257, frame_h: 1080, group: 10 }
+        Picture { name: "fond_ville_4", file: "decors/fond_ville_4.webp", w: 1385, h: 1080, frame_w: 1385, frame_h: 1080, group: 10 }
+        Picture { name: "fond_volcans_1", file: "decors/fond_volcans_1.webp", w: 1920, h: 1080, frame_w: 1920, frame_h: 1080, group: 2 }
+        Picture { name: "fond_volcans_2", file: "decors/fond_volcans_2.webp", w: 1237, h: 1080, frame_w: 1237, frame_h: 1080, group: 2 }
+        Picture { name: "fond_volcans_3", file: "decors/fond_volcans_3.webp", w: 1237, h: 1080, frame_w: 1237, frame_h: 1080, group: 2 }
+        Picture { name: "fond_volcans_4", file: "decors/fond_volcans_4.webp", w: 1237, h: 1080, frame_w: 1237, frame_h: 1080, group: 2 }
+        Picture { name: "bonbons_arbre", file: "decors/plateformes/bonbons_arbre.webp", w: 237, h: 444, frame_w: 237, frame_h: 444, group: 9 }
+        Picture { name: "bonbons_caisse", file: "decors/plateformes/bonbons_caisse.webp", w: 196, h: 193, frame_w: 196, frame_h: 193, group: 9 }
+        Picture { name: "bonbons_deco_1", file: "decors/plateformes/bonbons_deco_1.webp", w: 216, h: 245, frame_w: 216, frame_h: 245, group: 9 }
+        Picture { name: "bonbons_deco_2", file: "decors/plateformes/bonbons_deco_2.webp", w: 203, h: 279, frame_w: 203, frame_h: 279, group: 9 }
+        Picture { name: "bonbons_deco_3", file: "decors/plateformes/bonbons_deco_3.webp", w: 228, h: 152, frame_w: 228, frame_h: 152, group: 9 }
+        Picture { name: "bonbons_nuage_grand", file: "decors/plateformes/bonbons_nuage_grand.webp", w: 460, h: 169, frame_w: 460, frame_h: 169, group: 9 }
+        Picture { name: "bonbons_nuage_moyen", file: "decors/plateformes/bonbons_nuage_moyen.webp", w: 374, h: 211, frame_w: 374, frame_h: 211, group: 9 }
+        Picture { name: "bonbons_nuage_petit", file: "decors/plateformes/bonbons_nuage_petit.webp", w: 291, h: 209, frame_w: 291, frame_h: 209, group: 9 }
+        Picture { name: "bonbons_passerelle", file: "decors/plateformes/bonbons_passerelle.webp", w: 960, h: 81, frame_w: 960, frame_h: 81, group: 9 }
+        Picture { name: "bonbons_rocher", file: "decors/plateformes/bonbons_rocher.webp", w: 400, h: 192, frame_w: 400, frame_h: 192, group: 9 }
+        Picture { name: "bonbons_souche", file: "decors/plateformes/bonbons_souche.webp", w: 178, h: 141, frame_w: 178, frame_h: 141, group: 9 }
+        Picture { name: "chateau_arbre", file: "decors/plateformes/chateau_arbre.webp", w: 368, h: 442, frame_w: 368, frame_h: 442, group: 8 }
+        Picture { name: "chateau_caisse", file: "decors/plateformes/chateau_caisse.webp", w: 202, h: 192, frame_w: 202, frame_h: 192, group: 8 }
+        Picture { name: "chateau_deco_1", file: "decors/plateformes/chateau_deco_1.webp", w: 227, h: 285, frame_w: 227, frame_h: 285, group: 8 }
+        Picture { name: "chateau_deco_2", file: "decors/plateformes/chateau_deco_2.webp", w: 160, h: 217, frame_w: 160, frame_h: 217, group: 8 }
+        Picture { name: "chateau_deco_3", file: "decors/plateformes/chateau_deco_3.webp", w: 150, h: 192, frame_w: 150, frame_h: 192, group: 8 }
+        Picture { name: "chateau_falaise", file: "decors/plateformes/chateau_falaise.webp", w: 1260, h: 1360, frame_w: 1260, frame_h: 1360, group: 8 }
+        Picture { name: "chateau_nuage_grand", file: "decors/plateformes/chateau_nuage_grand.webp", w: 460, h: 169, frame_w: 460, frame_h: 169, group: 8 }
+        Picture { name: "chateau_nuage_moyen", file: "decors/plateformes/chateau_nuage_moyen.webp", w: 339, h: 159, frame_w: 339, frame_h: 159, group: 8 }
+        Picture { name: "chateau_nuage_petit", file: "decors/plateformes/chateau_nuage_petit.webp", w: 264, h: 149, frame_w: 264, frame_h: 149, group: 8 }
+        Picture { name: "chateau_passerelle", file: "decors/plateformes/chateau_passerelle.webp", w: 960, h: 213, frame_w: 960, frame_h: 213, group: 8 }
+        Picture { name: "chateau_rocher", file: "decors/plateformes/chateau_rocher.webp", w: 325, h: 283, frame_w: 325, frame_h: 283, group: 8 }
+        Picture { name: "chateau_souche", file: "decors/plateformes/chateau_souche.webp", w: 232, h: 113, frame_w: 232, frame_h: 113, group: 8 }
+        Picture { name: "ciel_arbre", file: "decors/plateformes/ciel_arbre.webp", w: 194, h: 218, frame_w: 194, frame_h: 218, group: 1 }
+        Picture { name: "ciel_caisse", file: "decors/plateformes/ciel_caisse.webp", w: 197, h: 192, frame_w: 197, frame_h: 192, group: 1 }
+        Picture { name: "ciel_chaise", file: "decors/plateformes/ciel_chaise.webp", w: 154, h: 213, frame_w: 154, frame_h: 213, group: 1 }
+        Picture { name: "ciel_falaise", file: "decors/plateformes/ciel_falaise.webp", w: 1260, h: 1360, frame_w: 1260, frame_h: 1360, group: 1 }
+        Picture { name: "ciel_maison", file: "decors/plateformes/ciel_maison.webp", w: 267, h: 290, frame_w: 267, frame_h: 290, group: 1 }
+        Picture { name: "ciel_nuage_grand", file: "decors/plateformes/ciel_nuage_grand.webp", w: 460, h: 168, frame_w: 460, frame_h: 168, group: 1 }
+        Picture { name: "ciel_nuage_moyen", file: "decors/plateformes/ciel_nuage_moyen.webp", w: 380, h: 178, frame_w: 380, frame_h: 178, group: 1 }
+        Picture { name: "ciel_nuage_petit", file: "decors/plateformes/ciel_nuage_petit.webp", w: 300, h: 158, frame_w: 300, frame_h: 158, group: 1 }
+        Picture { name: "ciel_passerelle", file: "decors/plateformes/ciel_passerelle.webp", w: 960, h: 146, frame_w: 960, frame_h: 146, group: 1 }
+        Picture { name: "ciel_rocher", file: "decors/plateformes/ciel_rocher.webp", w: 400, h: 226, frame_w: 400, frame_h: 226, group: 1 }
+        Picture { name: "ciel_souche", file: "decors/plateformes/ciel_souche.webp", w: 218, h: 124, frame_w: 218, frame_h: 124, group: 1 }
+        Picture { name: "espace_arbre", file: "decors/plateformes/espace_arbre.webp", w: 254, h: 271, frame_w: 254, frame_h: 271, group: 3 }
+        Picture { name: "espace_caisse", file: "decors/plateformes/espace_caisse.webp", w: 202, h: 192, frame_w: 202, frame_h: 192, group: 3 }
+        Picture { name: "espace_deco_1", file: "decors/plateformes/espace_deco_1.webp", w: 176, h: 265, frame_w: 176, frame_h: 265, group: 3 }
+        Picture { name: "espace_deco_2", file: "decors/plateformes/espace_deco_2.webp", w: 250, h: 167, frame_w: 250, frame_h: 167, group: 3 }
+        Picture { name: "espace_deco_3", file: "decors/plateformes/espace_deco_3.webp", w: 189, h: 223, frame_w: 189, frame_h: 223, group: 3 }
+        Picture { name: "espace_nuage_grand", file: "decors/plateformes/espace_nuage_grand.webp", w: 460, h: 173, frame_w: 460, frame_h: 173, group: 3 }
+        Picture { name: "espace_nuage_moyen", file: "decors/plateformes/espace_nuage_moyen.webp", w: 372, h: 191, frame_w: 372, frame_h: 191, group: 3 }
+        Picture { name: "espace_nuage_petit", file: "decors/plateformes/espace_nuage_petit.webp", w: 276, h: 181, frame_w: 276, frame_h: 181, group: 3 }
+        Picture { name: "espace_passerelle", file: "decors/plateformes/espace_passerelle.webp", w: 960, h: 119, frame_w: 960, frame_h: 119, group: 3 }
+        Picture { name: "espace_rocher", file: "decors/plateformes/espace_rocher.webp", w: 386, h: 207, frame_w: 386, frame_h: 207, group: 3 }
+        Picture { name: "espace_souche", file: "decors/plateformes/espace_souche.webp", w: 237, h: 84, frame_w: 237, frame_h: 84, group: 3 }
+        Picture { name: "glace_arbre", file: "decors/plateformes/glace_arbre.webp", w: 385, h: 495, frame_w: 385, frame_h: 495, group: 6 }
+        Picture { name: "glace_caisse", file: "decors/plateformes/glace_caisse.webp", w: 171, h: 192, frame_w: 171, frame_h: 192, group: 6 }
+        Picture { name: "glace_deco_1", file: "decors/plateformes/glace_deco_1.webp", w: 283, h: 195, frame_w: 283, frame_h: 195, group: 6 }
+        Picture { name: "glace_deco_2", file: "decors/plateformes/glace_deco_2.webp", w: 272, h: 165, frame_w: 272, frame_h: 165, group: 6 }
+        Picture { name: "glace_deco_3", file: "decors/plateformes/glace_deco_3.webp", w: 171, h: 199, frame_w: 171, frame_h: 199, group: 6 }
+        Picture { name: "glace_falaise", file: "decors/plateformes/glace_falaise.webp", w: 1260, h: 1360, frame_w: 1260, frame_h: 1360, group: 6 }
+        Picture { name: "glace_nuage_grand", file: "decors/plateformes/glace_nuage_grand.webp", w: 460, h: 196, frame_w: 460, frame_h: 196, group: 6 }
+        Picture { name: "glace_nuage_moyen", file: "decors/plateformes/glace_nuage_moyen.webp", w: 379, h: 212, frame_w: 379, frame_h: 212, group: 6 }
+        Picture { name: "glace_nuage_petit", file: "decors/plateformes/glace_nuage_petit.webp", w: 284, h: 196, frame_w: 284, frame_h: 196, group: 6 }
+        Picture { name: "glace_passerelle", file: "decors/plateformes/glace_passerelle.webp", w: 960, h: 157, frame_w: 960, frame_h: 157, group: 6 }
+        Picture { name: "glace_rocher", file: "decors/plateformes/glace_rocher.webp", w: 328, h: 199, frame_w: 328, frame_h: 199, group: 6 }
+        Picture { name: "glace_souche", file: "decors/plateformes/glace_souche.webp", w: 233, h: 105, frame_w: 233, frame_h: 105, group: 6 }
+        Picture { name: "jungle_arbre", file: "decors/plateformes/jungle_arbre.webp", w: 357, h: 420, frame_w: 357, frame_h: 420, group: 7 }
+        Picture { name: "jungle_caisse", file: "decors/plateformes/jungle_caisse.webp", w: 200, h: 193, frame_w: 200, frame_h: 193, group: 7 }
+        Picture { name: "jungle_deco_1", file: "decors/plateformes/jungle_deco_1.webp", w: 160, h: 232, frame_w: 160, frame_h: 232, group: 7 }
+        Picture { name: "jungle_deco_2", file: "decors/plateformes/jungle_deco_2.webp", w: 274, h: 208, frame_w: 274, frame_h: 208, group: 7 }
+        Picture { name: "jungle_deco_3", file: "decors/plateformes/jungle_deco_3.webp", w: 220, h: 252, frame_w: 220, frame_h: 252, group: 7 }
+        Picture { name: "jungle_nuage_grand", file: "decors/plateformes/jungle_nuage_grand.webp", w: 460, h: 200, frame_w: 460, frame_h: 200, group: 7 }
+        Picture { name: "jungle_nuage_moyen", file: "decors/plateformes/jungle_nuage_moyen.webp", w: 380, h: 203, frame_w: 380, frame_h: 203, group: 7 }
+        Picture { name: "jungle_nuage_petit", file: "decors/plateformes/jungle_nuage_petit.webp", w: 276, h: 206, frame_w: 276, frame_h: 206, group: 7 }
+        Picture { name: "jungle_passerelle", file: "decors/plateformes/jungle_passerelle.webp", w: 960, h: 70, frame_w: 960, frame_h: 70, group: 7 }
+        Picture { name: "jungle_rocher", file: "decors/plateformes/jungle_rocher.webp", w: 400, h: 174, frame_w: 400, frame_h: 174, group: 7 }
+        Picture { name: "jungle_souche", file: "decors/plateformes/jungle_souche.webp", w: 161, h: 74, frame_w: 161, frame_h: 74, group: 7 }
+        Picture { name: "mer_arbre", file: "decors/plateformes/mer_arbre.webp", w: 355, h: 408, frame_w: 355, frame_h: 408, group: 5 }
+        Picture { name: "mer_caisse", file: "decors/plateformes/mer_caisse.webp", w: 199, h: 193, frame_w: 199, frame_h: 193, group: 5 }
+        Picture { name: "mer_deco_1", file: "decors/plateformes/mer_deco_1.webp", w: 184, h: 243, frame_w: 184, frame_h: 243, group: 5 }
+        Picture { name: "mer_deco_2", file: "decors/plateformes/mer_deco_2.webp", w: 251, h: 235, frame_w: 251, frame_h: 235, group: 5 }
+        Picture { name: "mer_deco_3", file: "decors/plateformes/mer_deco_3.webp", w: 186, h: 270, frame_w: 186, frame_h: 270, group: 5 }
+        Picture { name: "mer_nuage_grand", file: "decors/plateformes/mer_nuage_grand.webp", w: 460, h: 196, frame_w: 460, frame_h: 196, group: 5 }
+        Picture { name: "mer_nuage_moyen", file: "decors/plateformes/mer_nuage_moyen.webp", w: 380, h: 191, frame_w: 380, frame_h: 191, group: 5 }
+        Picture { name: "mer_nuage_petit", file: "decors/plateformes/mer_nuage_petit.webp", w: 300, h: 176, frame_w: 300, frame_h: 176, group: 5 }
+        Picture { name: "mer_passerelle", file: "decors/plateformes/mer_passerelle.webp", w: 960, h: 103, frame_w: 960, frame_h: 103, group: 5 }
+        Picture { name: "mer_rocher", file: "decors/plateformes/mer_rocher.webp", w: 400, h: 201, frame_w: 400, frame_h: 201, group: 5 }
+        Picture { name: "mer_souche", file: "decors/plateformes/mer_souche.webp", w: 198, h: 116, frame_w: 198, frame_h: 116, group: 5 }
+        Picture { name: "sous_terre_arbre", file: "decors/plateformes/sous_terre_arbre.webp", w: 195, h: 234, frame_w: 195, frame_h: 234, group: 4 }
+        Picture { name: "sous_terre_caisse", file: "decors/plateformes/sous_terre_caisse.webp", w: 202, h: 193, frame_w: 202, frame_h: 193, group: 4 }
+        Picture { name: "sous_terre_deco_1", file: "decors/plateformes/sous_terre_deco_1.webp", w: 219, h: 203, frame_w: 219, frame_h: 203, group: 4 }
+        Picture { name: "sous_terre_deco_2", file: "decors/plateformes/sous_terre_deco_2.webp", w: 292, h: 340, frame_w: 292, frame_h: 340, group: 4 }
+        Picture { name: "sous_terre_deco_3", file: "decors/plateformes/sous_terre_deco_3.webp", w: 195, h: 200, frame_w: 195, frame_h: 200, group: 4 }
+        Picture { name: "sous_terre_falaise", file: "decors/plateformes/sous_terre_falaise.webp", w: 1260, h: 1360, frame_w: 1260, frame_h: 1360, group: 4 }
+        Picture { name: "sous_terre_nuage_grand", file: "decors/plateformes/sous_terre_nuage_grand.webp", w: 460, h: 171, frame_w: 460, frame_h: 171, group: 4 }
+        Picture { name: "sous_terre_nuage_moyen", file: "decors/plateformes/sous_terre_nuage_moyen.webp", w: 380, h: 192, frame_w: 380, frame_h: 192, group: 4 }
+        Picture { name: "sous_terre_nuage_petit", file: "decors/plateformes/sous_terre_nuage_petit.webp", w: 289, h: 170, frame_w: 289, frame_h: 170, group: 4 }
+        Picture { name: "sous_terre_passerelle", file: "decors/plateformes/sous_terre_passerelle.webp", w: 960, h: 72, frame_w: 960, frame_h: 72, group: 4 }
+        Picture { name: "sous_terre_rocher", file: "decors/plateformes/sous_terre_rocher.webp", w: 349, h: 177, frame_w: 349, frame_h: 177, group: 4 }
+        Picture { name: "sous_terre_souche", file: "decors/plateformes/sous_terre_souche.webp", w: 226, h: 133, frame_w: 226, frame_h: 133, group: 4 }
+        Picture { name: "ville_arbre", file: "decors/plateformes/ville_arbre.webp", w: 405, h: 521, frame_w: 405, frame_h: 521, group: 10 }
+        Picture { name: "ville_caisse", file: "decors/plateformes/ville_caisse.webp", w: 204, h: 193, frame_w: 204, frame_h: 193, group: 10 }
+        Picture { name: "ville_deco_1", file: "decors/plateformes/ville_deco_1.webp", w: 177, h: 199, frame_w: 177, frame_h: 199, group: 10 }
+        Picture { name: "ville_deco_2", file: "decors/plateformes/ville_deco_2.webp", w: 155, h: 278, frame_w: 155, frame_h: 278, group: 10 }
+        Picture { name: "ville_deco_3", file: "decors/plateformes/ville_deco_3.webp", w: 122, h: 180, frame_w: 122, frame_h: 180, group: 10 }
+        Picture { name: "ville_falaise", file: "decors/plateformes/ville_falaise.webp", w: 1260, h: 1360, frame_w: 1260, frame_h: 1360, group: 10 }
+        Picture { name: "ville_nuage_grand", file: "decors/plateformes/ville_nuage_grand.webp", w: 460, h: 237, frame_w: 460, frame_h: 237, group: 10 }
+        Picture { name: "ville_nuage_moyen", file: "decors/plateformes/ville_nuage_moyen.webp", w: 380, h: 190, frame_w: 380, frame_h: 190, group: 10 }
+        Picture { name: "ville_nuage_petit", file: "decors/plateformes/ville_nuage_petit.webp", w: 285, h: 202, frame_w: 285, frame_h: 202, group: 10 }
+        Picture { name: "ville_passerelle", file: "decors/plateformes/ville_passerelle.webp", w: 960, h: 215, frame_w: 960, frame_h: 215, group: 10 }
+        Picture { name: "ville_rocher", file: "decors/plateformes/ville_rocher.webp", w: 332, h: 281, frame_w: 332, frame_h: 281, group: 10 }
+        Picture { name: "ville_souche", file: "decors/plateformes/ville_souche.webp", w: 219, h: 131, frame_w: 219, frame_h: 131, group: 10 }
+        Picture { name: "volcans_arbre", file: "decors/plateformes/volcans_arbre.webp", w: 209, h: 244, frame_w: 209, frame_h: 244, group: 2 }
+        Picture { name: "volcans_caisse", file: "decors/plateformes/volcans_caisse.webp", w: 204, h: 193, frame_w: 204, frame_h: 193, group: 2 }
+        Picture { name: "volcans_deco_1", file: "decors/plateformes/volcans_deco_1.webp", w: 304, h: 300, frame_w: 304, frame_h: 300, group: 2 }
+        Picture { name: "volcans_deco_2", file: "decors/plateformes/volcans_deco_2.webp", w: 171, h: 196, frame_w: 171, frame_h: 196, group: 2 }
+        Picture { name: "volcans_deco_3", file: "decors/plateformes/volcans_deco_3.webp", w: 189, h: 230, frame_w: 189, frame_h: 230, group: 2 }
+        Picture { name: "volcans_falaise", file: "decors/plateformes/volcans_falaise.webp", w: 1260, h: 1360, frame_w: 1260, frame_h: 1360, group: 2 }
+        Picture { name: "volcans_nuage_grand", file: "decors/plateformes/volcans_nuage_grand.webp", w: 460, h: 165, frame_w: 460, frame_h: 165, group: 2 }
+        Picture { name: "volcans_nuage_moyen", file: "decors/plateformes/volcans_nuage_moyen.webp", w: 375, h: 188, frame_w: 375, frame_h: 188, group: 2 }
+        Picture { name: "volcans_nuage_petit", file: "decors/plateformes/volcans_nuage_petit.webp", w: 290, h: 181, frame_w: 290, frame_h: 181, group: 2 }
+        Picture { name: "volcans_passerelle", file: "decors/plateformes/volcans_passerelle.webp", w: 960, h: 280, frame_w: 960, frame_h: 280, group: 2 }
+        Picture { name: "volcans_rocher", file: "decors/plateformes/volcans_rocher.webp", w: 400, h: 254, frame_w: 400, frame_h: 254, group: 2 }
+        Picture { name: "volcans_souche", file: "decors/plateformes/volcans_souche.webp", w: 218, h: 109, frame_w: 218, frame_h: 109, group: 2 }
+        Picture { name: "accueil_fille", file: "heros/accueil_fille.webp", w: 3072, h: 256, frame_w: 256, frame_h: 256, group: 21 }
+        Picture { name: "accueil_garcon", file: "heros/accueil_garcon.webp", w: 3072, h: 256, frame_w: 256, frame_h: 256, group: 21 }
+        Picture { name: "hero_fille", file: "heros/heros_fille_A.webp", w: 2520, h: 2800, frame_w: 280, frame_h: 280, group: 0 }
+        Picture { name: "heroB_fille", file: "heros/heros_fille_B.webp", w: 2520, h: 3080, frame_w: 280, frame_h: 280, group: 0 }
+        Picture { name: "hero_garcon", file: "heros/heros_garcon_A.webp", w: 2520, h: 2800, frame_w: 280, frame_h: 280, group: 0 }
+        Picture { name: "heroB_garcon", file: "heros/heros_garcon_B.webp", w: 2520, h: 3080, frame_w: 280, frame_h: 280, group: 0 }
+        Picture { name: "portraits", file: "heros/heros_portraits.webp", w: 1024, h: 512, frame_w: 256, frame_h: 256, group: 0 }
+        Picture { name: "intro_1", file: "intro/intro_1.webp", w: 1920, h: 1080, frame_w: 1920, frame_h: 1080, group: 20 }
+        Picture { name: "intro_2", file: "intro/intro_2.webp", w: 1920, h: 1080, frame_w: 1920, frame_h: 1080, group: 20 }
+        Picture { name: "intro_3", file: "intro/intro_3.webp", w: 1920, h: 1080, frame_w: 1920, frame_h: 1080, group: 20 }
+        Picture { name: "intro_4", file: "intro/intro_4.webp", w: 1920, h: 1080, frame_w: 1920, frame_h: 1080, group: 20 }
+        Picture { name: "intro_5", file: "intro/intro_5.webp", w: 1920, h: 1080, frame_w: 1920, frame_h: 1080, group: 20 }
+        Picture { name: "intro_6", file: "intro/intro_6.webp", w: 1920, h: 1080, frame_w: 1920, frame_h: 1080, group: 20 }
+        Picture { name: "m_anguille", file: "monstres/anguille.webp", w: 1560, h: 1440, frame_w: 390, frame_h: 180, group: 5 }
+        Picture { name: "m_araignee_de_cristal", file: "monstres/araignee_de_cristal.webp", w: 1550, h: 1284, frame_w: 310, frame_h: 214, group: 4 }
+        Picture { name: "m_armure_hantee", file: "monstres/armure_hantee.webp", w: 1284, h: 1220, frame_w: 214, frame_h: 244, group: 8 }
+        Picture { name: "m_asteroide_cornu", file: "monstres/asteroide_cornu.webp", w: 1578, h: 1135, frame_w: 263, frame_h: 227, group: 3 }
+        Picture { name: "m_ballon_croqueur", file: "monstres/ballon_croqueur.webp", w: 1620, h: 1560, frame_w: 270, frame_h: 312, group: 1 }
+        Picture { name: "m_bonhomme_de_neige", file: "monstres/bonhomme_de_neige.webp", w: 1668, h: 1370, frame_w: 278, frame_h: 274, group: 6 }
+        Picture { name: "m_boss_ciel", file: "monstres/boss_ciel.webp", w: 3976, h: 3934, frame_w: 568, frame_h: 562, group: 1 }
+        Picture { name: "m_cerf_volant", file: "monstres/cerf_volant.webp", w: 2004, h: 1970, frame_w: 334, frame_h: 394, group: 1 }
+        Picture { name: "m_champignon_cracheur", file: "monstres/champignon_cracheur.webp", w: 2060, h: 1752, frame_w: 412, frame_h: 292, group: 4 }
+        Picture { name: "m_chandelier", file: "monstres/chandelier.webp", w: 1910, h: 1656, frame_w: 382, frame_h: 276, group: 8 }
+        Picture { name: "m_chauve_souris", file: "monstres/chauve_souris.webp", w: 1560, h: 1120, frame_w: 260, frame_h: 224, group: 1 }
+        Picture { name: "m_chauve_souris_cendre", file: "monstres/chauve_souris_cendre.webp", w: 1476, h: 1070, frame_w: 246, frame_h: 214, group: 2 }
+        Picture { name: "m_comte_fantome", file: "monstres/comte_fantome.webp", w: 3828, h: 4064, frame_w: 638, frame_h: 508, group: 8 }
+        Picture { name: "m_crabe", file: "monstres/crabe.webp", w: 1360, h: 1360, frame_w: 340, frame_h: 170, group: 5 }
+        Picture { name: "m_dragon_lave", file: "monstres/dragon_lave.webp", w: 3640, h: 2968, frame_w: 520, frame_h: 424, group: 2 }
+        Picture { name: "m_flocon_grognon", file: "monstres/flocon_grognon.webp", w: 1608, h: 1090, frame_w: 268, frame_h: 218, group: 6 }
+        Picture { name: "m_gluant_lave", file: "monstres/gluant_lave.webp", w: 1950, h: 1380, frame_w: 390, frame_h: 230, group: 2 }
+        Picture { name: "m_gravelius", file: "monstres/gravelius.webp", w: 4018, h: 4074, frame_w: 574, frame_h: 582, group: 10 }
+        Picture { name: "m_guimauve_molle", file: "monstres/guimauve_molle.webp", w: 1530, h: 1320, frame_w: 306, frame_h: 220, group: 9 }
+        Picture { name: "m_livre_croqueur", file: "monstres/livre_croqueur.webp", w: 1980, h: 1608, frame_w: 396, frame_h: 268, group: 8 }
+        Picture { name: "m_loup_des_neiges", file: "monstres/loup_des_neiges.webp", w: 1728, h: 1120, frame_w: 288, frame_h: 224, group: 6 }
+        Picture { name: "m_meduse", file: "monstres/meduse.webp", w: 1470, h: 1404, frame_w: 294, frame_h: 234, group: 5 }
+        Picture { name: "m_meduse_etoilee", file: "monstres/meduse_etoilee.webp", w: 1700, h: 1494, frame_w: 340, frame_h: 249, group: 3 }
+        Picture { name: "m_nuage_grognon", file: "monstres/nuage_grognon.webp", w: 1350, h: 1200, frame_w: 270, frame_h: 200, group: 1 }
+        Picture { name: "m_ourson_gelifie", file: "monstres/ourson_gelifie.webp", w: 1668, h: 1200, frame_w: 278, frame_h: 240, group: 9 }
+        Picture { name: "m_petit_fantome", file: "monstres/petit_fantome.webp", w: 1584, h: 1170, frame_w: 264, frame_h: 234, group: 8 }
+        Picture { name: "m_petit_martien", file: "monstres/petit_martien.webp", w: 1482, h: 1205, frame_w: 247, frame_h: 241, group: 3 }
+        Picture { name: "m_pieuvre_bulles", file: "monstres/pieuvre_bulles.webp", w: 3780, h: 3150, frame_w: 540, frame_h: 450, group: 5 }
+        Picture { name: "m_pieuvre_cosmique", file: "monstres/pieuvre_cosmique.webp", w: 3598, h: 3794, frame_w: 514, frame_h: 542, group: 3 }
+        Picture { name: "m_pigeon_voleur", file: "monstres/pigeon_voleur.webp", w: 1464, h: 1165, frame_w: 244, frame_h: 233, group: 10 }
+        Picture { name: "m_pingouin_glisseur", file: "monstres/pingouin_glisseur.webp", w: 1872, h: 850, frame_w: 312, frame_h: 170, group: 6 }
+        Picture { name: "m_plante_gloutonne", file: "monstres/plante_gloutonne.webp", w: 1780, h: 1728, frame_w: 356, frame_h: 288, group: 7 }
+        Picture { name: "m_poisson_globe", file: "monstres/poisson_globe.webp", w: 1932, h: 1350, frame_w: 322, frame_h: 270, group: 5 }
+        Picture { name: "m_poubelle_grognon", file: "monstres/poubelle_grognon.webp", w: 2196, h: 1805, frame_w: 366, frame_h: 361, group: 10 }
+        Picture { name: "m_reine_gateau", file: "monstres/reine_gateau.webp", w: 3952, h: 3048, frame_w: 494, frame_h: 508, group: 9 }
+        Picture { name: "m_reine_tournesol", file: "monstres/reine_tournesol.webp", w: 4000, h: 3084, frame_w: 500, frame_h: 514, group: 7 }
+        Picture { name: "m_robot_balayeur", file: "monstres/robot_balayeur.webp", w: 2604, h: 1285, frame_w: 434, frame_h: 257, group: 10 }
+        Picture { name: "m_robot_sonde", file: "monstres/robot_sonde.webp", w: 1560, h: 1392, frame_w: 312, frame_h: 232, group: 3 }
+        Picture { name: "m_rocher_roulant", file: "monstres/rocher_roulant.webp", w: 1630, h: 1452, frame_w: 326, frame_h: 242, group: 2 }
+        Picture { name: "m_roi_taupe", file: "monstres/roi_taupe.webp", w: 3584, h: 3458, frame_w: 512, frame_h: 494, group: 4 }
+        Picture { name: "m_salamandre", file: "monstres/salamandre.webp", w: 1590, h: 1284, frame_w: 318, frame_h: 214, group: 2 }
+        Picture { name: "m_scarabee_cornu", file: "monstres/scarabee_cornu.webp", w: 1704, h: 1200, frame_w: 284, frame_h: 240, group: 7 }
+        Picture { name: "m_serpent", file: "monstres/serpent.webp", w: 1608, h: 1520, frame_w: 402, frame_h: 190, group: 7 }
+        Picture { name: "m_singe_voleur", file: "monstres/singe_voleur.webp", w: 1290, h: 1236, frame_w: 258, frame_h: 206, group: 7 }
+        Picture { name: "m_soldat_biscuit", file: "monstres/soldat_biscuit.webp", w: 1960, h: 1464, frame_w: 392, frame_h: 244, group: 9 }
+        Picture { name: "m_sucette_sauteuse", file: "monstres/sucette_sauteuse.webp", w: 1812, h: 1410, frame_w: 302, frame_h: 282, group: 9 }
+        Picture { name: "m_taupe_mineuse", file: "monstres/taupe_mineuse.webp", w: 1620, h: 1280, frame_w: 270, frame_h: 256, group: 4 }
+        Picture { name: "m_taxi_fou", file: "monstres/taxi_fou.webp", w: 2244, h: 940, frame_w: 374, frame_h: 188, group: 10 }
+        Picture { name: "m_ver_de_terre", file: "monstres/ver_de_terre.webp", w: 1600, h: 1116, frame_w: 320, frame_h: 186, group: 4 }
+        Picture { name: "m_yeti_des_neiges", file: "monstres/yeti_des_neiges.webp", w: 2748, h: 4096, frame_w: 458, frame_h: 512, group: 6 }
+        Picture { name: "chantier_nuage", file: "objets/chantier/chantier_nuage.webp", w: 1440, h: 840, frame_w: 360, frame_h: 280, group: 0 }
+        Picture { name: "chantier_outils", file: "objets/chantier/chantier_outils.webp", w: 1920, h: 640, frame_w: 160, frame_h: 160, group: 0 }
+        Picture { name: "chantier_panneau", file: "objets/chantier/chantier_panneau.webp", w: 520, h: 600, frame_w: 520, frame_h: 600, group: 0 }
+        Picture { name: "chantier_plans", file: "objets/chantier/chantier_plans.webp", w: 800, h: 608, frame_w: 400, frame_h: 304, group: 0 }
+        Picture { name: "comptoir", file: "objets/comptoir.webp", w: 340, h: 109, frame_w: 340, frame_h: 109, group: 0 }
+        Picture { name: "coque", file: "objets/coque.webp", w: 392, h: 156, frame_w: 392, frame_h: 156, group: 0 }
+        Picture { name: "coque_avant", file: "objets/coque_avant.webp", w: 392, h: 156, frame_w: 392, frame_h: 156, group: 0 }
+        Picture { name: "effets", file: "objets/effets.webp", w: 1536, h: 1024, frame_w: 256, frame_h: 256, group: 0 }
+        Picture { name: "etal", file: "objets/etal.webp", w: 340, h: 330, frame_w: 340, frame_h: 330, group: 0 }
+        Picture { name: "helice", file: "objets/helice.webp", w: 2496, h: 104, frame_w: 104, frame_h: 104, group: 0 }
+        Picture { name: "icones", file: "objets/icones_1.webp", w: 1024, h: 1024, frame_w: 128, frame_h: 128, group: 0 }
+        Picture { name: "icones2", file: "objets/icones_2.webp", w: 1024, h: 768, frame_w: 128, frame_h: 128, group: 0 }
+        Picture { name: "monde_biscuit_0", file: "objets/mondes/monde_biscuit_0.webp", w: 520, h: 140, frame_w: 520, frame_h: 140, group: 0 }
+        Picture { name: "monde_biscuit_1", file: "objets/mondes/monde_biscuit_1.webp", w: 520, h: 140, frame_w: 520, frame_h: 140, group: 0 }
+        Picture { name: "monde_bouton_0", file: "objets/mondes/monde_bouton_0.webp", w: 380, h: 132, frame_w: 380, frame_h: 132, group: 0 }
+        Picture { name: "monde_bouton_1", file: "objets/mondes/monde_bouton_1.webp", w: 380, h: 132, frame_w: 380, frame_h: 132, group: 0 }
+        Picture { name: "monde_champignon", file: "objets/mondes/monde_champignon.webp", w: 480, h: 400, frame_w: 480, frame_h: 400, group: 0 }
+        Picture { name: "monde_event", file: "objets/mondes/monde_event.webp", w: 480, h: 280, frame_w: 480, frame_h: 280, group: 0 }
+        Picture { name: "monde_lanterne_0", file: "objets/mondes/monde_lanterne_0.webp", w: 260, h: 460, frame_w: 260, frame_h: 460, group: 0 }
+        Picture { name: "monde_lanterne_1", file: "objets/mondes/monde_lanterne_1.webp", w: 260, h: 460, frame_w: 260, frame_h: 460, group: 0 }
+        Picture { name: "monde_plateau", file: "objets/mondes/monde_plateau.webp", w: 600, h: 1800, frame_w: 600, frame_h: 1800, group: 0 }
+        Picture { name: "panneau", file: "objets/panneau.webp", w: 160, h: 170, frame_w: 160, frame_h: 170, group: 0 }
+        Picture { name: "planche", file: "objets/planche.webp", w: 196, h: 37, frame_w: 196, frame_h: 37, group: 0 }
+        Picture { name: "socle", file: "objets/socle.webp", w: 128, h: 55, frame_w: 128, frame_h: 55, group: 0 }
+        Picture { name: "tronc", file: "objets/tronc.webp", w: 338, h: 58, frame_w: 338, frame_h: 58, group: 0 }
+        Picture { name: "voile", file: "objets/voile.webp", w: 212, h: 234, frame_w: 212, frame_h: 234, group: 0 }
+        Picture { name: "carte_fond", file: "ui/carte/carte_fond.webp", w: 3840, h: 2160, frame_w: 3840, frame_h: 2160, group: 0 }
+        Picture { name: "drapeau_cristal", file: "ui/carte/drapeau_cristal.webp", w: 265, h: 384, frame_w: 265, frame_h: 384, group: 0 }
+        Picture { name: "carte_hero_fille", file: "ui/carte/heros_carte_fille.webp", w: 3024, h: 1920, frame_w: 432, frame_h: 384, group: 0 }
+        Picture { name: "carte_hero_garcon", file: "ui/carte/heros_carte_garcon.webp", w: 3024, h: 1920, frame_w: 432, frame_h: 384, group: 0 }
+        Picture { name: "ile_atelier", file: "ui/carte/ile_atelier.webp", w: 850, h: 807, frame_w: 850, frame_h: 807, group: 0 }
+        Picture { name: "ile_bonbons", file: "ui/carte/ile_bonbons.webp", w: 850, h: 998, frame_w: 850, frame_h: 998, group: 0 }
+        Picture { name: "ile_chateau", file: "ui/carte/ile_chateau.webp", w: 850, h: 984, frame_w: 850, frame_h: 984, group: 0 }
+        Picture { name: "ile_ciel", file: "ui/carte/ile_ciel.webp", w: 850, h: 724, frame_w: 850, frame_h: 724, group: 0 }
+        Picture { name: "ile_espace", file: "ui/carte/ile_espace.webp", w: 850, h: 816, frame_w: 850, frame_h: 816, group: 0 }
+        Picture { name: "ile_glace", file: "ui/carte/ile_glace.webp", w: 850, h: 784, frame_w: 850, frame_h: 784, group: 0 }
+        Picture { name: "ile_jungle", file: "ui/carte/ile_jungle.webp", w: 850, h: 765, frame_w: 850, frame_h: 765, group: 0 }
+        Picture { name: "ile_marche", file: "ui/carte/ile_marche.webp", w: 850, h: 764, frame_w: 850, frame_h: 764, group: 0 }
+        Picture { name: "ile_mer", file: "ui/carte/ile_mer.webp", w: 850, h: 693, frame_w: 850, frame_h: 693, group: 0 }
+        Picture { name: "ile_sous_terre", file: "ui/carte/ile_sous_terre.webp", w: 850, h: 820, frame_w: 850, frame_h: 820, group: 0 }
+        Picture { name: "ile_village", file: "ui/carte/ile_village.webp", w: 850, h: 749, frame_w: 850, frame_h: 749, group: 0 }
+        Picture { name: "ile_ville", file: "ui/carte/ile_ville.webp", w: 850, h: 996, frame_w: 850, frame_h: 996, group: 0 }
+        Picture { name: "ile_volcans", file: "ui/carte/ile_volcans.webp", w: 850, h: 863, frame_w: 850, frame_h: 863, group: 0 }
+        Picture { name: "nuages_voile", file: "ui/carte/nuages_voile.webp", w: 1000, h: 789, frame_w: 1000, frame_h: 789, group: 0 }
+        Picture { name: "pont_atelier_village", file: "ui/carte/pont_atelier_village.webp", w: 240, h: 753, frame_w: 240, frame_h: 753, group: 0 }
+        Picture { name: "pont_chateau_bonbons", file: "ui/carte/pont_chateau_bonbons.webp", w: 432, h: 582, frame_w: 432, frame_h: 582, group: 0 }
+        Picture { name: "pont_ciel_sous_terre", file: "ui/carte/pont_ciel_sous_terre.webp", w: 492, h: 786, frame_w: 492, frame_h: 786, group: 0 }
+        Picture { name: "pont_ciel_volcans", file: "ui/carte/pont_ciel_volcans.webp", w: 1056, h: 414, frame_w: 1056, frame_h: 414, group: 0 }
+        Picture { name: "pont_espace_glace", file: "ui/carte/pont_espace_glace.webp", w: 762, h: 396, frame_w: 762, frame_h: 396, group: 0 }
+        Picture { name: "pont_espace_volcans", file: "ui/carte/pont_espace_volcans.webp", w: 645, h: 372, frame_w: 645, frame_h: 372, group: 0 }
+        Picture { name: "pont_glace_jungle", file: "ui/carte/pont_glace_jungle.webp", w: 420, h: 855, frame_w: 420, frame_h: 855, group: 0 }
+        Picture { name: "pont_jungle_chateau", file: "ui/carte/pont_jungle_chateau.webp", w: 543, h: 672, frame_w: 543, frame_h: 672, group: 0 }
+        Picture { name: "pont_jungle_village", file: "ui/carte/pont_jungle_village.webp", w: 525, h: 849, frame_w: 525, frame_h: 849, group: 0 }
+        Picture { name: "pont_marche_village", file: "ui/carte/pont_marche_village.webp", w: 375, h: 465, frame_w: 375, frame_h: 465, group: 0 }
+        Picture { name: "pont_marche_ville", file: "ui/carte/pont_marche_ville.webp", w: 321, h: 735, frame_w: 321, frame_h: 735, group: 0 }
+        Picture { name: "pont_sous_terre_marche", file: "ui/carte/pont_sous_terre_marche.webp", w: 279, h: 666, frame_w: 279, frame_h: 666, group: 0 }
+        Picture { name: "pont_sous_terre_mer", file: "ui/carte/pont_sous_terre_mer.webp", w: 465, h: 468, frame_w: 465, frame_h: 468, group: 0 }
+        Picture { name: "pont_village_bonbons", file: "ui/carte/pont_village_bonbons.webp", w: 597, h: 525, frame_w: 597, frame_h: 525, group: 0 }
+        Picture { name: "pont_volcans_atelier", file: "ui/carte/pont_volcans_atelier.webp", w: 297, h: 654, frame_w: 297, frame_h: 654, group: 0 }
+        Picture { name: "fond_chargement", file: "ui/fond_chargement.webp", w: 1920, h: 1080, frame_w: 1920, frame_h: 1080, group: 0 }
+        Picture { name: "marchand_grand", file: "ui/marchand.webp", w: 2880, h: 2560, frame_w: 320, frame_h: 320, group: 0 }
+        Picture { name: "marchand", file: "ui/marchand_etal.webp", w: 1800, h: 200, frame_w: 200, frame_h: 200, group: 0 }
+        Picture { name: "pate_anneau_eau", file: "ui/pate/anneau_eau.webp", w: 238, h: 238, frame_w: 238, frame_h: 238, group: 0 }
+        Picture { name: "pate_ascenseur", file: "ui/pate/ascenseur.webp", w: 88, h: 248, frame_w: 88, frame_h: 248, group: 0 }
+        Picture { name: "pate_auge_libre", file: "ui/pate/auge_libre.webp", w: 884, h: 78, frame_w: 884, frame_h: 78, group: 0 }
+        Picture { name: "pate_bandeau_or", file: "ui/pate/bandeau_or.webp", w: 1394, h: 194, frame_w: 1394, frame_h: 194, group: 0 }
+        Picture { name: "pate_bouclier", file: "ui/pate/bouclier.webp", w: 532, h: 532, frame_w: 532, frame_h: 532, group: 0 }
+        Picture { name: "pate_boudin_eau", file: "ui/pate/boudin_eau.webp", w: 860, h: 54, frame_w: 860, frame_h: 54, group: 0 }
+        Picture { name: "pate_boudin_rouge", file: "ui/pate/boudin_rouge.webp", w: 860, h: 54, frame_w: 860, frame_h: 54, group: 0 }
+        Picture { name: "pate_bouffee", file: "ui/pate/bouffee.webp", w: 92, h: 76, frame_w: 92, frame_h: 76, group: 0 }
+        Picture { name: "pate_boule", file: "ui/pate/boule.webp", w: 124, h: 274, frame_w: 124, frame_h: 274, group: 0 }
+        Picture { name: "pate_bouton_court_eau", file: "ui/pate/bouton_court_eau.webp", w: 274, h: 154, frame_w: 274, frame_h: 154, group: 0 }
+        Picture { name: "pate_bouton_eau", file: "ui/pate/bouton_eau.webp", w: 754, h: 154, frame_w: 754, frame_h: 154, group: 0 }
+        Picture { name: "pate_bouton_gris", file: "ui/pate/bouton_gris.webp", w: 754, h: 154, frame_w: 754, frame_h: 154, group: 0 }
+        Picture { name: "pate_bouton_lilas", file: "ui/pate/bouton_lilas.webp", w: 754, h: 154, frame_w: 754, frame_h: 154, group: 0 }
+        Picture { name: "pate_bouton_or", file: "ui/pate/bouton_or.webp", w: 754, h: 154, frame_w: 754, frame_h: 154, group: 0 }
+        Picture { name: "pate_bouton_rose", file: "ui/pate/bouton_rose.webp", w: 754, h: 154, frame_w: 754, frame_h: 154, group: 0 }
+        Picture { name: "pate_bulle", file: "ui/pate/bulle.webp", w: 350, h: 250, frame_w: 350, frame_h: 250, group: 0 }
+        Picture { name: "pate_cartouche_eau", file: "ui/pate/cartouche_eau.webp", w: 962, h: 362, frame_w: 962, frame_h: 362, group: 0 }
+        Picture { name: "pate_cartouche_or", file: "ui/pate/cartouche_or.webp", w: 962, h: 362, frame_w: 962, frame_h: 362, group: 0 }
+        Picture { name: "pate_case", file: "ui/pate/case.webp", w: 70, h: 70, frame_w: 70, frame_h: 70, group: 0 }
+        Picture { name: "pate_champ_eau", file: "ui/pate/champ_eau.webp", w: 502, h: 118, frame_w: 502, frame_h: 118, group: 0 }
+        Picture { name: "pate_champ_fille", file: "ui/pate/champ_fille.webp", w: 502, h: 118, frame_w: 502, frame_h: 118, group: 0 }
+        Picture { name: "pate_champ_garcon", file: "ui/pate/champ_garcon.webp", w: 502, h: 118, frame_w: 502, frame_h: 118, group: 0 }
+        Picture { name: "pate_cible", file: "ui/pate/cible.webp", w: 242, h: 76, frame_w: 242, frame_h: 76, group: 0 }
+        Picture { name: "pate_coup", file: "ui/pate/coup.webp", w: 232, h: 272, frame_w: 232, frame_h: 272, group: 0 }
+        Picture { name: "pate_eclair_1", file: "ui/pate/eclair_1.webp", w: 202, h: 652, frame_w: 202, frame_h: 652, group: 0 }
+        Picture { name: "pate_eclair_2", file: "ui/pate/eclair_2.webp", w: 202, h: 652, frame_w: 202, frame_h: 652, group: 0 }
+        Picture { name: "pate_eclat", file: "ui/pate/eclat.webp", w: 46, h: 32, frame_w: 46, frame_h: 32, group: 0 }
+        Picture { name: "pate_engrenage", file: "ui/pate/engrenage.webp", w: 158, h: 158, frame_w: 158, frame_h: 158, group: 0 }
+        Picture { name: "pate_etoile", file: "ui/pate/etoile.webp", w: 72, h: 72, frame_w: 72, frame_h: 72, group: 0 }
+        Picture { name: "pate_fiche_eau", file: "ui/pate/fiche_eau.webp", w: 354, h: 286, frame_w: 354, frame_h: 286, group: 0 }
+        Picture { name: "pate_fiche_roule", file: "ui/pate/fiche_roule.webp", w: 354, h: 286, frame_w: 354, frame_h: 286, group: 0 }
+        Picture { name: "pate_horloge", file: "ui/pate/horloge.webp", w: 140, h: 140, frame_w: 140, frame_h: 140, group: 0 }
+        Picture { name: "pate_hud_boss", file: "ui/pate/hud_boss.webp", w: 874, h: 146, frame_w: 874, frame_h: 146, group: 0 }
+        Picture { name: "pate_hud_centre", file: "ui/pate/hud_centre.webp", w: 854, h: 166, frame_w: 854, frame_h: 166, group: 0 }
+        Picture { name: "pate_hud_fille", file: "ui/pate/hud_fille.webp", w: 538, h: 198, frame_w: 538, frame_h: 198, group: 0 }
+        Picture { name: "pate_hud_garcon", file: "ui/pate/hud_garcon.webp", w: 538, h: 198, frame_w: 538, frame_h: 198, group: 0 }
+        Picture { name: "pate_joueur_ferme", file: "ui/pate/joueur_ferme.webp", w: 690, h: 158, frame_w: 690, frame_h: 158, group: 0 }
+        Picture { name: "pate_joueur_fille", file: "ui/pate/joueur_fille.webp", w: 690, h: 158, frame_w: 690, frame_h: 158, group: 0 }
+        Picture { name: "pate_joueur_garcon", file: "ui/pate/joueur_garcon.webp", w: 690, h: 158, frame_w: 690, frame_h: 158, group: 0 }
+        Picture { name: "pate_loupe", file: "ui/pate/loupe.webp", w: 66, h: 66, frame_w: 66, frame_h: 66, group: 0 }
+        Picture { name: "pate_medaillon", file: "ui/pate/medaillon.webp", w: 102, h: 102, frame_w: 102, frame_h: 102, group: 0 }
+        Picture { name: "pate_panneau", file: "ui/pate/panneau.webp", w: 1068, h: 828, frame_w: 1068, frame_h: 828, group: 0 }
+        Picture { name: "pate_panneau_fille", file: "ui/pate/panneau_fille.webp", w: 928, h: 574, frame_w: 928, frame_h: 574, group: 0 }
+        Picture { name: "pate_panneau_garcon", file: "ui/pate/panneau_garcon.webp", w: 928, h: 574, frame_w: 928, frame_h: 574, group: 0 }
+        Picture { name: "pate_panneau_marche", file: "ui/pate/panneau_marche.webp", w: 1858, h: 1084, frame_w: 1858, frame_h: 1084, group: 0 }
+        Picture { name: "pate_panneau_question", file: "ui/pate/panneau_question.webp", w: 1068, h: 448, frame_w: 1068, frame_h: 448, group: 0 }
+        Picture { name: "pate_plaque_courte_eau", file: "ui/pate/plaque_courte_eau.webp", w: 262, h: 142, frame_w: 262, frame_h: 142, group: 0 }
+        Picture { name: "pate_plaque_courte_or", file: "ui/pate/plaque_courte_or.webp", w: 262, h: 142, frame_w: 262, frame_h: 142, group: 0 }
+        Picture { name: "pate_plaque_eau", file: "ui/pate/plaque_eau.webp", w: 1042, h: 142, frame_w: 1042, frame_h: 142, group: 0 }
+        Picture { name: "pate_plaque_ferme", file: "ui/pate/plaque_ferme.webp", w: 1042, h: 142, frame_w: 1042, frame_h: 142, group: 0 }
+        Picture { name: "pate_plaque_fille", file: "ui/pate/plaque_fille.webp", w: 1042, h: 142, frame_w: 1042, frame_h: 142, group: 0 }
+        Picture { name: "pate_plaque_garcon", file: "ui/pate/plaque_garcon.webp", w: 1042, h: 142, frame_w: 1042, frame_h: 142, group: 0 }
+        Picture { name: "pate_plaque_lilas", file: "ui/pate/plaque_lilas.webp", w: 1042, h: 142, frame_w: 1042, frame_h: 142, group: 0 }
+        Picture { name: "pate_plaque_or", file: "ui/pate/plaque_or.webp", w: 1042, h: 142, frame_w: 1042, frame_h: 142, group: 0 }
+        Picture { name: "pate_plaque_rose", file: "ui/pate/plaque_rose.webp", w: 1042, h: 142, frame_w: 1042, frame_h: 142, group: 0 }
+        Picture { name: "pate_plaque_vert", file: "ui/pate/plaque_vert.webp", w: 1042, h: 142, frame_w: 1042, frame_h: 142, group: 0 }
+        Picture { name: "pate_point_blanc", file: "ui/pate/point_blanc.webp", w: 54, h: 54, frame_w: 54, frame_h: 54, group: 0 }
+        Picture { name: "pate_point_eau", file: "ui/pate/point_eau.webp", w: 54, h: 54, frame_w: 54, frame_h: 54, group: 0 }
+        Picture { name: "pate_point_encre", file: "ui/pate/point_encre.webp", w: 54, h: 54, frame_w: 54, frame_h: 54, group: 0 }
+        Picture { name: "pate_point_or", file: "ui/pate/point_or.webp", w: 54, h: 54, frame_w: 54, frame_h: 54, group: 0 }
+        Picture { name: "pate_pv_rouge", file: "ui/pate/pv_rouge.webp", w: 288, h: 46, frame_w: 288, frame_h: 46, group: 0 }
+        Picture { name: "pate_pv_vert", file: "ui/pate/pv_vert.webp", w: 288, h: 46, frame_w: 288, frame_h: 46, group: 0 }
+        Picture { name: "pate_rayons", file: "ui/pate/rayons.webp", w: 414, h: 414, frame_w: 414, frame_h: 414, group: 0 }
+        Picture { name: "pate_touche", file: "ui/pate/touche.webp", w: 250, h: 92, frame_w: 250, frame_h: 92, group: 0 }
+        Picture { name: "pate_vague", file: "ui/pate/vague.webp", w: 242, h: 262, frame_w: 242, frame_h: 262, group: 0 }
+        Picture { name: "pate_vie_ambre", file: "ui/pate/vie_ambre.webp", w: 738, h: 44, frame_w: 738, frame_h: 44, group: 0 }
+        Picture { name: "pate_vie_rose", file: "ui/pate/vie_rose.webp", w: 738, h: 44, frame_w: 738, frame_h: 44, group: 0 }
+        Picture { name: "pate_xp_or", file: "ui/pate/xp_or.webp", w: 604, h: 28, frame_w: 604, frame_h: 28, group: 0 }
+        Picture { name: "plume_grand", file: "ui/plume.webp", w: 2880, h: 2560, frame_w: 320, frame_h: 320, group: 0 }
+        Picture { name: "plume_ui", file: "ui/plume_parle.webp", w: 1728, h: 1536, frame_w: 192, frame_h: 192, group: 0 }
+        Picture { name: "splash", file: "ui/splash.webp", w: 1920, h: 1080, frame_w: 1920, frame_h: 1080, group: 21 }
+        Picture { name: "logo", file: "ui/titre_logo.webp", w: 1380, h: 430, frame_w: 1380, frame_h: 430, group: 0 }
+    ]
+}
+
+// Ranks in `pictures()`.
+pub const PICTURE_M_ANGUILLE: i32 = 168
+pub const PICTURE_M_ARAIGNEE_DE_CRISTAL: i32 = 169
+pub const PICTURE_M_ARMURE_HANTEE: i32 = 170
+pub const PICTURE_M_ASTEROIDE_CORNU: i32 = 171
+pub const PICTURE_M_BALLON_CROQUEUR: i32 = 172
+pub const PICTURE_M_BONHOMME_DE_NEIGE: i32 = 173
+pub const PICTURE_M_BOSS_CIEL: i32 = 174
+pub const PICTURE_M_CERF_VOLANT: i32 = 175
+pub const PICTURE_M_CHAMPIGNON_CRACHEUR: i32 = 176
+pub const PICTURE_M_CHANDELIER: i32 = 177
+pub const PICTURE_M_CHAUVE_SOURIS: i32 = 178
+pub const PICTURE_M_CHAUVE_SOURIS_CENDRE: i32 = 179
+pub const PICTURE_M_COMTE_FANTOME: i32 = 180
+pub const PICTURE_M_CRABE: i32 = 181
+pub const PICTURE_M_DRAGON_LAVE: i32 = 182
+pub const PICTURE_M_FLOCON_GROGNON: i32 = 183
+pub const PICTURE_M_GLUANT_LAVE: i32 = 184
+pub const PICTURE_M_GRAVELIUS: i32 = 185
+pub const PICTURE_M_GUIMAUVE_MOLLE: i32 = 186
+pub const PICTURE_M_LIVRE_CROQUEUR: i32 = 187
+pub const PICTURE_M_LOUP_DES_NEIGES: i32 = 188
+pub const PICTURE_M_MEDUSE: i32 = 189
+pub const PICTURE_M_MEDUSE_ETOILEE: i32 = 190
+pub const PICTURE_M_NUAGE_GROGNON: i32 = 191
+pub const PICTURE_M_OURSON_GELIFIE: i32 = 192
+pub const PICTURE_M_PETIT_FANTOME: i32 = 193
+pub const PICTURE_M_PETIT_MARTIEN: i32 = 194
+pub const PICTURE_M_PIEUVRE_BULLES: i32 = 195
+pub const PICTURE_M_PIEUVRE_COSMIQUE: i32 = 196
+pub const PICTURE_M_PIGEON_VOLEUR: i32 = 197
+pub const PICTURE_M_PINGOUIN_GLISSEUR: i32 = 198
+pub const PICTURE_M_PLANTE_GLOUTONNE: i32 = 199
+pub const PICTURE_M_POISSON_GLOBE: i32 = 200
+pub const PICTURE_M_POUBELLE_GROGNON: i32 = 201
+pub const PICTURE_M_REINE_GATEAU: i32 = 202
+pub const PICTURE_M_REINE_TOURNESOL: i32 = 203
+pub const PICTURE_M_ROBOT_BALAYEUR: i32 = 204
+pub const PICTURE_M_ROBOT_SONDE: i32 = 205
+pub const PICTURE_M_ROCHER_ROULANT: i32 = 206
+pub const PICTURE_M_ROI_TAUPE: i32 = 207
+pub const PICTURE_M_SALAMANDRE: i32 = 208
+pub const PICTURE_M_SCARABEE_CORNU: i32 = 209
+pub const PICTURE_M_SERPENT: i32 = 210
+pub const PICTURE_M_SINGE_VOLEUR: i32 = 211
+pub const PICTURE_M_SOLDAT_BISCUIT: i32 = 212
+pub const PICTURE_M_SUCETTE_SAUTEUSE: i32 = 213
+pub const PICTURE_M_TAUPE_MINEUSE: i32 = 214
+pub const PICTURE_M_TAXI_FOU: i32 = 215
+pub const PICTURE_M_VER_DE_TERRE: i32 = 216
+pub const PICTURE_M_YETI_DES_NEIGES: i32 = 217
+pub const PICTURE_ILE_ATELIER: i32 = 248
+pub const PICTURE_ILE_BONBONS: i32 = 249
+pub const PICTURE_ILE_CHATEAU: i32 = 250
+pub const PICTURE_ILE_CIEL: i32 = 251
+pub const PICTURE_ILE_ESPACE: i32 = 252
+pub const PICTURE_ILE_GLACE: i32 = 253
+pub const PICTURE_ILE_JUNGLE: i32 = 254
+pub const PICTURE_ILE_MARCHE: i32 = 255
+pub const PICTURE_ILE_MER: i32 = 256
+pub const PICTURE_ILE_SOUS_TERRE: i32 = 257
+pub const PICTURE_ILE_VILLAGE: i32 = 258
+pub const PICTURE_ILE_VILLE: i32 = 259
+pub const PICTURE_ILE_VOLCANS: i32 = 260
+pub const PICTURE_PONT_ATELIER_VILLAGE: i32 = 262
+pub const PICTURE_PONT_CHATEAU_BONBONS: i32 = 263
+pub const PICTURE_PONT_CIEL_SOUS_TERRE: i32 = 264
+pub const PICTURE_PONT_CIEL_VOLCANS: i32 = 265
+pub const PICTURE_PONT_ESPACE_GLACE: i32 = 266
+pub const PICTURE_PONT_ESPACE_VOLCANS: i32 = 267
+pub const PICTURE_PONT_GLACE_JUNGLE: i32 = 268
+pub const PICTURE_PONT_JUNGLE_CHATEAU: i32 = 269
+pub const PICTURE_PONT_JUNGLE_VILLAGE: i32 = 270
+pub const PICTURE_PONT_MARCHE_VILLAGE: i32 = 271
+pub const PICTURE_PONT_MARCHE_VILLE: i32 = 272
+pub const PICTURE_PONT_SOUS_TERRE_MARCHE: i32 = 273
+pub const PICTURE_PONT_SOUS_TERRE_MER: i32 = 274
+pub const PICTURE_PONT_VILLAGE_BONBONS: i32 = 275
+pub const PICTURE_PONT_VOLCANS_ATELIER: i32 = 276
+pub const PICTURE_PATE_ANNEAU_EAU: i32 = 280
+pub const PICTURE_PATE_ASCENSEUR: i32 = 281
+pub const PICTURE_PATE_AUGE_LIBRE: i32 = 282
+pub const PICTURE_PATE_BANDEAU_OR: i32 = 283
+pub const PICTURE_PATE_BOUCLIER: i32 = 284
+pub const PICTURE_PATE_BOUDIN_EAU: i32 = 285
+pub const PICTURE_PATE_BOUDIN_ROUGE: i32 = 286
+pub const PICTURE_PATE_BOUFFEE: i32 = 287
+pub const PICTURE_PATE_BOULE: i32 = 288
+pub const PICTURE_PATE_BOUTON_COURT_EAU: i32 = 289
+pub const PICTURE_PATE_BOUTON_EAU: i32 = 290
+pub const PICTURE_PATE_BOUTON_GRIS: i32 = 291
+pub const PICTURE_PATE_BOUTON_LILAS: i32 = 292
+pub const PICTURE_PATE_BOUTON_OR: i32 = 293
+pub const PICTURE_PATE_BOUTON_ROSE: i32 = 294
+pub const PICTURE_PATE_BULLE: i32 = 295
+pub const PICTURE_PATE_CARTOUCHE_EAU: i32 = 296
+pub const PICTURE_PATE_CARTOUCHE_OR: i32 = 297
+pub const PICTURE_PATE_CASE: i32 = 298
+pub const PICTURE_PATE_CHAMP_EAU: i32 = 299
+pub const PICTURE_PATE_CHAMP_FILLE: i32 = 300
+pub const PICTURE_PATE_CHAMP_GARCON: i32 = 301
+pub const PICTURE_PATE_CIBLE: i32 = 302
+pub const PICTURE_PATE_COUP: i32 = 303
+pub const PICTURE_PATE_ECLAIR_1: i32 = 304
+pub const PICTURE_PATE_ECLAIR_2: i32 = 305
+pub const PICTURE_PATE_ECLAT: i32 = 306
+pub const PICTURE_PATE_ENGRENAGE: i32 = 307
+pub const PICTURE_PATE_ETOILE: i32 = 308
+pub const PICTURE_PATE_FICHE_EAU: i32 = 309
+pub const PICTURE_PATE_FICHE_ROULE: i32 = 310
+pub const PICTURE_PATE_HORLOGE: i32 = 311
+pub const PICTURE_PATE_HUD_BOSS: i32 = 312
+pub const PICTURE_PATE_HUD_CENTRE: i32 = 313
+pub const PICTURE_PATE_HUD_FILLE: i32 = 314
+pub const PICTURE_PATE_HUD_GARCON: i32 = 315
+pub const PICTURE_PATE_JOUEUR_FERME: i32 = 316
+pub const PICTURE_PATE_JOUEUR_FILLE: i32 = 317
+pub const PICTURE_PATE_JOUEUR_GARCON: i32 = 318
+pub const PICTURE_PATE_LOUPE: i32 = 319
+pub const PICTURE_PATE_MEDAILLON: i32 = 320
+pub const PICTURE_PATE_PANNEAU: i32 = 321
+pub const PICTURE_PATE_PANNEAU_FILLE: i32 = 322
+pub const PICTURE_PATE_PANNEAU_GARCON: i32 = 323
+pub const PICTURE_PATE_PANNEAU_MARCHE: i32 = 324
+pub const PICTURE_PATE_PANNEAU_QUESTION: i32 = 325
+pub const PICTURE_PATE_PLAQUE_COURTE_EAU: i32 = 326
+pub const PICTURE_PATE_PLAQUE_COURTE_OR: i32 = 327
+pub const PICTURE_PATE_PLAQUE_EAU: i32 = 328
+pub const PICTURE_PATE_PLAQUE_FERME: i32 = 329
+pub const PICTURE_PATE_PLAQUE_FILLE: i32 = 330
+pub const PICTURE_PATE_PLAQUE_GARCON: i32 = 331
+pub const PICTURE_PATE_PLAQUE_LILAS: i32 = 332
+pub const PICTURE_PATE_PLAQUE_OR: i32 = 333
+pub const PICTURE_PATE_PLAQUE_ROSE: i32 = 334
+pub const PICTURE_PATE_PLAQUE_VERT: i32 = 335
+pub const PICTURE_PATE_POINT_BLANC: i32 = 336
+pub const PICTURE_PATE_POINT_EAU: i32 = 337
+pub const PICTURE_PATE_POINT_ENCRE: i32 = 338
+pub const PICTURE_PATE_POINT_OR: i32 = 339
+pub const PICTURE_PATE_PV_ROUGE: i32 = 340
+pub const PICTURE_PATE_PV_VERT: i32 = 341
+pub const PICTURE_PATE_RAYONS: i32 = 342
+pub const PICTURE_PATE_TOUCHE: i32 = 343
+pub const PICTURE_PATE_VAGUE: i32 = 344
+pub const PICTURE_PATE_VIE_AMBRE: i32 = 345
+pub const PICTURE_PATE_VIE_ROSE: i32 = 346
+pub const PICTURE_PATE_XP_OR: i32 = 347

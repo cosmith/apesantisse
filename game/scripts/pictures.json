@@ -1,0 +1,143 @@
+{
+  "worlds": [
+    {
+      "id": "ciel",
+      "creatures": {
+        "chauve_souris": [260, 224],
+        "nuage_grognon": [270, 200],
+        "cerf_volant": [334, 394],
+        "ballon_croqueur": [270, 312],
+        "boss_ciel": [568, 562]
+      }
+    },
+    {
+      "id": "volcans",
+      "creatures": {
+        "gluant_lave": [390, 230],
+        "salamandre": [318, 214],
+        "rocher_roulant": [326, 242],
+        "chauve_souris_cendre": [246, 214],
+        "dragon_lave": [520, 424]
+      }
+    },
+    {
+      "id": "espace",
+      "creatures": {
+        "petit_martien": [247, 241],
+        "asteroide_cornu": [263, 227],
+        "robot_sonde": [312, 232],
+        "meduse_etoilee": [340, 249],
+        "pieuvre_cosmique": [514, 542]
+      }
+    },
+    {
+      "id": "sous_terre",
+      "creatures": {
+        "taupe_mineuse": [270, 256],
+        "ver_de_terre": [320, 186],
+        "araignee_de_cristal": [310, 214],
+        "champignon_cracheur": [412, 292],
+        "roi_taupe": [512, 494]
+      }
+    },
+    {
+      "id": "mer",
+      "creatures": {
+        "crabe": [340, 170],
+        "poisson_globe": [322, 270],
+        "anguille": [390, 180],
+        "meduse": [294, 234],
+        "pieuvre_bulles": [540, 450]
+      }
+    },
+    {
+      "id": "glace",
+      "creatures": {
+        "bonhomme_de_neige": [278, 274],
+        "pingouin_glisseur": [312, 170],
+        "loup_des_neiges": [288, 224],
+        "flocon_grognon": [268, 218],
+        "yeti_des_neiges": [458, 512]
+      }
+    },
+    {
+      "id": "jungle",
+      "creatures": {
+        "singe_voleur": [258, 206],
+        "plante_gloutonne": [356, 288],
+        "serpent": [402, 190],
+        "scarabee_cornu": [284, 240],
+        "reine_tournesol": [500, 514]
+      }
+    },
+    {
+      "id": "chateau",
+      "creatures": {
+        "petit_fantome": [264, 234],
+        "armure_hantee": [214, 244],
+        "chandelier": [382, 276],
+        "livre_croqueur": [396, 268],
+        "comte_fantome": [638, 508]
+      }
+    },
+    {
+      "id": "bonbons",
+      "creatures": {
+        "ourson_gelifie": [278, 240],
+        "sucette_sauteuse": [302, 282],
+        "guimauve_molle": [306, 220],
+        "soldat_biscuit": [392, 244],
+        "reine_gateau": [494, 508]
+      }
+    },
+    {
+      "id": "ville",
+      "creatures": {
+        "pigeon_voleur": [244, 233],
+        "poubelle_grognon": [366, 361],
+        "taxi_fou": [374, 188],
+        "robot_balayeur": [434, 257],
+        "gravelius": [574, 582]
+      }
+    }
+  ],
+  "title_pictures": ["accueil_fille", "accueil_garcon", "splash"],
+  "names": {
+    "heros/heros_fille_A": "hero_fille",
+    "heros/heros_fille_B": "heroB_fille",
+    "heros/heros_garcon_A": "hero_garcon",
+    "heros/heros_garcon_B": "heroB_garcon",
+    "heros/heros_portraits": "portraits",
+    "objets/icones_1": "icones",
+    "objets/icones_2": "icones2",
+    "ui/carte/heros_carte_fille": "carte_hero_fille",
+    "ui/carte/heros_carte_garcon": "carte_hero_garcon",
+    "ui/marchand": "marchand_grand",
+    "ui/marchand_etal": "marchand",
+    "ui/plume": "plume_grand",
+    "ui/plume_parle": "plume_ui",
+    "ui/titre_logo": "logo"
+  },
+  "frames": {
+    "accueil_fille": [256],
+    "accueil_garcon": [256],
+    "hero_fille": [280],
+    "heroB_fille": [280],
+    "hero_garcon": [280],
+    "heroB_garcon": [280],
+    "portraits": [256],
+    "chantier_nuage": [360, 280],
+    "chantier_outils": [160],
+    "chantier_plans": [400, 304],
+    "effets": [256],
+    "helice": [104],
+    "icones": [128],
+    "icones2": [128],
+    "carte_hero_fille": [432, 384],
+    "carte_hero_garcon": [432, 384],
+    "marchand_grand": [320],
+    "marchand": [200],
+    "plume_grand": [320],
+    "plume_ui": [192]
+  }
+}

@@ -1,0 +1,127 @@
+// The ten worlds, in the order of the story. The first is open from the start; the last one opens when all the others are finished.
+namespace content
+
+pub fn worlds() -> Vec<World> {
+    [
+        World {
+            id: "ciel", name: "Le Ciel", crystal: 24, is_last: false
+            species: [
+                Species { name: "Chauve-souris", hp: 20.0, damage: 6.0, speed: 100.0, flies: true }
+                Species { name: "Nuage grognon", hp: 10.0, damage: 5.0, speed: 80.0, flies: false }
+                Species { name: "Cerf-volant fou", hp: 30.0, damage: 8.0, speed: 95.0, flies: true }
+                Species { name: "Ballon croqueur", hp: 40.0, damage: 10.0, speed: 55.0, flies: false }
+            ]
+            boss: "le Géant des Tempêtes", color: 0xffe14d, attacks: [.Lightning, .Rain]
+            power: "doubleSaut", power_name: "Double saut", power_text: "Appuyez deux fois sur saut pour sauter encore en l'air !"
+            ground_lines: [0.089, 0.084, 0.095, 0.15, 0.651], decor: ["ciel_maison", "ciel_caisse", "ciel_chaise"]
+        }
+        World {
+            id: "volcans", name: "Les Volcans", crystal: 25, is_last: false
+            species: [
+                Species { name: "Gluant de lave", hp: 20.0, damage: 6.0, speed: 70.0, flies: false }
+                Species { name: "Salamandre", hp: 25.0, damage: 7.0, speed: 110.0, flies: false }
+                Species { name: "Rocher roulant", hp: 45.0, damage: 10.0, speed: 60.0, flies: false }
+                Species { name: "Chauve-souris de cendre", hp: 20.0, damage: 6.0, speed: 105.0, flies: true }
+            ]
+            boss: "le Dragon de Lave", color: 0xff7a2a, attacks: [.Rain, .Wave]
+            power: "hacheFeu", power_name: "Hache de feu", power_text: "Vos coups de hache font plus mal (+5)."
+            ground_lines: [0.091, 0.101, 0.099, 0.087, 0.7], decor: ["volcans_deco_1", "volcans_deco_2", "volcans_deco_3"]
+        }
+        World {
+            id: "espace", name: "L'Espace", crystal: 26, is_last: false
+            species: [
+                Species { name: "Petit martien", hp: 20.0, damage: 6.0, speed: 85.0, flies: false }
+                Species { name: "Astéroïde cornu", hp: 35.0, damage: 8.0, speed: 70.0, flies: true }
+                Species { name: "Robot sonde", hp: 30.0, damage: 7.0, speed: 90.0, flies: true }
+                Species { name: "Méduse étoilée", hp: 25.0, damage: 6.0, speed: 60.0, flies: true }
+            ]
+            boss: "la Pieuvre Cosmique", color: 0x9ffcf2, attacks: [.Lightning, .Rain]
+            power: "superSaut", power_name: "Super saut", power_text: "Vous sautez plus haut qu'avant !"
+            ground_lines: [0.087, 0.094, 0.094, 0.068, 0.034], decor: ["espace_deco_1", "espace_deco_2", "espace_deco_3"]
+        }
+        World {
+            id: "sous_terre", name: "Sous la Terre", crystal: 27, is_last: false
+            species: [
+                Species { name: "Taupe mineuse", hp: 25.0, damage: 7.0, speed: 85.0, flies: false }
+                Species { name: "Ver de terre", hp: 20.0, damage: 6.0, speed: 60.0, flies: false }
+                Species { name: "Araignée de cristal", hp: 30.0, damage: 8.0, speed: 110.0, flies: false }
+                Species { name: "Champignon cracheur", hp: 35.0, damage: 8.0, speed: 50.0, flies: false }
+            ]
+            boss: "le Roi Taupe", color: 0xb8a878, attacks: [.Wave, .Rain]
+            power: "aimant", power_name: "Aimant à trésors", power_text: "L'or et le bois viennent à vous de beaucoup plus loin."
+            ground_lines: [0.058, 0.062, 0.065, 0.079, 0.056], decor: ["sous_terre_deco_1", "sous_terre_deco_2", "sous_terre_deco_3"]
+        }
+        World {
+            id: "mer", name: "La Mer", crystal: 28, is_last: false
+            species: [
+                Species { name: "Crabe grognon", hp: 25.0, damage: 7.0, speed: 90.0, flies: false }
+                Species { name: "Poisson-globe", hp: 30.0, damage: 8.0, speed: 70.0, flies: true }
+                Species { name: "Anguille électrique", hp: 25.0, damage: 8.0, speed: 110.0, flies: true }
+                Species { name: "Méduse", hp: 20.0, damage: 6.0, speed: 60.0, flies: true }
+            ]
+            boss: "la Pieuvre des Bulles", color: 0x9ffcf2, attacks: [.Wave, .Lightning]
+            power: "regen", power_name: "Bulle de soin", power_text: "Vos PV remontent tout seuls, petit à petit."
+            ground_lines: [0.071, 0.073, 0.074, 0.1, 0.049], decor: ["mer_deco_1", "mer_deco_2", "mer_deco_3"]
+        }
+        World {
+            id: "glace", name: "La Glace", crystal: 29, is_last: false
+            species: [
+                Species { name: "Bonhomme de neige", hp: 25.0, damage: 7.0, speed: 70.0, flies: false }
+                Species { name: "Pingouin glisseur", hp: 25.0, damage: 7.0, speed: 120.0, flies: false }
+                Species { name: "Loup des neiges", hp: 35.0, damage: 9.0, speed: 110.0, flies: false }
+                Species { name: "Flocon grognon", hp: 20.0, damage: 6.0, speed: 90.0, flies: true }
+            ]
+            boss: "le Yéti des Neiges", color: 0xb8f4ff, attacks: [.Lightning, .Wave]
+            power: "vitesse", power_name: "Pas glissés", power_text: "Vous courez plus vite !"
+            ground_lines: [0.061, 0.057, 0.061, 0.065, 0.032], decor: ["glace_deco_1", "glace_deco_2", "glace_deco_3"]
+        }
+        World {
+            id: "jungle", name: "La Jungle", crystal: 30, is_last: false
+            species: [
+                Species { name: "Singe voleur", hp: 25.0, damage: 7.0, speed: 110.0, flies: false }
+                Species { name: "Plante gloutonne", hp: 40.0, damage: 9.0, speed: 40.0, flies: false }
+                Species { name: "Serpent", hp: 25.0, damage: 8.0, speed: 80.0, flies: false }
+                Species { name: "Scarabée cornu", hp: 40.0, damage: 9.0, speed: 70.0, flies: false }
+            ]
+            boss: "la Reine Tournesol", color: 0xd8ff6a, attacks: [.Wave, .Rain]
+            power: "volLong", power_name: "Ailes de colibri", power_text: "Les potions de vol durent plus longtemps."
+            ground_lines: [0.175, 0.113, 0.136, 0.115, 0.186], decor: ["jungle_deco_1", "jungle_deco_2", "jungle_deco_3"]
+        }
+        World {
+            id: "chateau", name: "Le Château hanté", crystal: 31, is_last: false
+            species: [
+                Species { name: "Petit fantôme", hp: 20.0, damage: 6.0, speed: 80.0, flies: true }
+                Species { name: "Armure hantée", hp: 40.0, damage: 9.0, speed: 65.0, flies: false }
+                Species { name: "Chandelier", hp: 30.0, damage: 8.0, speed: 60.0, flies: false }
+                Species { name: "Livre croqueur", hp: 25.0, damage: 7.0, speed: 95.0, flies: false }
+            ]
+            boss: "le Comte Fantôme", color: 0xa0ffd0, attacks: [.Lightning, .Rain]
+            power: "peau", power_name: "Peau de fantôme", power_text: "Les monstres vous font moins mal."
+            ground_lines: [0.059, 0.063, 0.06, 0.06, 0.793], decor: ["chateau_deco_1", "chateau_deco_2", "chateau_deco_3"]
+        }
+        World {
+            id: "bonbons", name: "Le Monde des Bonbons", crystal: 32, is_last: false
+            species: [
+                Species { name: "Ourson gélifié", hp: 25.0, damage: 7.0, speed: 85.0, flies: false }
+                Species { name: "Sucette sauteuse", hp: 25.0, damage: 7.0, speed: 100.0, flies: false }
+                Species { name: "Guimauve molle", hp: 35.0, damage: 8.0, speed: 55.0, flies: false }
+                Species { name: "Soldat biscuit", hp: 35.0, damage: 9.0, speed: 80.0, flies: false }
+            ]
+            boss: "la Reine Gâteau", color: 0xff8ac8, attacks: [.Rain, .Wave]
+            power: "tourbillon", power_name: "Coup tourbillon", power_text: "Votre hache frappe devant ET derrière vous."
+            ground_lines: [0.059, 0.052, 0.053, 0.062, 0.049], decor: ["bonbons_deco_1", "bonbons_deco_2", "bonbons_deco_3"]
+        }
+        World {
+            id: "ville", name: "La Ville", crystal: 33, is_last: true
+            species: [
+                Species { name: "Pigeon voleur", hp: 20.0, damage: 6.0, speed: 105.0, flies: true }
+                Species { name: "Poubelle grognon", hp: 45.0, damage: 10.0, speed: 50.0, flies: false }
+                Species { name: "Taxi fou", hp: 35.0, damage: 10.0, speed: 150.0, flies: false }
+                Species { name: "Robot balayeur", hp: 30.0, damage: 8.0, speed: 80.0, flies: false }
+            ]
+            boss: "Gravélius le Flottant", color: 0xc8a0ff, attacks: [.Lightning, .Rain, .Wave]
+            power: "", power_name: "", power_text: ""
+            ground_lines: [0.084, 0.105, 0.099, 0.071, 0.019], decor: ["ville_deco_1", "ville_deco_2", "ville_deco_3"]
+        }
+    ]
+}
