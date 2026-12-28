@@ -2,7 +2,7 @@
 namespace app
 
 // Something to do in a world, at x.
-struct RobotTask { x: f64, skill: RobotSkill, index: u64 }
+@derive(Copy) struct RobotTask { x: f64, skill: RobotSkill, index: u64 }
 // Smash: a tree or a crate. The others: what stands in the way.
 @derive(Copy, Eq) enum RobotSkill { Smash, Build, TakeBoat, ClimbCliff, Fly, SolveCrystalPair, FollowRoute, FollowLantern, TakeLift }
 
@@ -48,7 +48,8 @@ fn Robot.play_world(mut robot: Robot, mut game: Game, world: i32) {
     }
     robot.beat_boss(mut game)
     let seconds = core.round_half_up((game.stage.now - game.level.started_at) / 1000.0)
-    let _ = dbg("${game.level.world_id}: $seconds s, ${game.level.kills} monsters, ${game.level.coins_earned} coins, level ${game.profile.level}, ${robot.knock_outs} knock-outs, ${robot.failures.len()} failures")
+    let gains = "${game.level.kills} monsters, ${game.level.coins_earned} coins, level ${game.profile.level}"
+    let _ = dbg("${game.level.world_id}: $seconds s, $gains, ${robot.knock_outs} knock-outs, ${robot.failures.len()} failures")
 }
 
 fn tasks_from_left_to_right(game: Game) -> Vec<RobotTask> {

@@ -17,7 +17,7 @@ const PATIENCE_MS: f64 = 9000.0
 // ---------- what a hero can do
 
 // How far he gets with one jump, or two if he has the power. Kept a little under the truth.
-struct JumpReach { length: f64, height: f64 }
+@derive(Copy) struct JumpReach { length: f64, height: f64 }
 fn jump_reach(game: Game, i: u64) -> JumpReach {
     let jump = game.level.heroes[i].jump_speed
     let gravity = game.level.plan.gravity
@@ -146,7 +146,7 @@ priv fn Robot.step_off_partner(mut robot: Robot, hero: model.Hero, i: u64, direc
 // ---------- on the ground: walk, wait, or jump
 
 // What is in front of a hero.
-struct PathAhead {
+@derive(Copy) struct PathAhead {
     // Under his next steps.
     ground: bool = false
     // 200 px further, at his height or lower.

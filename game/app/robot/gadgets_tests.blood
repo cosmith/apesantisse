@@ -72,7 +72,7 @@ priv fn Robot.land_on(mut robot: Robot, mut game: Game, shore: model.GroundPlan)
 // ---------- lanterns
 
 // From a lantern to the one on the other side of the void.
-struct LanternCrossing {
+@derive(Copy) struct LanternCrossing {
     lantern: u64
     from_x: f64
     to_x: f64

@@ -2,7 +2,7 @@
 namespace app
 
 const BLOW_INTERVAL_MS: f64 = 380.0
-// He gives up on a monster he cannot hit after a while, and ignores monsters until the second time.
+// After FIGHT_MS without beating a monster, he goes on his way, and fights again from FIGHT_AND_REST_MS.
 const FIGHT_MS: f64 = 3500.0
 const FIGHT_AND_REST_MS: f64 = 6500.0
 

@@ -31,7 +31,7 @@ fn LevelBuilder.crystal_pair(mut level: LevelBuilder, part: CrystalPairPart) {
 }
 
 // A cliff too high for one hero: he climbs on the head of the other, then pulls a lever that makes steps appear.
-// height: 500 with the double jump, up to 590. approach_w: width of the cloud at its foot.
+// height: 500 once they have the double jump, 590 after the world of space, whose power makes them jump higher. approach_w: width of the cloud at its foot.
 @derive(Copy) struct CliffPart { gap: f64, height: f64, approach_w: f64 }
 const CLIFF_FOOT_Y: f64 = 860.0
 const CLIFF_W: f64 = 700.0
