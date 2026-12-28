@@ -117,7 +117,7 @@ fn Jeu.monte_niveau(mut g: Jeu, u: i32) {
     g.cam.cy = HAUTE / 2.0
     g.regarde(g.cam.cx, g.cam.cy)
     g.ouvre(500.0)
-    g.musique(g.n.uid.clone(), 0.0)
+    g.musique(g.n.uid.clone(), 0.8)
     g.ordres.push(.Prepare(g.rang_morceau("boss_${g.n.uid}")))
     g.ordres.push(.Prepare(g.rang_morceau("victoire")))
     g.hud_vit()
