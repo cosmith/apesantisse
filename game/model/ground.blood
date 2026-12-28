@@ -3,7 +3,7 @@ namespace model
 
 // A ground that never moves. You cannot go through a solid one; otherwise you jump up through it and land on it.
 @derive(Copy) pub struct Ground {
-    rect: core.Rect = core.Rect {}
+    pub rect: core.Rect = core.Rect {}
     pub active: bool = true
     pub solid: bool = false
     pub is_plank: bool = false
@@ -12,7 +12,7 @@ namespace model
 
 // A ground that moves: a rock, a boat, the rail of a boat.
 @derive(Copy) pub struct Mover {
-    rect: core.Rect = core.Rect {}
+    pub rect: core.Rect = core.Rect {}
     pub previous_x: f64 = 0.0
     pub previous_y: f64 = 0.0
     pub vx: f64 = 0.0

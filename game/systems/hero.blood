@@ -43,7 +43,7 @@ pub fn model.Level.spawn_hero(mut level: model.Level, mut stage: engine.Stage, p
     level.heroes[i].hp = level.heroes[i].max_hp
 }
 
-// Works out the strength of a hero again, after a purchase or a new level of experience.
+// Works out the strength of a hero from the saved game: at the start of a level, and after a new level of experience.
 pub fn model.Level.refresh_stats(mut level: model.Level, profile: save.Profile, i: u64) {
     level.heroes[i].max_hp = profile.max_hp(i)
     level.heroes[i].damage = profile.damage(i)
