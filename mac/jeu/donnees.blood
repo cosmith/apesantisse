@@ -220,7 +220,7 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "coque_avant", fichier: "objets/coque_avant.webp", w: 392, h: 156, cw: 392, ch: 156, groupe: 0 }
         Fiche { nom: "effets", fichier: "objets/effets.webp", w: 1536, h: 1024, cw: 256, ch: 256, groupe: 0 }
         Fiche { nom: "etal", fichier: "objets/etal.webp", w: 340, h: 330, cw: 340, ch: 330, groupe: 0 }
-        Fiche { nom: "helice", fichier: "objets/helice.webp", w: 104, h: 104, cw: 104, ch: 104, groupe: 0 }
+        Fiche { nom: "helice", fichier: "objets/helice.webp", w: 2496, h: 104, cw: 104, ch: 104, groupe: 0 }
         Fiche { nom: "icones", fichier: "objets/icones_1.webp", w: 1024, h: 1024, cw: 128, ch: 128, groupe: 0 }
         Fiche { nom: "icones2", fichier: "objets/icones_2.webp", w: 1024, h: 768, cw: 128, ch: 128, groupe: 0 }
         Fiche { nom: "panneau", fichier: "objets/panneau.webp", w: 160, h: 170, cw: 160, ch: 170, groupe: 0 }
