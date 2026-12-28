@@ -6,7 +6,7 @@
     <key>CFBundleDisplayName</key><string>Apesantisse</string>
     <key>CFBundleIdentifier</key><string>fr.cosmith.apesantisse</string>
     <key>CFBundleExecutable</key><string>Apesantisse</string>
-    <key>CFBundleIconFile</key><string>icone</string>
+    <key>CFBundleIconFile</key><string>icon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>1.0</string>
     <key>CFBundleVersion</key><string>1</string>
