@@ -1,0 +1,17 @@
+[
+  {"image": "marche_village", "entre": ["marche", "village"], "x": 1815, "y": 1455, "derriere": false},
+  {"image": "atelier_village", "entre": ["atelier", "village"], "x": 1900, "y": 1208, "derriere": true},
+  {"image": "jungle_village", "entre": ["jungle", "village"], "x": 2449, "y": 1330, "derriere": false},
+  {"image": "village_bonbons", "entre": ["village", "bonbons"], "x": 2408, "y": 1694, "derriere": false},
+  {"image": "sous_terre_marche", "entre": ["sous_terre", "marche"], "x": 1268, "y": 1155, "derriere": false},
+  {"image": "marche_ville", "entre": ["marche", "ville"], "x": 1320, "y": 1565, "derriere": false},
+  {"image": "volcans_atelier", "entre": ["volcans", "atelier"], "x": 1818, "y": 805, "derriere": false},
+  {"image": "ciel_sous_terre", "entre": ["ciel", "sous_terre"], "x": 738, "y": 737, "derriere": false},
+  {"image": "ciel_volcans", "entre": ["ciel", "volcans"], "x": 1005, "y": 543, "derriere": false},
+  {"image": "sous_terre_mer", "entre": ["sous_terre", "mer"], "x": 780, "y": 1117, "derriere": false},
+  {"image": "espace_volcans", "entre": ["espace", "volcans"], "x": 2006, "y": 511, "derriere": false},
+  {"image": "espace_glace", "entre": ["espace", "glace"], "x": 2870, "y": 507, "derriere": false},
+  {"image": "glace_jungle", "entre": ["glace", "jungle"], "x": 3059, "y": 842, "derriere": false},
+  {"image": "jungle_chateau", "entre": ["jungle", "chateau"], "x": 3052, "y": 1290, "derriere": false},
+  {"image": "chateau_bonbons", "entre": ["chateau", "bonbons"], "x": 3156, "y": 1661, "derriere": false}
+]

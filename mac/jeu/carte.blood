@@ -7,6 +7,8 @@ const CARTE_H: f64 = 2160.0
 const VILLAGE: [f64; 2] = [0.55 * CARTE_W, 0.69 * CARTE_H]       // le village, au centre
 const ILE_ECH: f64 = 0.68
 const ILE_OY: f64 = 0.42
+const PONT_ECH: f64 = 1.0 / 1.5         // les images des passerelles ont 1,5 pixel par pixel de la carte
+const FLOTTE: f64 = 3000.0               // îles et passerelles montent et descendent ensemble, pour rester accrochées
 const VOYAGE: f64 = 520.0                // vitesse des nuages
 const ECART: f64 = 85.0                  // de chaque côté d'un point d'arrivée
 const PRES: f64 = 330.0                  // à cette distance d'un lieu, on peut y entrer
@@ -73,7 +75,7 @@ fn Jeu.monte_carte(mut g: Jeu, marche: bool) {
     g.cam.bh = CARTE_H
     g.pose(Obj { tex: g.img("carte_fond"), x: CARTE_W / 2.0, y: CARTE_H / 2.0, prof: -1.0 })
     let vil = g.img("ile_village")
-    g.ile(vil, VILLAGE[0], VILLAGE[1], 3000.0, true)
+    g.ile(vil, VILLAGE[0], VILLAGE[1], 2.1, true)
     g.c.terres.push(terre_de(DESSUS_VILLAGE, VILLAGE[0], VILLAGE[1]))
     for k in 0..g.lieux.len() { g.pose_lieu(k) }
     for p in PASSERELLES { g.pose_pont_carte(p) }
@@ -103,9 +105,12 @@ fn Jeu.monte_carte(mut g: Jeu, marche: bool) {
 }
 
 // ---------- le décor
-fn Jeu.ile(mut g: Jeu, tex: Tex, x: f64, y: f64, duree: f64, ouvert: bool) {
-    let id = g.pose(Obj { tex, x, y, oy: ILE_OY, sx: ILE_ECH, sy: ILE_ECH, prof: 2.0, teinte: if ouvert { C_BLANC } else { 0x7a72a8 } })
-    g.bouge(Tw { cible: id, y: y - 10.0, duree, retour: true, encore: -1, courbe: .SinInOut })
+fn Jeu.flotte(mut g: Jeu, id: Id, y: f64) {
+    g.bouge(Tw { cible: id, y: y - 10.0, duree: FLOTTE, retour: true, encore: -1, courbe: .SinInOut })
+}
+fn Jeu.ile(mut g: Jeu, tex: Tex, x: f64, y: f64, prof: f64, ouvert: bool) {
+    let id = g.pose(Obj { tex, x, y, oy: ILE_OY, sx: ILE_ECH, sy: ILE_ECH, prof, teinte: if ouvert { C_BLANC } else { 0x7a72a8 } })
+    g.flotte(id, y)
 }
 fn Jeu.pose_lieu(mut g: Jeu, k: u64) {
     let (x, y) = lieu_xy(g.lieux[k])
@@ -146,8 +151,7 @@ fn Jeu.pose_lieu(mut g: Jeu, k: u64) {
     if !ouvert { g.pose(Obj { x: -w / 2.0 - 2.0, y: -4.0, sx: 0.5, sy: 0.5, parent: b, ..g.icone("cadenas") }) }
     // l'île
     let tex = Tex { s: .Image, a: g.lieux[k].ile }
-    let duree = 2600.0 + g.alea() * 1200.0
-    g.ile(tex, x, y, duree, ouvert)
+    g.ile(tex, x, y, 2.0, ouvert)
     if ouvert { g.c.terres.push(terre_de(g.lieux[k].dessus, x, y)) }
     if fait {
         let d = g.pose(Obj { tex: g.img("drapeau_cristal"), x: x + 170.0, y: y + 40.0, oy: 1.0, sx: 0.55, sy: 0.55, prof: 4.0 })
@@ -166,24 +170,11 @@ fn Jeu.eclaire(mut g: Jeu, k: u64, pres: bool) {
     let o = g.c.ouverts[k]
     g.opaque(g.c.lueurs[k], if pres { if o { 0.6 } else { 0.2 } } else if o { 0.28 } else { 0.12 })
 }
-fn Jeu.pose_pont_carte(mut g: Jeu, p: [i32; 2]) {
-    let xs = [VILLAGE[0], VILLAGE[0]]
-    let ys = [VILLAGE[1], VILLAGE[1]]
-    for q in 0..2u64 {
-        if p[q] < 0 { continue }
-        let k = p[q].to_u64()
-        if !g.c.ouverts[k] { return }
-        let (x, y) = lieu_xy(g.lieux[k])
-        xs[q] = x
-        ys[q] = y
-    }
-    let dx = xs[1] - xs[0]
-    let dy = ys[1] - ys[0]
-    let rot = dy.atan2(dx)
-    let id = g.pose(Obj { tex: g.img("passerelle"), x: (xs[0] + xs[1]) / 2.0, y: (ys[0] + ys[1]) / 2.0 + 40.0, rot, renverse: rot.abs() > std.f64.PI / 2.0, prof: 1.5 })
-    let i = g.ix(id)
-    g.o[i].sx = max2(160.0, dist(dx, dy) - 420.0) / g.o[i].w
-    g.o[i].sy = 120.0 / g.o[i].h
+// Chaque passerelle a sa propre image, à sa taille : elle n'est ni étirée, ni tournée. Elle n'est là que si ses deux îles sont ouvertes.
+fn Jeu.pose_pont_carte(mut g: Jeu, p: Passerelle) {
+    for k in [p.a, p.b] { if k >= 0 && !g.c.ouverts[k.to_u64()] { return } }
+    let id = g.pose(Obj { tex: Tex { s: .Image, a: p.image }, x: p.x, y: p.y, sx: PONT_ECH, sy: PONT_ECH, prof: if p.derriere { 2.05 } else { 2.2 } })
+    g.flotte(id, p.y)
 }
 
 // ---------- les bandeaux

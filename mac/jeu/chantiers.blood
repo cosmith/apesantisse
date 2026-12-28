@@ -273,8 +273,8 @@ fn Jeu.pose_passerelle(mut g: Jeu, p: PlanPont) {
     let o = g.decor("passerelle", g.ligne(4))
     let e = (p.w + 40.0) / g.largeur_de(o.tex)
     let base = Obj { x: p.x - 20.0, y: p.y, ox: 0.0, sx: e, sy: e, ..o }
-    let f = g.fantome(Obj { prof: 7.5, ..base })
-    let img = g.pose(Obj { prof: 8.0, ..base })
+    let f = g.fantome(Obj { prof: P_PONT - 0.1, ..base })
+    let img = g.pose(Obj { prof: P_PONT, ..base })
     let q = g.pose_panneau(Chantier { k: .Passerelle, px: p.panneau, y: p.y, x: p.x, w: p.w, bois: BOIS_PASSERELLE, s0, sn: n, fantomes: [f, Id {}, Id {}], img: [img, Id {}] }, "pont")
     g.coupe_a(q, 0.0)
 }
@@ -283,7 +283,7 @@ fn Jeu.pose_petit(mut g: Jeu, k: Ouvrage, p: PlanPont) {
     let nom = if k == .Tremplin { "tremplin" } else { "feu" }
     let e = if k == .Tremplin { 1.3 } else { 1.1 }
     let base = Obj { x: p.x, y: p.y + 14.0, oy: 0.92, sx: e, sy: e, ..g.icone(nom) }
-    let lueur = if k == .Feu { g.lueur(p.x, p.y - 50.0, 0xffa040, 1.1, 0.0, 6.3) } else { Id {} }
+    let lueur = if k == .Feu { g.lueur(p.x, p.y - 50.0, 0xffa040, 1.1, 0.0, P_LUEUR) } else { Id {} }
     let f = g.fantome(Obj { prof: 6.4, ..base })
     let img = g.pose(Obj { prof: 6.5, ..base })
     let c = Chantier { k, px: p.panneau, y: p.y, x: p.x, bois: if k == .Feu { BOIS_FEU } else { BOIS_TREMPLIN }, clous: if k == .Feu { 0 } else { CLOUS_TREMPLIN }, fantomes: [f, Id {}, Id {}], img: [img, Id {}], lueur }
@@ -349,6 +349,7 @@ fn Jeu.feu_vit(mut g: Jeu, q: u64) {
     mat_mis: bool = false
     voile: Id = Id {}
     helice: Id = Id {}
+    tour: f64 = 0.0                // la case de l'hélice
     lampe: Id = Id {}
     lueur: Id = Id {}
     etat: Quai = .Chantier
@@ -397,7 +398,8 @@ fn Jeu.pose_bateau(mut g: Jeu, p: PlanBateau) {
     let voile = Obj { tex: g.img("voile"), x: cx + 10.0, y: p.y - VOILE_HAUT }
     let f3 = g.fantome(Obj { prof: 8.4, ..voile })
     b.voile = g.pose(Obj { prof: 8.6, visible: false, ..voile })
-    b.helice = g.pose(Obj { tex: g.img("helice"), x: cx - p.w / 2.0 + 10.0, y: p.y + 10.0, prof: 9.1, visible: false })
+    // derrière la coque : seul son arbre y entre, les pales tournent en dehors
+    b.helice = g.pose(Obj { tex: g.img("helice"), x: cx - p.w / 2.0 + 1.0, y: y + 26.0, prof: 8.15, visible: false })
     b.lampe = g.pose(Obj { x: cx + p.w / 2.0 - 2.0, y: p.y - 26.0, sx: 0.4, sy: 0.4, prof: 20.6, visible: false, ..g.icone("lanterne") })
     b.lueur = g.lueur(cx, p.y + 120.0, C_EAU, 1.5, 0.0, 7.0)
     let o = g.ix(b.lueur)
@@ -571,13 +573,18 @@ fn Jeu.habille_bateau(mut g: Jeu, vx: f64) {
     let t = g.t
     g.place(b.mat, x + 10.0, b.y + 4.0)
     g.place(b.voile, x + 10.0, b.y - VOILE_HAUT)
-    g.place(b.helice, x - b.w / 2.0 + 10.0, b.y + 10.0)
+    g.place(b.helice, x - b.w / 2.0 + 1.0, b.y + 32.0)
     g.place(b.lampe, x + b.w / 2.0 - 2.0, b.y - 26.0)
     g.place(b.lueur, x, b.y + 120.0)
     let v = g.ix(b.voile)
     g.o[v].rot = rad(-vx / 300.0 * 4.0 + (t / 700.0).sin() * 1.2)
     let h = g.ix(b.helice)
-    g.o[h].rot += rad(if vx != 0.0 { 26.0 } else { 3.0 })
+    // Vue de côté, elle tourne autour de son arbre : 24 cases pour un tiers de tour (ses trois pales sont pareilles).
+    let tour = b.tour + (if vx != 0.0 { vx / 300.0 * 3.0 } else { 0.4 })
+    if tour >= 24.0 { tour -= 24.0 }
+    if tour < 0.0 { tour += 24.0 }
+    g.n.bat.tour = tour
+    g.o[h].cadre = min2(23.0, tour.floor()).to_i32()
     let l = g.ix(b.lampe)
     g.o[l].rot = rad((t / 500.0).sin() * 6.0 - vx / 300.0 * 8.0)
     g.opaque(b.lueur, 0.26 + (t / 300.0).sin() * 0.07 + (if vx != 0.0 { 0.12 } else { 0.0 }))

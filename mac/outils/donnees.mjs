@@ -11,7 +11,7 @@ const { UNIVERSES } = await lire('universes.js');
 const { CREATURES3D } = await lire('creatures3d.js');
 const { ITEMS, RECIPES, TOOLS } = await lire('items.js');
 const { CLAY_PIECES } = await lire('ui/clayPieces.js');
-const { PLACES, BRIDGES, openedBy } = await lire('worldmap.js');
+const { PLACES, openedBy } = await lire('worldmap.js');
 const { TRACKS } = await lire('tracks.js');
 
 const s = (t) => '"' + String(t ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\$/g, '\\$').replace(/\n/g, '\\n') + '"';
@@ -28,7 +28,7 @@ function taille(file) {
 const COMMUN = 0, INTRO = 20, ACCUEIL = 21, UN = 1;   // UN + rang de l'univers
 const CASES = {
   hero_garcon: [280], heroB_garcon: [280], hero_fille: [280], heroB_fille: [280], carte_hero_garcon: [432, 384], carte_hero_fille: [432, 384],
-  effets: [256], portraits: [256], icones: [128], icones2: [128], plume_ui: [192], marchand: [200], accueil_garcon: [256], accueil_fille: [256],
+  effets: [256], portraits: [256], icones: [128], icones2: [128], plume_ui: [192], marchand: [200], accueil_garcon: [256], accueil_fille: [256], helice: [104],
 };
 const NOMS = {
   'heros/heros_garcon_A': 'hero_garcon', 'heros/heros_garcon_B': 'heroB_garcon', 'heros/heros_fille_A': 'hero_fille', 'heros/heros_fille_B': 'heroB_fille',
@@ -142,7 +142,11 @@ for (const p of PLACES) {
 out.push('    ]', '}', '');
 const lieu = (id) => PLACES.findIndex(p => p.id === id);   // -1 : le village
 out.push(`pub const DESSUS_VILLAGE: [f64; 4] = [${LAND.village.map(f).join(', ')}]`);
-out.push(`pub const PASSERELLES: [[i32; 2]; ${BRIDGES.length}] = [${BRIDGES.map(([a, b]) => `[${lieu(a)}, ${lieu(b)}]`).join(', ')}]`, '');
+// Une image par passerelle, modelée entre ses deux îles (voir mac/outils/passerelles.json) : sa place est celle du milieu de l'image.
+const PONTS = JSON.parse(readFileSync(join(RACINE, 'mac/outils/passerelles.json'), 'utf8'));
+out.push(`pub const PASSERELLES: [Passerelle; ${PONTS.length}] = [`);
+PONTS.forEach((p, i) => out.push(`    Passerelle { image: ${rang('pont_' + p.image)}, a: ${lieu(p.entre[0])}, b: ${lieu(p.entre[1])}, x: ${f(p.x)}, y: ${f(p.y)}, derriere: ${!!p.derriere} }${i < PONTS.length - 1 ? ',' : ''}`));
+out.push(']', '');
 
 out.push('pub fn morceaux() -> Vec<Morceau> {', '    [');
 for (const [n, t] of Object.entries(TRACKS)) out.push(`        Morceau { nom: ${s(n)}, secondes: ${f(t.seconds)}, danger: ${t.danger} }`);
