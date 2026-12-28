@@ -117,7 +117,7 @@ fn Jeu.frappe_arbre(mut g: Jeu, k: u64) {
 }
 fn Jeu.souche(mut g: Jeu, k: u64) {
     let c = g.n.cibles[k]
-    let s = g.decor("souche", 0.95)
+    let s = g.decor("souche", 1.0)
     g.montre(c.id, s.tex, 0)
     let o = g.ix(c.id)
     g.o[o].oy = s.oy

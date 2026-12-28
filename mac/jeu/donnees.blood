@@ -51,9 +51,9 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "bonbons_nuage_grand", fichier: "decors/plateformes/bonbons_nuage_grand.webp", w: 460, h: 169, cw: 460, ch: 169, groupe: 9 }
         Fiche { nom: "bonbons_nuage_moyen", fichier: "decors/plateformes/bonbons_nuage_moyen.webp", w: 374, h: 211, cw: 374, ch: 211, groupe: 9 }
         Fiche { nom: "bonbons_nuage_petit", fichier: "decors/plateformes/bonbons_nuage_petit.webp", w: 291, h: 209, cw: 291, ch: 209, groupe: 9 }
-        Fiche { nom: "bonbons_passerelle", fichier: "decors/plateformes/bonbons_passerelle.webp", w: 854, h: 133, cw: 854, ch: 133, groupe: 9 }
+        Fiche { nom: "bonbons_passerelle", fichier: "decors/plateformes/bonbons_passerelle.webp", w: 960, h: 81, cw: 960, ch: 81, groupe: 9 }
         Fiche { nom: "bonbons_rocher", fichier: "decors/plateformes/bonbons_rocher.webp", w: 400, h: 192, cw: 400, ch: 192, groupe: 9 }
-        Fiche { nom: "bonbons_souche", fichier: "decors/plateformes/bonbons_souche.webp", w: 178, h: 150, cw: 178, ch: 150, groupe: 9 }
+        Fiche { nom: "bonbons_souche", fichier: "decors/plateformes/bonbons_souche.webp", w: 178, h: 141, cw: 178, ch: 141, groupe: 9 }
         Fiche { nom: "chateau_arbre", fichier: "decors/plateformes/chateau_arbre.webp", w: 368, h: 442, cw: 368, ch: 442, groupe: 8 }
         Fiche { nom: "chateau_caisse", fichier: "decors/plateformes/chateau_caisse.webp", w: 202, h: 192, cw: 202, ch: 192, groupe: 8 }
         Fiche { nom: "chateau_deco_1", fichier: "decors/plateformes/chateau_deco_1.webp", w: 227, h: 285, cw: 227, ch: 285, groupe: 8 }
@@ -62,9 +62,9 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "chateau_nuage_grand", fichier: "decors/plateformes/chateau_nuage_grand.webp", w: 460, h: 169, cw: 460, ch: 169, groupe: 8 }
         Fiche { nom: "chateau_nuage_moyen", fichier: "decors/plateformes/chateau_nuage_moyen.webp", w: 339, h: 159, cw: 339, ch: 159, groupe: 8 }
         Fiche { nom: "chateau_nuage_petit", fichier: "decors/plateformes/chateau_nuage_petit.webp", w: 264, h: 149, cw: 264, ch: 149, groupe: 8 }
-        Fiche { nom: "chateau_passerelle", fichier: "decors/plateformes/chateau_passerelle.webp", w: 942, h: 226, cw: 942, ch: 226, groupe: 8 }
+        Fiche { nom: "chateau_passerelle", fichier: "decors/plateformes/chateau_passerelle.webp", w: 960, h: 213, cw: 960, ch: 213, groupe: 8 }
         Fiche { nom: "chateau_rocher", fichier: "decors/plateformes/chateau_rocher.webp", w: 325, h: 283, cw: 325, ch: 283, groupe: 8 }
-        Fiche { nom: "chateau_souche", fichier: "decors/plateformes/chateau_souche.webp", w: 232, h: 164, cw: 232, ch: 164, groupe: 8 }
+        Fiche { nom: "chateau_souche", fichier: "decors/plateformes/chateau_souche.webp", w: 232, h: 113, cw: 232, ch: 113, groupe: 8 }
         Fiche { nom: "ciel_arbre", fichier: "decors/plateformes/ciel_arbre.webp", w: 194, h: 218, cw: 194, ch: 218, groupe: 1 }
         Fiche { nom: "ciel_caisse", fichier: "decors/plateformes/ciel_caisse.webp", w: 197, h: 192, cw: 197, ch: 192, groupe: 1 }
         Fiche { nom: "ciel_chaise", fichier: "decors/plateformes/ciel_chaise.webp", w: 154, h: 213, cw: 154, ch: 213, groupe: 1 }
@@ -72,9 +72,9 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "ciel_nuage_grand", fichier: "decors/plateformes/ciel_nuage_grand.webp", w: 460, h: 168, cw: 460, ch: 168, groupe: 1 }
         Fiche { nom: "ciel_nuage_moyen", fichier: "decors/plateformes/ciel_nuage_moyen.webp", w: 380, h: 178, cw: 380, ch: 178, groupe: 1 }
         Fiche { nom: "ciel_nuage_petit", fichier: "decors/plateformes/ciel_nuage_petit.webp", w: 300, h: 158, cw: 300, ch: 158, groupe: 1 }
-        Fiche { nom: "ciel_passerelle", fichier: "decors/plateformes/ciel_passerelle.webp", w: 685, h: 149, cw: 685, ch: 149, groupe: 1 }
+        Fiche { nom: "ciel_passerelle", fichier: "decors/plateformes/ciel_passerelle.webp", w: 960, h: 146, cw: 960, ch: 146, groupe: 1 }
         Fiche { nom: "ciel_rocher", fichier: "decors/plateformes/ciel_rocher.webp", w: 400, h: 226, cw: 400, ch: 226, groupe: 1 }
-        Fiche { nom: "ciel_souche", fichier: "decors/plateformes/ciel_souche.webp", w: 218, h: 172, cw: 218, ch: 172, groupe: 1 }
+        Fiche { nom: "ciel_souche", fichier: "decors/plateformes/ciel_souche.webp", w: 218, h: 124, cw: 218, ch: 124, groupe: 1 }
         Fiche { nom: "espace_arbre", fichier: "decors/plateformes/espace_arbre.webp", w: 254, h: 271, cw: 254, ch: 271, groupe: 3 }
         Fiche { nom: "espace_caisse", fichier: "decors/plateformes/espace_caisse.webp", w: 202, h: 192, cw: 202, ch: 192, groupe: 3 }
         Fiche { nom: "espace_deco_1", fichier: "decors/plateformes/espace_deco_1.webp", w: 176, h: 265, cw: 176, ch: 265, groupe: 3 }
@@ -83,9 +83,9 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "espace_nuage_grand", fichier: "decors/plateformes/espace_nuage_grand.webp", w: 460, h: 173, cw: 460, ch: 173, groupe: 3 }
         Fiche { nom: "espace_nuage_moyen", fichier: "decors/plateformes/espace_nuage_moyen.webp", w: 372, h: 191, cw: 372, ch: 191, groupe: 3 }
         Fiche { nom: "espace_nuage_petit", fichier: "decors/plateformes/espace_nuage_petit.webp", w: 276, h: 181, cw: 276, ch: 181, groupe: 3 }
-        Fiche { nom: "espace_passerelle", fichier: "decors/plateformes/espace_passerelle.webp", w: 685, h: 122, cw: 685, ch: 122, groupe: 3 }
+        Fiche { nom: "espace_passerelle", fichier: "decors/plateformes/espace_passerelle.webp", w: 960, h: 119, cw: 960, ch: 119, groupe: 3 }
         Fiche { nom: "espace_rocher", fichier: "decors/plateformes/espace_rocher.webp", w: 386, h: 207, cw: 386, ch: 207, groupe: 3 }
-        Fiche { nom: "espace_souche", fichier: "decors/plateformes/espace_souche.webp", w: 237, h: 138, cw: 237, ch: 138, groupe: 3 }
+        Fiche { nom: "espace_souche", fichier: "decors/plateformes/espace_souche.webp", w: 237, h: 84, cw: 237, ch: 84, groupe: 3 }
         Fiche { nom: "glace_arbre", fichier: "decors/plateformes/glace_arbre.webp", w: 385, h: 495, cw: 385, ch: 495, groupe: 6 }
         Fiche { nom: "glace_caisse", fichier: "decors/plateformes/glace_caisse.webp", w: 171, h: 192, cw: 171, ch: 192, groupe: 6 }
         Fiche { nom: "glace_deco_1", fichier: "decors/plateformes/glace_deco_1.webp", w: 283, h: 195, cw: 283, ch: 195, groupe: 6 }
@@ -94,9 +94,9 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "glace_nuage_grand", fichier: "decors/plateformes/glace_nuage_grand.webp", w: 460, h: 196, cw: 460, ch: 196, groupe: 6 }
         Fiche { nom: "glace_nuage_moyen", fichier: "decors/plateformes/glace_nuage_moyen.webp", w: 379, h: 212, cw: 379, ch: 212, groupe: 6 }
         Fiche { nom: "glace_nuage_petit", fichier: "decors/plateformes/glace_nuage_petit.webp", w: 284, h: 196, cw: 284, ch: 196, groupe: 6 }
-        Fiche { nom: "glace_passerelle", fichier: "decors/plateformes/glace_passerelle.webp", w: 969, h: 192, cw: 969, ch: 192, groupe: 6 }
+        Fiche { nom: "glace_passerelle", fichier: "decors/plateformes/glace_passerelle.webp", w: 960, h: 157, cw: 960, ch: 157, groupe: 6 }
         Fiche { nom: "glace_rocher", fichier: "decors/plateformes/glace_rocher.webp", w: 328, h: 199, cw: 328, ch: 199, groupe: 6 }
-        Fiche { nom: "glace_souche", fichier: "decors/plateformes/glace_souche.webp", w: 233, h: 151, cw: 233, ch: 151, groupe: 6 }
+        Fiche { nom: "glace_souche", fichier: "decors/plateformes/glace_souche.webp", w: 233, h: 105, cw: 233, ch: 105, groupe: 6 }
         Fiche { nom: "jungle_arbre", fichier: "decors/plateformes/jungle_arbre.webp", w: 357, h: 420, cw: 357, ch: 420, groupe: 7 }
         Fiche { nom: "jungle_caisse", fichier: "decors/plateformes/jungle_caisse.webp", w: 200, h: 193, cw: 200, ch: 193, groupe: 7 }
         Fiche { nom: "jungle_deco_1", fichier: "decors/plateformes/jungle_deco_1.webp", w: 160, h: 232, cw: 160, ch: 232, groupe: 7 }
@@ -105,9 +105,9 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "jungle_nuage_grand", fichier: "decors/plateformes/jungle_nuage_grand.webp", w: 460, h: 200, cw: 460, ch: 200, groupe: 7 }
         Fiche { nom: "jungle_nuage_moyen", fichier: "decors/plateformes/jungle_nuage_moyen.webp", w: 380, h: 203, cw: 380, ch: 203, groupe: 7 }
         Fiche { nom: "jungle_nuage_petit", fichier: "decors/plateformes/jungle_nuage_petit.webp", w: 276, h: 206, cw: 276, ch: 206, groupe: 7 }
-        Fiche { nom: "jungle_passerelle", fichier: "decors/plateformes/jungle_passerelle.webp", w: 1002, h: 134, cw: 1002, ch: 134, groupe: 7 }
+        Fiche { nom: "jungle_passerelle", fichier: "decors/plateformes/jungle_passerelle.webp", w: 960, h: 70, cw: 960, ch: 70, groupe: 7 }
         Fiche { nom: "jungle_rocher", fichier: "decors/plateformes/jungle_rocher.webp", w: 400, h: 174, cw: 400, ch: 174, groupe: 7 }
-        Fiche { nom: "jungle_souche", fichier: "decors/plateformes/jungle_souche.webp", w: 161, h: 105, cw: 161, ch: 105, groupe: 7 }
+        Fiche { nom: "jungle_souche", fichier: "decors/plateformes/jungle_souche.webp", w: 161, h: 74, cw: 161, ch: 74, groupe: 7 }
         Fiche { nom: "mer_arbre", fichier: "decors/plateformes/mer_arbre.webp", w: 355, h: 408, cw: 355, ch: 408, groupe: 5 }
         Fiche { nom: "mer_caisse", fichier: "decors/plateformes/mer_caisse.webp", w: 199, h: 193, cw: 199, ch: 193, groupe: 5 }
         Fiche { nom: "mer_deco_1", fichier: "decors/plateformes/mer_deco_1.webp", w: 184, h: 243, cw: 184, ch: 243, groupe: 5 }
@@ -116,9 +116,9 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "mer_nuage_grand", fichier: "decors/plateformes/mer_nuage_grand.webp", w: 460, h: 196, cw: 460, ch: 196, groupe: 5 }
         Fiche { nom: "mer_nuage_moyen", fichier: "decors/plateformes/mer_nuage_moyen.webp", w: 380, h: 191, cw: 380, ch: 191, groupe: 5 }
         Fiche { nom: "mer_nuage_petit", fichier: "decors/plateformes/mer_nuage_petit.webp", w: 300, h: 176, cw: 300, ch: 176, groupe: 5 }
-        Fiche { nom: "mer_passerelle", fichier: "decors/plateformes/mer_passerelle.webp", w: 685, h: 107, cw: 685, ch: 107, groupe: 5 }
+        Fiche { nom: "mer_passerelle", fichier: "decors/plateformes/mer_passerelle.webp", w: 960, h: 103, cw: 960, ch: 103, groupe: 5 }
         Fiche { nom: "mer_rocher", fichier: "decors/plateformes/mer_rocher.webp", w: 400, h: 201, cw: 400, ch: 201, groupe: 5 }
-        Fiche { nom: "mer_souche", fichier: "decors/plateformes/mer_souche.webp", w: 198, h: 159, cw: 198, ch: 159, groupe: 5 }
+        Fiche { nom: "mer_souche", fichier: "decors/plateformes/mer_souche.webp", w: 198, h: 116, cw: 198, ch: 116, groupe: 5 }
         Fiche { nom: "sous_terre_arbre", fichier: "decors/plateformes/sous_terre_arbre.webp", w: 195, h: 234, cw: 195, ch: 234, groupe: 4 }
         Fiche { nom: "sous_terre_caisse", fichier: "decors/plateformes/sous_terre_caisse.webp", w: 202, h: 193, cw: 202, ch: 193, groupe: 4 }
         Fiche { nom: "sous_terre_deco_1", fichier: "decors/plateformes/sous_terre_deco_1.webp", w: 219, h: 203, cw: 219, ch: 203, groupe: 4 }
@@ -127,9 +127,9 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "sous_terre_nuage_grand", fichier: "decors/plateformes/sous_terre_nuage_grand.webp", w: 460, h: 171, cw: 460, ch: 171, groupe: 4 }
         Fiche { nom: "sous_terre_nuage_moyen", fichier: "decors/plateformes/sous_terre_nuage_moyen.webp", w: 380, h: 192, cw: 380, ch: 192, groupe: 4 }
         Fiche { nom: "sous_terre_nuage_petit", fichier: "decors/plateformes/sous_terre_nuage_petit.webp", w: 289, h: 170, cw: 289, ch: 170, groupe: 4 }
-        Fiche { nom: "sous_terre_passerelle", fichier: "decors/plateformes/sous_terre_passerelle.webp", w: 685, h: 93, cw: 685, ch: 93, groupe: 4 }
+        Fiche { nom: "sous_terre_passerelle", fichier: "decors/plateformes/sous_terre_passerelle.webp", w: 960, h: 72, cw: 960, ch: 72, groupe: 4 }
         Fiche { nom: "sous_terre_rocher", fichier: "decors/plateformes/sous_terre_rocher.webp", w: 349, h: 177, cw: 349, ch: 177, groupe: 4 }
-        Fiche { nom: "sous_terre_souche", fichier: "decors/plateformes/sous_terre_souche.webp", w: 226, h: 173, cw: 226, ch: 173, groupe: 4 }
+        Fiche { nom: "sous_terre_souche", fichier: "decors/plateformes/sous_terre_souche.webp", w: 226, h: 133, cw: 226, ch: 133, groupe: 4 }
         Fiche { nom: "ville_arbre", fichier: "decors/plateformes/ville_arbre.webp", w: 372, h: 521, cw: 372, ch: 521, groupe: 10 }
         Fiche { nom: "ville_caisse", fichier: "decors/plateformes/ville_caisse.webp", w: 204, h: 193, cw: 204, ch: 193, groupe: 10 }
         Fiche { nom: "ville_deco_1", fichier: "decors/plateformes/ville_deco_1.webp", w: 175, h: 199, cw: 175, ch: 199, groupe: 10 }
@@ -138,9 +138,9 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "ville_nuage_grand", fichier: "decors/plateformes/ville_nuage_grand.webp", w: 460, h: 237, cw: 460, ch: 237, groupe: 10 }
         Fiche { nom: "ville_nuage_moyen", fichier: "decors/plateformes/ville_nuage_moyen.webp", w: 380, h: 190, cw: 380, ch: 190, groupe: 10 }
         Fiche { nom: "ville_nuage_petit", fichier: "decors/plateformes/ville_nuage_petit.webp", w: 285, h: 202, cw: 285, ch: 202, groupe: 10 }
-        Fiche { nom: "ville_passerelle", fichier: "decors/plateformes/ville_passerelle.webp", w: 936, h: 249, cw: 936, ch: 249, groupe: 10 }
+        Fiche { nom: "ville_passerelle", fichier: "decors/plateformes/ville_passerelle.webp", w: 960, h: 215, cw: 960, ch: 215, groupe: 10 }
         Fiche { nom: "ville_rocher", fichier: "decors/plateformes/ville_rocher.webp", w: 332, h: 281, cw: 332, ch: 281, groupe: 10 }
-        Fiche { nom: "ville_souche", fichier: "decors/plateformes/ville_souche.webp", w: 219, h: 161, cw: 219, ch: 161, groupe: 10 }
+        Fiche { nom: "ville_souche", fichier: "decors/plateformes/ville_souche.webp", w: 219, h: 131, cw: 219, ch: 131, groupe: 10 }
         Fiche { nom: "volcans_arbre", fichier: "decors/plateformes/volcans_arbre.webp", w: 209, h: 244, cw: 209, ch: 244, groupe: 2 }
         Fiche { nom: "volcans_caisse", fichier: "decors/plateformes/volcans_caisse.webp", w: 204, h: 193, cw: 204, ch: 193, groupe: 2 }
         Fiche { nom: "volcans_deco_1", fichier: "decors/plateformes/volcans_deco_1.webp", w: 304, h: 300, cw: 304, ch: 300, groupe: 2 }
@@ -149,9 +149,9 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "volcans_nuage_grand", fichier: "decors/plateformes/volcans_nuage_grand.webp", w: 460, h: 165, cw: 460, ch: 165, groupe: 2 }
         Fiche { nom: "volcans_nuage_moyen", fichier: "decors/plateformes/volcans_nuage_moyen.webp", w: 375, h: 188, cw: 375, ch: 188, groupe: 2 }
         Fiche { nom: "volcans_nuage_petit", fichier: "decors/plateformes/volcans_nuage_petit.webp", w: 290, h: 181, cw: 290, ch: 181, groupe: 2 }
-        Fiche { nom: "volcans_passerelle", fichier: "decors/plateformes/volcans_passerelle.webp", w: 685, h: 199, cw: 685, ch: 199, groupe: 2 }
+        Fiche { nom: "volcans_passerelle", fichier: "decors/plateformes/volcans_passerelle.webp", w: 960, h: 280, cw: 960, ch: 280, groupe: 2 }
         Fiche { nom: "volcans_rocher", fichier: "decors/plateformes/volcans_rocher.webp", w: 400, h: 254, cw: 400, ch: 254, groupe: 2 }
-        Fiche { nom: "volcans_souche", fichier: "decors/plateformes/volcans_souche.webp", w: 218, h: 169, cw: 218, ch: 169, groupe: 2 }
+        Fiche { nom: "volcans_souche", fichier: "decors/plateformes/volcans_souche.webp", w: 218, h: 109, cw: 218, ch: 109, groupe: 2 }
         Fiche { nom: "accueil_fille", fichier: "heros/accueil_fille.webp", w: 3072, h: 256, cw: 256, ch: 256, groupe: 21 }
         Fiche { nom: "accueil_garcon", fichier: "heros/accueil_garcon.webp", w: 3072, h: 256, cw: 256, ch: 256, groupe: 21 }
         Fiche { nom: "hero_fille", fichier: "heros/heros_fille_A.webp", w: 2520, h: 2800, cw: 280, ch: 280, groupe: 0 }
@@ -332,70 +332,70 @@ pub fn univers() -> Vec<Univers> {
             especes: [Espece { nom: "Chauve-souris", pv: 20.0, degats: 6.0, vitesse: 100.0, vole: true }, Espece { nom: "Nuage grognon", pv: 10.0, degats: 5.0, vitesse: 80.0, vole: false }, Espece { nom: "Cerf-volant fou", pv: 30.0, degats: 8.0, vitesse: 95.0, vole: true }, Espece { nom: "Ballon croqueur", pv: 40.0, degats: 10.0, vitesse: 55.0, vole: false }]
             boss: "le Géant des Tempêtes", couleur: 0xffe14d, attaques: [.Eclair, .Pluie]
             pouvoir: "doubleSaut", pouvoir_nom: "Double saut", pouvoir_texte: "Appuyez deux fois sur saut pour sauter encore en l'air !"
-            lignes: [0.089, 0.084, 0.095, 0.15, 0.62], decor: ["ciel_maison", "ciel_caisse", "ciel_chaise"]
+            lignes: [0.089, 0.084, 0.095, 0.15, 0.651], decor: ["ciel_maison", "ciel_caisse", "ciel_chaise"]
         }
         Univers {
             id: "volcans", nom: "Les Volcans", cristal: 25, dernier: false, route: "tresor mover duo bridge combat fly hops cliff hops"
             especes: [Espece { nom: "Gluant de lave", pv: 20.0, degats: 6.0, vitesse: 70.0, vole: false }, Espece { nom: "Salamandre", pv: 25.0, degats: 7.0, vitesse: 110.0, vole: false }, Espece { nom: "Rocher roulant", pv: 45.0, degats: 10.0, vitesse: 60.0, vole: false }, Espece { nom: "Chauve-souris de cendre", pv: 20.0, degats: 6.0, vitesse: 105.0, vole: true }]
             boss: "le Dragon de Lave", couleur: 0xff7a2a, attaques: [.Pluie, .Vague]
             pouvoir: "hacheFeu", pouvoir_nom: "Hache de feu", pouvoir_texte: "Vos coups de hache font plus mal (+5)."
-            lignes: [0.091, 0.101, 0.099, 0.087, 0.81], decor: ["volcans_deco_1", "volcans_deco_2", "volcans_deco_3"]
+            lignes: [0.091, 0.101, 0.099, 0.087, 0.7], decor: ["volcans_deco_1", "volcans_deco_2", "volcans_deco_3"]
         }
         Univers {
             id: "espace", nom: "L'Espace", cristal: 26, dernier: false, route: "fly hops duo tresor mover combat fly champ mover"
             especes: [Espece { nom: "Petit martien", pv: 20.0, degats: 6.0, vitesse: 85.0, vole: false }, Espece { nom: "Astéroïde cornu", pv: 35.0, degats: 8.0, vitesse: 70.0, vole: true }, Espece { nom: "Robot sonde", pv: 30.0, degats: 7.0, vitesse: 90.0, vole: true }, Espece { nom: "Méduse étoilée", pv: 25.0, degats: 6.0, vitesse: 60.0, vole: true }]
             boss: "la Pieuvre Cosmique", couleur: 0x9ffcf2, attaques: [.Eclair, .Pluie]
             pouvoir: "superSaut", pouvoir_nom: "Super saut", pouvoir_texte: "Vous sautez plus haut qu'avant !"
-            lignes: [0.087, 0.094, 0.094, 0.068, 0.22], decor: ["espace_deco_1", "espace_deco_2", "espace_deco_3"]
+            lignes: [0.087, 0.094, 0.094, 0.068, 0.034], decor: ["espace_deco_1", "espace_deco_2", "espace_deco_3"]
         }
         Univers {
             id: "sous_terre", nom: "Sous la Terre", cristal: 27, dernier: false, route: "bridge combat cliff duo tresor hops bridge champ cliff"
             especes: [Espece { nom: "Taupe mineuse", pv: 25.0, degats: 7.0, vitesse: 85.0, vole: false }, Espece { nom: "Ver de terre", pv: 20.0, degats: 6.0, vitesse: 60.0, vole: false }, Espece { nom: "Araignée de cristal", pv: 30.0, degats: 8.0, vitesse: 110.0, vole: false }, Espece { nom: "Champignon cracheur", pv: 35.0, degats: 8.0, vitesse: 50.0, vole: false }]
             boss: "le Roi Taupe", couleur: 0xb8a878, attaques: [.Vague, .Pluie]
             pouvoir: "aimant", pouvoir_nom: "Aimant à trésors", pouvoir_texte: "L'or et le bois viennent à vous de beaucoup plus loin."
-            lignes: [0.058, 0.062, 0.065, 0.079, 0.5], decor: ["sous_terre_deco_1", "sous_terre_deco_2", "sous_terre_deco_3"]
+            lignes: [0.058, 0.062, 0.065, 0.079, 0.056], decor: ["sous_terre_deco_1", "sous_terre_deco_2", "sous_terre_deco_3"]
         }
         Univers {
             id: "mer", nom: "La Mer", cristal: 28, dernier: false, route: "champ boat hops duo combat tresor boat fly champ"
             especes: [Espece { nom: "Crabe grognon", pv: 25.0, degats: 7.0, vitesse: 90.0, vole: false }, Espece { nom: "Poisson-globe", pv: 30.0, degats: 8.0, vitesse: 70.0, vole: true }, Espece { nom: "Anguille électrique", pv: 25.0, degats: 8.0, vitesse: 110.0, vole: true }, Espece { nom: "Méduse", pv: 20.0, degats: 6.0, vitesse: 60.0, vole: true }]
             boss: "la Pieuvre des Bulles", couleur: 0x9ffcf2, attaques: [.Vague, .Eclair]
             pouvoir: "regen", pouvoir_nom: "Bulle de soin", pouvoir_texte: "Vos PV remontent tout seuls, petit à petit."
-            lignes: [0.071, 0.073, 0.074, 0.1, 0.33], decor: ["mer_deco_1", "mer_deco_2", "mer_deco_3"]
+            lignes: [0.071, 0.073, 0.074, 0.1, 0.049], decor: ["mer_deco_1", "mer_deco_2", "mer_deco_3"]
         }
         Univers {
             id: "glace", nom: "La Glace", cristal: 29, dernier: false, route: "hops mover tresor duo mover combat cliff hops mover"
             especes: [Espece { nom: "Bonhomme de neige", pv: 25.0, degats: 7.0, vitesse: 70.0, vole: false }, Espece { nom: "Pingouin glisseur", pv: 25.0, degats: 7.0, vitesse: 120.0, vole: false }, Espece { nom: "Loup des neiges", pv: 35.0, degats: 9.0, vitesse: 110.0, vole: false }, Espece { nom: "Flocon grognon", pv: 20.0, degats: 6.0, vitesse: 90.0, vole: true }]
             boss: "le Yéti des Neiges", couleur: 0xb8f4ff, attaques: [.Eclair, .Vague]
             pouvoir: "vitesse", pouvoir_nom: "Pas glissés", pouvoir_texte: "Vous courez plus vite !"
-            lignes: [0.061, 0.057, 0.061, 0.065, 0.19], decor: ["glace_deco_1", "glace_deco_2", "glace_deco_3"]
+            lignes: [0.061, 0.057, 0.061, 0.065, 0.032], decor: ["glace_deco_1", "glace_deco_2", "glace_deco_3"]
         }
         Univers {
             id: "jungle", nom: "La Jungle", cristal: 30, dernier: false, route: "hops tresor duo hops fly combat bridge champ fly"
             especes: [Espece { nom: "Singe voleur", pv: 25.0, degats: 7.0, vitesse: 110.0, vole: false }, Espece { nom: "Plante gloutonne", pv: 40.0, degats: 9.0, vitesse: 40.0, vole: false }, Espece { nom: "Serpent", pv: 25.0, degats: 8.0, vitesse: 80.0, vole: false }, Espece { nom: "Scarabée cornu", pv: 40.0, degats: 9.0, vitesse: 70.0, vole: false }]
             boss: "la Reine Tournesol", couleur: 0xd8ff6a, attaques: [.Vague, .Pluie]
             pouvoir: "volLong", pouvoir_nom: "Ailes de colibri", pouvoir_texte: "Les potions de vol durent plus longtemps."
-            lignes: [0.175, 0.113, 0.136, 0.115, 0.5], decor: ["jungle_deco_1", "jungle_deco_2", "jungle_deco_3"]
+            lignes: [0.175, 0.113, 0.136, 0.115, 0.186], decor: ["jungle_deco_1", "jungle_deco_2", "jungle_deco_3"]
         }
         Univers {
             id: "chateau", nom: "Le Château hanté", cristal: 31, dernier: false, route: "cliff duo combat tresor cliff champ mover hops boat"
             especes: [Espece { nom: "Petit fantôme", pv: 20.0, degats: 6.0, vitesse: 80.0, vole: true }, Espece { nom: "Armure hantée", pv: 40.0, degats: 9.0, vitesse: 65.0, vole: false }, Espece { nom: "Chandelier", pv: 30.0, degats: 8.0, vitesse: 60.0, vole: false }, Espece { nom: "Livre croqueur", pv: 25.0, degats: 7.0, vitesse: 95.0, vole: false }]
             boss: "le Comte Fantôme", couleur: 0xa0ffd0, attaques: [.Eclair, .Pluie]
             pouvoir: "peau", pouvoir_nom: "Peau de fantôme", pouvoir_texte: "Les monstres vous font moins mal."
-            lignes: [0.059, 0.063, 0.06, 0.06, 0.8], decor: ["chateau_deco_1", "chateau_deco_2", "chateau_deco_3"]
+            lignes: [0.059, 0.063, 0.06, 0.06, 0.793], decor: ["chateau_deco_1", "chateau_deco_2", "chateau_deco_3"]
         }
         Univers {
             id: "bonbons", nom: "Le Monde des Bonbons", cristal: 32, dernier: false, route: "tresor hops duo champ bridge combat fly hops boat"
             especes: [Espece { nom: "Ourson gélifié", pv: 25.0, degats: 7.0, vitesse: 85.0, vole: false }, Espece { nom: "Sucette sauteuse", pv: 25.0, degats: 7.0, vitesse: 100.0, vole: false }, Espece { nom: "Guimauve molle", pv: 35.0, degats: 8.0, vitesse: 55.0, vole: false }, Espece { nom: "Soldat biscuit", pv: 35.0, degats: 9.0, vitesse: 80.0, vole: false }]
             boss: "la Reine Gâteau", couleur: 0xff8ac8, attaques: [.Pluie, .Vague]
             pouvoir: "tourbillon", pouvoir_nom: "Coup tourbillon", pouvoir_texte: "Votre hache frappe devant ET derrière vous."
-            lignes: [0.059, 0.052, 0.053, 0.062, 0.25], decor: ["bonbons_deco_1", "bonbons_deco_2", "bonbons_deco_3"]
+            lignes: [0.059, 0.052, 0.053, 0.062, 0.049], decor: ["bonbons_deco_1", "bonbons_deco_2", "bonbons_deco_3"]
         }
         Univers {
             id: "ville", nom: "La Ville", cristal: 33, dernier: true, route: "mover combat duo tresor cliff fly combat bridge boat"
             especes: [Espece { nom: "Pigeon voleur", pv: 20.0, degats: 6.0, vitesse: 105.0, vole: true }, Espece { nom: "Poubelle grognon", pv: 45.0, degats: 10.0, vitesse: 50.0, vole: false }, Espece { nom: "Taxi fou", pv: 35.0, degats: 10.0, vitesse: 150.0, vole: false }, Espece { nom: "Robot balayeur", pv: 30.0, degats: 8.0, vitesse: 80.0, vole: false }]
             boss: "Gravélius le Flottant", couleur: 0xc8a0ff, attaques: [.Eclair, .Pluie, .Vague]
             pouvoir: "", pouvoir_nom: "", pouvoir_texte: ""
-            lignes: [0.084, 0.105, 0.099, 0.071, 0.515], decor: ["ville_deco_1", "ville_deco_2", "ville_deco_3"]
+            lignes: [0.084, 0.105, 0.099, 0.071, 0.019], decor: ["ville_deco_1", "ville_deco_2", "ville_deco_3"]
         }
     ]
 }

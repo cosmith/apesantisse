@@ -43,18 +43,18 @@ export function loadCommonArt(scene) {
 // walk : ligne de marche (part de la hauteur de l'image, mesurée dessus) du grand nuage, du moyen, du petit, du rocher et de la passerelle.
 // decor : ses trois images de décor, si ce n'est pas deco_1, deco_2 et deco_3.
 const UNIVERSE_ART = {
-  ciel:       { walk: [0.089, 0.084, 0.095, 0.15, 0.62], decor: ['maison', 'caisse', 'chaise'] },
-  volcans:    { walk: [0.091, 0.101, 0.099, 0.087, 0.81] },
-  espace:     { walk: [0.087, 0.094, 0.094, 0.068, 0.22] },
-  sous_terre: { walk: [0.058, 0.062, 0.065, 0.079, 0.5] },
-  mer:        { walk: [0.071, 0.073, 0.074, 0.1, 0.33] },
-  glace:      { walk: [0.061, 0.057, 0.061, 0.065, 0.19] },
-  jungle:     { walk: [0.175, 0.113, 0.136, 0.115, 0.5] },
-  chateau:    { walk: [0.059, 0.063, 0.06, 0.06, 0.8] },
-  bonbons:    { walk: [0.059, 0.052, 0.053, 0.062, 0.25] },
-  ville:      { walk: [0.084, 0.105, 0.099, 0.071, 0.515] },
+  ciel:       { walk: [0.089, 0.084, 0.095, 0.15, 0.651], decor: ['maison', 'caisse', 'chaise'] },
+  volcans:    { walk: [0.091, 0.101, 0.099, 0.087, 0.7] },
+  espace:     { walk: [0.087, 0.094, 0.094, 0.068, 0.034] },
+  sous_terre: { walk: [0.058, 0.062, 0.065, 0.079, 0.056] },
+  mer:        { walk: [0.071, 0.073, 0.074, 0.1, 0.049] },
+  glace:      { walk: [0.061, 0.057, 0.061, 0.065, 0.032] },
+  jungle:     { walk: [0.175, 0.113, 0.136, 0.115, 0.186] },
+  chateau:    { walk: [0.059, 0.063, 0.06, 0.06, 0.793] },
+  bonbons:    { walk: [0.059, 0.052, 0.053, 0.062, 0.049] },
+  ville:      { walk: [0.084, 0.105, 0.099, 0.071, 0.019] },
 };
-const TREE_LINE = 0.97, STUMP_LINE = 0.95;   // point d'accroche vertical de l'arbre et de la souche : où sont les racines
+const TREE_LINE = 0.97, STUMP_LINE = 1;   // point d'accroche vertical de l'arbre et de la souche : où sont les racines
 const PIECES = ['nuage_grand', 'nuage_moyen', 'nuage_petit', 'rocher', 'passerelle', 'arbre', 'souche', 'caisse'];
 const pieceKeys = (uid) => PIECES.map(p => `${uid}_${p}`);
 const backgroundKeys = (uid) => [1, 2, 3, 4].map(i => `fond_${uid}_${i}`);
