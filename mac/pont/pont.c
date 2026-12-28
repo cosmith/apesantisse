@@ -130,7 +130,7 @@ static void *fil_images(void *rien) {
 }
 static Texture2D monte(const uint8_t *px, int w, int h, bool repete, bool douce) {
     Texture2D t = LoadTextureFromImage((Image){ (void *)px, w, h, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 });
-    if (douce) { GenTextureMipmaps(&t); SetTextureFilter(t, TEXTURE_FILTER_TRILINEAR); }
+    if (douce && w > 1 && h > 1) { GenTextureMipmaps(&t); SetTextureFilter(t, TEXTURE_FILTER_TRILINEAR); }
     else SetTextureFilter(t, TEXTURE_FILTER_BILINEAR);
     rlTextureParameters(t.id, RL_TEXTURE_WRAP_S, repete ? RL_TEXTURE_WRAP_REPEAT : RL_TEXTURE_WRAP_CLAMP);
     rlTextureParameters(t.id, RL_TEXTURE_WRAP_T, RL_TEXTURE_WRAP_CLAMP);
@@ -321,6 +321,8 @@ static double avant = 0, retard = 0;
 static void cadre(void) {
     int w = GetRenderWidth(), h = GetRenderHeight();
     zoom = fminf(w / LARGE, h / HAUTE);
+    // à trois pixels près, on remplit la fenêtre plutôt que de laisser un filet noir
+    if (w - LARGE * zoom < 6 && h - HAUTE * zoom < 6) zoom = fmaxf(w / LARGE, h / HAUTE);
     marge_x = (w - LARGE * zoom) / 2; marge_y = (h - HAUTE * zoom) / 2;
     if (fabsf(zoom - densite) > 0.001f) { densite = zoom; vide_lettres(); }
 }
@@ -368,6 +370,7 @@ void ap_ouvre(const char *titre) {
     ombreur = LoadShaderFromMemory(SOMMETS, PIXELS);
     place_masque = GetShaderLocation(ombreur, "masque");
     for (int i = 0; i < 3; i++) { pthread_t f; pthread_create(&f, NULL, fil_images, NULL); pthread_detach(f); }
+    if (!essai) SetTargetFPS(120);     // au cas où l'écran ne donne pas le rythme
     ap_son_ouvre();
     cadre();
     avant = GetTime();
@@ -451,7 +454,11 @@ int32_t ap_debut(float *e, uint64_t n) {
 void ap_dessine(const float *t, uint64_t n, const float *masque, uint32_t fond) {
     BeginDrawing();
     ClearBackground(BLACK);
-    BeginMode2D((Camera2D){ .offset = { marge_x, marge_y }, .zoom = zoom });
+    float ech = 1;
+#ifdef __APPLE__
+    ech = GetWindowScaleDPI().x;      // sur Mac, raylib dessine en points et non en pixels (2 pixels par point en Retina)
+#endif
+    BeginMode2D((Camera2D){ .offset = { marge_x / ech, marge_y / ech }, .zoom = zoom / ech });
     rlDrawRenderBatchActive();
     rlEnableScissorTest();
     rlScissor((int)marge_x, (int)marge_y, (int)ceilf(LARGE * zoom), (int)ceilf(HAUTE * zoom));
