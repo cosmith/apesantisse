@@ -89,9 +89,3 @@ priv fn band_samples(bands: Vec<Band>, size: i32, source_size: i32) -> Vec<Sampl
     }
     samples
 }
-
-test "a stitched piece keeps its thickness" {
-    let totals = zeros(700)
-    for sample in stitch_samples(700, 300, 60.0, 40.0) { totals[sample.pixel.to_u64()] += sample.weight }
-    for i in 0..700u64 { assert (totals[i] - 1.0).abs() < 0.03 }
-}

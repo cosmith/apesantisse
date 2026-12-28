@@ -32,7 +32,10 @@ pub fn engine.Stage.burst_beads(mut stage: engine.Stage, x: f64, y: f64, tint: u
         let id = stage.spawn(engine.Sprite { scale_x: scale, scale_y: scale, depth: 40.0, ..stage.bead(x, y, tint) })
         let direction = stage.random() * 6.2831853
         let distance = stage.random_between(60.0, 200.0)
-        stage.tween(engine.Tween { target: id, x: x + direction.cos() * distance, y: y + direction.sin() * distance, alpha: 0.0, scale: 0.12, duration: stage.random_between(400.0, 800.0), removes: true })
+        stage.tween(engine.Tween {
+            target: id, x: x + direction.cos() * distance, y: y + direction.sin() * distance, alpha: 0.0, scale: 0.12
+            duration: stage.random_between(400.0, 800.0), removes: true
+        })
     }
 }
 // Chips of wood that jump up.

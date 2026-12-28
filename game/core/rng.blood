@@ -60,10 +60,3 @@ priv fn Rng.mix(mut r: Rng, text: str) -> f64 {
     r.hash = n
     low_32_bits(n.floor()) * TWO_POW_MINUS_32
 }
-
-test "the same numbers as Phaser" {
-    let r = Rng.seeded("volcans")
-    assert (r.fraction() - 0.9374458590615667).abs() < 1e-15
-    assert (r.fraction() - 0.06709184551596337).abs() < 1e-15
-    assert r.int_between(3, 9) == 8
-}

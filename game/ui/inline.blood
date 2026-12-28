@@ -1,11 +1,13 @@
-// Lines that mix words, icons and keys, laid out as in a page. And writing with the keyboard.
+// Lines that mix words, icons and keys, laid out as in a page.
 namespace ui
 
 @derive(Copy, Eq) pub enum InlineKind { Text, Icon, Key, Gap }
 // One piece of a line. `size` is the width of an icon or a gap, and the height of a key.
 pub struct Inline { kind: InlineKind, text: str = "", style: engine.TextStyle = engine.TextStyle {}, icon: i32 = 0, size: f64 = 0.0, alpha: f64 = 1.0 }
 
-pub fn float_text(text: str, weight: u8, size: f64, color: u32) -> Inline { Inline { kind: .Text, text: core.french_spacing(text), style: engine.TextStyle { weight, size, color, page_metrics: true } } }
+pub fn float_text(text: str, weight: u8, size: f64, color: u32) -> Inline {
+    Inline { kind: .Text, text: core.french_spacing(text), style: engine.TextStyle { weight, size, color, page_metrics: true } }
+}
 pub fn icon_inline(icon: i32, size: f64) -> Inline { Inline { kind: .Icon, icon, size } }
 pub fn key_inline(name: str, h: f64) -> Inline { Inline { kind: .Key, text: name.clone(), size: h } }
 pub fn gap_inline(w: f64) -> Inline { Inline { kind: .Gap, size: w } }
@@ -34,7 +36,8 @@ pub fn engine.Stage.spawn_line(mut stage: engine.Stage, x: f64, y: f64, line: Ve
             }
             .Key => {
                 ids.push(stage.spawn(engine.Sprite { texture: stage.clay("touche", piece.width(), piece.size), x: middle, y, ..base }))
-                ids.push(stage.spawn_text(engine.Sprite { x: middle, y: y - 0.065 * piece.size, ..base }, piece.text, engine.TextStyle { size: 0.5 * piece.size, color: content.INK, page_metrics: true }))
+                let style = engine.TextStyle { size: 0.5 * piece.size, color: content.INK, page_metrics: true }
+                ids.push(stage.spawn_text(engine.Sprite { x: middle, y: y - 0.065 * piece.size, ..base }, piece.text, style))
             }
             .Gap => {}
         }
@@ -50,25 +53,6 @@ pub fn engine.Stage.spawn_line_button(mut stage: engine.Stage, x: f64, y: f64, a
     stage.spawn_line(0.0, 0.0, line, 0.0, 1, engine.Sprite { parent: button })
     stage.pointer.buttons.push(engine.Button { id: button, w, h, event, hover_scale: 1.03 })
     (button, w)
-}
-
-// Adds to a text what the players have just typed. Says whether it changed.
-pub fn engine.Stage.type_into(stage: engine.Stage, mut text: str, limit: i32) -> bool {
-    let letters = core.letters_of(text)
-    let changed = false
-    for letter in stage.input.typed {
-        let is_writable = letter >= ' ' && engine.glyph_index(letter) >= 0 && !(letter == ' ' && letters.len() == 0)
-        if is_writable && letters.len().to_i32() < limit {
-            letters.push(letter)
-            changed = true
-        }
-    }
-    if stage.input.repeated[engine.KEY_BACKSPACE] && letters.len() > 0 {
-        letters.truncate(letters.len() - 1)
-        changed = true
-    }
-    if changed { text = core.text_from(letters) }
-    changed
 }
 
 const ICON_SIZE: f64 = 128.0

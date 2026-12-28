@@ -118,7 +118,6 @@ priv fn Quad.show_frame(mut quad: Quad, sprite: Sprite, sheet: SheetFrame) {
     quad.v0 = (sheet.frame_y + part.y) / sheet.h
     quad.v1 = (sheet.frame_y + part.y + part.h) / sheet.h
     if sprite.flip_x { std.mem.swap(mut quad.u0, mut quad.u1) }
-    if sprite.flip_y { std.mem.swap(mut quad.v0, mut quad.v1) }
 }
 
 // ---------- letters

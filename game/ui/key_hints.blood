@@ -1,7 +1,7 @@
 // Rows of keys, each followed by what it does.
 namespace ui
 
-@derive(Copy) pub struct KeyRow { size: f64 = 24.0, color: u32 = content.LILAC, gap: f64 = 20.0, scale: f64 = 1.0, depth: f64 = 0.0, centered: bool = false, alpha: f64 = 1.0 }
+@derive(Copy) pub struct KeyRow { size: f64 = 24.0, color: u32 = content.LILAC, gap: f64 = 20.0, scale: f64 = 1.0, depth: f64 = 0.0, centered: bool = false }
 
 // The words of a row: a key, « + » or « ou » between two keys, or « =… », the caption of the keys before it.
 pub fn hero_key_help(hero: u64) -> Vec<str> {

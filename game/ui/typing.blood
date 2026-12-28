@@ -1,0 +1,21 @@
+// Writing a name or a search with the keyboard.
+namespace ui
+
+// Adds to a text what the players have just typed. Says whether it changed.
+pub fn engine.Stage.type_into(stage: engine.Stage, mut text: str, limit: i32) -> bool {
+    let letters = core.letters_of(text)
+    let changed = false
+    for letter in stage.input.typed {
+        let is_writable = letter >= ' ' && engine.glyph_index(letter) >= 0 && !(letter == ' ' && letters.len() == 0)
+        if is_writable && letters.len().to_i32() < limit {
+            letters.push(letter)
+            changed = true
+        }
+    }
+    if stage.input.repeated[engine.KEY_BACKSPACE] && letters.len() > 0 {
+        letters.truncate(letters.len() - 1)
+        changed = true
+    }
+    if changed { text = core.text_from(letters) }
+    changed
+}

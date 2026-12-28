@@ -20,7 +20,8 @@ pub fn engine.Stage.spawn_bar(mut stage: engine.Stage, x: f64, y: f64, w: f64, h
     let bar = Bar { x, y, w, h, direction }
     if groove {
         let scale = h / 34.0
-        bar.groove = stage.spawn(engine.Sprite { texture: stage.clay("auge_libre", core.round_half_up(w + 10.0 * scale), core.round_half_up(44.0 * scale)), x: x + w / 2.0, y: y + h / 2.0, depth, pinned })
+        let texture = stage.clay("auge_libre", core.round_half_up(w + 10.0 * scale), core.round_half_up(44.0 * scale))
+        bar.groove = stage.spawn(engine.Sprite { texture, x: x + w / 2.0, y: y + h / 2.0, depth, pinned })
     }
     // recolor_bar and set_bar complete these three
     let part = engine.Sprite { texture: engine.Texture { kind: .White }, x: x + w / 2.0, y: y + h / 2.0, depth, pinned, visible: false }

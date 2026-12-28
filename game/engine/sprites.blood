@@ -19,8 +19,7 @@ namespace engine
     solid: bool = false             // filled with its tint: the white flash of a blow
     additive: bool = false          // light: added to what is behind
     visible: bool = true
-    flip_x: bool = false
-    flip_y: bool = false
+    flip_x: bool = false            // as in a mirror
     pinned: bool = false            // stays in place when the camera moves
     covers_screen: bool = false     // grows to fill screens taller than 16:9 (see Input.overscan)
     clipped: bool = false           // hidden outside `Stage.clip`

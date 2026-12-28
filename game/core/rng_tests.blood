@@ -1,0 +1,9 @@
+// The numbers are fixed for good: the scenery of the levels comes from them.
+namespace core
+
+test "a seed always gives the same numbers" {
+    let rng = Rng.seeded("volcans")
+    assert (rng.fraction() - 0.9374458590615667).abs() < 1e-15
+    assert (rng.fraction() - 0.06709184551596337).abs() < 1e-15
+    assert rng.int_between(3, 9) == 8
+}
