@@ -61,20 +61,16 @@ fn Jeu.pose_mobile(mut g: Jeu, m: PlanMobile) {
     g.n.mobiles.push(Mobile { r: Rect { x: m.x, y: m.y, w: m.w, h: 30.0 }, px: m.x, py: m.y, chemin: true, img, dx: m.w / 2.0, dy: 0.0, x0: m.x, y0: m.y, lx: m.dx, ly: m.dy, ms: m.ms })
 }
 
-// Falaise de la courte échelle : un gros tas de nuages, solide de tous les côtés.
+// Falaise de la courte échelle : solide de tous les côtés. Une seule image par monde, dessinée pour ça, jamais répétée ni étirée :
+// sa masse fait FALAISE_L de large, on marche à FALAISE_LIGNE du haut, et elle descend plus bas que l'écran (tools/falaises.py).
+const FALAISE_L: f64 = 1080.0
+const FALAISE_LIGNE: f64 = 60.0
 fn Jeu.pose_falaise(mut g: Jeu, s: Rect) {
-    g.n.sols.push(Sol { r: s, plein: true })
-    let c = g.pose(Obj { prof: 7.0 })
-    let rangs = (min2(s.h, 700.0) / 110.0).ceil().to_i32()
-    let n = maxi(2, arrondi(s.w / 230.0).to_i32())
-    for k in 0..rangs {
-        let r = rangs - 1 - k
-        for i in 0..n {
-            let p = if (i + r) % 2 == 0 { g.decor("nuage_grand", g.ligne(0)) } else { g.decor("nuage_moyen", g.ligne(1)) }
-            let e = min2(0.95, 600.0 / g.largeur_de(p.tex))
-            g.pose(Obj { x: s.x + s.w / n.to_f64() * (i.to_f64() + 0.5), y: s.y + r.to_f64() * 110.0, sx: e, sy: e, teinte: if r > 0 { 0xd9d0f5 } else { 0xffffff }, parent: c, ..p })
-        }
-    }
+    let tex = g.img("${g.n.uid}_falaise")
+    let (_, h) = g.taille_tex(tex)
+    let e = (s.w + 40.0) / FALAISE_L
+    let img = g.pose(Obj { tex, x: s.x + s.w / 2.0, y: s.y, oy: FALAISE_LIGNE / h, sx: e, sy: e, prof: 2.5 })
+    g.n.sols.push(Sol { r: s, plein: true, img })
 }
 
 // Petits décors sans collision.
