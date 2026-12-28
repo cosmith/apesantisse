@@ -6,7 +6,7 @@ priv const BAG_POTION_THRESHOLD: f64 = 0.3
 priv const KNOCKBACK_MS: f64 = 220.0
 
 // A blow that comes from `from_x`.
-fn model.Level.hurt(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, i: u64, damage: f64, from_x: f64) {
+pub fn model.Level.hurt(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, i: u64, damage: f64, from_x: f64) {
     let hero = level.heroes[i]
     if stage.now < hero.invincible_until { return }
     level.heroes[i].invincible_until = stage.now + content.INVINCIBLE_MS * (if profile.has_power("peau") { 1.3 } else { 1.0 })
@@ -24,14 +24,14 @@ fn model.Level.hurt(mut level: model.Level, mut stage: engine.Stage, profile: sa
 }
 
 // Says how many hp the hero really got.
-fn model.Level.heal(mut level: model.Level, i: u64, hp: f64) -> f64 {
+pub fn model.Level.heal(mut level: model.Level, i: u64, hp: f64) -> f64 {
     let before = level.heroes[i].hp
     level.heroes[i].hp = core.min2(level.heroes[i].max_hp, before + hp)
     level.heroes[i].hp - before
 }
 
 // A potion bought at the market: the hero drinks it alone when little life is left.
-fn model.Level.drink_bag_potion(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, i: u64) {
+pub fn model.Level.drink_bag_potion(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, i: u64) {
     let hero = level.heroes[i]
     let needs_it = hero.hp > 0.0 && hero.hp <= hero.max_hp * BAG_POTION_THRESHOLD
     if !needs_it || profile.heroes[i].potions <= 0 || level.is_knocked_out(stage, i) || stage.now <= hero.knockback_until + HURT_POSE_MS { return }
@@ -43,7 +43,7 @@ fn model.Level.drink_bag_potion(mut level: model.Level, mut stage: engine.Stage,
 }
 
 // Experience for both heroes. A new level fills their life.
-fn model.Level.give_xp(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, xp: i32, x: f64, y: f64) {
+pub fn model.Level.give_xp(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, xp: i32, x: f64, y: f64) {
     let levels_gained = profile.gain_xp(xp)
     stage.float_text(x, y - 110.0, "+$xp XP", content.XP_YELLOW, 24.0)
     if levels_gained == 0 { return }

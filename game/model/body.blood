@@ -7,24 +7,24 @@ priv const PUSH_MARGIN: f64 = 4.0
 
 // (x, y) is its top left corner. The offset goes from this corner to the point of what it carries: a hero, a monster…
 @derive(Copy) pub struct Body {
-    x: f64 = 0.0
-    y: f64 = 0.0
-    w: f64 = 0.0
-    h: f64 = 0.0
+    pub x: f64 = 0.0
+    pub y: f64 = 0.0
+    pub w: f64 = 0.0
+    pub h: f64 = 0.0
     // Where it was one frame ago.
-    previous_x: f64 = 0.0
-    previous_y: f64 = 0.0
-    vx: f64 = 0.0
-    vy: f64 = 0.0
-    offset_x: f64 = 0.0
-    offset_y: f64 = 0.0
-    has_weight: bool = true
+    pub previous_x: f64 = 0.0
+    pub previous_y: f64 = 0.0
+    pub vx: f64 = 0.0
+    pub vy: f64 = 0.0
+    pub offset_x: f64 = 0.0
+    pub offset_y: f64 = 0.0
+    pub has_weight: bool = true
     // How fast it can fall or rise.
-    max_speed: f64 = 10000.0
+    pub max_speed: f64 = 10000.0
     // Standing on a ground that never moves.
-    grounded: bool = false
+    pub grounded: bool = false
     // Standing on a mover.
-    carried: bool = false
+    pub carried: bool = false
 }
 
 pub fn Body.bottom(body: Body) -> f64 { body.y + body.h }

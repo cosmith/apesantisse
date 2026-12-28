@@ -32,7 +32,7 @@ priv const LEAP_END_MS: f64 = 520.0
 priv const RECOIL_MS: f64 = 260.0
 
 // The hero a monster looks at.
-priv struct Target { distance: f64, x: f64, y: f64 }
+@derive(Copy) priv struct Target { distance: f64, x: f64, y: f64 }
 
 pub fn model.Level.spawn_monster(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, plan: model.MonsterPlan) -> u64 {
     let creature_index = level.creature_index(plan.species)
@@ -107,7 +107,13 @@ priv fn model.Monster.flies(monster: model.Monster) -> bool { content.CREATURES[
 priv fn model.Level.move_monster(level: model.Level, stage: engine.Stage, mut monster: model.Monster) {
     let dt = core.min2(100.0, stage.now - monster.updated_at)
     monster.updated_at = stage.now
-    if stage.now < monster.recoil_until { monster.slow_recoil() } else if monster.flies() { monster.fly(stage.now, dt, level.prey_y(stage, monster)) } else { monster.patrol() }
+    if stage.now < monster.recoil_until {
+        monster.slow_recoil()
+    } else if monster.flies() {
+        monster.fly(stage.now, dt, level.prey_y(stage, monster))
+    } else {
+        monster.patrol()
+    }
 }
 
 priv fn model.Monster.slow_recoil(mut monster: model.Monster) {
@@ -211,7 +217,11 @@ priv fn model.Monster.leap(mut monster: model.Monster, now: f64, target: Option<
         monster.leap_speed = core.clamp((distance - 35.0) / (LEAP_END_MS - LEAP_START_MS) * 1000.0, slowest, fastest)
     }
     let speed: f64 = 0.0
-    if elapsed <= STEP_BACK_MS { speed = if flies { -170.0 } else { -70.0 } } else if elapsed >= LEAP_START_MS && elapsed < LEAP_END_MS { speed = monster.leap_speed }
+    if elapsed <= STEP_BACK_MS {
+        speed = if flies { -170.0 } else { -70.0 }
+    } else if elapsed >= LEAP_START_MS && elapsed < LEAP_END_MS {
+        speed = monster.leap_speed
+    }
     // a walker must not leap off its ground
     if !flies && (monster.x + side * speed * 0.05 - monster.home_x).abs() > monster.range + 40.0 { speed = 0.0 }
     monster.body.vx = side * speed

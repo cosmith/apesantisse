@@ -4,17 +4,17 @@ namespace model
 @derive(Copy, Eq) pub enum PickupKind { Coin, Wood, Nail, Life, Flight, Crystal }
 
 @derive(Copy) pub struct Pickup {
-    id: events.Handle
-    kind: PickupKind
+    pub id: events.Handle
+    pub kind: PickupKind
     // The height around which it floats.
-    rest_y: f64
+    pub rest_y: f64
     // Shifts its movement in time, so that they do not all move together.
-    phase: f64
+    pub phase: f64
     // Nobody can take it before.
-    ready_at: f64
+    pub ready_at: f64
     // A flight potion: its rank in the plan, where it comes back later. Otherwise -1.
-    potion_spot: i32 = -1
+    pub potion_spot: i32 = -1
     // A life potion for a knocked out hero: which one. Otherwise -1.
-    for_hero: i32 = -1
-    active: bool = true
+    pub for_hero: i32 = -1
+    pub active: bool = true
 }

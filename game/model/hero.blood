@@ -14,86 +14,86 @@ pub const NEVER: f64 = -9999.0
 
 // The fields named `*_until` and `*_at` are times, in milliseconds.
 @derive(Copy) pub struct Hero {
-    id: events.Handle = events.Handle {}
-    body: Body = Body {}
+    pub id: events.Handle = events.Handle {}
+    pub body: Body = Body {}
     // The hero's point on the screen: it joins the body at the end of each frame.
-    x: f64 = 0.0
-    y: f64 = 0.0
-    hp: f64 = 0.0
+    pub x: f64 = 0.0
+    pub y: f64 = 0.0
+    pub hp: f64 = 0.0
 
     // Strength, worked out from the saved game.
-    max_hp: f64 = 0.0
-    damage: f64 = 0.0
-    reach: f64 = 0.0
-    armor: f64 = 0.0
-    speed: f64 = 0.0
-    jump_speed: f64 = 0.0
+    pub max_hp: f64 = 0.0
+    pub damage: f64 = 0.0
+    pub reach: f64 = 0.0
+    pub armor: f64 = 0.0
+    pub speed: f64 = 0.0
+    pub jump_speed: f64 = 0.0
     // The rank of the item, or -1.
-    ranged_weapon: i32 = -1
+    pub ranged_weapon: i32 = -1
 
     // Walking. `push` is the direction asked for: on ice, a hero slides without pushing.
-    facing: f64 = 1.0
-    push: f64 = 0.0
-    last_direction: f64 = 1.0
+    pub facing: f64 = 1.0
+    pub push: f64 = 0.0
+    pub last_direction: f64 = 1.0
     // Lowered for one frame by something heavy to carry.
-    slowdown: f64 = 1.0
+    pub slowdown: f64 = 1.0
     // Put back by Plume: waits a little before walking again.
-    waits_until: f64 = 0.0
-    previous_x: f64 = 0.0
+    pub waits_until: f64 = 0.0
+    pub previous_x: f64 = 0.0
 
     // Jumping and landing.
-    jump_pressed_at: f64 = NEVER
+    pub jump_pressed_at: f64 = NEVER
     // The last time on the ground, forgotten as soon as it has been used to jump.
-    grounded_at: f64 = NEVER
-    air_since: f64 = 0.0
-    fall_speed: f64 = 0.0
-    air_jumps: i32 = 0
+    pub grounded_at: f64 = NEVER
+    pub air_since: f64 = 0.0
+    pub fall_speed: f64 = 0.0
+    pub air_jumps: i32 = 0
     // Thrown up by a springboard, a geyser or a mushroom.
-    launched_until: f64 = 0.0
-    flying_until: f64 = 0.0
+    pub launched_until: f64 = 0.0
+    pub flying_until: f64 = 0.0
     // Standing on a rock that moves or on a boat.
-    on_mover_until: f64 = 0.0
+    pub on_mover_until: f64 = 0.0
     // Standing on the other hero's head.
-    on_partner: bool = false
+    pub on_partner: bool = false
 
     // Fighting.
-    axe_pressed_at: f64 = NEVER
-    last_swing: f64 = NEVER
-    last_shot: f64 = NEVER
-    last_plank: f64 = NEVER
-    invincible_until: f64 = 0.0
-    knockback_until: f64 = 0.0
-    knocked_out_until: f64 = 0.0
+    pub axe_pressed_at: f64 = NEVER
+    pub last_swing: f64 = NEVER
+    pub last_shot: f64 = NEVER
+    pub last_plank: f64 = NEVER
+    pub invincible_until: f64 = 0.0
+    pub knockback_until: f64 = 0.0
+    pub knocked_out_until: f64 = 0.0
 
     // The last safe place, where Plume brings the hero back.
-    safe_x: f64 = 0.0
-    safe_y: f64 = 0.0
+    pub safe_x: f64 = 0.0
+    pub safe_y: f64 = 0.0
     // Standing on something that may go away.
-    unsafe_until: f64 = 0.0
-    last_rescue: f64 = NEVER
+    pub unsafe_until: f64 = 0.0
+    pub last_rescue: f64 = NEVER
 
     // Working and carrying.
     // The rank of the build site, or -1.
-    working_on: i32 = -1
-    carries_partner_until: f64 = 0.0
-    carries_log_until: f64 = 0.0
-    log_h: f64 = 0.0
+    pub working_on: i32 = -1
+    pub carries_partner_until: f64 = 0.0
+    pub carries_log_until: f64 = 0.0
+    pub log_h: f64 = 0.0
 
     // The picture.
-    tilt: f64 = 0.0
+    pub tilt: f64 = 0.0
     // A short gesture hides the others until then.
-    pose_until: f64 = 0.0
+    pub pose_until: f64 = 0.0
     // The last gesture played only once (the key of its animation), and when it started.
-    once_pose: i32 = -1
-    once_at: f64 = 0.0
+    pub once_pose: i32 = -1
+    pub once_at: f64 = 0.0
     // -1 in the air.
-    landed_at: f64 = -1.0
+    pub landed_at: f64 = -1.0
 
     // What floats above the head.
-    name_plate: events.Handle = events.Handle {}
-    name_plate_w: f64 = 0.0
+    pub name_plate: events.Handle = events.Handle {}
+    pub name_plate_w: f64 = 0.0
     // How far it is lifted, to leave room for what is under it.
-    name_plate_y: f64 = 0.0
-    badge: events.Handle = events.Handle {}
-    stars: [events.Handle; 3] = [events.Handle {}, events.Handle {}, events.Handle {}]
+    pub name_plate_y: f64 = 0.0
+    pub badge: events.Handle = events.Handle {}
+    pub stars: [events.Handle; 3] = [events.Handle {}, events.Handle {}, events.Handle {}]
 }

@@ -2,80 +2,80 @@
 namespace model
 
 pub struct Level {
-    world: i32 = 0
-    world_id: str = ""
+    pub world: i32 = 0
+    pub world_id: str = ""
     // The rank of the world in the order they are played: it sets the difficulty.
-    rank: i32 = 0
-    plan: LevelPlan = LevelPlan {}
-    started_at: f64 = 0.0
+    pub rank: i32 = 0
+    pub plan: LevelPlan = LevelPlan {}
+    pub started_at: f64 = 0.0
 
     // The terrain. A range (first, last) is a slice of `grounds`; last is not in it.
-    grounds: Vec<Ground> = []
-    movers: Vec<Mover> = []
-    backdrops: [events.Handle; 4] = [events.Handle {}, events.Handle {}, events.Handle {}, events.Handle {}]
+    pub grounds: Vec<Ground> = []
+    pub movers: Vec<Mover> = []
+    pub backdrops: [events.Handle; 4] = [events.Handle {}, events.Handle {}, events.Handle {}, events.Handle {}]
     // The steps each lever brings.
-    lever_steps: Vec<(u64, u64)> = []
+    pub lever_steps: Vec<(u64, u64)> = []
     // For each pair of crystals: the first of the two crystals, then the steps they bring.
-    crystal_pairs: Vec<(u64, u64, u64)> = []
-    geysers: Vec<Geyser> = []
-    mushrooms: Vec<Mushroom> = []
-    lanterns: Vec<Lantern> = []
-    biscuits: Vec<Biscuit> = []
-    lifts: Vec<Lift> = []
+    pub crystal_pairs: Vec<(u64, u64, u64)> = []
+    pub geysers: Vec<Geyser> = []
+    pub mushrooms: Vec<Mushroom> = []
+    pub lanterns: Vec<Lantern> = []
+    pub biscuits: Vec<Biscuit> = []
+    pub lifts: Vec<Lift> = []
 
     // The heroes and what they meet.
-    heroes: [Hero; 2] = [Hero {}, Hero {}]
-    monsters: Vec<Monster> = []
-    shots: Vec<Shot> = []
-    pickups: Vec<Pickup> = []
-    props: Vec<Prop> = []
-    crystals: Vec<Crystal> = []
+    pub heroes: [Hero; 2] = [Hero {}, Hero {}]
+    pub monsters: Vec<Monster> = []
+    pub shots: Vec<Shot> = []
+    pub pickups: Vec<Pickup> = []
+    pub props: Vec<Prop> = []
+    pub crystals: Vec<Crystal> = []
 
     // What the heroes build.
-    sites: Vec<BuildSite> = []
-    boats: Vec<Boat> = []
+    pub sites: Vec<BuildSite> = []
+    pub boats: Vec<Boat> = []
     // The boat in use, copied out of `boats` while its build site is updated, and the rank of that site.
-    boat: Boat = Boat {}
-    boat_site: u64 = 0
+    pub boat: Boat = Boat {}
+    pub boat_site: u64 = 0
 
     // The fight at the end.
-    boss: Boss = Boss {}
+    pub boss: Boss = Boss {}
     // The ranks, in `crystals` and in `grounds`, of what the arena is made of.
-    boss_crystals: [u64; 2] = [0, 0]
-    arena_walls: Vec<u64> = []
-    fight_started: bool = false
+    pub boss_crystals: [u64; 2] = [0, 0]
+    pub arena_walls: Vec<u64> = []
+    pub fight_started: bool = false
     // Since when a hero has been waiting for the other one in the arena.
-    lone_since: f64 = 0.0
+    pub lone_since: f64 = 0.0
     // When the heroes last heard how to break the shield, or last saw it come back.
-    shield_hint_at: f64 = 0.0
+    pub shield_hint_at: f64 = 0.0
     // The first wave of the boss shows the jump key.
-    wave_seen: bool = false
+    pub wave_seen: bool = false
     // The last puff of dust of each wave: left, right.
-    dust_at: [f64; 2] = [0.0, 0.0]
+    pub dust_at: [f64; 2] = [0.0, 0.0]
 
     // Powers.
-    flight_ms: f64 = content.FLIGHT_MS
-    magnet_radius: f64 = 170.0
-    last_regen: f64 = 0.0
+    pub flight_ms: f64 = content.FLIGHT_MS
+    pub magnet_radius: f64 = 170.0
+    pub last_regen: f64 = 0.0
 
     // The guide, the panels and the music.
-    dialogue: Dialogue = Dialogue {}
-    hud: Hud = Hud {}
-    lessons: Lessons = Lessons {}
+    pub dialogue: Dialogue = Dialogue {}
+    pub hud: Hud = Hud {}
+    pub lessons: Lessons = Lessons {}
     // Empty when the game is not paused.
-    pause_sprites: Vec<events.Handle> = []
-    danger_until: f64 = 0.0
+    pub pause_sprites: Vec<events.Handle> = []
+    pub danger_until: f64 = 0.0
     // The last danger level given to the music, or -1.
-    danger_sent: f64 = -1.0
+    pub danger_sent: f64 = -1.0
 
     // The end of the level.
-    kills: i32 = 0
-    coins_earned: i32 = 0
+    pub kills: i32 = 0
+    pub coins_earned: i32 = 0
     // The crystal is taken.
-    finished: bool = false
-    victory_shown: bool = false
-    coins_text: events.Handle = events.Handle {}
+    pub finished: bool = false
+    pub victory_shown: bool = false
+    pub coins_text: events.Handle = events.Handle {}
     // How many times the coins have rung while they are counted.
-    coin_sounds: i32 = 0
-    leaving: bool = false
+    pub coin_sounds: i32 = 0
+    pub leaving: bool = false
 }

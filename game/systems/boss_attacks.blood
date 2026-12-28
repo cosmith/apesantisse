@@ -15,7 +15,7 @@ priv const WAVE_SPEED: f64 = 0.55
 priv const COLUMN_W: f64 = 128.0
 priv const COLUMN_H: f64 = 256.0
 
-fn model.Level.launch_attack(mut level: model.Level, mut stage: engine.Stage, attack: content.BossAttack) {
+pub fn model.Level.launch_attack(mut level: model.Level, mut stage: engine.Stage, attack: content.BossAttack) {
     stage.play_sound(.Warning)
     match attack {
         .Lightning => level.prepare_lightning(mut stage)

@@ -2,41 +2,41 @@
 namespace model
 
 @derive(Copy) pub struct Monster {
-    id: events.Handle = events.Handle {}
+    pub id: events.Handle = events.Handle {}
     // Its rank in CREATURES.
-    creature: u64 = 0
-    body: Body = Body {}
-    x: f64 = 0.0
-    y: f64 = 0.0
-    hp: f64 = 0.0
-    max_hp: f64 = 0.0
-    damage: f64 = 0.0
-    speed: f64 = 0.0
-    active: bool = true
-    updated_at: f64 = 0.0
+    pub creature: u64 = 0
+    pub body: Body = Body {}
+    pub x: f64 = 0.0
+    pub y: f64 = 0.0
+    pub hp: f64 = 0.0
+    pub max_hp: f64 = 0.0
+    pub damage: f64 = 0.0
+    pub speed: f64 = 0.0
+    pub active: bool = true
+    pub updated_at: f64 = 0.0
 
     // Where it lives, and how far it goes on each side.
-    home_x: f64 = 0.0
-    home_y: f64 = 0.0
-    range: f64 = 0.0
-    direction: f64 = 1.0
-    faces_left: bool = false
+    pub home_x: f64 = 0.0
+    pub home_y: f64 = 0.0
+    pub range: f64 = 0.0
+    pub direction: f64 = 1.0
+    pub faces_left: bool = false
     // Shifts its flight in time, so that two flyers do not move together.
-    phase: f64 = 0.0
+    pub phase: f64 = 0.0
     // How far a flyer has come down towards a hero.
-    dive: f64 = 0.0
+    pub dive: f64 = 0.0
 
     // It still moves back from a blow until then.
-    recoil_until: f64 = 0.0
-    attack_at: f64 = 0.0
-    attack_until: f64 = 0.0
-    next_attack: f64 = 0.0
+    pub recoil_until: f64 = 0.0
+    pub attack_at: f64 = 0.0
+    pub attack_until: f64 = 0.0
+    pub next_attack: f64 = 0.0
     // The side it keeps during the whole attack: -1, 1, or 0 when it does not attack.
-    attack_side: f64 = 0.0
+    pub attack_side: f64 = 0.0
     // 0 until it leaps.
-    leap_speed: f64 = 0.0
+    pub leap_speed: f64 = 0.0
 
     // Its life, shown after the first blow.
-    bar: ui.Bar = ui.Bar {}
-    has_bar: bool = false
+    pub bar: ui.Bar = ui.Bar {}
+    pub has_bar: bool = false
 }

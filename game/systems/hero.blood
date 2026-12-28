@@ -11,8 +11,8 @@ priv const NO_WEAPON_HINT_MS: f64 = 3000.0
 // A place is safe when there is ground this far on both sides.
 priv const SAFE_MARGIN: f64 = 60.0
 
-@derive(Copy) struct HeroKeys { left: u64, right: u64, up: u64, down: u64, axe: u64, shoot: [u64; 2] }
-const HERO_KEYS: [HeroKeys; 2] = [
+@derive(Copy) pub struct HeroKeys { pub left: u64, pub right: u64, pub up: u64, pub down: u64, pub axe: u64, pub shoot: [u64; 2] }
+pub const HERO_KEYS: [HeroKeys; 2] = [
     HeroKeys { left: engine.KEY_A, right: engine.KEY_D, up: engine.KEY_W, down: engine.KEY_S, axe: engine.KEY_TAB, shoot: [engine.KEY_Q, engine.KEY_Q] }
     HeroKeys { left: engine.KEY_LEFT, right: engine.KEY_RIGHT, up: engine.KEY_UP, down: engine.KEY_DOWN, axe: engine.KEY_ENTER, shoot: [engine.KEY_SHIFT, engine.KEY_SLASH] }
 ]

@@ -5,26 +5,26 @@ namespace model
 @derive(Copy, Eq) pub enum BossPose { Idle, Summon, Attack, Stunned, Dead }
 
 @derive(Copy) pub struct Boss {
-    id: events.Handle = events.Handle {}
+    pub id: events.Handle = events.Handle {}
     // Its rank in CREATURES.
-    creature: u64 = 0
-    body: Body = Body {}
-    x: f64 = 0.0
-    y: f64 = 0.0
-    home_y: f64 = 0.0
-    hp: f64 = 1.0
-    max_hp: f64 = 1.0
-    state: BossState = .Asleep
-    faces_left: bool = true
+    pub creature: u64 = 0
+    pub body: Body = Body {}
+    pub x: f64 = 0.0
+    pub y: f64 = 0.0
+    pub home_y: f64 = 0.0
+    pub hp: f64 = 1.0
+    pub max_hp: f64 = 1.0
+    pub state: BossState = .Asleep
+    pub faces_left: bool = true
     // The gesture that goes with an attack, and when it ends.
-    pose: BossPose = .Idle
-    pose_until: f64 = 0.0
-    next_attack: f64 = 0.0
+    pub pose: BossPose = .Idle
+    pub pose_until: f64 = 0.0
+    pub next_attack: f64 = 0.0
     // How many attacks so far: they come in turn.
-    attack_index: u64 = 0
-    next_summon: f64 = 0.0
+    pub attack_index: u64 = 0
+    pub next_summon: f64 = 0.0
     // Stunned until then.
-    wakes_at: f64 = 0.0
-    shield: events.Handle = events.Handle {}
-    shield_hit_at: f64 = NEVER
+    pub wakes_at: f64 = 0.0
+    pub shield: events.Handle = events.Handle {}
+    pub shield_hit_at: f64 = NEVER
 }

@@ -2,18 +2,18 @@
 namespace model
 
 pub struct Shot {
-    id: events.Handle
+    pub id: events.Handle
     // Who shot it.
-    hero: u64
-    boomerang: bool
-    damage: f64
+    pub hero: u64
+    pub boomerang: bool
+    pub damage: f64
     // It goes on after a hit.
-    pierces: bool
-    vx: f64
-    born_at: f64
-    lifetime: f64
+    pub pierces: bool
+    pub vx: f64
+    pub born_at: f64
+    pub lifetime: f64
     // What it has already hit: each thing is hit only once.
-    hit_monsters: Vec<events.Handle> = []
-    hit_boss: bool = false
-    hit_crystals: Vec<u64> = []
+    pub hit_monsters: Vec<events.Handle> = []
+    pub hit_boss: bool = false
+    pub hit_crystals: Vec<u64> = []
 }

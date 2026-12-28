@@ -5,7 +5,7 @@ priv const STAR_COUNT: u64 = 3
 // A third of a turn, between two stars.
 priv const STAR_ANGLE: f64 = 2.0943951
 
-fn model.Hero.spawn_name_plate(mut hero: model.Hero, mut stage: engine.Stage, profile: save.Profile, i: u64) {
+pub fn model.Hero.spawn_name_plate(mut hero: model.Hero, mut stage: engine.Stage, profile: save.Profile, i: u64) {
     let (name_plate, width) = stage.spawn_name_plate(profile.heroes[i].name, i, 22.0)
     hero.name_plate = name_plate
     hero.name_plate_w = width

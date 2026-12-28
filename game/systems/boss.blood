@@ -29,7 +29,11 @@ pub fn model.Level.update_boss(mut level: model.Level, mut stage: engine.Stage, 
         return
     }
     let (target_x, target_y) = level.boss_destination(stage.now, catalog)
-    if level.boss.state == .Shielded { level.attack_and_summon(mut stage, catalog) } else if level.boss.state == .Stunned && stage.now > level.boss.wakes_at { level.raise_shield(mut stage) }
+    if level.boss.state == .Shielded {
+        level.attack_and_summon(mut stage, catalog)
+    } else if level.boss.state == .Stunned && stage.now > level.boss.wakes_at {
+        level.raise_shield(mut stage)
+    }
     level.boss.body.vx = (target_x - level.boss.x) * 2.5
     level.boss.body.vy = (target_y - level.boss.y) * 2.5
     level.play_boss_pose(mut stage, if level.boss.state == .Stunned { .Stunned } else if stage.now < level.boss.pose_until { level.boss.pose } else { .Idle })
@@ -101,7 +105,7 @@ pub fn model.Level.hit_boss(mut level: model.Level, mut stage: engine.Stage, mut
 }
 
 pub fn model.Level.boss_name(level: model.Level, catalog: content.Catalog) -> str { catalog.worlds[level.world.to_u64()].boss.clone() }
-fn model.Level.boss_color(level: model.Level, catalog: content.Catalog) -> u32 { catalog.worlds[level.world.to_u64()].color }
+pub fn model.Level.boss_color(level: model.Level, catalog: content.Catalog) -> u32 { catalog.worlds[level.world.to_u64()].color }
 pub fn model.Level.is_boss_awake(level: model.Level) -> bool { level.boss.state == .Shielded || level.boss.state == .Stunned }
 // How many parts of its life are left, the one it is losing included.
 pub fn model.Level.boss_parts_left(level: model.Level) -> f64 { (level.boss.hp / level.boss.max_hp * content.BOSS_PARTS - 0.001).ceil() }
@@ -123,7 +127,9 @@ priv fn model.Level.is_waiting_for_heroes(mut level: model.Level, mut stage: eng
     let first_is_out = level.heroes[0].x <= threshold
     let second_is_out = level.heroes[1].x <= threshold
     if !first_is_out && !second_is_out { return false }
-    if first_is_out && second_is_out { level.lone_since = stage.now } else if stage.now - level.lone_since >= 3000.0 {
+    if first_is_out && second_is_out {
+        level.lone_since = stage.now
+    } else if stage.now - level.lone_since >= 3000.0 {
         level.lone_since = stage.now
         let missing: u64 = if first_is_out { 0 } else { 1 }
         let waiting = level.heroes[1 - missing]

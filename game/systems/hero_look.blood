@@ -2,9 +2,9 @@
 namespace systems
 
 // The height of the hero's point in a frame of the sheets, from 0 to 1. The feet are 262.5 pixels down a frame of 280.
-const HERO_ORIGIN_Y: f64 = (262.5 - model.HIP_H / content.HERO_SCALE) / 280.0
+pub const HERO_ORIGIN_Y: f64 = (262.5 - model.HIP_H / content.HERO_SCALE) / 280.0
 // How long the hurt picture stays once the knockback is over.
-const HURT_POSE_MS: f64 = 150.0
+pub const HURT_POSE_MS: f64 = 150.0
 priv const AXE_POSE_MS: f64 = 333.0
 priv const FLIGHT_TILT: f64 = 12.0
 priv const BLINK_MS: f64 = 170.0
@@ -17,7 +17,7 @@ priv const AIR_FRAME_SPEED: f64 = 110.5
 priv const LANDING_FRAME_MS: f64 = 73.7
 priv const LANDING_POSE_MS: f64 = 295.0
 
-fn model.Level.update_hero_look(mut level: model.Level, mut stage: engine.Stage, i: u64) {
+pub fn model.Level.update_hero_look(mut level: model.Level, mut stage: engine.Stage, i: u64) {
     let hero = level.heroes[i]
     let slot = stage.slot(hero.id)
     let flies = level.is_flying(stage, i)
@@ -33,14 +33,14 @@ fn model.Level.update_hero_look(mut level: model.Level, mut stage: engine.Stage,
 }
 
 // A short gesture, played over the others: a potion, a lever, a bow, a wand.
-fn model.Level.play_pose(mut level: model.Level, mut stage: engine.Stage, i: u64, pose: model.Pose) {
+pub fn model.Level.play_pose(mut level: model.Level, mut stage: engine.Stage, i: u64, pose: model.Pose) {
     let animation = pose_animation(pose)
     level.heroes[i].pose_until = stage.now + 1000.0 * animation.count.to_f64() / animation.fps
     level.start_pose(mut stage, i, pose)
 }
 
 // The frames of each pose on its sheet.
-fn pose_animation(pose: model.Pose) -> engine.Animation {
+pub fn pose_animation(pose: model.Pose) -> engine.Animation {
     match pose {
         .Run => engine.Animation { key: 0, first: 0, count: 12, fps: 30.0, loops: true }
         .Jump => engine.Animation { key: 1, first: 12, count: 20 }
@@ -60,7 +60,7 @@ fn pose_animation(pose: model.Pose) -> engine.Animation {
 }
 
 // The picture that holds a pose: each hero has two sheets.
-fn hero_sheet(i: u64, pose: model.Pose) -> str {
+pub fn hero_sheet(i: u64, pose: model.Pose) -> str {
     let prefix = match pose {
         .Run | .Jump | .Axe | .Fly | .Idle => "hero"
         .Hurt | .Drink | .Bow | .Wand | .Lever | .KnockedOut | .Carry | .CarryRun | .Hammer => "heroB"
