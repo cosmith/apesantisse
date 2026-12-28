@@ -223,7 +223,6 @@ fn Jeu.fin_du_nuage(mut g: Jeu, q: u64) {
             g.fantome_part(c.fantomes[0])
             g.tout_montrer(q)
             g.son(.Fini)
-            g.mot(x, y - 200.0, "La coque est prête !", C_OR, 44.0)
             return g.attend_mat(q)
         }
     }

@@ -103,7 +103,7 @@ fn Jeu.pose_planche(mut g: Jeu, i: u64) {
     let p = g.n.j[i]
     if g.p.bois < BOIS_PLANCHE {
         g.son(.Non)
-        g.mot(p.x, p.y - 150.0, "Il faut $BOIS_PLANCHE bois pour une planche", C_MANQUE, 28.0)
+        g.mot_icone(p.x, p.y - 150.0, "$BOIS_PLANCHE", "bois", C_MANQUE)
         return
     }
     let pieds = p.c.bas()
@@ -117,7 +117,7 @@ fn Jeu.pose_planche(mut g: Jeu, i: u64) {
     g.copeaux(x, y, 5)
     g.son(.Planche)
     g.geste(i, .Levier)
-    g.mot(x, y - 50.0, "-$BOIS_PLANCHE bois", C_BOIS, 24.0)
+    g.mot_icone(x, y - 50.0, "-$BOIS_PLANCHE", "bois", C_BOIS)
     // trop de planches à la fois : la plus vieille s'en va
     let la: Vec<u64> = []
     for k in 0..g.n.sols.len() { if g.n.sols[k].planche && g.n.sols[k].actif { la.push(k) } }
@@ -126,10 +126,6 @@ fn Jeu.pose_planche(mut g: Jeu, i: u64) {
         g.n.sols[k].actif = false
         let vieille = g.n.sols[k].img
         g.bouge(Tw { cible: vieille, alpha: 0.0, y: g.ob(vieille).y + 40.0, duree: 400.0, efface: true })
-    }
-    if !g.n.planche_dite {
-        g.n.planche_dite = true
-        g.plume("Une planche ! Elle flotte là où vous la posez. Chaque planche coûte $BOIS_PLANCHE bois.", 3600.0)
     }
 }
 

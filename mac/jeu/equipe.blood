@@ -38,22 +38,27 @@ fn Jeu.sur_la_tete(mut g: Jeu, i: u64, k: u64) {
     g.n.j[i].ami = true
     g.n.j[k].porte_ami = g.t + 120.0
 }
-// Les deux joueurs ne peuvent pas trop s'éloigner : le plus en avant est retenu.
+// Les deux joueurs ne peuvent pas trop s'éloigner : au sol, le plus en avant ne peut plus avancer.
+// En l'air, il a un peu plus de marge, pour qu'un grand saut ne soit pas coupé au-dessus du vide.
 fn Jeu.reste_ensemble(mut g: Jeu) {
-    let trop = (g.n.j[1].x - g.n.j[0].x).abs() - LAISSE
-    if trop <= 0.0 { return }
     let (l, r): (u64, u64) = if g.n.j[0].x < g.n.j[1].x { (0, 1) } else { (1, 0) }
+    let loin = g.n.j[r].x - g.n.j[l].x
+    if loin <= LAISSE { return }
+    let bord = loin - LAISSE_SAUT
     if g.n.j[r].c.vx > 0.0 || g.n.j[l].c.vx >= 0.0 {
-        g.n.j[r].c.x -= trop
-        g.n.j[r].c.vx = min2(0.0, g.n.j[r].c.vx)
-    } else {
-        g.n.j[l].c.x += trop
+        if bord > 0.0 { g.n.j[r].c.x -= bord }
+        if (bord > 0.0 || g.au_sol(r)) && g.n.j[r].c.vx > 0.0 {
+            g.n.j[r].c.x = g.n.j[r].c.px
+            g.n.j[r].c.vx = 0.0
+        }
+    } else if bord > 0.0 || g.au_sol(l) {
+        if bord > 0.0 { g.n.j[l].c.x += bord }
+        g.n.j[l].c.x = max2(g.n.j[l].c.x, g.n.j[l].c.px)
         g.n.j[l].c.vx = 0.0
     }
-    if g.t - g.n.prevenu > 6000.0 {
-        g.n.prevenu = g.t
-        g.plume("Restez ensemble ! On ne peut pas trop s'éloigner l'un de l'autre.", 2500.0)
-    }
+    // celui qui est retenu voit le portrait de celui qu'il attend
+    let q = g.n.j[r]
+    if q.pousse > 0.0 { g.attend_ami(l, q.x, q.y - 190.0) }
 }
 // Un héros à 0 PV est relevé par son ami qui vient le toucher (les potions restent là pour ceux qui préfèrent).
 fn Jeu.releve(mut g: Jeu, i: u64, k: u64) {
@@ -86,5 +91,4 @@ fn Jeu.rattrape(mut g: Jeu, i: u64, k: u64) {
     g.n.j[i].attend = g.t + PAUSE_RATTRAPE
     g.son(.Plume)
     g.effet(.Pouf, x, y, 0.8)
-    g.mot(x, y - 110.0, "Hop ! Plume te rattrape", C_BLANC, 34.0)
 }

@@ -1,7 +1,7 @@
 // Ce qu'on frappe avec la hache, en dehors des monstres. Les chantiers ont leur touche à part (batir.blood) (web/src/systems/Interactables.js).
 namespace jeu
 
-@derive(Copy, Eq) enum Truc { Arbre, Levier, Etal, Caisse, Coffre, Cristal, Chantier }
+@derive(Copy, Eq) enum Truc { Arbre, Levier, Etal, Caisse, Coffre, Cristal, Chantier, Lanterne }
 @derive(Copy) struct Cible {
     t: Truc
     q: u64 = 0                  // chantier ou cristal : lequel ; levier : son rang dans le plan
@@ -70,7 +70,7 @@ fn Jeu.pose_coffre(mut g: Jeu, x: f64, y: f64, pieces: i32) {
 
 fn Jeu.zone_de(g: Jeu, c: Cible) -> Rect {
     match c.t {
-        .Etal => c.zone
+        .Etal | .Lanterne => c.zone
         .Cristal => g.n.cristaux[c.q].zone
         .Chantier => Rect {}
         _ => g.cadre_de(c.id)
@@ -95,7 +95,20 @@ fn Jeu.frappe_objets(mut g: Jeu, i: u64, z: Rect) {
             .Coffre => g.ouvre_coffre(k)
             .Cristal => g.frappe_cristal(c.q)
             .Chantier => {}
+            .Lanterne => g.frappe_lanterne(c.q)
         }
+    }
+}
+// Les arbres ou les caisses les plus proches remuent et brillent : c'est là qu'il faut frapper.
+fn Jeu.fait_signe(mut g: Jeu, t: Truc, x: f64) {
+    for k in 0..g.n.cibles.len() {
+        let c = g.n.cibles[k]
+        if c.t != t || !c.actif { continue }
+        let o = g.ob(c.id)
+        if (o.x - x).abs() > 1400.0 { continue }
+        g.bouge(Tw { cible: c.id, angle0: -5.0, angle: 5.0, duree: 110.0, retour: true, encore: 3, courbe: .SinInOut })
+        let l = g.lueur(o.x, o.y - 110.0, C_OR, 1.3, 0.7, P_LUEUR)
+        g.bouge(Tw { cible: l, alpha: 0.0, duree: 1300.0, efface: true })
     }
 }
 
@@ -152,7 +165,7 @@ fn Jeu.tire_levier(mut g: Jeu, k: u64, i: u64) {
     g.son(.Levier)
     let (a, b) = g.n.marches[c.q]
     for r in a..b { g.devoile(r, (r - a).to_f64() * 250.0) }
-    g.plume("Des marches ! Maintenant tout le monde peut monter. Bien joué l'équipe !", 0.0)
+    g.apprend(.Echelle)
 }
 
 // Caisse : deux coups de hache, et elle lâche des clous et un peu d'or. Une nouvelle caisse arrive plus tard.
@@ -192,7 +205,6 @@ fn Jeu.ouvre_coffre(mut g: Jeu, k: u64) {
     g.n.cibles[k].actif = false
     g.son(.Fini)
     g.effet(.Etincelle, s.x, s.y - 60.0, 1.2)
-    g.mot(s.x, s.y - 170.0, "Un trésor !", C_OR, 40.0)
     g.gerbe_butin(.Piece, s.x, s.y - 70.0, c.pieces, 150.0)
     g.gerbe_butin(.Clou, s.x, s.y - 120.0, 3, 110.0)
     let _ = g.butin_de(.Vie, s.x, s.y - 190.0, s.x, s.y - 60.0, 500.0)
@@ -259,7 +271,8 @@ fn Jeu.un_du_duo(mut g: Jeu, d: u64) {
     let c1 = g.n.cristaux[qa]
     let c2 = g.n.cristaux[qa + 1]
     if g.t >= c1.allume || g.t >= c2.allume {
-        g.mot(if g.t < c1.allume { c1.x } else { c2.x }, c1.y - 220.0, "L'autre cristal, vite !", C_MAGIE, 34.0)
+        // l'autre cristal appelle
+        g.n.cristaux[if g.t < c1.allume { qa + 1 } else { qa }].signale = g.t + c1.ms
         return
     }
     for q in [qa, qa + 1] {
@@ -267,6 +280,7 @@ fn Jeu.un_du_duo(mut g: Jeu, d: u64) {
         g.n.cristaux[q].allume = 0.0
         g.effet(.Magie, g.n.cristaux[q].x, g.n.cristaux[q].y - 100.0, 0.9)
     }
+    g.apprend(.Duo)
     for r in a..b { g.devoile(r, (r - a).to_f64() * 180.0) }
     g.son(.Fini)
     g.mot((c1.x + c2.x) / 2.0, c1.y - 260.0, "Ensemble !", C_OR, 48.0)

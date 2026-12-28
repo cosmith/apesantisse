@@ -63,19 +63,20 @@ fn Jeu.boss_vit(mut g: Jeu) {
             tx = (lo + hi) / 2.0 + (t / (if fin { 1700.0 } else { 2300.0 })).sin() * (hi - lo) / 2.0
             ty += (t / 700.0).sin() * 35.0
             if t > g.n.b.prochaine {
+                // le premier boss n'a qu'une attaque
                 let l = g.us[g.n.u.to_u64()].attaques.clone()
-                let q = l[g.n.b.rang % l.len()]
+                let q = l[if g.n.rang == 0 { 0 } else { g.n.b.rang % l.len() }]
                 g.n.b.rang += 1
                 g.n.b.pose = 2
                 g.n.b.pose_fin = t + 700.0
                 g.attaque(q)
-                g.n.b.prochaine = t + (if fin { 3000.0 } else { 3600.0 }) - (1.0 - g.n.b.pv / g.n.b.pv_max) * 900.0
+                g.n.b.prochaine = t + (4400.0 - g.n.rang.to_f64() * 155.0) - (1.0 - g.n.b.pv / g.n.b.pv_max) * 900.0
             }
-            if t > g.n.b.appel {
+            if t > g.n.b.appel && g.n.rang > 0 {
                 g.n.b.pose = 1
                 g.n.b.pose_fin = t + 1000.0
                 g.appelle()
-                g.n.b.appel = t + (if fin { 15000.0 } else { 20000.0 })
+                g.n.b.appel = t + (27000.0 - g.n.rang.to_f64() * 1300.0)
             }
         }
         .Etourdi => {
@@ -126,9 +127,9 @@ fn Jeu.commence_combat(mut g: Jeu) {
     let l1 = g.n.j[1].x <= a.seuil
     if l0 || l1 {
         if l0 && l1 { g.n.seul_a = t } else if t - g.n.seul_a >= 3000.0 {
-            g.n.seul_a = t + 5000.0
+            g.n.seul_a = t
             let qui: u64 = if l0 { 0 } else { 1 }
-            g.plume("On attend ${g.p.h[qui].nom} pour commencer !", 2500.0)
+            g.attend_ami(qui, g.n.j[1 - qui].x, g.n.j[1 - qui].y - 190.0)
         }
         return
     }
@@ -143,11 +144,11 @@ fn Jeu.commence_combat(mut g: Jeu) {
     g.n.b.prochaine = t + 2200.0
     g.n.b.appel = t + 9000.0
     g.musique("boss_${g.n.uid}", 0.3)
-    g.plume(if g.dernier() { "Gravélius : « Vous ne me prendrez jamais le dernier cristal ! » Chacun va vers un cristal, et frappez-les en même temps !" }
-        else { "${majuscule(g.nom_boss())} se réveille ! Chacun va vers un cristal, et frappez-les en même temps !" }, 4500.0)
+    g.plume(if g.dernier() { "Gravélius : « Vous ne me prendrez jamais le dernier cristal ! »" }
+        else { "${majuscule(g.nom_boss())} se réveille !" }, 3500.0)
 }
 
-// Plume l'explique la première fois ; ensuite, un petit texte au-dessus du boss suffit.
+// Un cristal frappé appelle l'autre ; les deux ensemble cassent le bouclier.
 fn Jeu.un_des_cristaux(mut g: Jeu) {
     let a = g.n.boss_c[0]
     let b = g.n.boss_c[1]
@@ -162,13 +163,8 @@ fn Jeu.un_des_cristaux(mut g: Jeu) {
         g.eclair(200.0, 0xa0fff5)
         g.n.cristaux[a].allume = 0.0
         g.n.cristaux[b].allume = 0.0
-        if g.n.dit_casse { g.mot(g.n.b.x, g.n.b.y - 230.0, "Vite, frappez !", C_OR, 44.0) } else {
-            g.n.dit_casse = true
-            g.plume("Le bouclier est cassé ! Vite, frappez ${g.nom_boss()} !", 3500.0)
-        }
     } else if la || lb {
-        let c = g.n.cristaux[if la { a } else { b }]
-        g.mot(c.x, c.y - 170.0, "L'autre cristal, vite !", C_MAGIE, 34.0)
+        g.n.cristaux[if la { b } else { a }].signale = g.t + FENETRE_CRISTAL
     }
 }
 fn Jeu.releve_bouclier(mut g: Jeu) {
@@ -178,16 +174,11 @@ fn Jeu.releve_bouclier(mut g: Jeu) {
     for i in 0..2u64 { g.n.j[i].invincible = max2(g.n.j[i].invincible, g.t + 1500.0) }
     g.n.bouclier_a = g.t
     g.son(.Bouclier)
-    if g.n.dit_revenu { g.mot(g.n.b.x, g.n.b.y - 230.0, if g.parts() > 1.0 { "Encore !" } else { "Une dernière fois !" }, C_OR, 44.0) } else {
-        g.n.dit_revenu = true
-        g.plume("Le bouclier est revenu ! Frappez encore les deux cristaux ensemble.", 3200.0)
-    }
 }
 // Dit si le coup a porté.
 fn Jeu.frappe_boss(mut g: Jeu, coup: f64) -> bool {
     let b = g.n.b
     if b.etat != .Etourdi {
-        g.mot(b.x, b.y - 180.0, "Bouclier !", C_MAGIE, 34.0)
         g.n.b.choc = g.t
         g.son(.Cling)
         for k in g.n.boss_c { g.n.cristaux[k].signale = g.t + 600.0 }
@@ -222,7 +213,7 @@ fn Jeu.boss_battu(mut g: Jeu) {
     let sol = g.n.plan.arene.sol - 110.0
     g.n.butin[c].y0 = sol
     g.bouge(Tw { cible: g.n.butin[c].id, y: sol, duree: 1200.0, courbe: .SinOut })
-    g.plume("Vous avez battu ${g.nom_boss()} ! Attrapez le cristal de gravité !", 5000.0)
+    g.plume("Vous avez battu ${g.nom_boss()} !", 5000.0)
 }
 // Appelle deux monstres du monde (ceux qui marchent, de préférence), sauf s'il y en a déjà trois.
 fn Jeu.appelle(mut g: Jeu) {
@@ -241,7 +232,6 @@ fn Jeu.appelle(mut g: Jeu) {
         let q = g.ajoute_monstre(PlanMonstre { k, x, y: a.sol - (if vole { 260.0 } else { 80.0 }), champ: 220.0 })
         g.gerbe(g.n.m[q].x, g.n.m[q].y, 0xd7ccff, 10)
     }
-    g.plume("${majuscule(g.nom_boss())} appelle ses monstres !", 2500.0)
 }
 
 // ---------- ses attaques : chacune est annoncée au sol avant de frapper
@@ -283,7 +273,10 @@ fn Jeu.attaque(mut g: Jeu, q: Attaque) {
         }
         // une vague au sol qui part du boss vers les deux côtés
         .Vague => {
-            g.mot(g.n.b.x, a.sol - 260.0, "Sautez !", C_BLANC, 48.0)
+            if !g.n.vague_vue {
+                g.n.vague_vue = true
+                g.n.ecole.rappel = g.t + 1800.0
+            }
             g.annonce(g.n.b.x, a.sol, 260.0, false, 700.0)
             g.apres(700.0, .Vagues)
         }

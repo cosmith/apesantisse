@@ -5,7 +5,7 @@ namespace jeu
 struct Niveau {
     u: i32 = 0                         // l'univers
     uid: str = ""
-    rang: i32 = 0                      // combien d'univers sont déjà finis (difficulté)
+    rang: i32 = 0                      // sa place dans l'ordre des mondes (difficulté)
     plan: Plan = Plan {}
     sols: Vec<Sol> = []
     mobiles: Vec<Mobile> = []
@@ -27,7 +27,12 @@ struct Niveau {
     d: Dialogue = Dialogue {}
     a: Affichage = Affichage {}
     fonds: [Id; 4] = [Id {}, Id {}, Id {}, Id {}]
-    dites: Vec<bool> = []              // les paroles déjà dites
+    geysers: Vec<Geyser> = []
+    champis: Vec<Champi> = []
+    lanternes: Vec<Lanterne> = []
+    biscuits: Vec<Biscuit> = []
+    montes: Vec<Monte> = []
+    ecole: Ecole = Ecole {}
     tues: i32 = 0
     gagne: i32 = 0                     // pièces ramassées dans ce niveau
     debut: f64 = 0.0
@@ -39,13 +44,10 @@ struct Niveau {
     soin: f64 = 0.0
     danger: f64 = 0.0
     danger_vu: f64 = -1.0
-    prevenu: f64 = -99999.0
-    planche_dite: bool = false
     combat: bool = false               // le combat du boss a commencé
     seul_a: f64 = 0.0
     bouclier_a: f64 = 0.0
-    dit_casse: bool = false
-    dit_revenu: bool = false
+    vague_vue: bool = false            // la première vague du boss montre la touche de saut
     poussiere: [f64; 2] = [0.0, 0.0]
     pieces_vues: i32 = 0               // l'écran de victoire
     pieces_mot: Id = Id {}
@@ -64,10 +66,8 @@ fn Jeu.pose_fonds(mut g: Jeu) {
 }
 
 fn Jeu.monte_niveau(mut g: Jeu, u: i32) {
-    let rang: i32 = 0
-    for x in g.p.finis { if x != u { rang += 1 } }
-    g.n = Niveau { u, rang, uid: g.us[u.to_u64()].id.clone(), debut: g.t, soin: g.t }
-    g.n.plan = if u == 0 { plan_du_ciel() } else { plan_de(g.us[u.to_u64()], rang, rang % 3 == 2, g.p.peut("doubleSaut"), g.p.peut("superSaut")) }
+    g.n = Niveau { u, rang: rang_monde(u), uid: g.us[u.to_u64()].id.clone(), debut: g.t, soin: g.t }
+    g.n.plan = plan_de(g.us[u.to_u64()])
     g.n.duree_vol = DUREE_VOL * (if g.p.peut("volLong") { 1.6 } else { 1.0 })
     g.n.aimant = if g.p.peut("aimant") { 420.0 } else { 170.0 }
     let l = g.n.plan.large
@@ -98,11 +98,13 @@ fn Jeu.monte_niveau(mut g: Jeu, u: i32) {
         let b = g.n.sols.len()
         let c1 = g.n.plan.duos[k].a
         let c2 = g.n.plan.duos[k].b
-        let q = g.pose_cristal(c1.x, c1.y, FENETRE_DUO, k.to_i32())
-        let _ = g.pose_cristal(c2.x, c2.y, FENETRE_DUO, k.to_i32())
+        let ms = g.n.plan.duos[k].ms
+        let q = g.pose_cristal(c1.x, c1.y, ms, k.to_i32())
+        let _ = g.pose_cristal(c2.x, c2.y, ms, k.to_i32())
         g.n.duos.push((q, a, b))
     }
     for m in g.n.plan.marchands.clone() { g.pose_etal(m.x, m.y) }
+    g.pose_mecaniques()
     g.pose_decors()
     for i in 0..2u64 { g.pose_joueur(i) }
     for m in g.n.plan.monstres.clone() { let _ = g.ajoute_monstre(m) }
@@ -113,7 +115,9 @@ fn Jeu.monte_niveau(mut g: Jeu, u: i32) {
     for k in 0..g.n.plan.vols.len() { g.potion_de_vol(k.to_i32()) }
     g.pose_dialogue()
     g.pose_hud()
-    for _ in g.n.plan.paroles { g.n.dites.push(false) }
+    g.pose_ecole()
+    let s = g.n.plan.debut.clone()
+    g.plume(s, 0.0)
     g.cam.cx = (g.n.j[0].x + g.n.j[1].x) / 2.0
     g.cam.cy = HAUTE / 2.0
     g.regarde(g.cam.cx, g.cam.cy)
@@ -127,18 +131,19 @@ fn Jeu.monte_niveau(mut g: Jeu, u: i32) {
 // ---------- la physique : les corps avancent, puis se cognent
 fn Jeu.physique(mut g: Jeu) {
     let large = g.n.plan.large
+    let pes = g.n.plan.pesanteur
     for i in 0..2u64 {
         let c = g.n.j[i].c
-        c.avance()
+        c.avance(pes)
         if c.x < 0.0 || c.droite() > large {
             c.x = borne(c.x, 0.0, large - c.w)
             c.vx = 0.0
         }
         g.n.j[i].c = c
     }
-    for m in mut g.n.m { if m.actif { m.c.avance() } }
+    for m in mut g.n.m { if m.actif { m.c.avance(pes) } }
     g.n.b.c.pesant = false
-    g.n.b.c.avance()
+    g.n.b.c.avance(pes)
     for m in mut g.n.mobiles {
         m.px = m.r.x
         m.py = m.r.y
@@ -216,6 +221,7 @@ fn Jeu.niveau_vit(mut g: Jeu) {
     }
     g.physique()
     g.rochers()
+    g.mecaniques()
     for i in 0..2u64 { g.joueur_vit(i) }
     if g.pause {
         g.recale()
@@ -238,14 +244,7 @@ fn Jeu.niveau_vit(mut g: Jeu) {
         for i in 0..2u64 { if g.n.j[i].pv > 0.0 { let _ = g.soigne(i, 1.0) } }
     }
     g.cam.cx = (g.n.j[0].x + g.n.j[1].x) / 2.0
-    // dialogues déclenchés par la position
-    let devant = max2(g.n.j[0].x, g.n.j[1].x)
-    for k in 0..g.n.dites.len() {
-        if g.n.dites[k] || devant < g.n.plan.paroles[k].x { continue }
-        g.n.dites[k] = true
-        let s = g.n.plan.paroles[k].s.clone()
-        g.plume(s, 0.0)
-    }
+    g.ecole_vit()
     g.commence_combat()
     g.hud_vit()
     g.musique_du_danger()

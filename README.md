@@ -64,6 +64,22 @@ npx wrangler deploy
 - `mac/construire.sh` fabrique `mac/sortie/Apesantisse.app` (il faut Blood, git, cmake et les outils de développement d'Apple).
 - `mac/jeu/` : toutes les règles et tous les écrans, sans rien qui dépende de l'ordinateur. `mac/bureau/` et `mac/pont/` : la fenêtre, le clavier, le son, les fichiers.
 - `cd mac && blood test` lance les essais, dont un robot qui joue les dix mondes du début à la fin.
+- `mac/jeu/mondes_1.blood` et `mondes_2.blood` dessinent les dix niveaux à la main, avec les pièces de `plans.blood`. `ORDRE` y fixe l'ordre des mondes, que suit la carte. Chacun apporte une nouveauté, et les suivants la reprennent :
+
+  | Monde | Nouveauté |
+  |---|---|
+  | Ciel | marcher, sauter, frapper, frapper à deux |
+  | Sous la Terre | double saut, courte échelle |
+  | Mer | ramasser du bois et construire |
+  | Volcans | geysers qui portent, feu |
+  | Espace | pesanteur faible, rochers qui bougent |
+  | Glace | sol qui glisse |
+  | Jungle | champignons qui font rebondir, vol |
+  | Château | lanternes qui montrent des marches |
+  | Bonbons | biscuits qui tombent |
+  | Ville | monte-charge commandé par l'autre héros, et tout le reste |
+
+- `mac/jeu/mecaniques.blood` fait marcher ces objets. `mac/jeu/lecons.blood` montre quoi faire sans texte : touches au-dessus des héros, silhouettes qui font le geste, et une phrase de Plume après 28 secondes sans avancer.
 - `mac/jeu/donnees.blood` contient les données du jeu (mondes, objets, prix, tailles des images). Il a été tiré du premier jeu par `mac/outils/donnees.mjs`.
 - Une partie commencée dans le premier jeu continue dans la version web en Blood, si elle est servie à la même adresse. L'ancienne partie n'est pas modifiée.
 - Pour refaire des captures : `APESANTISSE_ESSAI=fichier APESANTISSE_TAILLE=1920x1080`, un ordre par ligne (`90 photo vue.png`, `10 niveau 3`, `20 bas 10`, `22 haut 10`, `200 fin x`), le premier nombre étant l'image où il a lieu. `APESANTISSE_SILENCE=1` coupe tout le son, `APESANTISSE_PARTIES=dossier` range la partie ailleurs.

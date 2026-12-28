@@ -47,7 +47,10 @@ test "marcher, sauter, frapper, construire" {
     g.e.bas[T_HAUT] = false
     assert g.n.j[1].y < y - 200.0
     g.passe(60)
-    // l'arbre le plus proche
+    assert g.n.ecole.faites[0][0] && g.n.ecole.faites[1][1]
+    // dans la Mer, l'arbre le plus proche
+    g.va(.Niveau, 4)
+    g.passe(60)
     let a = g.n.plan.arbres[0]
     g.teleporte(0, a.x - 70.0, a.y - 80.0)
     g.passe(40)
