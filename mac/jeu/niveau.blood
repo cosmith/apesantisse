@@ -59,7 +59,7 @@ fn Jeu.pose_fonds(mut g: Jeu) {
     for i in 0..4u64 {
         let tex = g.img("fond_${g.n.uid}_${i + 1}")
         let (_, h) = g.taille_tex(tex)
-        g.n.fonds[i] = g.pose(Obj { tex, x: -20.0, y: -11.0, ox: 0.0, oy: 0.0, prof: -100.0 + i.to_f64(), fixe: true, zoom: (HAUTE + 22.0) / h, cw: LARGE + 40.0, ch: HAUTE + 22.0 })
+        g.n.fonds[i] = g.pose(Obj { tex, x: -20.0, y: -11.0, ox: 0.0, oy: 0.0, prof: -100.0 + i.to_f64(), fixe: true, couvre: true, zoom: (HAUTE + 22.0) / h, cw: LARGE + 40.0, ch: HAUTE + 22.0 })
     }
 }
 

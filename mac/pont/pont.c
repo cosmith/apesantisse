@@ -315,7 +315,7 @@ static const char *PIXELS =
     "    }\n"
     "    sortie = c;\n"
     "}\n";
-static float zoom = 1, marge_x = 0, marge_y = 0;
+static float zoom = 1, marge_x = 0, marge_y = 0, bord = 0;      // bord : ce qu'on montre en plus en haut et en bas sur un écran plus haut que 16/9
 static double avant = 0, retard = 0;
 
 static void cadre(void) {
@@ -324,6 +324,7 @@ static void cadre(void) {
     // à trois pixels près, on remplit la fenêtre plutôt que de laisser un filet noir
     if (w - LARGE * zoom < 6 && h - HAUTE * zoom < 6) zoom = fmaxf(w / LARGE, h / HAUTE);
     marge_x = (w - LARGE * zoom) / 2; marge_y = (h - HAUTE * zoom) / 2;
+    bord = fminf(fmaxf(marge_y / zoom, 0), 180);
     if (fabsf(zoom - densite) > 0.001f) { densite = zoom; vide_lettres(); }
 }
 
@@ -380,7 +381,29 @@ void ap_ferme(void) {
     pthread_mutex_lock(&verrou); fin_du_jeu = true; pthread_cond_broadcast(&du_travail); pthread_mutex_unlock(&verrou);
     CloseWindow();
 }
-void ap_plein_ecran(void) { ToggleBorderlessWindowed(); }
+#ifdef __APPLE__
+#include <objc/message.h>
+#include <objc/runtime.h>
+// Sans cela, la barre des menus et le Dock restent par-dessus la fenêtre.
+static void cache_barres(bool oui) {
+    id app = ((id (*)(Class, SEL))objc_msgSend)(objc_getClass("NSApplication"), sel_registerName("sharedApplication"));
+    unsigned long options = oui ? 1 << 1 | 1 << 3 : 0;      // NSApplicationPresentationHideDock | NSApplicationPresentationHideMenuBar
+    ((void (*)(id, SEL, unsigned long))objc_msgSend)(app, sel_registerName("setPresentationOptions:"), options);
+}
+#else
+static void cache_barres(bool oui) { (void)oui; }
+#endif
+void ap_plein_ecran(void) {
+    cache_barres(!IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE));
+    ToggleBorderlessWindowed();
+#ifdef __APPLE__
+    // macOS redescend la fenêtre sous l'encoche : on la remet en haut de l'écran
+    if (IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE)) {
+        Vector2 coin = GetMonitorPosition(GetCurrentMonitor());
+        SetWindowPosition((int)coin.x, (int)coin.y);
+    }
+#endif
+}
 void ap_souris(int32_t main) { SetMouseCursor(main ? MOUSE_CURSOR_POINTING_HAND : MOUSE_CURSOR_DEFAULT); }
 
 // ---------------------------------------------------------------- le clavier et la souris
@@ -442,7 +465,7 @@ int32_t ap_debut(float *e, uint64_t n) {
     e[85] = 0;
     if (pas == 0) return 0;
     for (int i = 0; i < 20; i++) { e[20 + i] = vient[i]; e[40 + i] = repete[i]; vient[i] = repete[i] = false; }
-    e[62] = clic; e[64] = molette; e[65] = nb_tapees; e[85] = niveau_essai; e[86] = va_x; e[87] = va_y;
+    e[62] = clic; e[64] = molette; e[65] = nb_tapees; e[85] = niveau_essai; e[88] = bord; e[86] = va_x; e[87] = va_y;
     for (int i = 0; i < nb_tapees; i++) e[66 + i] = lettres[i];
     clic = false; molette = 0; nb_tapees = 0; niveau_essai = 0; va_x = 0;
     return pas;
@@ -461,8 +484,8 @@ void ap_dessine(const float *t, uint64_t n, const float *masque, uint32_t fond) 
     BeginMode2D((Camera2D){ .offset = { marge_x / ech, marge_y / ech }, .zoom = zoom / ech });
     rlDrawRenderBatchActive();
     rlEnableScissorTest();
-    rlScissor((int)marge_x, (int)marge_y, (int)ceilf(LARGE * zoom), (int)ceilf(HAUTE * zoom));
-    DrawRectangle(0, 0, (int)LARGE, (int)HAUTE, GetColor(fond << 8 | 255));
+    rlScissor((int)marge_x, (int)(marge_y - bord * zoom), (int)ceilf(LARGE * zoom), (int)ceilf((HAUTE + 2 * bord) * zoom) + 1);
+    DrawRectangle(0, -(int)bord - 1, (int)LARGE, (int)(HAUTE + 2 * bord) + 3, GetColor(fond << 8 | 255));
     rlSetBlendMode(RL_BLEND_ALPHA_PREMULTIPLY);
     BeginShaderMode(ombreur);
     SetShaderValue(ombreur, place_masque, masque, SHADER_UNIFORM_VEC4);

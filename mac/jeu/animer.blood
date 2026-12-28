@@ -159,19 +159,21 @@ fn Jeu.eclair(mut g: Jeu, ms: f64, couleur: u32) { g.voile(couleur, 1.0, 0.0, ms
 fn Jeu.ouvre(mut g: Jeu, ms: f64) { g.voile(0x000000, 1.0, 0.0, ms) }
 fn Jeu.ferme(mut g: Jeu, ms: f64) { g.voile(0x000000, 0.0, 1.0, ms) }
 
-fn borne_camera(c: Camera, x: f64, y: f64) -> (f64, f64) {
+fn borne_camera(c: Camera, bord: f64, x: f64, y: f64) -> (f64, f64) {
     if c.bw <= 0.0 { return (x, y) }
-    (max2(c.bx, min2(x, c.bx + c.bw - LARGE)), max2(c.by, min2(y, c.by + c.bh - HAUTE)))
+    let reste = c.bh - HAUTE
+    let b = min2(bord, reste / 2.0)      // un niveau n'est pas plus haut que l'image : elle ne bouge pas
+    (max2(c.bx, min2(x, c.bx + c.bw - LARGE)), max2(c.by + b, min2(y, c.by + reste - b)))
 }
 fn Jeu.regarde(mut g: Jeu, x: f64, y: f64) {
-    let (a, b) = borne_camera(g.cam, x - LARGE / 2.0, y - HAUTE / 2.0)
+    let (a, b) = borne_camera(g.cam, g.e.bord, x - LARGE / 2.0, y - HAUTE / 2.0)
     g.cam.x = a
     g.cam.y = b
 }
 fn Jeu.camera(mut g: Jeu, dt: f64) {
     let c = g.cam
     if c.suit {
-        let (a, b) = borne_camera(c, c.x + (c.cx - LARGE / 2.0 - c.x) * c.lerp, c.y + (c.cy - HAUTE / 2.0 - c.y) * c.lerp)
+        let (a, b) = borne_camera(c, g.e.bord, c.x + (c.cx - LARGE / 2.0 - c.x) * c.lerp, c.y + (c.cy - HAUTE / 2.0 - c.y) * c.lerp)
         c.x = a
         c.y = b
     }

@@ -25,7 +25,7 @@ fn Jeu.va(mut g: Jeu, e: Ecran, k: i32) {
         _ => [0]
     }
     if e == .Niveau {
-        g.pose(Obj { tex: g.img("fond_chargement"), x: LARGE / 2.0, y: HAUTE / 2.0, fixe: true })
+        g.pose(Obj { tex: g.img("fond_chargement"), x: LARGE / 2.0, y: HAUTE / 2.0, couvre: true, fixe: true })
         let i = g.o.len() - 1
         let _ = g.titre(LARGE / 2.0, HAUTE / 2.0 - 70.0, g.us[k.to_u64()].nom, 76.0, 1.0)
         g.s.barre = g.barre(LARGE / 2.0 - 400.0, HAUTE / 2.0 + 20.0, 800.0, 34.0, "boudin_eau", 1.0, true, 1.0, true)

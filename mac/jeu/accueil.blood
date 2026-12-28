@@ -74,7 +74,7 @@ fn Jeu.bouton_plein_ecran(mut g: Jeu) {
     let _ = g.bouton_page(LARGE - 27.0, HAUTE - 27.0 - 28.0, 2, [mot("Plein écran", 1, 23.4, C_ENCRE)], 56.0, 28.0, "bouton_lilas", 5.0, .PleinEcran)
 }
 fn Jeu.monte_accueil(mut g: Jeu) {
-    g.pose(Obj { tex: g.img("splash"), x: MILIEU, y: HAUTE / 2.0, fixe: true })
+    g.pose(Obj { tex: g.img("splash"), x: MILIEU, y: HAUTE / 2.0, couvre: true, fixe: true })
     g.pose_logo(197.0, 0.8374, 9.7, 2500.0)
     let (b, _) = g.bouton_page(MILIEU, 976.0, 1, [mot(if g.p.ouverte { "Appuie sur Entrée pour continuer" } else { "Appuie sur Entrée pour commencer" }, 1, 43.9, C_ENCRE)], 100.0, 75.0, "bouton_or", 3.0, .Demarre)
     g.bouge(Tw { cible: b, y: 959.0, duree: 800.0, retour: true, encore: -1, courbe: .SinInOut })
@@ -91,7 +91,7 @@ fn Jeu.demarre(mut g: Jeu) {
 fn Jeu.monte_prenoms(mut g: Jeu) {
     g.h = Accueil {}
     if g.p.ouverte { for i in 0..2u64 { g.h.noms[i] = g.p.h[i].nom.clone() } }
-    g.pose(Obj { tex: g.img("fond_chargement"), x: MILIEU, y: HAUTE / 2.0, fixe: true })
+    g.pose(Obj { tex: g.img("fond_chargement"), x: MILIEU, y: HAUTE / 2.0, couvre: true, fixe: true })
     g.pose_logo(127.0, 0.4348, -8.0, 2000.0)
     let s = "Le méchant magicien a volé la pesanteur ! À deux, rapportez les 10 cristaux de gravité pour la rendre au monde."
     let _ = g.bouton_page(MILIEU, 260.0, 1, [mot(s, 2, 28.0, C_BLANC)], 66.0, 40.0, "plaque_ferme", 2.0, .Rien)
