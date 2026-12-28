@@ -70,7 +70,7 @@ priv fn model.Level.wanted_lesson(level: model.Level, stage: engine.Stage, profi
     let x = level.heroes[hero_index].x
     for plan in level.plan.lessons {
         let .Some(k) = solo_lesson_index(plan.lesson) else { continue }
-        if x >= plan.x0 && x <= plan.x1 && !level.lessons.learned[hero_index][k] { return .Some(plan.lesson) }
+        if x >= plan.from_x && x <= plan.to_x && !level.lessons.learned[hero_index][k] { return .Some(plan.lesson) }
     }
     .None
 }
@@ -91,7 +91,7 @@ priv fn model.Level.spawn_key_bubble(level: model.Level, mut stage: engine.Stage
     for i in 0..keys.len() {
         let key = stage.spawn(engine.Sprite { x: (i.to_f64() - (keys.len().to_f64() - 1.0) / 2.0) * (key_w + 12.0), parent: group })
         stage.spawn(engine.Sprite { texture: stage.clay("touche", key_w, 62.0), parent: key })
-        stage.spawn_text(engine.Sprite { y: -4.0, parent: key }, keys[i], engine.ink_style(30.0))
+        stage.spawn_text(engine.Sprite { y: -4.0, parent: key }, keys[i], ui.ink_style(30.0))
         // they go down one after the other
         stage.tween(engine.Tween { target: key, y: 9.0, delay: i.to_f64() * 230.0, duration: 260.0, yoyo: true, repeat: -1, easing: .SinInOut })
     }

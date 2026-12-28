@@ -28,5 +28,5 @@ fn build_candy(mut level: LevelBuilder) {
     level.biscuit_row(count: 8, spacing: 480.0, drop: -30.0, y: 760.0, w: 600.0)
     level.monster_field(280.0, 820.0, 2000.0, [3, 2, 1, 0])
 
-    level.arena(world: CANDY, lives: 3)
+    level.arena(world: CANDY, life_potions: 3)
 }

@@ -37,6 +37,6 @@ priv fn LoadingScreen.spawn_progress(mut loading: LoadingScreen, mut stage: engi
     let y = engine.SCREEN_H / 2.0
     stage.spawn(engine.Sprite { texture: stage.picture("fond_chargement"), x: engine.CENTER_X, y, covers_screen: true, pinned: true })
     let _ = stage.spawn_title(engine.CENTER_X, y - 70.0, world_name, 76.0, 1.0)
-    loading.bar = stage.spawn_bar(engine.CENTER_X - 400.0, y + 20.0, 800.0, 34.0, "boudin_eau", 1.0, true, 1.0, true)
+    loading.bar = stage.spawn_bar(core.Rect { x: engine.CENTER_X - 400.0, y: y + 20.0, w: 800.0, h: 34.0 }, ui.BarLook { clay: "boudin_eau", depth: 1.0, has_groove: true })
     stage.set_bar(loading.bar, 0.0, true)
 }

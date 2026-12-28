@@ -33,6 +33,6 @@ fn build_jungle(mut level: LevelBuilder) {
     level.flight_stretch(300.0, 760.0)
     level.monster_field(260.0, 820.0, 1900.0, [3, 1, 2, 0])
 
-    level.arena(world: JUNGLE, lives: 3)
+    level.arena(world: JUNGLE, life_potions: 3)
     level.raise_crystals_over_mushrooms()
 }

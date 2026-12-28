@@ -13,15 +13,15 @@ fn ShopScreen.draw_building_plans(mut shop: ShopScreen, mut stage: engine.Stage)
     shop.spawn_clay(mut stage, SHOP_X, PLANS_TOP, SHOP_W, 132.0, "bandeau_or")
     shop.spawn_text(mut stage, left, PLANS_TOP + 39.0, 0.0, "À construire dans les mondes, devant les panneaux", engine.TextStyle { size: 22.0, color: content.GOLD, page_metrics: true })
     let plans = building_plans()
-    let widths = [icon_w + core.max2(engine.text_width(plan.name, 1, 21.0), ui.line_width(plan.cost, 3.0)) for plan in plans]
+    let widths = [icon_w + core.max2(engine.text_width(plan.name, .Bold, 21.0), ui.line_width(plan.cost, 3.0)) for plan in plans]
     let total_w: f64 = 0.0
     for w in widths { total_w += w }
     let gap = (SHOP_W - 2.0 * PLANS_PADDING - total_w) / (plans.len() - 1).to_f64()
     let x = left
     for i in 0..plans.len() {
-        shop.spawn_line(mut stage, x + 27.0, PLANS_TOP + 84.0, [ui.icon_inline(plans[i].icon, 54.0)], 0.0, 1, 1.0)
+        shop.spawn_line(mut stage, x + 27.0, PLANS_TOP + 84.0, [ui.icon_inline(plans[i].icon, 54.0)], 0.0, .Middle, 1.0)
         shop.spawn_text(mut stage, x + icon_w, PLANS_TOP + 70.0, 0.0, plans[i].name, engine.TextStyle { size: 21.0, color: content.WHITE, page_metrics: true })
-        shop.spawn_line(mut stage, x + icon_w, PLANS_TOP + 96.0, plans[i].cost, 3.0, 0, 1.0)
+        shop.spawn_line(mut stage, x + icon_w, PLANS_TOP + 96.0, plans[i].cost, 3.0, .Left, 1.0)
         x += widths[i] + gap
     }
 }
@@ -37,4 +37,4 @@ priv fn building_plans() -> Vec<BuildingPlan> {
 }
 
 priv fn wood_cost(text: str) -> Vec<ui.Inline> { [ui.icon_inline(WOOD_ICON, 30.0), cost_text(text)] }
-priv fn cost_text(text: str) -> ui.Inline { ui.float_text(text, 0, 19.0, PALE_TEXT) }
+priv fn cost_text(text: str) -> ui.Inline { ui.text_inline(text, .Medium, 19.0, PALE_TEXT) }

@@ -4,7 +4,7 @@ namespace engine
 // The rank of a letter in the font tables, -1 when the font does not have it.
 pub fn glyph_index(letter: u32) -> i32 { find_sorted(GLYPHS, letter) }
 
-pub fn text_width(text: str, weight: u8, size: f64) -> f64 {
+pub fn text_width(text: str, weight: Weight, size: f64) -> f64 {
     let width: f64 = 0.0
     let previous: i32 = -1
     for letter in text.chars() {
@@ -31,28 +31,28 @@ fn text_size(lines: Vec<TextLine>, style: TextStyle) -> (f64, f64) {
 }
 
 // ---------- for a text of size 1: the room a letter takes, and how much closer it comes to the one before it (« AV »)
-fn advance(weight: u8, letter: u32) -> f64 { advance_at(weight, glyph_index(letter)) }
-fn advance_at(weight: u8, glyph: i32) -> f64 {
+fn advance(weight: Weight, letter: u32) -> f64 { advance_at(weight, glyph_index(letter)) }
+fn advance_at(weight: Weight, glyph: i32) -> f64 {
     if glyph < 0 { return 0.5 }
     let i = glyph.to_u64()
-    (if weight == 0 { ADVANCES_500[i] } else if weight == 1 { ADVANCES_700[i] } else { ADVANCES_800[i] }).to_f64() / 1000.0
+    (if weight == .Medium { ADVANCES_500[i] } else if weight == .Bold { ADVANCES_700[i] } else { ADVANCES_800[i] }).to_f64() / 1000.0
 }
-fn kerning(weight: u8, left: i32, right: i32) -> f64 {
+fn kerning(weight: Weight, left: i32, right: i32) -> f64 {
     if left < 0 || right < 0 { return 0.0 }
     let pair = (left.to_u32() << 16) | right.to_u32()
-    let rank = if weight == 0 { find_sorted(PAIRS_500, pair) } else if weight == 1 { find_sorted(PAIRS_700, pair) } else { find_sorted(PAIRS_800, pair) }
+    let rank = if weight == .Medium { find_sorted(PAIRS_500, pair) } else if weight == .Bold { find_sorted(PAIRS_700, pair) } else { find_sorted(PAIRS_800, pair) }
     if rank < 0 { return 0.0 }
     let i = rank.to_u64()
-    (if weight == 0 { KERNS_500[i] } else if weight == 1 { KERNS_700[i] } else { KERNS_800[i] }).to_f64() / 1000.0
+    (if weight == .Medium { KERNS_500[i] } else if weight == .Bold { KERNS_700[i] } else { KERNS_800[i] }).to_f64() / 1000.0
 }
 
 // How far a line goes above and below the foot of its letters.
 fn ascent(style: TextStyle) -> f64 {
-    let metrics = FONT_METRICS[style.weight.to_u64()]
+    let metrics = FONT_METRICS[style.weight.rank()]
     (if style.page_metrics { metrics[2] } else { metrics[0] }) * style.size
 }
 priv fn descent(style: TextStyle) -> f64 {
-    let metrics = FONT_METRICS[style.weight.to_u64()]
+    let metrics = FONT_METRICS[style.weight.rank()]
     (if style.page_metrics { metrics[3] } else { metrics[1] }) * style.size
 }
 

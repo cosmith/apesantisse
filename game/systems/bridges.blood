@@ -4,7 +4,7 @@ namespace systems
 const BRIDGE_PIECE_W: f64 = 100.0
 const BRIDGE_OVERHANG: f64 = 20.0      // the picture rests on the clouds on both sides
 
-fn model.Level.spawn_bridge_site(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog, plan: model.BridgePlan) {
+fn model.Level.spawn_bridge_site(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog, plan: model.SitePlan) {
     let ground_count = core.round_half_up(plan.w / BRIDGE_PIECE_W).to_u64()
     let piece_w = plan.w / ground_count.to_f64()
     let first_ground = level.grounds.len()

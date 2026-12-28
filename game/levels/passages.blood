@@ -76,7 +76,7 @@ fn LevelBuilder.lift(mut level: LevelBuilder, part: LiftPart) {
 // A bridge to build at the end of the last ground. Too long to be jumped over, even twice; at this width its picture is not stretched.
 const BRIDGE_W: f64 = 920.0
 fn LevelBuilder.bridge(mut level: LevelBuilder) {
-    level.plan.bridges.push(model.BridgePlan { x: level.end_x, y: level.ground_y, w: BRIDGE_W, sign_x: level.end_x - 70.0 })
+    level.plan.bridges.push(model.SitePlan { x: level.end_x, y: level.ground_y, w: BRIDGE_W, sign_x: level.end_x - 70.0 })
     level.end_x += BRIDGE_W
 }
 
@@ -92,14 +92,14 @@ fn LevelBuilder.boat(mut level: LevelBuilder, gap: f64, y: f64) {
 
 // A campfire to build on the last ground.
 const SMALL_SITE_SIGN_DISTANCE: f64 = 140.0
-fn LevelBuilder.campfire(mut level: LevelBuilder, x: f64) { level.plan.campfires.push(model.BridgePlan { x, y: level.ground_y, sign_x: x - SMALL_SITE_SIGN_DISTANCE }) }
+fn LevelBuilder.campfire(mut level: LevelBuilder, x: f64) { level.plan.campfires.push(model.SitePlan { x, y: level.ground_y, sign_x: x - SMALL_SITE_SIGN_DISTANCE }) }
 
 // A springboard to build on the last ground, and a chest on an islet too high to be reached without it.
 fn LevelBuilder.treasure(mut level: LevelBuilder, x: f64) {
     let islet_y = level.ground_y - 490.0
-    level.plan.springboards.push(model.BridgePlan { x, y: level.ground_y, sign_x: x - SMALL_SITE_SIGN_DISTANCE })
+    level.plan.springboards.push(model.SitePlan { x, y: level.ground_y, sign_x: x - SMALL_SITE_SIGN_DISTANCE })
     level.islet(x - 115.0, islet_y, 230.0)
-    level.plan.chests.push(model.Spot { x, y: islet_y, n: 12 })
+    level.plan.chests.push(model.Spot { x, y: islet_y, coin_count: 12 })
 }
 
 // ---------- geysers. They blow for blow_ms, then rest for pause_ms; without these two they never stop.
@@ -248,7 +248,7 @@ fn LevelBuilder.flight_stretch(mut level: LevelBuilder, gap: f64, y: f64) {
     for i in 0..9 { level.coins(x + 150.0 + i.to_f64() * 210.0, 420.0 + (i.to_f64() / 1.4).sin() * 180.0, 2) }
     level.plan.decor.push(model.DecorPlan { picture: 0, x: x + 1000.0, y: 320.0, scale: 0.5, floats: true })
     level.islet(x + 950.0, 760.0, 180.0)
-    level.plan.chests.push(model.Spot { x: x + 1040.0, y: 760.0, n: 8 })
+    level.plan.chests.push(model.Spot { x: x + 1040.0, y: 760.0, coin_count: 8 })
     level.cloud(2000.0, 760.0, 800.0)
 }
 

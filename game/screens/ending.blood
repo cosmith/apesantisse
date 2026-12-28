@@ -83,7 +83,7 @@ priv fn EndingScreen.show_great_crystal(mut ending: EndingScreen, mut stage: eng
 priv fn EndingScreen.show_score(mut ending: EndingScreen, mut stage: engine.Stage, profile: save.Profile) {
     let y = 66.0
     let score = "Monstres vaincus : ${profile.kills}   ·   Niveau ${profile.level}   ·   ${profile.gold} pièces d'or"
-    let text = stage.spawn_hud_text(engine.CENTER_X, y, score, engine.label_style(32.0, content.GOLD), 0.5, 2.0)
+    let text = stage.spawn_hud_text(engine.CENTER_X, y, score, ui.label_style(32.0, content.GOLD), 0.5, 2.0)
     stage.spawn_panel(engine.CENTER_X, y, stage.sprite(text).w.ceil() + 90.0, 72.0, "plaque_or", 1.0)
     stage.spawn_button(engine.CENTER_X, 158.0, "Retour à la carte (Entrée)", "or", ui.ButtonLook { size: 34.0, depth: 2.0 }, .OpenScreen { screen: .Map, argument: 0 })
     ending.can_leave = true

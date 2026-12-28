@@ -17,12 +17,12 @@ test "the robot finishes the ten worlds" {
         // From the victory screen to the map, where the market may open.
         game.tap(engine.KEY_ENTER)
         game.run_frames(200)
-        if game.stage.shop_open { buy_what_we_can(mut game) }
+        if game.shop.opened { buy_what_we_can(mut game) }
         game.run_frames(90)
     }
     assert robot.failures.len() == 0
     assert game.profile.finished_worlds.len() == 10
-    assert game.stage.screen == .Ending
+    assert game.screen == .Ending
 }
 
 // Each hero in turn buys all he can afford.

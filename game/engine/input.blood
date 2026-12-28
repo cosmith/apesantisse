@@ -23,11 +23,12 @@ pub const KEY_C: u64 = 16
 pub const KEY_M: u64 = 17
 pub const KEY_BACKSPACE: u64 = 18
 pub const KEY_COUNT: u64 = 20
+pub const NO_KEYS: [bool; 20] = [false; 20]
 
 pub struct Input {
-    down: [bool; 20] = [false; 20]
-    pressed: [bool; 20] = [false; 20]       // went down in this frame
-    repeated: [bool; 20] = [false; 20]      // the same, and again while it stays down, as when writing
+    down: [bool; 20] = NO_KEYS
+    pressed: [bool; 20] = NO_KEYS       // went down in this frame
+    repeated: [bool; 20] = NO_KEYS      // the same, and again while it stays down, as when writing
     typed: Vec<u32> = []                    // the letters written in this frame
     // The mouse, in pixels of the 1920 x 1080 picture.
     x: f64 = -1.0

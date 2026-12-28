@@ -19,7 +19,7 @@ fn engine.Stage.spawn_logo(mut stage: engine.Stage, y: f64, scale: f64, rise: f6
 }
 
 fn engine.Stage.spawn_fullscreen_button(mut stage: engine.Stage) {
-    let _ = stage.spawn_line_button(engine.SCREEN_W - 27.0, engine.SCREEN_H - 27.0 - 28.0, 2, [ui.float_text("Plein écran", 1, 23.4, content.INK)], 56.0, 28.0, "bouton_lilas", 5.0, .ToggleFullscreen)
+    let _ = stage.spawn_line_button(engine.SCREEN_W - 27.0, engine.SCREEN_H - 27.0 - 28.0, .Right, [ui.text_inline("Plein écran", .Bold, 23.4, content.INK)], 56.0, 28.0, "bouton_lilas", 5.0, .ToggleFullscreen)
 }
 
 // ---------- story and ending
@@ -27,7 +27,7 @@ fn engine.Stage.spawn_fullscreen_button(mut stage: engine.Stage) {
 // Puts the heroes' names in the place of {p1} and {p2}.
 fn save.Profile.with_names(profile: save.Profile, text: str) -> str { text.replace("{p1}", profile.heroes[0].name).replace("{p2}", profile.heroes[1].name) }
 
-fn caption_style(size: f64) -> engine.TextStyle { engine.TextStyle { wrap_width: engine.SCREEN_W - 340.0, ..engine.label_style(size, content.WHITE) } }
+fn caption_style(size: f64) -> engine.TextStyle { engine.TextStyle { wrap_width: engine.SCREEN_W - 340.0, ..ui.label_style(size, content.WHITE) } }
 
 // A box as high as its text. Its bottom stays at `bottom`, and it grows upwards.
 fn engine.Stage.spawn_caption_box(mut stage: engine.Stage, caption: events.Handle, bottom: f64, depth: f64) -> events.Handle {

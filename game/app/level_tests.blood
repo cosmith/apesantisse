@@ -6,7 +6,7 @@ test "the ten levels open and run" {
         let game = test_game(world)
         game.go_to(.Level, world)
         game.run_frames(120)
-        assert game.stage.screen == .Level
+        assert game.screen == .Level
         assert game.level.heroes[0].body.grounded && game.level.heroes[1].body.grounded
         assert game.level.heroes[0].hp > 0.0
     }

@@ -29,7 +29,7 @@ pub fn make_title(text: str, size: f64, color: u32, glyphs: Vec<Bitmap>) -> Bitm
 }
 
 priv fn title_margin(size: f64) -> f64 { (size * 0.32).ceil() }
-priv fn title_advance(letter: u32, size: f64) -> f64 { advance(2, letter) * size + size * LETTER_GAP }
+priv fn title_advance(letter: u32, size: f64) -> f64 { advance(.ExtraBold, letter) * size + size * LETTER_GAP }
 priv fn blur_radius(size: f64) -> i32 { core.max_i32(1, core.round_half_up(size).to_i32()) }
 
 // ---------- placing the letters

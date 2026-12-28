@@ -24,12 +24,7 @@ fn engine.Stage.remove_ghost(mut stage: engine.Stage, id: events.Handle) {
 // A number and its icon that fly away: "+1" and a log.
 fn engine.Stage.float_icon_text(mut stage: engine.Stage, x: f64, y: f64, text: str, icon: str, color: u32) {
     let group = stage.spawn(engine.Sprite { x, y, depth: 60.0 })
-    stage.spawn_text(engine.Sprite { x: -26.0, parent: group }, text, engine.label_style(30.0, color))
+    stage.spawn_text(engine.Sprite { x: -26.0, parent: group }, text, ui.label_style(30.0, color))
     stage.spawn(engine.Sprite { x: 24.0, scale_x: 0.34, scale_y: 0.34, parent: group, ..stage.icon(icon) })
     stage.tween(engine.Tween { target: group, y: y - 70.0, alpha: 0.0, duration: 1200.0, easing: .SinOut, removes: true })
-}
-
-pub fn engine.Stage.set_y(mut stage: engine.Stage, id: events.Handle, y: f64) {
-    let slot = stage.slot(id)
-    stage.sprites[slot].y = y
 }

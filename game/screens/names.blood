@@ -33,7 +33,7 @@ pub fn NamesScreen.open(mut screen: NamesScreen, mut stage: engine.Stage, profil
     stage.spawn(engine.Sprite { texture: stage.picture("fond_chargement"), x: engine.CENTER_X, y: engine.SCREEN_H / 2.0, covers_screen: true, pinned: true })
     stage.spawn_logo(127.0, 0.4348, -8.0, 2000.0)
     let summary = "Le méchant magicien a volé la pesanteur ! À deux, rapportez les 10 cristaux de gravité pour la rendre au monde."
-    let _ = stage.spawn_line_button(engine.CENTER_X, 260.0, 1, [ui.float_text(summary, 2, 28.0, content.WHITE)], 66.0, 40.0, "plaque_ferme", 2.0, .None)
+    let _ = stage.spawn_line_button(engine.CENTER_X, 260.0, .Middle, [ui.text_inline(summary, .ExtraBold, 28.0, content.WHITE)], 66.0, 40.0, "plaque_ferme", 2.0, .None)
     for i in 0..2u64 { screen.spawn_hero_card(mut stage, i) }
     stage.spawn_main_buttons(profile)
     stage.spawn_key_note()
@@ -132,8 +132,8 @@ priv fn NamesScreen.open_question(mut screen: NamesScreen, mut stage: engine.Sta
     stage.fit_width(title, 920.0)
     let warning = stage.spawn_text(engine.Sprite { x: engine.CENTER_X, y: 521.0, depth: text_depth, pinned: true }, "Les cristaux déjà gagnés seront perdus.", engine.TextStyle { size: 28.0, color: PALE_LILAC, page_metrics: true })
     let look = PairLook { y: 608.0, h: 76.0, padding: 44.0, depth: text_depth }
-    let no: Vec<ui.Inline> = [ui.float_text("Non, on continue", 1, 33.0, content.INK)]
-    let yes: Vec<ui.Inline> = [ui.float_text("Oui, on recommence", 1, 33.0, content.INK)]
+    let no: Vec<ui.Inline> = [ui.text_inline("Non, on continue", .Bold, 33.0, content.INK)]
+    let yes: Vec<ui.Inline> = [ui.text_inline("Oui, on recommence", .Bold, 33.0, content.INK)]
     let (no_button, yes_button) = stage.spawn_button_pair(look, no, .CancelQuestion, yes, .RestartGame)
     screen.question = [veil, panel, title, warning, no_button, yes_button]
 }
@@ -153,30 +153,30 @@ priv fn engine.Stage.spawn_button_pair(mut stage: engine.Stage, look: PairLook, 
     let left_w = (ui.line_width(left, 0.0) + 2.0 * look.padding).ceil()
     let right_w = (ui.line_width(right, 0.0) + 2.0 * look.padding).ceil()
     let x = engine.CENTER_X - (left_w + right_w + gap) / 2.0
-    let (left_button, _) = stage.spawn_line_button(x, look.y, 0, left, look.h, look.padding, "bouton_eau", look.depth, left_event)
-    let (right_button, _) = stage.spawn_line_button(x + left_w + gap, look.y, 0, right, look.h, look.padding, "bouton_or", look.depth, right_event)
+    let (left_button, _) = stage.spawn_line_button(x, look.y, .Left, left, look.h, look.padding, "bouton_eau", look.depth, left_event)
+    let (right_button, _) = stage.spawn_line_button(x + left_w + gap, look.y, .Left, right, look.h, look.padding, "bouton_or", look.depth, right_event)
     (left_button, right_button)
 }
 
 priv fn engine.Stage.spawn_main_buttons(mut stage: engine.Stage, profile: save.Profile) {
     let look = PairLook { y: MAIN_BUTTONS_Y, h: 92.0, padding: 70.0, depth: 2.0 }
-    let new_game: Vec<ui.Inline> = [ui.float_text(if profile.started { "Nouvelle partie" } else { "Jouer !" }, 1, 44.0, content.INK)]
+    let new_game: Vec<ui.Inline> = [ui.text_inline(if profile.started { "Nouvelle partie" } else { "Jouer !" }, .Bold, 44.0, content.INK)]
     if !profile.started {
-        let _ = stage.spawn_line_button(engine.CENTER_X, look.y, 1, new_game, look.h, look.padding, "bouton_or", look.depth, .NewGame)
+        let _ = stage.spawn_line_button(engine.CENTER_X, look.y, .Middle, new_game, look.h, look.padding, "bouton_or", look.depth, .NewGame)
         return
     }
     let count = profile.finished_worlds.len()
-    let resume: Vec<ui.Inline> = [ui.float_text("Continuer ($count ${if count > 1 { "cristaux" } else { "cristal" }} sur 10)", 1, 44.0, content.INK)]
+    let resume: Vec<ui.Inline> = [ui.text_inline("Continuer ($count ${if count > 1 { "cristaux" } else { "cristal" }} sur 10)", .Bold, 44.0, content.INK)]
     let _ = stage.spawn_button_pair(look, resume, .ContinueGame, new_game, .NewGame)
 }
 
 priv fn engine.Stage.spawn_key_note(mut stage: engine.Stage) {
     let note: Vec<ui.Inline> = [
-        ui.key_inline("Échap", 40.0), ui.gap_inline(7.0), ui.float_text("pause,", 1, 23.0, content.WHITE), ui.gap_inline(11.0)
-        ui.key_inline("M", 40.0), ui.gap_inline(7.0), ui.float_text("couper la musique. La partie est sauvegardée toute seule.", 1, 23.0, content.WHITE)
+        ui.key_inline("Échap", 40.0), ui.gap_inline(7.0), ui.text_inline("pause,", .Bold, 23.0, content.WHITE), ui.gap_inline(11.0)
+        ui.key_inline("M", 40.0), ui.gap_inline(7.0), ui.text_inline("couper la musique. La partie est sauvegardée toute seule.", .Bold, 23.0, content.WHITE)
     ]
     for part in mut note { if part.kind == .Text { part.style.outline = 4.0 } }
-    let _ = stage.spawn_line(engine.CENTER_X, 1005.0, note, 0.0, 1, engine.Sprite { depth: 2.0, pinned: true })
+    let _ = stage.spawn_line(engine.CENTER_X, 1005.0, note, 0.0, .Middle, engine.Sprite { depth: 2.0, pinned: true })
 }
 
 // A hero's portrait, name field and keys.
@@ -195,7 +195,7 @@ priv fn NamesScreen.spawn_hero_card(mut screen: NamesScreen, mut stage: engine.S
 priv fn NamesScreen.spawn_name_field(mut screen: NamesScreen, mut stage: engine.Stage, hero_index: u64, x: f64) {
     let y = CARD_TOP + FIELD_Y
     let piece = "champ_${ui.hero_picture_id(hero_index)}"
-    stage.spawn_text(engine.Sprite { x, y: CARD_TOP + 188.5, depth: 2.0, pinned: true }, "Ton prénom", engine.TextStyle { weight: 2, size: 26.0, color: content.LILAC, page_metrics: true })
+    stage.spawn_text(engine.Sprite { x, y: CARD_TOP + 188.5, depth: 2.0, pinned: true }, "Ton prénom", engine.TextStyle { weight: .ExtraBold, size: 26.0, color: content.LILAC, page_metrics: true })
     for layer in 0..HALO_LAYERS {
         let growth = layer.to_f64() * 7.0
         let halo = stage.spawn_panel(x, y, FIELD_W + 6.0 + growth, FIELD_H + 6.0 + growth, piece, 2.0)
@@ -207,7 +207,7 @@ priv fn NamesScreen.spawn_name_field(mut screen: NamesScreen, mut stage: engine.
     }
     let field = stage.spawn_panel(x, y, FIELD_W, FIELD_H, piece, 2.0)
     stage.add_click_area(field, FIELD_W, FIELD_H, .FocusField(hero_index))
-    screen.name_texts[hero_index] = stage.spawn_text(engine.Sprite { x, y: y + 2.0, depth: 3.0, pinned: true }, " ", engine.TextStyle { weight: 1, size: 40.0, color: content.INK, page_metrics: true })
+    screen.name_texts[hero_index] = stage.spawn_text(engine.Sprite { x, y: y + 2.0, depth: 3.0, pinned: true }, " ", engine.TextStyle { weight: .Bold, size: 40.0, color: content.INK, page_metrics: true })
 }
 
 // What each key does: the key, a second key ("+Tab" when both go together), the action.
@@ -223,10 +223,10 @@ priv fn key_help_line(help: [str; 3]) -> Vec<ui.Inline> {
     let line: Vec<ui.Inline> = [ui.key_inline(help[0], 46.0)]
     let second = help[1].clone()
     if second.starts_with("+") {
-        line.push(ui.float_text("+", 1, 23.0, content.LILAC))
+        line.push(ui.text_inline("+", .Bold, 23.0, content.LILAC))
         line.push(ui.key_inline(second[1..second.len()].clone(), 46.0))
     } else if second != "" { line.push(ui.key_inline(second, 46.0)) }
-    line.push(ui.float_text(help[2], 1, 23.0, PALE_LILAC))
+    line.push(ui.text_inline(help[2], .Bold, 23.0, PALE_LILAC))
     line
 }
 
@@ -242,6 +242,6 @@ priv fn engine.Stage.spawn_card_keys(mut stage: engine.Stage, hero_index: u64, c
         let x = center_x - total_w / 2.0
         for column in 0..i % 3 { x += column_w[column] + column_gap }
         let y = CARD_TOP + (if i < 3 { 376.0 } else { 434.0 })
-        stage.spawn_line(x, y, lines[i], inner_gap, 0, engine.Sprite { depth: 2.0, pinned: true })
+        stage.spawn_line(x, y, lines[i], inner_gap, .Left, engine.Sprite { depth: 2.0, pinned: true })
     }
 }

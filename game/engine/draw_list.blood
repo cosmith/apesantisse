@@ -134,7 +134,7 @@ priv fn Stage.push_letters(stage: Stage, i: u64, transform: Transform, tint: u32
     let y = -sprite.origin_y * sprite.h + style.outline / 2.0 + ascent(style)
     for line in block.lines {
         let spare = sprite.w - style.outline - line.width
-        let x = -sprite.origin_x * sprite.w + style.outline / 2.0 + (if style.align == 0 { 0.0 } else if style.align == 1 { spare / 2.0 } else { spare })
+        let x = -sprite.origin_x * sprite.w + style.outline / 2.0 + (if style.align == .Left { 0.0 } else if style.align == .Middle { spare / 2.0 } else { spare })
         let previous: i32 = -1
         for letter in line.text.chars() {
             let glyph = glyph_index(letter)
@@ -154,6 +154,6 @@ priv fn Stage.push_letters(stage: Stage, i: u64, transform: Transform, tint: u32
 }
 // A letter as the hosts name it: `index` is its code, `w` its weight plus 4 times its outline, `h` its size.
 // Outline and size are in quarters of a pixel.
-priv fn glyph_texture(letter: u32, weight: u8, size: f64, outline: f64) -> Texture {
-    Texture { kind: .Glyph, index: letter.to_i32(), w: weight.to_i32() + 4 * core.round_half_up(outline * 4.0).to_i32(), h: core.round_half_up(size * 4.0).to_i32() }
+priv fn glyph_texture(letter: u32, weight: Weight, size: f64, outline: f64) -> Texture {
+    Texture { kind: .Glyph, index: letter.to_i32(), w: weight.rank().to_i32() + 4 * core.round_half_up(outline * 4.0).to_i32(), h: core.round_half_up(size * 4.0).to_i32() }
 }

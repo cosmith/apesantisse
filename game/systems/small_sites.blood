@@ -8,7 +8,7 @@ const CAMPFIRE_EMBER_MS: f64 = 260.0
 const CAMPFIRE_ORANGE: u32 = 0xffa040
 const EMBER_ORANGE: u32 = 0xff8a3a
 
-fn model.Level.spawn_springboard_site(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, plan: model.BridgePlan) {
+fn model.Level.spawn_springboard_site(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, plan: model.SitePlan) {
     let site = model.BuildSite {
         kind: .Springboard,
         sign_x: plan.sign_x,
@@ -19,7 +19,7 @@ fn model.Level.spawn_springboard_site(mut level: model.Level, mut stage: engine.
     }
     level.spawn_small_site(mut stage, profile, site, "tremplin", 1.3)
 }
-fn model.Level.spawn_campfire_site(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, plan: model.BridgePlan) {
+fn model.Level.spawn_campfire_site(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, plan: model.SitePlan) {
     let glow = stage.spawn_glow(plan.x, plan.y - 50.0, CAMPFIRE_ORANGE, 1.1, 0.0, DEPTH_GLOW)
     let site = model.BuildSite { kind: .Campfire, sign_x: plan.sign_x, x: plan.x, y: plan.y, wood: content.CAMPFIRE_WOOD, glow }
     level.spawn_small_site(mut stage, profile, site, "feu", 1.1)

@@ -38,5 +38,5 @@ fn build_sea(mut level: LevelBuilder) {
     level.bridge()
     level.cloud(100.0, 800.0, 500.0)
 
-    level.arena(world: SEA, lives: 3)
+    level.arena(world: SEA, life_potions: 3)
 }

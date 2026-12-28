@@ -133,8 +133,6 @@ pub struct Place {
     pub top: [f64; 4]
     // Its rank in `worlds()`, or -1 for a shop.
     pub world: i32
-    // The worlds to finish first, any one of them.
-    pub opened_by: Vec<i32>
     pub name: str = ""
     pub status: str = ""
     pub verb: str = ""

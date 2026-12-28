@@ -34,5 +34,5 @@ fn build_space(mut level: LevelBuilder) {
     level.cloud(320.0, 640.0, 420.0)
     level.monster_field(800.0, 820.0, 1800.0, [2, 0, 3, 0])
 
-    level.arena(world: SPACE, lives: 3)
+    level.arena(world: SPACE, life_potions: 3)
 }

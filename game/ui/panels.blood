@@ -23,8 +23,8 @@ pub fn hero_picture_id(hero: u64) -> str { if hero == 0 { "garcon" } else { "fil
 // Gives the plate and its width.
 pub fn engine.Stage.spawn_name_plate(mut stage: engine.Stage, name: str, hero: u64, depth: f64) -> (events.Handle, f64) {
     let plate = stage.spawn(engine.Sprite { depth })
-    let w = core.max2(74.0, engine.text_width(name, 1, 24.0).ceil() + 38.0)
+    let w = core.max2(74.0, engine.text_width(name, .Bold, 24.0).ceil() + 38.0)
     stage.spawn(engine.Sprite { texture: stage.clay("plaque_${hero_picture_id(hero)}", w, 40.0), parent: plate })
-    stage.spawn_text(engine.Sprite { parent: plate }, name, engine.TextStyle { weight: 1, size: 24.0 })
+    stage.spawn_text(engine.Sprite { parent: plate }, name, engine.TextStyle { weight: .Bold, size: 24.0 })
     (plate, w)
 }

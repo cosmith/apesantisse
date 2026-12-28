@@ -25,6 +25,7 @@ pub struct ShopScreen {
     search: str = ""
     // What the merchant says, since which frame, and how long the mouth moves.
     speech: str = ""
+    opened: bool = false
     mood: i32 = MOOD_WELCOMING
     speech_start: u64 = 0
     talk_seconds: f64 = 0.0
@@ -40,19 +41,18 @@ pub struct ShopScreen {
 // ---------- opening and closing
 
 // The engine keeps this flag because the level reads it too.
-pub fn ShopScreen.is_open(shop: ShopScreen, stage: engine.Stage) -> bool { stage.shop_open }
 
 // An empty title gives the shop's usual name.
 pub fn ShopScreen.open(mut shop: ShopScreen, mut stage: engine.Stage, profile: save.Profile, title: str, kind: content.ShopKind) {
-    if shop.is_open(stage) { return }
+    if shop.opened { return }
     let half = profile.gold / 2
     let usual_title = if kind == .Market { "Le marché" } else { "L'atelier" }
     shop = ShopScreen { kind, title: if title != "" { title.clone() } else { usual_title }, budget: [half, half] }
-    stage.shop_open = true
+    shop.opened = true
     // The key that opened the shop must not be typed in the search box.
     stage.input.typed = []
-    stage.input.pressed = [false; 20]
-    stage.input.repeated = [false; 20]
+    stage.input.pressed = engine.NO_KEYS
+    stage.input.repeated = engine.NO_KEYS
     shop.say(stage, greeting(kind, half), MOOD_WELCOMING)
     shop.draw(mut stage, profile)
 }
@@ -60,14 +60,14 @@ pub fn ShopScreen.open(mut shop: ShopScreen, mut stage: engine.Stage, profile: s
 fn ShopScreen.close(mut shop: ShopScreen, mut stage: engine.Stage) {
     for id in shop.sprites { stage.remove(id) }
     shop.sprites = []
-    stage.shop_open = false
+    shop.opened = false
     stage.clip = core.Rect {}
     stage.commands.push(.Save)
-    stage.input.pressed = [false; 20]
+    stage.input.pressed = engine.NO_KEYS
     stage.raise(.ShopClosed)
 }
 
-pub fn ShopScreen.is_typing(shop: ShopScreen, stage: engine.Stage) -> bool { shop.is_open(stage) && shop.kind == .Market }
+pub fn ShopScreen.is_typing(shop: ShopScreen) -> bool { shop.opened && shop.kind == .Market }
 
 // ---------- events
 

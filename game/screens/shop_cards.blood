@@ -23,7 +23,7 @@ fn ShopScreen.draw_items(mut shop: ShopScreen, mut stage: engine.Stage, profile:
     let items = shop.items_in_aisle(profile)
     let top = if is_market { 382.0 } else { 364.0 }
     if items.len() == 0 {
-        shop.spawn_text(mut stage, SHOP_X + SHOP_W / 2.0, top + 75.0, 0.5, "Rien ici… Essayez un autre mot !", engine.TextStyle { weight: 0, size: 26.0, color: content.LILAC, page_metrics: true })
+        shop.spawn_text(mut stage, SHOP_X + SHOP_W / 2.0, top + 75.0, 0.5, "Rien ici… Essayez un autre mot !", engine.TextStyle { weight: .Medium, size: 26.0, color: content.LILAC, page_metrics: true })
         shop.list.content_h = 0.0
         return
     }
@@ -78,8 +78,8 @@ priv fn list_height(row_heights: Vec<f64>) -> f64 {
     h - CARD_GAP + 46.0
 }
 
-priv fn name_style(card_w: f64, layout: CardLayout) -> engine.TextStyle { page_style(2, 25.0, content.WHITE, card_w - 2.0 * layout.side - layout.medal - 14.0, 1.08, 0) }
-priv fn effect_style(card_w: f64, layout: CardLayout) -> engine.TextStyle { page_style(0, 20.0, 0xebe5ff, card_w - 2.0 * layout.side - 2.0, 1.22, 0) }
+priv fn name_style(card_w: f64, layout: CardLayout) -> engine.TextStyle { page_style(.ExtraBold, 25.0, content.WHITE, card_w - 2.0 * layout.side - layout.medal - 14.0, 1.08, .Left) }
+priv fn effect_style(card_w: f64, layout: CardLayout) -> engine.TextStyle { page_style(.Medium, 20.0, 0xebe5ff, card_w - 2.0 * layout.side - 2.0, 1.22, .Left) }
 
 priv fn name_height(item: content.Item, card_w: f64, layout: CardLayout) -> f64 {
     engine.wrap_lines(core.french_spacing(item.name), name_style(card_w, layout)).len().to_f64() * NAME_LINE_H
@@ -110,7 +110,7 @@ priv fn ShopScreen.draw_card(mut shop: ShopScreen, mut stage: engine.Stage, prof
     let text_color: u32 = if is_owned { content.WATER } else if is_possible { content.INK } else { 0xefe8ff }
     let icon_alpha = if is_possible || is_owned { 1.0 } else { 0.8 }
     stage.spawn(engine.Sprite { texture: stage.clay(piece, button_w, CARD_BUTTON_H), ..inside })
-    stage.spawn_line(0.0, 0.0, shop.offer_label(profile, item, action, text_color, icon_alpha), 7.0, 1, inside)
+    stage.spawn_line(0.0, 0.0, shop.offer_label(profile, item, action, text_color, icon_alpha), 7.0, .Middle, inside)
     if is_possible { stage.pointer.buttons.push(engine.Button { id: button, w: button_w, h: CARD_BUTTON_H, event: .TakeItem(item_index), hover_scale: 1.03 }) }
 }
 
@@ -128,14 +128,14 @@ priv fn engine.Stage.spawn_card_content(mut stage: engine.Stage, item: content.I
     let text_x = left + layout.medal + 12.0
     let text_top = top + head_h / 2.0 - (name_h + SLOT_LABEL_H) / 2.0
     stage.spawn_text(engine.Sprite { x: text_x, y: text_top + name_h / 2.0, origin_x: 0.0, ..base }, core.french_spacing(item.name), name_style(card_w, layout))
-    stage.spawn_text(engine.Sprite { x: text_x, y: text_top + name_h + 14.0, origin_x: 0.0, ..base }, save.slot_label(item.slot), engine.TextStyle { weight: 0, size: 18.0, color: content.LILAC, page_metrics: true })
+    stage.spawn_text(engine.Sprite { x: text_x, y: text_top + name_h + 14.0, origin_x: 0.0, ..base }, save.slot_label(item.slot), engine.TextStyle { weight: .Medium, size: 18.0, color: content.LILAC, page_metrics: true })
     let effect_y = top + head_h + layout.gap + effect_height(item, card_w, layout) / 2.0
     let _ = stage.spawn_text(engine.Sprite { x: left, y: effect_y, origin_x: 0.0, ..base }, save.item_effect(item), effect_style(card_w, layout))
 }
 
 // The words of a card's button. A price the hero cannot pay is in red.
 priv fn ShopScreen.offer_label(shop: ShopScreen, profile: save.Profile, item: content.Item, action: save.Offer, color: u32, icon_alpha: f64) -> Vec<ui.Inline> {
-    let label: Vec<ui.Inline> = [ui.float_text(offer_verb(action), 1, 23.0, color)]
+    let label: Vec<ui.Inline> = [ui.text_inline(offer_verb(action), .Bold, 23.0, color)]
     if action == .Craft {
         push_price(mut label, WOOD_ICON, item.wood, profile.wood, color, icon_alpha)
         push_price(mut label, NAIL_ICON, item.nails, profile.nails, color, icon_alpha)
@@ -157,5 +157,5 @@ priv fn offer_verb(action: save.Offer) -> str {
 
 priv fn push_price(mut label: Vec<ui.Inline>, icon: i32, price: i32, owned: i32, color: u32, icon_alpha: f64) {
     label.push(ui.Inline { alpha: icon_alpha, ..ui.icon_inline(icon, 34.0) })
-    label.push(ui.float_text("$price", 1, 23.0, if owned < price { MISSING_COLOR } else { color }))
+    label.push(ui.text_inline("$price", .Bold, 23.0, if owned < price { MISSING_COLOR } else { color }))
 }

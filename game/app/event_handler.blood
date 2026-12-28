@@ -17,7 +17,7 @@ pub fn Game.handle(mut game: Game, event: events.Event) {
         // from one screen to another
         .OpenScreen { screen, argument } => game.go_to(screen, argument)
         .AfterVictory => if game.profile.finished_worlds.len() >= WORLD_COUNT { game.go_to(.Ending, 0) } else { game.go_to(.Map, 1) }
-        .ShopClosed => if game.stage.screen == .Level { game.level.unfreeze(mut game.stage) } else { game.go_to(.Map, 0) }
+        .ShopClosed => if game.screen == .Level { game.level.unfreeze(mut game.stage) } else { game.go_to(.Map, 0) }
 
         // the screens
         .Start => game.title.handle(mut game.stage, game.profile, event)
@@ -26,7 +26,7 @@ pub fn Game.handle(mut game: Game, event: events.Event) {
         .GatherCrystals | .ShowGreatCrystal | .NextEndingLine | .ShowScore => game.ending.handle(mut game.stage, game.profile, event)
         .TravelTo { .. } | .CloseSettings | .ToggleMusic => game.map.handle(mut game.stage, game.profile, game.shop, event)
         // It can come late, when the players have already left the map.
-        .OpenSettings => if game.stage.screen == .Map { game.map.handle(mut game.stage, game.profile, game.shop, event) }
+        .OpenSettings => if game.screen == .Map { game.map.handle(mut game.stage, game.profile, game.shop, event) }
         // Asked from the title and the names too, but only the map has words to change.
         .ToggleFullscreen => {
             game.stage.commands.push(.ToggleFullscreen)

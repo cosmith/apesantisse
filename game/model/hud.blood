@@ -1,6 +1,12 @@
 // What stays on screen during a level.
 namespace model
 
+// Places in Hud.counters.
+pub const GOLD_COUNTER: u64 = 0
+pub const WOOD_COUNTER: u64 = 1
+pub const NAIL_COUNTER: u64 = 2
+pub const CRYSTAL_COUNTER: u64 = 3
+
 @derive(Copy) struct HeroPanel {
     portrait: events.Handle = events.Handle {}
     hp_text: events.Handle = events.Handle {}
@@ -10,7 +16,7 @@ namespace model
 }
 @derive(Copy) pub struct Hud {
     heroes: [HeroPanel; 2] = [HeroPanel {}, HeroPanel {}]
-    counters: [events.Handle; 4] = [events.Handle {}, events.Handle {}, events.Handle {}, events.Handle {}]    // gold, wood, nails, crystals
+    counters: [events.Handle; 4] = [events.Handle {}, events.Handle {}, events.Handle {}, events.Handle {}]    // by *_COUNTER
     level_text: events.Handle = events.Handle {}
     xp_bar: ui.Bar = ui.Bar {}
     flight_text: events.Handle = events.Handle {}

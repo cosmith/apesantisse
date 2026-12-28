@@ -47,7 +47,7 @@ priv fn model.Level.spawn_scenery(mut level: model.Level, mut stage: engine.Stag
     for plan in level.plan.springboards.clone() { level.spawn_springboard_site(mut stage, profile, plan) }
     for plan in level.plan.campfires.clone() { level.spawn_campfire_site(mut stage, profile, plan) }
     for spot in level.plan.crates.clone() { level.spawn_crate(mut stage, spot.x, spot.y) }
-    for spot in level.plan.chests.clone() { level.spawn_chest(mut stage, spot.x, spot.y, spot.n) }
+    for spot in level.plan.chests.clone() { level.spawn_chest(mut stage, spot.x, spot.y, spot.coin_count) }
     for i in 0..level.plan.levers.len() { level.spawn_lever(mut stage, catalog, i) }
     for i in 0..level.plan.crystal_pairs.len() { level.spawn_crystal_pair(mut stage, catalog, i) }
     for spot in level.plan.stalls.clone() { level.spawn_stall(mut stage, spot.x, spot.y) }
@@ -57,9 +57,9 @@ priv fn model.Level.spawn_scenery(mut level: model.Level, mut stage: engine.Stag
 priv fn model.Level.spawn_planned_pickups(mut level: model.Level, mut stage: engine.Stage) {
     for spot in level.plan.wood.clone() { let _ = level.spawn_pickup(mut stage, .Wood, spot.x, spot.y, 0.0) }
     for spot in level.plan.coins.clone() {
-        for i in 0..spot.n { let _ = level.spawn_pickup(mut stage, .Coin, spot.x + i.to_f64() * COIN_SPACING, spot.y, 0.0) }
+        for i in 0..spot.coin_count { let _ = level.spawn_pickup(mut stage, .Coin, spot.x + i.to_f64() * COIN_SPACING, spot.y, 0.0) }
     }
-    for spot in level.plan.lives.clone() { let _ = level.spawn_pickup(mut stage, .Life, spot.x, spot.y, 0.0) }
+    for spot in level.plan.life_potions.clone() { let _ = level.spawn_pickup(mut stage, .Life, spot.x, spot.y, 0.0) }
     for i in 0..level.plan.flight_potions.len() { level.spawn_flight_potion(mut stage, i.to_i32()) }
 }
 

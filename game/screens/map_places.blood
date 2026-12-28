@@ -105,8 +105,8 @@ priv fn engine.Stage.spawn_place_sign(mut stage: engine.Stage, catalog: content.
     let (x, y) = place_position(place)
     let name = if place.world >= 0 { catalog.worlds[place.world.to_u64()].name.clone() } else { place.name.clone() }
     let sign = stage.spawn(engine.Sprite { x, y: y + place.label_y, depth: 12.0 })
-    let name_style = engine.label_style(40.0, if is_closed { content.LILAC } else { content.WHITE })
-    let name_w = (core.max2(230.0, engine.text_width(name, 1, 40.0) + name_style.outline + 64.0) / 10.0).ceil() * 10.0
+    let name_style = ui.label_style(40.0, if is_closed { content.LILAC } else { content.WHITE })
+    let name_w = (core.max2(230.0, engine.text_width(name, .Bold, 40.0) + name_style.outline + 64.0) / 10.0).ceil() * 10.0
     let name_piece = match state {
         .Finished => "plaque_vert"
         .Closed => "plaque_ferme"
@@ -114,7 +114,7 @@ priv fn engine.Stage.spawn_place_sign(mut stage: engine.Stage, catalog: content.
     }
     let status = place_status(catalog, place, state)
     stage.spawn(engine.Sprite { texture: stage.clay(status.piece, 236.0, 44.0), y: 56.0, parent: sign })
-    stage.spawn_text(engine.Sprite { y: 56.0, parent: sign }, status.text, engine.label_style(20.0, status.color))
+    stage.spawn_text(engine.Sprite { y: 56.0, parent: sign }, status.text, ui.label_style(20.0, status.color))
     stage.spawn(engine.Sprite { texture: stage.clay(name_piece, name_w, 68.0), parent: sign })
     stage.spawn_text(engine.Sprite { parent: sign }, name, name_style)
     if is_closed { let _ = stage.spawn(engine.Sprite { x: -name_w / 2.0 - 2.0, y: -4.0, scale_x: 0.5, scale_y: 0.5, parent: sign, ..stage.icon("cadenas") }) }
@@ -159,8 +159,8 @@ priv fn engine.Stage.spawn_enter_prompt(mut stage: engine.Stage, prompt: events.
 
 priv fn engine.Stage.spawn_closed_prompt(mut stage: engine.Stage, prompt: events.Handle, next_world_name: str) {
     let text = "Gagnez d'abord ${core.lowercase_first(next_world_name)}"
-    let style = engine.label_style(28.0, content.WHITE)
-    let text_w = (engine.text_width(core.french_spacing(text), 1, 28.0) + style.outline).ceil()
+    let style = ui.label_style(28.0, content.WHITE)
+    let text_w = (engine.text_width(core.french_spacing(text), .Bold, 28.0) + style.outline).ceil()
     stage.spawn(engine.Sprite { texture: stage.clay("plaque_lilas", round_up_to_20(text_w + 134.0), 74.0), parent: prompt })
     stage.spawn(engine.Sprite { x: -text_w / 2.0 - 6.0, y: -4.0, scale_x: 0.36, scale_y: 0.36, parent: prompt, ..stage.icon("cadenas") })
     let _ = stage.spawn_text(engine.Sprite { x: 24.0, y: -2.0, parent: prompt }, text, style)

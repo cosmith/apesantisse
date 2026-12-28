@@ -23,13 +23,13 @@ namespace model
 pub struct LeverPlan { x: f64, y: f64, steps: Vec<GroundPlan> }
 
 // Something to build in front of a sign: a bridge (x: its left edge), a springboard or a campfire (x: its middle, w unused).
-@derive(Copy) pub struct BridgePlan { x: f64, y: f64, w: f64 = 0.0, sign_x: f64 }
+@derive(Copy) pub struct SitePlan { x: f64, y: f64, w: f64 = 0.0, sign_x: f64 }
 
 // A boat to build, then to sail from dock_a to dock_b. The log is its mast, to be carried by both heroes.
 @derive(Copy) pub struct BoatPlan { sign_x: f64, y: f64, dock_a: f64, dock_b: f64, w: f64, log_x: f64, log_y: f64 }
 
-// n: how many coins, in a row of coins or in a chest. Unused for the rest.
-@derive(Copy) pub struct Spot { x: f64 = 0.0, y: f64 = 0.0, n: i32 = 0 }
+// `coin_count` is for a row of coins or a chest only.
+@derive(Copy) pub struct Spot { x: f64 = 0.0, y: f64 = 0.0, coin_count: i32 = 0 }
 
 // species: its place in the list of its world, from 0 to 3. range: how far it walks or flies on each side of x.
 @derive(Copy) pub struct MonsterPlan { species: i32, x: f64, y: f64, range: f64 }
@@ -50,8 +50,8 @@ pub struct LanternPlan { x: f64, y: f64, ms: f64, steps: Vec<GroundPlan> }
 // It leaves (x, y) for (x + dx, y + dy) while a hero stands on one of its two buttons, and comes back otherwise.
 @derive(Copy) pub struct LiftPlan { x: f64, y: f64, dx: f64, dy: f64, button_a: Spot, button_b: Spot }
 
-// The key is shown while a hero is between x0 and x1, until he has used it.
-@derive(Copy) pub struct LessonPlan { lesson: Lesson, x0: f64, x1: f64 }
+// The key is shown while a hero is between from_x and to_x, until the hero has used it.
+@derive(Copy) pub struct LessonPlan { lesson: Lesson, from_x: f64, to_x: f64 }
 
 // One bluish hero. x, y: his hips.
 @derive(Copy) pub struct DemoPlan { lesson: Lesson, x: f64, y: f64, hero: u64, pose: Pose, facing: f64 }
@@ -97,14 +97,14 @@ pub struct LevelPlan {
     crates: Vec<Spot> = []
     trees: Vec<Spot> = []
     wood: Vec<Spot> = []
-    lives: Vec<Spot> = []
+    life_potions: Vec<Spot> = []
     flight_potions: Vec<Spot> = []
     stalls: Vec<Spot> = []
 
     // To build.
-    bridges: Vec<BridgePlan> = []
-    springboards: Vec<BridgePlan> = []
-    campfires: Vec<BridgePlan> = []
+    bridges: Vec<SitePlan> = []
+    springboards: Vec<SitePlan> = []
+    campfires: Vec<SitePlan> = []
     boats: Vec<BoatPlan> = []
 
     // To set in motion.

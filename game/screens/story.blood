@@ -147,8 +147,8 @@ priv fn engine.Stage.spawn_call_to_play(mut stage: engine.Stage, profile: save.P
     let x = 1580.0
     let w = 600.0
     let hidden = engine.Sprite { x, depth: 12.0, pinned: true, alpha: 0.0 }
-    let call = stage.spawn_text(hidden, profile.with_names("À vous de jouer,\n{p1} et {p2} !"), engine.TextStyle { wrap_width: w - 80.0, line_gap: 2.0, ..engine.label_style(42.0, content.GOLD) })
-    let goal = stage.spawn_text(hidden, "Rapportez les 10 cristaux\nde gravité !", engine.TextStyle { line_gap: 2.0, ..engine.label_style(34.0, content.WHITE) })
+    let call = stage.spawn_text(hidden, profile.with_names("À vous de jouer,\n{p1} et {p2} !"), engine.TextStyle { wrap_width: w - 80.0, line_gap: 2.0, ..ui.label_style(42.0, content.GOLD) })
+    let goal = stage.spawn_text(hidden, "Rapportez les 10 cristaux\nde gravité !", engine.TextStyle { line_gap: 2.0, ..ui.label_style(34.0, content.WHITE) })
     let call_h = stage.sprite(call).h
     let goal_h = stage.sprite(goal).h
     let h = (call_h + goal_h).ceil() + 220.0

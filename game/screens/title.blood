@@ -7,11 +7,11 @@ pub fn TitleScreen.open(title: TitleScreen, mut stage: engine.Stage, profile: sa
     stage.spawn(engine.Sprite { texture: stage.picture("splash"), x: engine.CENTER_X, y: engine.SCREEN_H / 2.0, covers_screen: true, pinned: true })
     stage.spawn_logo(197.0, 0.8374, 9.7, 2500.0)
     let invitation = if profile.started { "Appuie sur Entrée pour continuer" } else { "Appuie sur Entrée pour commencer" }
-    let (start_button, _) = stage.spawn_line_button(engine.CENTER_X, 976.0, 1, [ui.float_text(invitation, 1, 43.9, content.INK)], 100.0, 75.0, "bouton_or", 3.0, .Start)
+    let (start_button, _) = stage.spawn_line_button(engine.CENTER_X, 976.0, .Middle, [ui.text_inline(invitation, .Bold, 43.9, content.INK)], 100.0, 75.0, "bouton_or", 3.0, .Start)
     stage.tween(engine.Tween { target: start_button, y: 959.0, duration: 800.0, yoyo: true, repeat: -1, easing: .SinInOut })
     if profile.started {
-        let names: Vec<ui.Inline> = [ui.float_text("Nouvelle partie ou changer les prénoms", 1, 22.6, PALE_LILAC)]
-        let _ = stage.spawn_line_button(27.0, engine.SCREEN_H - 54.0, 0, names, 54.0, 32.0, "plaque_ferme", 3.0, .OpenScreen { screen: .Names, argument: 0 })
+        let names: Vec<ui.Inline> = [ui.text_inline("Nouvelle partie ou changer les prénoms", .Bold, 22.6, PALE_LILAC)]
+        let _ = stage.spawn_line_button(27.0, engine.SCREEN_H - 54.0, .Left, names, 54.0, 32.0, "plaque_ferme", 3.0, .OpenScreen { screen: .Names, argument: 0 })
     }
     stage.spawn_fullscreen_button()
     stage.fade_in(600.0)

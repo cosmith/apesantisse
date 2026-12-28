@@ -28,7 +28,7 @@ fn model.Level.spawn_crystal_pair(mut level: model.Level, mut stage: engine.Stag
     let ms = level.plan.crystal_pairs[pair_index].ms
     let first_crystal = level.spawn_crystal(mut stage, a.x, a.y, ms, pair_index.to_i32())
     let _ = level.spawn_crystal(mut stage, b.x, b.y, ms, pair_index.to_i32())
-    level.crystal_pairs.push((first_crystal, first_step, steps_end))
+    level.crystal_pairs.push(model.CrystalPair { first_crystal, steps: model.Steps { first: first_step, end: steps_end } })
 }
 
 fn model.Level.hit_crystal(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, crystal_index: u64) {
@@ -41,7 +41,8 @@ fn model.Level.hit_crystal(mut level: model.Level, mut stage: engine.Stage, mut 
 }
 // The path opens once both crystals of the pair are lit.
 priv fn model.Level.hit_paired_crystal(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, pair_index: u64) {
-    let (first, first_step, steps_end) = level.crystal_pairs[pair_index]
+    let pair = level.crystal_pairs[pair_index]
+    let first = pair.first_crystal
     let second = first + 1
     let a = level.crystals[first]
     let b = level.crystals[second]
@@ -56,7 +57,7 @@ priv fn model.Level.hit_paired_crystal(mut level: model.Level, mut stage: engine
         stage.play_effect(.Magic, level.crystals[i].x, level.crystals[i].y - 100.0, 0.9)
     }
     level.learn_together(.CrystalPair)
-    level.reveal_steps(mut stage, first_step, steps_end, CRYSTAL_STEP_DELAY_MS)
+    level.reveal_steps(mut stage, pair.steps, CRYSTAL_STEP_DELAY_MS)
     stage.play_sound(.Built)
     stage.float_text((a.x + b.x) / 2.0, a.y - 260.0, "Ensemble !", content.GOLD, 48.0)
     level.give_xp(mut stage, mut profile, 5, b.x, b.y - 100.0)

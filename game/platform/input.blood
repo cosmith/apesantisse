@@ -54,7 +54,7 @@ fn obey_test_script(mut game: app.Game, slots: [f32]) {
         if !game.profile.started { game.profile.reset("Léo", "Mia") }
         game.go_to(.Level, slots[INPUT_TEST_LEVEL].to_i32() - 1)
     }
-    if slots[INPUT_TEST_X] > 0.0 && game.stage.screen == .Level {
+    if slots[INPUT_TEST_X] > 0.0 && game.screen == .Level {
         // side by side
         for hero in 0..2u64 { game.level.teleport(game.stage, hero, slots[INPUT_TEST_X].to_f64() + hero.to_f64() * 90.0, slots[INPUT_TEST_Y].to_f64()) }
     }

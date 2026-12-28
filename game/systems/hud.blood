@@ -28,11 +28,11 @@ fn model.Level.spawn_hud(mut level: model.Level, mut stage: engine.Stage, profil
     let hud = model.Hud {}
     for i in 0..2u64 { hud.heroes[i] = stage.spawn_hero_panel(profile, i) }
     stage.spawn_team_panel(mut hud)
-    hud.flight_text = stage.spawn_hud_text(engine.CENTER_X, 166.0, "Potion de vol", engine.label_style(24.0, content.WATER), 0.5, HUD_FRONT_DEPTH)
-    hud.flight_bar = stage.spawn_bar(engine.CENTER_X - 190.0, 190.0, 380.0, 18.0, "boudin_eau", 1.0, true, HUD_BAR_DEPTH, true)
+    hud.flight_text = stage.spawn_hud_text(engine.CENTER_X, 166.0, "Potion de vol", ui.label_style(24.0, content.WATER), 0.5, HUD_FRONT_DEPTH)
+    hud.flight_bar = stage.spawn_bar(core.Rect { x: engine.CENTER_X - 190.0, y: 190.0, w: 380.0, h: 18.0 }, ui.BarLook { clay: "boudin_eau", depth: HUD_BAR_DEPTH, has_groove: true })
     hud.boss_plate = stage.spawn(engine.Sprite { x: engine.CENTER_X, y: 236.0, depth: HUD_DEPTH, pinned: true, ..stage.clay_model("hud_boss") })
-    hud.boss_text = stage.spawn_hud_text(engine.CENTER_X, 214.0, " ", engine.label_style(26.0, content.WHITE), 0.5, HUD_FRONT_DEPTH)
-    hud.boss_bar = stage.spawn_bar(engine.CENTER_X - 360.0, 240.0, 720.0, 26.0, "vie_ambre", 1.0, false, HUD_BAR_DEPTH, true)
+    hud.boss_text = stage.spawn_hud_text(engine.CENTER_X, 214.0, " ", ui.label_style(26.0, content.WHITE), 0.5, HUD_FRONT_DEPTH)
+    hud.boss_bar = stage.spawn_bar(core.Rect { x: engine.CENTER_X - 360.0, y: 240.0, w: 720.0, h: 26.0 }, ui.BarLook { clay: "vie_ambre", depth: HUD_BAR_DEPTH })
     level.hud = hud
 }
 // The first hero is on the left, the second one on the right, mirrored.
@@ -53,18 +53,18 @@ priv fn engine.Stage.spawn_hero_panel(mut stage: engine.Stage, profile: save.Pro
         depth: HUD_DEPTH,
         pinned: true,
     })
-    let name_style = engine.label_style(32.0, content.HERO_TINTS[hero_index])
+    let name_style = ui.label_style(32.0, content.HERO_TINTS[hero_index])
     let name = stage.spawn_hud_text(edge + direction * 180.0, 56.0, profile.heroes[hero_index].name, name_style, outer_origin, HUD_DEPTH)
     stage.fit_width(name, 184.0)
-    panel.hp_text = stage.spawn_hud_text(edge + direction * 472.0, 58.0, " ", engine.label_style(22.0, content.WHITE), 1.0 - outer_origin, HUD_DEPTH)
+    panel.hp_text = stage.spawn_hud_text(edge + direction * 472.0, 58.0, " ", ui.label_style(22.0, content.WHITE), 1.0 - outer_origin, HUD_DEPTH)
     stage.spawn(engine.Sprite { x: edge + direction * 186.0, y: 104.0, scale_x: 0.3, scale_y: 0.3, depth: HUD_FRONT_DEPTH, pinned: true, ..stage.icon("coeur") })
     let bar_x = if is_left { HP_BAR_LEFT } else { engine.SCREEN_W - HP_BAR_LEFT - HP_BAR_W }
-    panel.hp_bar = stage.spawn_bar(bar_x, 104.0 - HP_BAR_H / 2.0, HP_BAR_W, HP_BAR_H, "pv_vert", direction, false, HUD_BAR_DEPTH, true)
+    panel.hp_bar = stage.spawn_bar(core.Rect { x: bar_x, y: 104.0 - HP_BAR_H / 2.0, w: HP_BAR_W, h: HP_BAR_H }, ui.BarLook { clay: "pv_vert", depth: HUD_BAR_DEPTH, direction })
     // under it, the potions in the bag and the ranged weapon
     let bag_x = edge + direction * 212.0
     stage.spawn_panel(bag_x, 186.0, 190.0, 54.0, "plaque_$picture_id", HUD_DEPTH)
     panel.potion = stage.spawn(engine.Sprite { x: bag_x - 60.0, y: 184.0, scale_x: 0.26, scale_y: 0.26, depth: HUD_DEPTH, pinned: true, ..stage.icon("vie") })
-    panel.potion_count = stage.spawn_hud_text(bag_x - 32.0, 186.0, " ", engine.label_style(24.0, content.WHITE), 0.0, HUD_DEPTH)
+    panel.potion_count = stage.spawn_hud_text(bag_x - 32.0, 186.0, " ", ui.label_style(24.0, content.WHITE), 0.0, HUD_DEPTH)
     let weapon = profile.heroes[hero_index].ranged
     if weapon >= 0 {
         let icon = stage.icon_at(profile.items[weapon.to_u64()].icon)
@@ -82,15 +82,15 @@ priv fn engine.Stage.spawn_team_panel(mut stage: engine.Stage, mut hud: model.Hu
     for k in 0..4u64 {
         let x = engine.CENTER_X + offsets[k]
         stage.spawn(engine.Sprite { x, y: 54.0, scale_x: scales[k], scale_y: scales[k], depth: HUD_DEPTH, pinned: true, ..stage.icon(icons[k]) })
-        hud.counters[k] = stage.spawn_hud_text(x + 30.0, 54.0, "0", engine.label_style(34.0, colors[k]), 0.0, HUD_DEPTH)
+        hud.counters[k] = stage.spawn_hud_text(x + 30.0, 54.0, "0", ui.label_style(34.0, colors[k]), 0.0, HUD_DEPTH)
     }
-    hud.level_text = stage.spawn_hud_text(engine.CENTER_X - 338.0, 104.0, " ", engine.label_style(20.0, content.WHITE), 0.0, HUD_FRONT_DEPTH)
-    hud.xp_bar = stage.spawn_bar(engine.CENTER_X - 250.0, 98.0, 590.0, 14.0, "xp_or", 1.0, false, HUD_BAR_DEPTH, true)
+    hud.level_text = stage.spawn_hud_text(engine.CENTER_X - 338.0, 104.0, " ", ui.label_style(20.0, content.WHITE), 0.0, HUD_FRONT_DEPTH)
+    hud.xp_bar = stage.spawn_bar(core.Rect { x: engine.CENTER_X - 250.0, y: 98.0, w: 590.0, h: 14.0 }, ui.BarLook { clay: "xp_or", depth: HUD_BAR_DEPTH })
 }
 
 // ---------- keeping it up to date
 
-// A counter jumps a little when the heroes pick something up. For the order, see Hud.counters.
+// A counter jumps a little when the heroes pick something up.
 fn model.Level.bump_counter(level: model.Level, mut stage: engine.Stage, counter: u64) {
     let id = level.hud.counters[counter]
     if !stage.is_tweening(id) { stage.tween(engine.Tween { target: id, from_scale: 1.3, scale: 1.0, duration: 180.0, easing: .QuadOut }) }
@@ -123,10 +123,10 @@ priv fn model.Level.update_hero_panel(mut level: model.Level, mut stage: engine.
 }
 priv fn model.Level.update_team_panel(level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
     let hud = level.hud
-    stage.set_text(hud.counters[0], "${profile.gold}")
-    stage.set_text(hud.counters[1], "${profile.wood}")
-    stage.set_text(hud.counters[2], "${profile.nails}")
-    stage.set_text(hud.counters[3], "${profile.finished_worlds.len()} / 10")
+    stage.set_text(hud.counters[model.GOLD_COUNTER], "${profile.gold}")
+    stage.set_text(hud.counters[model.WOOD_COUNTER], "${profile.wood}")
+    stage.set_text(hud.counters[model.NAIL_COUNTER], "${profile.nails}")
+    stage.set_text(hud.counters[model.CRYSTAL_COUNTER], "${profile.finished_worlds.len()} / 10")
     stage.set_text(hud.level_text, "Niv. ${profile.level}")
     stage.set_bar(hud.xp_bar, profile.xp.to_f64() / profile.xp_needed().to_f64(), true)
 }

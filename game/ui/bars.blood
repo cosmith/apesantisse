@@ -16,9 +16,13 @@ namespace ui
     clay: i32 = -1                                  // the rank of its clay piece
 }
 
-pub fn engine.Stage.spawn_bar(mut stage: engine.Stage, x: f64, y: f64, w: f64, h: f64, clay: str, direction: f64, groove: bool, depth: f64, pinned: bool) -> Bar {
+pub struct BarLook { clay: str, depth: f64, direction: f64 = 1.0, has_groove: bool = false, pinned: bool = true }
+
+pub fn engine.Stage.spawn_bar(mut stage: engine.Stage, area: core.Rect, look: BarLook) -> Bar {
+    let core.Rect { x, y, w, h } = area
+    let BarLook { clay, depth, direction, has_groove, pinned } = look
     let bar = Bar { x, y, w, h, direction }
-    if groove {
+    if has_groove {
         let scale = h / 34.0
         let texture = stage.clay("auge_libre", core.round_half_up(w + 10.0 * scale), core.round_half_up(44.0 * scale))
         bar.groove = stage.spawn(engine.Sprite { texture, x: x + w / 2.0, y: y + h / 2.0, depth, pinned })

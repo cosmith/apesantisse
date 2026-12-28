@@ -22,7 +22,7 @@ pub fn model.Level.show_victory(mut level: model.Level, mut stage: engine.Stage,
     let title = stage.spawn_title(engine.CENTER_X, 424.0, "Bravo ${profile.heroes[0].name} et ${profile.heroes[1].name} !", 84.0, VICTORY_DEPTH)
     stage.fit_width(title, 1160.0)
     let subtitle = "Cristal de gravité récupéré : ${world.name} ($finished_count / 10)"
-    stage.spawn_hud_text(engine.CENTER_X, 500.0, subtitle, engine.label_style(38.0, content.WATER), 0.5, VICTORY_DEPTH)
+    stage.spawn_hud_text(engine.CENTER_X, 500.0, subtitle, ui.label_style(38.0, content.WATER), 0.5, VICTORY_DEPTH)
     if world.power != "" { stage.spawn_new_power("Nouveau pouvoir : ${world.power_name} !\n${world.power_text}") }
     level.spawn_results(mut stage)
     let caption = if finished_count >= WORLD_COUNT { "La fin de l'histoire ! (Entrée)" } else { "Au marché ! (Entrée)" }
@@ -46,7 +46,7 @@ priv fn engine.Stage.spawn_won_crystal(mut stage: engine.Stage, crystal_frame: i
 }
 // The plate is as tall as its text, which has one or two lines.
 priv fn engine.Stage.spawn_new_power(mut stage: engine.Stage, text: str) {
-    let style = engine.TextStyle { wrap_width: 980.0, line_gap: 2.0, ..engine.label_style(28.0, content.WHITE) }
+    let style = engine.TextStyle { wrap_width: 980.0, line_gap: 2.0, ..ui.label_style(28.0, content.WHITE) }
     let id = stage.spawn_hud_text(engine.CENTER_X, 606.0, text, style, 0.5, VICTORY_DEPTH + 1.0)
     let _ = stage.spawn_panel(engine.CENTER_X, 606.0, 1060.0, core.max2(84.0, stage.sprite(id).h.ceil() + 26.0), "plaque_rose", VICTORY_DEPTH)
 }
@@ -67,8 +67,8 @@ priv fn model.Level.spawn_results(mut level: model.Level, mut stage: engine.Stag
 priv fn engine.Stage.spawn_result(mut stage: engine.Stage, column: f64, icon: engine.Sprite, value: str, caption: str) -> events.Handle {
     let x = engine.CENTER_X - 380.0 + column * 380.0
     stage.spawn_panel(x, 740.0, 330.0, 96.0, "plaque_or", VICTORY_DEPTH)
-    let value_text = stage.spawn_hud_text(0.0, 722.0, value, engine.label_style(36.0, content.GOLD), 0.0, VICTORY_DEPTH)
-    let caption_text = stage.spawn_hud_text(0.0, 759.0, caption, engine.label_style(20.0, content.LILAC), 0.0, VICTORY_DEPTH)
+    let value_text = stage.spawn_hud_text(0.0, 722.0, value, ui.label_style(36.0, content.GOLD), 0.0, VICTORY_DEPTH)
+    let caption_text = stage.spawn_hud_text(0.0, 759.0, caption, ui.label_style(20.0, content.LILAC), 0.0, VICTORY_DEPTH)
     let left = x - (68.0 + core.max2(stage.sprite(value_text).w, stage.sprite(caption_text).w)) / 2.0
     stage.spawn(engine.Sprite { x: left + 27.0, y: 740.0, scale_x: 0.42, scale_y: 0.42, depth: VICTORY_DEPTH, pinned: true, ..icon })
     for id in [value_text, caption_text] {

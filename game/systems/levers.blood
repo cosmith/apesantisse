@@ -8,7 +8,7 @@ const LEVER_STEP_DELAY_MS: f64 = 250.0
 fn model.Level.spawn_lever(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, lever_index: u64) {
     let first_step = level.grounds.len()
     for step in level.plan.levers[lever_index].steps.clone() { let _ = level.spawn_ground(mut stage, catalog, step, true) }
-    level.lever_steps.push((first_step, level.grounds.len()))
+    level.lever_steps.push(model.Steps { first: first_step, end: level.grounds.len() })
     let x = level.plan.levers[lever_index].x
     let y = level.plan.levers[lever_index].y
     let id = stage.spawn(engine.Sprite { x, y: y + 12.0, origin_y: 0.86, scale_x: LEVER_SCALE, scale_y: LEVER_SCALE, depth: 6.0, ..stage.icon("levier") })
@@ -28,11 +28,11 @@ fn model.Level.pull_lever(mut level: model.Level, mut stage: engine.Stage, prop_
     stage.tween(engine.Tween { target: lever.glow, alpha: 0.0, scale: 1.4, duration: 700.0 })
     level.play_pose(mut stage, hero_index, .Lever)
     stage.play_sound(.Lever)
-    let (first_step, steps_end) = level.lever_steps[lever.index]
-    level.reveal_steps(mut stage, first_step, steps_end, LEVER_STEP_DELAY_MS)
+    let steps = level.lever_steps[lever.index]
+    level.reveal_steps(mut stage, steps, LEVER_STEP_DELAY_MS)
     level.learn_together(.Boost)
 }
-// Steps appear one after the other. `steps_end` is one past the last one.
-fn model.Level.reveal_steps(level: model.Level, mut stage: engine.Stage, first_step: u64, steps_end: u64, delay: f64) {
-    for i in first_step..steps_end { level.reveal_ground(mut stage, i, (i - first_step).to_f64() * delay) }
+// Steps appear one after the other.
+fn model.Level.reveal_steps(level: model.Level, mut stage: engine.Stage, steps: model.Steps, delay: f64) {
+    for i in steps.first..steps.end { level.reveal_ground(mut stage, i, (i - steps.first).to_f64() * delay) }
 }

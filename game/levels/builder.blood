@@ -15,7 +15,7 @@
 //         level.coins(level.start_x + 160.0, 630.0, 3)    // start_x: the left edge of the cloud just placed
 //         level.monster_field(210.0, 800.0, 1500.0, [1, 0])
 //         level.crystal_pair(gap: 200.0, y: 760.0, spacing: 460.0, lit_ms: 4000.0, steps: 3)
-//         level.arena(world: SKY, lives: 2)               // always last
+//         level.arena(world: SKY, life_potions: 2)               // always last
 //     }
 //
 // Run `sh game/scripts/test.sh` after a change: a robot plays the ten worlds and says where it gets stuck.
@@ -86,7 +86,7 @@ fn LevelBuilder.flyer(mut level: LevelBuilder, species: i32, x: f64, y: f64, ran
 // ---------- things to take
 
 // A row of coins, 55 px apart, to the right of x.
-fn LevelBuilder.coins(mut level: LevelBuilder, x: f64, y: f64, count: i32) { level.plan.coins.push(model.Spot { x, y, n: count }) }
+fn LevelBuilder.coins(mut level: LevelBuilder, x: f64, y: f64, count: i32) { level.plan.coins.push(model.Spot { x, y, coin_count: count }) }
 
 // Coins along an arc that shows a jump from x0 to x1, over a ground at y and `h` high.
 fn LevelBuilder.coin_arc(mut level: LevelBuilder, x0: f64, x1: f64, y: f64, h: f64, count: i32) {
@@ -97,16 +97,16 @@ fn LevelBuilder.coin_arc(mut level: LevelBuilder, x0: f64, x1: f64, y: f64, h: f
 }
 
 // The rest stands on the last ground.
-fn LevelBuilder.life(mut level: LevelBuilder, x: f64) { level.plan.lives.push(model.Spot { x, y: level.ground_y - 70.0 }) }
-fn LevelBuilder.chest(mut level: LevelBuilder, x: f64, coins: i32) { level.plan.chests.push(model.Spot { x, y: level.ground_y, n: coins }) }
+fn LevelBuilder.life(mut level: LevelBuilder, x: f64) { level.plan.life_potions.push(model.Spot { x, y: level.ground_y - 70.0 }) }
+fn LevelBuilder.chest(mut level: LevelBuilder, x: f64, coins: i32) { level.plan.chests.push(model.Spot { x, y: level.ground_y, coin_count: coins }) }
 fn LevelBuilder.crate(mut level: LevelBuilder, x: f64) { level.plan.crates.push(model.Spot { x, y: level.ground_y }) }
 fn LevelBuilder.trees(mut level: LevelBuilder, xs: Vec<f64>) { for x in xs { level.plan.trees.push(model.Spot { x, y: level.ground_y }) } }
 fn LevelBuilder.wood(mut level: LevelBuilder, x: f64) { level.plan.wood.push(model.Spot { x, y: level.ground_y - 70.0 }) }
 
 // ---------- help
 
-// Shows a key over a hero's head while he is between x0 and x1, until he has used it.
-fn LevelBuilder.lesson(mut level: LevelBuilder, lesson: model.Lesson, x0: f64, x1: f64) { level.plan.lessons.push(model.LessonPlan { lesson, x0, x1 }) }
+// Shows a key over a hero's head while the hero is between from_x and to_x, until the hero has used it.
+fn LevelBuilder.lesson(mut level: LevelBuilder, lesson: model.Lesson, from_x: f64, to_x: f64) { level.plan.lessons.push(model.LessonPlan { lesson, from_x, to_x }) }
 
 // A bluish hero (0 or 1) who mimes a gesture, his feet at (x, y). facing: 1.0 to the right, -1.0 to the left.
 fn LevelBuilder.demo(mut level: LevelBuilder, lesson: model.Lesson, hero: u64, x: f64, y: f64, pose: model.Pose, facing: f64) {

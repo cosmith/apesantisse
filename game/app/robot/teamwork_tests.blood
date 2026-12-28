@@ -6,7 +6,7 @@ namespace app
 fn Robot.solve_crystal_pair(mut robot: Robot, mut game: Game, pair: u64) {
     let crystals_x = [game.level.plan.crystal_pairs[pair].a.x, game.level.plan.crystal_pairs[pair].b.x]
     robot.bring_both_to(mut game, "to a pair of crystals", (crystals_x[0] + crystals_x[1]) / 2.0, 60.0, 40.0, 60.0)
-    let first_step = game.level.crystal_pairs[pair].1
+    let first_step = game.level.crystal_pairs[pair].steps.first
     let end = game.stage.now + 30000.0
     while !game.level.grounds[first_step].active {
         let keys = NO_KEYS
@@ -87,7 +87,7 @@ priv fn boosted_hero_keys(game: Game, cliff: core.Rect, mut phase: BoostPhase) -
 
 priv fn Robot.pull_lever(mut robot: Robot, mut game: Game, lever: u64) {
     let x = game.level.plan.levers[lever].x - 60.0
-    let first_step = game.level.lever_steps[lever].0
+    let first_step = game.level.lever_steps[lever].first
     let end = game.stage.now + 25000.0
     while !game.level.grounds[first_step].active {
         let keys = robot.walk_to(game, 0, x, 25.0)

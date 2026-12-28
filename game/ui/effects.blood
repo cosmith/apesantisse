@@ -16,7 +16,7 @@ pub fn engine.Stage.play_effect(mut stage: engine.Stage, effect: Effect, x: f64,
 }
 // Words that go up and fade away.
 pub fn engine.Stage.float_text(mut stage: engine.Stage, x: f64, y: f64, text: str, color: u32, size: f64) {
-    let id = stage.spawn_text(engine.Sprite { x, y, depth: 60.0 }, text, engine.label_style(size, color))
+    let id = stage.spawn_text(engine.Sprite { x, y, depth: 60.0 }, text, label_style(size, color))
     stage.tween(engine.Tween { target: id, y: y - 70.0, alpha: 0.0, duration: 1100.0, easing: .SinOut, removes: true })
 }
 // Fills a sprite that has just been hit with its tint, for an instant.

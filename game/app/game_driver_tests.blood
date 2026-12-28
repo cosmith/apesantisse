@@ -23,7 +23,7 @@ fn Game.run_frames(mut game: Game, count: i32) {
     for _ in 0..count {
         game.frame()
         game.stage.commands = []
-        game.stage.input.pressed = [false; 20]
+        game.stage.input.pressed = engine.NO_KEYS
     }
 }
 

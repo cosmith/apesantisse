@@ -47,9 +47,6 @@ pub struct Stage {
     muted: bool = false
     rising_note: RisingNote = RisingNote {}
 
-    screen: events.Screen = .Title
-    shop_open: bool = false                 // the market or the workshop is in front of the screen
-
     rng: core.Rng = core.Rng {}             // for effects only: it changes nothing in the game's rules
 }
 

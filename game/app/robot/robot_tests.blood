@@ -65,7 +65,7 @@ fn Robot.play(mut robot: Robot, mut game: Game, keys: [RobotKeys; 2], end: f64) 
     game.run_frames(FRAMES_PER_STEP)
     for i in 0..2u64 { if hp[i] > 0.0 && game.level.heroes[i].hp <= 0.0 { robot.knock_outs += 1 } }
     // It opens when a hero strikes near the merchant.
-    if game.stage.shop_open { game.tap(engine.KEY_ESCAPE) }
+    if game.shop.opened { game.tap(engine.KEY_ESCAPE) }
     robot.look_around(game)
     game.stage.now < end
 }

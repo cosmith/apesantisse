@@ -1,14 +1,26 @@
 // Texts on the stage.
 namespace engine
 
+@derive(Copy, Eq) pub enum Weight { Medium, Bold, ExtraBold }
+// Its place in the font tables, and its number for the hosts.
+fn Weight.rank(weight: Weight) -> u64 {
+    match weight {
+        .Medium => 0
+        .Bold => 1
+        .ExtraBold => 2
+    }
+}
+// Which point of a line, or of a paragraph, is given to place it.
+@derive(Copy, Eq) pub enum Align { Left, Middle, Right }
+
 @derive(Copy) pub struct TextStyle {
-    weight: u8 = 1                  // 0 medium, 1 bold, 2 extra bold
+    weight: Weight = .Bold
     size: f64 = 32.0
     color: u32 = 0xffffff
     outline: f64 = 0.0              // how thick the dark line around the letters is
     wrap_width: f64 = 0.0           // where to go to the next line; 0 for never
     line_gap: f64 = 0.0
-    align: u8 = 1                   // 0 left, 1 middle, 2 right
+    align: Align = .Middle
     // Lines as tall as the font says, for screens laid out like a page. Otherwise as tall as the letters really are.
     page_metrics: bool = false
 }
@@ -39,11 +51,3 @@ pub fn Stage.set_text_color(mut stage: Stage, id: events.Handle, color: u32) {
     let i = stage.slot(id)
     stage.texts[i].style.color = color
 }
-
-// ---------- the usual styles
-// Outlined letters, readable over any scenery.
-pub fn label_style(size: f64, color: u32) -> TextStyle { TextStyle { weight: 1, size, color, outline: core.max2(4.0, core.round_half_up(size / 6.0)) } }
-// A paragraph.
-pub fn body_style(size: f64, color: u32, width: f64) -> TextStyle { TextStyle { weight: 0, size, color, line_gap: 4.0, wrap_width: width } }
-// Dark letters on clay.
-pub fn ink_style(size: f64) -> TextStyle { TextStyle { weight: 1, size, color: content.INK } }

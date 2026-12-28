@@ -236,7 +236,7 @@ priv fn model.Monster.update_bar(mut monster: model.Monster, mut stage: engine.S
     let y = monster.y + (creature.top - body_center_y(creature)) * creature.scale - 24.0
     if !monster.has_bar {
         monster.has_bar = true
-        monster.bar = stage.spawn_bar(x, y, MONSTER_BAR_W, MONSTER_BAR_H, "boudin_rouge", 1.0, true, 16.0, false)
+        monster.bar = stage.spawn_bar(core.Rect { x, y, w: MONSTER_BAR_W, h: MONSTER_BAR_H }, ui.BarLook { clay: "boudin_rouge", depth: 16.0, has_groove: true, pinned: false })
     }
     monster.bar.x = x
     monster.bar.y = y

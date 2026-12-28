@@ -5,7 +5,7 @@ namespace ui
 // One piece of a line. `size` is the width of an icon or a gap, and the height of a key.
 pub struct Inline { kind: InlineKind, text: str = "", style: engine.TextStyle = engine.TextStyle {}, icon: i32 = 0, size: f64 = 0.0, alpha: f64 = 1.0 }
 
-pub fn float_text(text: str, weight: u8, size: f64, color: u32) -> Inline {
+pub fn text_inline(text: str, weight: engine.Weight, size: f64, color: u32) -> Inline {
     Inline { kind: .Text, text: core.french_spacing(text), style: engine.TextStyle { weight, size, color, page_metrics: true } }
 }
 pub fn icon_inline(icon: i32, size: f64) -> Inline { Inline { kind: .Icon, icon, size } }
@@ -18,12 +18,12 @@ pub fn line_width(line: Vec<Inline>, gap: f64) -> f64 {
     width + gap * (core.max2(1.0, line.len().to_f64()) - 1.0)
 }
 
-// Puts a line on the stage. `align`: 0 starts at x, 1 has its middle at x, 2 ends at x. `base` gives the depth, the
+// Puts a line on the stage. `align` says which point of the line is at x. `base` gives the depth, the
 // parent and the opacity of every piece.
-pub fn engine.Stage.spawn_line(mut stage: engine.Stage, x: f64, y: f64, line: Vec<Inline>, gap: f64, align: i32, base: engine.Sprite) -> Vec<events.Handle> {
+pub fn engine.Stage.spawn_line(mut stage: engine.Stage, x: f64, y: f64, line: Vec<Inline>, gap: f64, align: engine.Align, base: engine.Sprite) -> Vec<events.Handle> {
     let ids: Vec<events.Handle> = []
     let width = line_width(line, gap)
-    let left = if align == 0 { x } else if align == 1 { x - width / 2.0 } else { x - width }
+    let left = if align == .Left { x } else if align == .Middle { x - width / 2.0 } else { x - width }
     for piece in line {
         let middle = left + piece.width() / 2.0
         let alpha = base.alpha * piece.alpha
@@ -46,11 +46,11 @@ pub fn engine.Stage.spawn_line(mut stage: engine.Stage, x: f64, y: f64, line: Ve
     ids
 }
 // A button as wide as its line, with `padding` on each side. Gives the button and its width.
-pub fn engine.Stage.spawn_line_button(mut stage: engine.Stage, x: f64, y: f64, align: i32, line: Vec<Inline>, h: f64, padding: f64, clay: str, depth: f64, event: events.Event) -> (events.Handle, f64) {
+pub fn engine.Stage.spawn_line_button(mut stage: engine.Stage, x: f64, y: f64, align: engine.Align, line: Vec<Inline>, h: f64, padding: f64, clay: str, depth: f64, event: events.Event) -> (events.Handle, f64) {
     let w = (line_width(line, 0.0) + 2.0 * padding).ceil()
-    let button = stage.spawn(engine.Sprite { x: if align == 0 { x + w / 2.0 } else if align == 1 { x } else { x - w / 2.0 }, y, depth, pinned: true })
+    let button = stage.spawn(engine.Sprite { x: if align == .Left { x + w / 2.0 } else if align == .Middle { x } else { x - w / 2.0 }, y, depth, pinned: true })
     stage.spawn(engine.Sprite { texture: stage.clay(clay, w, h), parent: button })
-    stage.spawn_line(0.0, 0.0, line, 0.0, 1, engine.Sprite { parent: button })
+    stage.spawn_line(0.0, 0.0, line, 0.0, .Middle, engine.Sprite { parent: button })
     stage.pointer.buttons.push(engine.Button { id: button, w, h, event, hover_scale: 1.03 })
     (button, w)
 }
@@ -60,7 +60,7 @@ const ICON_SIZE: f64 = 128.0
 priv fn Inline.width(piece: Inline) -> f64 {
     match piece.kind {
         .Text => engine.text_width(piece.text, piece.style.weight, piece.style.size)
-        .Key => core.max2(piece.size, engine.text_width(piece.text, 1, 0.5 * piece.size) + 0.52 * piece.size + 2.0).ceil()
+        .Key => core.max2(piece.size, engine.text_width(piece.text, .Bold, 0.5 * piece.size) + 0.52 * piece.size + 2.0).ceil()
         .Icon | .Gap => piece.size
     }
 }

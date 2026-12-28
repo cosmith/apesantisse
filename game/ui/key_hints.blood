@@ -38,13 +38,13 @@ pub fn engine.Stage.spawn_key_row(mut stage: engine.Stage, x: f64, y: f64, words
 }
 
 priv fn engine.Stage.spawn_row_text(mut stage: engine.Stage, x: f64, y: f64, text: str, row: KeyRow, color: u32) -> events.Handle {
-    stage.spawn_text(engine.Sprite { x, y: y + 6.0 * row.scale, origin_x: 0.0, depth: row.depth, pinned: true }, text, engine.label_style(row.size, color))
+    stage.spawn_text(engine.Sprite { x, y: y + 6.0 * row.scale, origin_x: 0.0, depth: row.depth, pinned: true }, text, label_style(row.size, color))
 }
 // Gives the key and its width before scaling.
 priv fn engine.Stage.spawn_key(mut stage: engine.Stage, x: f64, y: f64, name: str, row: KeyRow) -> (events.Handle, f64) {
     let w = core.max2(62.0, core.letter_count(name) * 18.0 + 34.0)
     let key = stage.spawn(engine.Sprite { x, y: y + 8.0 * row.scale, scale_x: row.scale, scale_y: row.scale, depth: row.depth, pinned: true })
     stage.spawn(engine.Sprite { texture: stage.clay("touche", w, 62.0), x: w / 2.0, parent: key })
-    stage.spawn_text(engine.Sprite { x: w / 2.0, y: -4.0, parent: key }, name, engine.ink_style(28.0))
+    stage.spawn_text(engine.Sprite { x: w / 2.0, y: -4.0, parent: key }, name, ink_style(28.0))
     (key, w)
 }

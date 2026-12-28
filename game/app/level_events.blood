@@ -25,7 +25,7 @@ fn Game.handle_level_event(mut game: Game, event: events.Event) {
 
         // pause and victory
         .TogglePause => game.level.toggle_pause(mut game.stage, game.profile)
-        .LeaveLevel => game.stage.leave_level()
+        .LeaveLevel => systems.leave_level(mut game.stage)
         .ShowVictory => game.level.show_victory(mut game.stage, game.profile, game.catalog)
         .CountCoins => game.level.count_coins(mut game.stage)
         .LeaveVictory => game.level.leave_victory(mut game.stage)

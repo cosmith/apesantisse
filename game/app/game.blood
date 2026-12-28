@@ -6,6 +6,7 @@ pub struct Game {
     catalog: content.Catalog = content.Catalog {}
     profile: save.Profile = save.Profile {}
     level: model.Level = model.Level {}
+    screen: events.Screen = .Title
     title: screens.TitleScreen = screens.TitleScreen {}
     names: screens.NamesScreen = screens.NamesScreen {}
     loading: screens.LoadingScreen = screens.LoadingScreen {}
@@ -32,7 +33,7 @@ pub fn new_game(seed: str) -> Game {
 }
 
 // Whether the letters of the keyboard are used to write.
-pub fn Game.is_typing(game: Game) -> bool { game.stage.screen == .Names || game.shop.is_typing(game.stage) }
+pub fn Game.is_typing(game: Game) -> bool { game.screen == .Names || game.shop.is_typing() }
 
 // ---------- changing screens
 
@@ -40,19 +41,19 @@ pub fn Game.is_typing(game: Game) -> bool { game.stage.screen == .Names || game.
 // `argument` is the world to play for a level, and 1 to open the market when arriving on the map.
 pub fn Game.go_to(mut game: Game, screen: events.Screen, argument: i32) {
     // The story starts the map's music, which goes on when the map opens.
-    let keeps_music = game.stage.screen == .Story || (game.stage.screen == .Map && screen == .Map)
+    let keeps_music = game.screen == .Story || (game.screen == .Map && screen == .Map)
     if !keeps_music { game.stage.commands.push(.StopMusic(0.6)) }
     game.stage.clear()
     game.stage.pointer.buttons = []
-    game.stage.shop_open = false
-    game.stage.screen = .Loading
+    game.shop.opened = false
+    game.screen = .Loading
     game.loading.open(mut game.stage, game.catalog, screen, argument)
 }
 
 priv fn Game.open_loaded_screen(mut game: Game) {
     let argument = game.loading.argument
     game.stage.clear()
-    game.stage.screen = game.loading.next
+    game.screen = game.loading.next
     match game.loading.next {
         .Title => game.title.open(mut game.stage, game.profile)
         .Names => game.names.open(mut game.stage, game.profile)
@@ -80,16 +81,16 @@ fn Game.frame(mut game: Game) {
     game.stage.update_pointer()
     game.handle_raised()
     if game.stage.input.pressed[engine.KEY_M] && !game.is_typing() { game.stage.toggle_music() }
-    if game.shop.is_open(game.stage) { game.shop.update(mut game.stage, game.profile) }
+    if game.shop.opened { game.shop.update(mut game.stage, game.profile) }
     game.handle_raised()
     game.update_screen()
     game.handle_raised()
     game.stage.update_camera(engine.FRAME_MS)
-    if game.stage.screen == .Level { game.level.scroll_backdrops(mut game.stage) }
+    if game.screen == .Level { game.level.scroll_backdrops(mut game.stage) }
 }
 
 priv fn Game.update_screen(mut game: Game) {
-    match game.stage.screen {
+    match game.screen {
         .Loading => if game.loading.update(mut game.stage) { game.open_loaded_screen() }
         .Title => game.title.update(mut game.stage, game.profile)
         .Names => game.names.update(mut game.stage, mut game.profile)

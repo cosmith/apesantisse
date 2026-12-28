@@ -14,9 +14,8 @@ pub struct Level {
     pub movers: Vec<Mover> = []
     pub backdrops: [events.Handle; 4] = [events.Handle {}, events.Handle {}, events.Handle {}, events.Handle {}]
     // The steps each lever brings.
-    pub lever_steps: Vec<(u64, u64)> = []
-    // For each pair of crystals: the first of the two crystals, then the steps they bring.
-    pub crystal_pairs: Vec<(u64, u64, u64)> = []
+    pub lever_steps: Vec<Steps> = []
+    pub crystal_pairs: Vec<CrystalPair> = []
     pub geysers: Vec<Geyser> = []
     pub mushrooms: Vec<Mushroom> = []
     pub lanterns: Vec<Lantern> = []

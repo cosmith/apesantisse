@@ -9,7 +9,7 @@ pub fn engine.Stage.spawn_button(mut stage: engine.Stage, x: f64, y: f64, text: 
     let w = if look.w > 0.0 { look.w } else { core.max2(220.0, core.round_half_up(core.letter_count(text) * look.size * 0.55 + 90.0)) }
     let button = stage.spawn(engine.Sprite { x, y, depth: look.depth, pinned: true })
     stage.spawn(engine.Sprite { texture: stage.clay("bouton_${color}", w, look.h), parent: button })
-    stage.spawn_text(engine.Sprite { parent: button }, text, engine.ink_style(look.size))
+    stage.spawn_text(engine.Sprite { parent: button }, text, ink_style(look.size))
     stage.pointer.buttons.push(engine.Button { id: button, w, h: look.h, event })
     button
 }

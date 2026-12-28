@@ -44,7 +44,7 @@ fn model.Level.spawn_sign(mut level: model.Level, mut stage: engine.Stage, profi
         site.count_texts[i] = stage.spawn_text(
             engine.Sprite { x: x - 1.0, y: -42.0, origin_x: 0.0, parent: site.sign },
             " ",
-            engine.TextStyle { weight: 1, size: 25.0, color: SIGN_INK },
+            engine.TextStyle { weight: .Bold, size: 25.0, color: SIGN_INK },
         )
     }
     level.sites.push(site)
@@ -124,7 +124,7 @@ priv fn engine.Stage.spawn_key_prompt(mut stage: engine.Stage, group: events.Han
         let w = PROMPT_KEY_WIDTHS[i]
         let key = stage.spawn(engine.Sprite { x: x + w / 2.0, parent: group })
         stage.spawn(engine.Sprite { texture: stage.clay("touche", w, 62.0), parent: key })
-        stage.spawn_text(engine.Sprite { y: -4.0, parent: key }, PROMPT_KEYS[i], engine.ink_style(28.0))
+        stage.spawn_text(engine.Sprite { y: -4.0, parent: key }, PROMPT_KEYS[i], ui.ink_style(28.0))
         stage.tween(engine.Tween { target: key, y: 5.0, duration: 320.0, yoyo: true, repeat: -1, easing: .SinInOut })
         x += w + PROMPT_KEY_GAP
     }
@@ -137,7 +137,7 @@ priv fn engine.Stage.spawn_missing_prompt(mut stage: engine.Stage, group: events
     if nails > 0 { missing.push((nails, "clou")) }
     let x = -(missing.len().to_f64() * MISSING_ITEM_W) / 2.0
     for (count, icon) in missing {
-        stage.spawn_text(engine.Sprite { x: x + 34.0, parent: group }, "$count", engine.label_style(38.0, content.MISSING_RED))
+        stage.spawn_text(engine.Sprite { x: x + 34.0, parent: group }, "$count", ui.label_style(38.0, content.MISSING_RED))
         stage.spawn(engine.Sprite { x: x + 80.0, scale_x: 0.42, scale_y: 0.42, parent: group, ..stage.icon(icon) })
         x += MISSING_ITEM_W
     }

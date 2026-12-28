@@ -14,3 +14,6 @@ namespace model
     signal_at: f64 = 0.0           // it shines to call the heroes until then
     active: bool = true
 }
+
+// Two crystals to strike together: the first one, its partner coming right after it, and the steps they bring.
+@derive(Copy) pub struct CrystalPair { first_crystal: u64, steps: Steps }

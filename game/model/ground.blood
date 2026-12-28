@@ -32,3 +32,6 @@ namespace model
     pub travel_y: f64 = 0.0
     pub ms: f64 = 1.0
 }
+
+// A slice of `Level.grounds`: `end` is not in it.
+@derive(Copy) pub struct Steps { first: u64, end: u64 }

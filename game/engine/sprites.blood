@@ -134,3 +134,7 @@ pub fn Stage.fit_width(mut stage: Stage, id: events.Handle, width: f64) {
     let own_width = stage.sprite(id).w
     stage.set_scale(id, if own_width > width { width / own_width } else { 1.0 })
 }
+pub fn Stage.set_y(mut stage: Stage, id: events.Handle, y: f64) {
+    let slot = stage.slot(id)
+    stage.sprites[slot].y = y
+}

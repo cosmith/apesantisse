@@ -3,18 +3,18 @@ namespace content
 
 pub fn places() -> Vec<Place> {
     [
-        Place { id: "ciel", x: 13.0, y: 22.0, label_y: 210.0, island: PICTURE_ILE_CIEL, top: [724.0, 454.0, -1.0, 417.0], world: 0, opened_by: [] }
-        Place { id: "volcans", x: 41.0, y: 26.0, label_y: 250.0, island: PICTURE_ILE_VOLCANS, top: [863.0, 453.0, 0.0, 416.0], world: 1, opened_by: [0] }
-        Place { id: "espace", x: 63.0, y: 19.0, label_y: 235.0, island: PICTURE_ILE_ESPACE, top: [816.0, 409.0, 0.0, 416.0], world: 2, opened_by: [1] }
-        Place { id: "glace", x: 87.0, y: 26.0, label_y: 225.0, island: PICTURE_ILE_GLACE, top: [784.0, 376.0, 0.0, 416.0], world: 5, opened_by: [2] }
-        Place { id: "sous_terre", x: 28.0, y: 43.0, label_y: 235.0, island: PICTURE_ILE_SOUS_TERRE, top: [820.0, 408.0, 0.0, 418.0], world: 3, opened_by: [0] }
-        Place { id: "atelier", x: 54.0, y: 41.0, label_y: 230.0, island: PICTURE_ILE_ATELIER, top: [807.0, 447.0, 0.0, 418.0], world: -1, opened_by: [], name: "L'atelier", status: "Fabriquer", verb: "fabriquer", is_workshop: true }
-        Place { id: "mer", x: 11.0, y: 58.0, label_y: 200.0, island: PICTURE_ILE_MER, top: [693.0, 277.0, -1.0, 417.0], world: 4, opened_by: [3] }
-        Place { id: "marche", x: 40.0, y: 59.0, label_y: 220.0, island: PICTURE_ILE_MARCHE, top: [764.0, 399.0, -2.0, 416.0], world: -1, opened_by: [], name: "Le marché", status: "Acheter", verb: "acheter", is_workshop: false }
-        Place { id: "jungle", x: 72.0, y: 48.0, label_y: 220.0, island: PICTURE_ILE_JUNGLE, top: [765.0, 413.0, 1.0, 377.0], world: 6, opened_by: [5] }
-        Place { id: "chateau", x: 89.0, y: 63.0, label_y: 280.0, island: PICTURE_ILE_CHATEAU, top: [984.0, 590.0, 1.0, 407.0], world: 7, opened_by: [6] }
-        Place { id: "bonbons", x: 73.0, y: 81.0, label_y: 250.0, island: PICTURE_ILE_BONBONS, top: [998.0, 528.0, 0.0, 414.0], world: 8, opened_by: [7] }
-        Place { id: "ville", x: 27.0, y: 76.0, label_y: 285.0, island: PICTURE_ILE_VILLE, top: [996.0, 603.0, 0.0, 417.0], world: 9, opened_by: [] }
+        Place { id: "ciel", x: 13.0, y: 22.0, label_y: 210.0, island: PICTURE_ILE_CIEL, top: [724.0, 454.0, -1.0, 417.0], world: 0 }
+        Place { id: "volcans", x: 41.0, y: 26.0, label_y: 250.0, island: PICTURE_ILE_VOLCANS, top: [863.0, 453.0, 0.0, 416.0], world: 1 }
+        Place { id: "espace", x: 63.0, y: 19.0, label_y: 235.0, island: PICTURE_ILE_ESPACE, top: [816.0, 409.0, 0.0, 416.0], world: 2 }
+        Place { id: "glace", x: 87.0, y: 26.0, label_y: 225.0, island: PICTURE_ILE_GLACE, top: [784.0, 376.0, 0.0, 416.0], world: 5 }
+        Place { id: "sous_terre", x: 28.0, y: 43.0, label_y: 235.0, island: PICTURE_ILE_SOUS_TERRE, top: [820.0, 408.0, 0.0, 418.0], world: 3 }
+        Place { id: "atelier", x: 54.0, y: 41.0, label_y: 230.0, island: PICTURE_ILE_ATELIER, top: [807.0, 447.0, 0.0, 418.0], world: -1, name: "L'atelier", status: "Fabriquer", verb: "fabriquer", is_workshop: true }
+        Place { id: "mer", x: 11.0, y: 58.0, label_y: 200.0, island: PICTURE_ILE_MER, top: [693.0, 277.0, -1.0, 417.0], world: 4 }
+        Place { id: "marche", x: 40.0, y: 59.0, label_y: 220.0, island: PICTURE_ILE_MARCHE, top: [764.0, 399.0, -2.0, 416.0], world: -1, name: "Le marché", status: "Acheter", verb: "acheter", is_workshop: false }
+        Place { id: "jungle", x: 72.0, y: 48.0, label_y: 220.0, island: PICTURE_ILE_JUNGLE, top: [765.0, 413.0, 1.0, 377.0], world: 6 }
+        Place { id: "chateau", x: 89.0, y: 63.0, label_y: 280.0, island: PICTURE_ILE_CHATEAU, top: [984.0, 590.0, 1.0, 407.0], world: 7 }
+        Place { id: "bonbons", x: 73.0, y: 81.0, label_y: 250.0, island: PICTURE_ILE_BONBONS, top: [998.0, 528.0, 0.0, 414.0], world: 8 }
+        Place { id: "ville", x: 27.0, y: 76.0, label_y: 285.0, island: PICTURE_ILE_VILLE, top: [996.0, 603.0, 0.0, 417.0], world: 9 }
     ]
 }
 

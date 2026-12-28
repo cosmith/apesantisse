@@ -43,13 +43,13 @@ pub fn talk_frame(mood: i32, seconds: f64, talk_seconds: f64) -> i32 {
 fn model.Level.spawn_dialogue(mut level: model.Level, mut stage: engine.Stage) {
     let plume_x = engine.SCREEN_W / 2.0 - BUBBLE_W / 2.0 + 20.0
     let text_x = plume_x + 120.0
-    let text_style = engine.TextStyle { align: 0, ..engine.body_style(34.0, content.WHITE, BUBBLE_W - 230.0) }
+    let text_style = engine.TextStyle { align: .Left, ..ui.body_style(34.0, content.WHITE, BUBBLE_W - 230.0) }
     let dialogue = model.Dialogue {}
     dialogue.bubble = stage.spawn_panel(engine.SCREEN_W / 2.0 + 40.0, 0.0, BUBBLE_W, BUBBLE_H, "cartouche_eau", 200.0)
     dialogue.ring = stage.spawn(engine.Sprite { x: plume_x, depth: 201.0, pinned: true, ..stage.clay_model("anneau_eau") })
     dialogue.plume = stage.spawn(engine.Sprite { texture: stage.picture("plume_ui"), x: plume_x, scale_x: 0.9, scale_y: 0.9, depth: 202.0, pinned: true })
     dialogue.plate = stage.spawn_panel(text_x + 70.0, 0.0, 170.0, 54.0, "plaque_eau", 201.0)
-    dialogue.name = stage.spawn_text(engine.Sprite { x: text_x + 70.0, depth: 202.0, pinned: true }, "Plume", engine.label_style(28.0, content.WATER))
+    dialogue.name = stage.spawn_text(engine.Sprite { x: text_x + 70.0, depth: 202.0, pinned: true }, "Plume", ui.label_style(28.0, content.WATER))
     dialogue.text = stage.spawn_text(engine.Sprite { x: text_x, origin_x: 0.0, origin_y: 0.0, depth: 202.0, pinned: true }, " ", text_style)
     level.dialogue = move dialogue
     for id in level.bubble_parts() { stage.set_alpha(id, 0.0) }

@@ -1,0 +1,9 @@
+// The usual styles of the texts of the game.
+namespace ui
+
+// Outlined letters, readable over any scenery.
+pub fn label_style(size: f64, color: u32) -> engine.TextStyle { engine.TextStyle { weight: .Bold, size, color, outline: core.max2(4.0, core.round_half_up(size / 6.0)) } }
+// A paragraph.
+pub fn body_style(size: f64, color: u32, width: f64) -> engine.TextStyle { engine.TextStyle { weight: .Medium, size, color, line_gap: 4.0, wrap_width: width } }
+// Dark letters on clay.
+pub fn ink_style(size: f64) -> engine.TextStyle { engine.TextStyle { weight: .Bold, size, color: content.INK } }

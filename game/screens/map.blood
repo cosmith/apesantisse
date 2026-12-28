@@ -100,11 +100,11 @@ pub fn MapScreen.handle(mut map: MapScreen, mut stage: engine.Stage, profile: sa
 }
 
 priv fn MapScreen.open_settings(mut map: MapScreen, mut stage: engine.Stage, profile: save.Profile, shop: ShopScreen) {
-    if !map.is_leaving && !shop.is_open(stage) { map.settings.open(mut stage, profile) }
+    if !map.is_leaving && !shop.opened { map.settings.open(mut stage, profile) }
 }
 
 // A window is open over the map.
-priv fn MapScreen.is_blocked(map: MapScreen, stage: engine.Stage, shop: ShopScreen) -> bool { shop.is_open(stage) || map.settings.is_open() }
+priv fn MapScreen.is_blocked(map: MapScreen, stage: engine.Stage, shop: ShopScreen) -> bool { shop.opened || map.settings.is_open() }
 
 // ---------- every frame
 
@@ -124,7 +124,7 @@ priv fn MapScreen.read_keys(mut map: MapScreen, mut stage: engine.Stage, mut pro
         if stage.input.pressed[engine.KEY_ESCAPE] { map.settings.close(mut stage) }
         return
     }
-    if shop.is_open(stage) { return }
+    if shop.opened { return }
     if stage.input.pressed[engine.KEY_TAB] || stage.input.pressed[engine.KEY_ENTER] || stage.input.pressed[engine.KEY_SPACE] { map.enter_place(mut stage, mut profile, mut shop, catalog) }
     else if stage.input.pressed[engine.KEY_B] { shop.open(mut stage, profile, "", .Market) }
     else if stage.input.pressed[engine.KEY_C] { shop.open(mut stage, profile, "", .Workshop) }

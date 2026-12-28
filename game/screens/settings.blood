@@ -49,7 +49,7 @@ priv fn SettingsWindow.spawn_keys(mut window: SettingsWindow, mut stage: engine.
     let style = ui.KeyRow { size: 22.0, gap: 16.0, scale: 0.72, depth: SETTINGS_TEXT_DEPTH }
     for i in 0..2u64 {
         let y = SETTINGS_Y + 58.0 + i.to_f64() * 74.0
-        let name = stage.spawn_hud_text(KEYS_LEFT, y + 4.0, profile.heroes[i].name, engine.label_style(28.0, content.HERO_TINTS[i]), 0.0, SETTINGS_TEXT_DEPTH)
+        let name = stage.spawn_hud_text(KEYS_LEFT, y + 4.0, profile.heroes[i].name, ui.label_style(28.0, content.HERO_TINTS[i]), 0.0, SETTINGS_TEXT_DEPTH)
         stage.fit_width(name, 206.0)
         window.sprites.push(name)
         let (keys, _) = stage.spawn_key_row(KEYS_LEFT + 222.0, y, ui.hero_key_help(i), style)

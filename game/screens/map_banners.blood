@@ -16,12 +16,12 @@ fn engine.Stage.spawn_team_banner(mut stage: engine.Stage, profile: save.Profile
     ]
     let gap = 36.0
     // Everything is placed from x = 0, then moved to the middle once the width is known.
-    let names = stage.spawn_hud_text(0.0, y, "${profile.heroes[0].name} et ${profile.heroes[1].name}", engine.label_style(28.0, content.WHITE), 0.0, BANNER_DEPTH + 1.0)
+    let names = stage.spawn_hud_text(0.0, y, "${profile.heroes[0].name} et ${profile.heroes[1].name}", ui.label_style(28.0, content.WHITE), 0.0, BANNER_DEPTH + 1.0)
     let parts: Vec<events.Handle> = [names]
     let x = stage.sprite(names).w + 44.0
     for counter in counters {
         parts.push(stage.spawn(engine.Sprite { x: x + 20.0, y, scale_x: 0.32, scale_y: 0.32, depth: BANNER_DEPTH + 1.0, pinned: true, ..stage.icon(counter.icon) }))
-        let text = stage.spawn_hud_text(x + 46.0, y, counter.text, engine.label_style(28.0, counter.color), 0.0, BANNER_DEPTH + 1.0)
+        let text = stage.spawn_hud_text(x + 46.0, y, counter.text, ui.label_style(28.0, counter.color), 0.0, BANNER_DEPTH + 1.0)
         x += 46.0 + stage.sprite(text).w + gap
         parts.push(text)
     }
