@@ -1,23 +1,14 @@
-// Les bruitages : de petites notes calculées (web/src/sfx.js).
-namespace engine
-pub fn Stage.toggle_music(mut stage: Stage) {
-    stage.muted = !stage.muted
-    stage.commands.push(.SetMuted(stage.muted))
-}
+// The sounds of the game: short notes, computed rather than recorded.
+// The numbers of a note: frequency, duration, wave, volume, how much the frequency slides, delay. Times are in seconds.
+namespace ui
 
-@derive(Copy, Eq) enum Sound {
+@derive(Copy, Eq) pub enum Sound {
     Jump, Axe, Hit, Hurt, Coin, Wood, Chop, Potion, Place, Hammer, Built, Together, Refused, Crate, Nail, Springboard, Plank, Lift, Campfire, Horn
     Lever, Lightning, Shield, Land, Puff, Clink, Thud, Warning, Roar, Plume, Win
 }
 
-fn Stage.play_note(mut stage: Stage, f: f64, d: f64, wave: Waveform, flight: f64, slide: f64, delay: f64) {
-    stage.commands.push(.PlayNote { frequency: f, duration: d, wave, volume: flight, slide, delay })
-}
-fn Stage.play_arpeggio(mut stage: Stage, l: Vec<f64>, d: f64, wave: Waveform, flight: f64, step: f64) {
-    for i in 0..l.len() { stage.play_note(l[i], d, wave, flight, 0.0, i.to_f64() * step) }
-}
-pub fn Stage.play_sound(mut stage: Stage, s: Sound) {
-    match s {
+pub fn engine.Stage.play_sound(mut stage: engine.Stage, sound: Sound) {
+    match sound {
         .Jump => stage.play_note(380.0, 0.15, .Sine, 0.05, 320.0, 0.0)
         .Axe => stage.play_note(220.0, 0.08, .Triangle, 0.04, -120.0, 0.0)
         .Hit => stage.play_note(160.0, 0.12, .Sawtooth, 0.05, -80.0, 0.0)
@@ -81,27 +72,16 @@ pub fn Stage.play_sound(mut stage: Stage, s: Sound) {
         .Win => stage.play_arpeggio([523.0, 659.0, 784.0, 1047.0, 1319.0], 0.28, .Square, 0.04, 0.14)
     }
 }
-// Coup de marteau : de plus en plus aigu quand le chantier avance (k de 0 à 1).
-pub fn Stage.play_hammer(mut stage: Stage, k: f64) {
+// A blow of the hammer, higher and higher as the work goes from 0 to 1.
+pub fn engine.Stage.play_hammer(mut stage: engine.Stage, progress: f64) {
     stage.play_note(150.0, 0.05, .Square, 0.05, -40.0, 0.0)
-    stage.play_note(330.0 + k * 330.0, 0.09, .Triangle, 0.06, 60.0, 0.03)
-}
-// Des pièces ramassées à la suite montent la gamme, et ne sonnent jamais toutes en même temps.
-const COIN_SCALE: [f64; 8] = [1.0, 1.122462, 1.259921, 1.498307, 1.681793, 2.0, 2.244924, 2.519842]
-fn Stage.play_coin(mut stage: Stage) {
-    let here = stage.frame_count.to_f64() / 60.0
-    let waits = core.max2(0.0, stage.pointer.coin_sound_at + 0.06 - here)
-    if waits > 0.5 { return }
-    stage.pointer.coin_note = if here - stage.pointer.coin_sound_at > 0.8 { 0 } else { core.min_i32(stage.pointer.coin_note + 1, 7) }
-    stage.pointer.coin_sound_at = here + waits
-    let k = COIN_SCALE[stage.pointer.coin_note.to_u64()]
-    stage.play_note(784.0 * k, 0.06, .Square, 0.03, 0.0, waits)
-    stage.play_note(1047.0 * k, 0.1, .Square, 0.03, 0.0, waits + 0.05)
+    stage.play_note(330.0 + progress * 330.0, 0.09, .Triangle, 0.06, 60.0, 0.03)
 }
 
-// ---------- la musique : un morceau par son nom
-pub fn Stage.track_index(stage: Stage, name: str) -> i32 {
-    for i in 0..stage.tracks.len() { if stage.tracks[i].name == name { return i.to_i32() } }
-    -1
+// Coins picked up one after the other go up a scale, and never ring all together.
+priv fn engine.Stage.play_coin(mut stage: engine.Stage) {
+    let .Some(note) = stage.next_rising_note() else { return }
+    let (delay, pitch) = note
+    stage.play_note(784.0 * pitch, 0.06, .Square, 0.03, 0.0, delay)
+    stage.play_note(1047.0 * pitch, 0.1, .Square, 0.03, 0.0, delay + 0.05)
 }
-pub fn Stage.play_music(mut stage: Stage, name: str, blend: f64) { stage.commands.push(.PlayMusic { track: stage.track_index(name), fade: blend }) }

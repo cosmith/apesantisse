@@ -1,0 +1,42 @@
+// Notes and music, asked of the machine as commands. The sounds of the game itself are in ui/sound_effects.blood.
+namespace engine
+
+// ---------- notes
+pub fn Stage.play_note(mut stage: Stage, frequency: f64, duration: f64, wave: Waveform, volume: f64, slide: f64, delay: f64) {
+    stage.commands.push(.PlayNote { frequency, duration, wave, volume, slide, delay })
+}
+// Notes one after the other, `step` seconds apart.
+pub fn Stage.play_arpeggio(mut stage: Stage, frequencies: Vec<f64>, duration: f64, wave: Waveform, volume: f64, step: f64) {
+    for i in 0..frequencies.len() { stage.play_note(frequencies[i], duration, wave, volume, 0.0, i.to_f64() * step) }
+}
+
+// A sound that goes up a scale when it plays again soon after the last time.
+@derive(Copy) pub struct RisingNote { last_at: f64 = -9.0, step: i32 = 0 }      // `last_at` is in seconds
+const RISING_SCALE: [f64; 8] = [1.0, 1.122462, 1.259921, 1.498307, 1.681793, 2.0, 2.244924, 2.519842]
+const RISING_MIN_GAP: f64 = 0.06
+const RISING_MAX_WAIT: f64 = 0.5
+const RISING_MAX_GAP: f64 = 0.8
+
+// Gives how many seconds to wait before the sound, so that no two play together, and by how much to multiply its
+// frequencies. Nothing when too many are waiting already.
+pub fn Stage.next_rising_note(mut stage: Stage) -> Option<(f64, f64)> {
+    let now = stage.frame_count.to_f64() / 60.0
+    let last: RisingNote = stage.rising_note
+    let delay = core.max2(0.0, last.last_at + RISING_MIN_GAP - now)
+    if delay > RISING_MAX_WAIT { return .None }
+    let step = if now - last.last_at > RISING_MAX_GAP { 0 } else { core.min_i32(last.step + 1, RISING_SCALE.len().to_i32() - 1) }
+    stage.rising_note = RisingNote { last_at: now + delay, step }
+    .Some((delay, RISING_SCALE[step.to_u64()]))
+}
+
+// ---------- music
+pub fn Stage.play_music(mut stage: Stage, name: str, fade: f64) { stage.commands.push(.PlayMusic { track: stage.track_index(name), fade }) }
+// The rank of a track, -1 when there is none of that name.
+pub fn Stage.track_index(stage: Stage, name: str) -> i32 {
+    for i in 0..stage.tracks.len() { if stage.tracks[i].name == name { return i.to_i32() } }
+    -1
+}
+pub fn Stage.toggle_music(mut stage: Stage) {
+    stage.muted = !stage.muted
+    stage.commands.push(.SetMuted(stage.muted))
+}

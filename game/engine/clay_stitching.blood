@@ -1,0 +1,91 @@
+// Clay pieces at any size. Stretching one would deform its rounded ends and its grain, so its picture is cut into bands:
+// both ends stay as they are, and copies of the middle, blended into each other, fill the space between them.
+namespace engine
+
+// How far two bands overlap, in pixels of the piece's picture.
+const BLEND: f64 = 40.0
+// Each copy of the middle starts this share further along the one before: the eye does not see that it repeats.
+const GOLDEN_SHIFT: f64 = 0.618
+
+// How far the picture of a piece goes past each of its sides, for the shadow, when the piece is `h` tall.
+fn clay_margin(piece: content.ClayPiece, h: i32) -> i32 {
+    if piece.cap_y > 0 { piece.margin } else { core.round_half_up(piece.margin.to_f64() * h.to_f64() / piece.h.to_f64()).to_i32() }
+}
+
+// A piece `w` wide and `h` tall, margins not counted.
+pub fn stitch_clay(piece: content.ClayPiece, source: Bitmap, w: i32, h: i32) -> Bitmap {
+    let margin = clay_margin(piece, h)
+    let full_w = w + 2 * margin
+    let full_h = h + 2 * margin
+    if piece.cap_x == 0 { return if full_w == source.w && full_h == source.h { Bitmap { w: full_w, h: full_h, pixels: source.pixels.clone() } } else { resize(source, full_w, full_h) } }
+    if piece.cap_y > 0 {
+        let row = resample_axis(source, stitch_samples(full_w, source.w, (piece.cap_x + piece.margin).to_f64(), BLEND), full_w, true)
+        return resample_axis(row, stitch_samples(full_h, source.h, (piece.cap_y + piece.margin).to_f64(), BLEND), full_h, false)
+    }
+    // without cap_y the piece is a roll: first bring it to the right height, then to the right length
+    let ratio = h.to_f64() / piece.h.to_f64()
+    let scaled_w = core.round_half_up(source.w.to_f64() * ratio).to_i32()
+    let samples = stitch_samples(full_w, scaled_w, core.round_half_up((piece.cap_x + piece.margin).to_f64() * ratio), core.max2(1.0, core.round_half_up(BLEND * ratio)))
+    if scaled_w == source.w && full_h == source.h { return resample_axis(source, samples, full_w, true) }
+    resample_axis(resize(source, scaled_w, full_h), samples, full_w, true)
+}
+
+// The rounded end of a roll, whose inner edge fades away.
+pub fn stitch_cap(piece: content.ClayPiece, source: Bitmap, w: i32, h: i32, right: bool) -> Bitmap {
+    let whole = stitch_clay(piece, source, w, h)
+    let cap_w = h + clay_margin(piece, h)
+    let pixels: Vec<u8> = []
+    for y in 0..whole.h {
+        for x in 0..cap_w {
+            let source_x = if right { x + whole.w - cap_w } else { x }
+            let from_inside = if right { x.to_f64() + 0.5 } else { (cap_w - x).to_f64() - 0.5 }
+            let opacity = core.clamp(from_inside / (h.to_f64() * 0.4), 0.0, 1.0).to_f32()
+            for channel in 0..4i32 { pixels.push(if source_x < 0 { 0 } else { to_byte(whole.pixels[((y * whole.w + source_x) * 4 + channel).to_u64()].to_f32() * opacity) }) }
+        }
+    }
+    Bitmap { w: cap_w, h: whole.h, pixels: move pixels }
+}
+
+// A band goes from `from` to `to`. The copy of the picture it shows starts at `at`. `blend` is its overlap with the next ones.
+@derive(Copy) struct Band { at: f64, from: f64, to: f64, blend: f64 }
+
+priv fn stitch_samples(size: i32, source_size: i32, cap: f64, blend: f64) -> Vec<Sample> {
+    band_samples(split_bands(size.to_f64(), source_size.to_f64(), cap, blend), size, source_size)
+}
+priv fn split_bands(size: f64, source_size: f64, cap: f64, blend: f64) -> Vec<Band> {
+    if size == source_size { return [Band { at: 0.0, from: 0.0, to: size, blend }] }
+    let first = Band { at: 0.0, from: 0.0, to: source_size - cap, blend }
+    let last = Band { at: size - source_size, from: size - source_size + cap, to: size, blend }
+    let gap = size - 2.0 * (source_size - cap)
+    if gap <= -blend {
+        // shorter than the picture: both ends meet in the middle
+        let overlap = core.max2(2.0, core.min2(blend, size - 2.0 * cap))
+        return [Band { to: (size + overlap) / 2.0, blend: overlap, ..first }, Band { from: (size - overlap) / 2.0, blend: overlap, ..last }]
+    }
+    let longest = source_size - 2.0 * cap - blend
+    let copies = ((gap + blend) / longest).ceil()
+    let step = (gap + blend) / copies
+    let bands: Vec<Band> = [first]
+    for i in 0..copies.to_i32() {
+        let from = first.to - blend + i.to_f64() * step
+        let shift = i.to_f64() * GOLDEN_SHIFT
+        bands.push(Band { at: core.round_half_up(from - cap - (longest - step) * (shift - shift.floor())), from, to: from + step + blend, blend })
+    }
+    bands.push(last)
+    bands
+}
+priv fn band_samples(bands: Vec<Band>, size: i32, source_size: i32) -> Vec<Sample> {
+    let samples: Vec<Sample> = []
+    for i in 0..bands.len() {
+        let band = bands[i]
+        for pixel in core.max_i32(0, band.from.floor().to_i32())..core.min_i32(size, band.to.ceil().to_i32()) {
+            let center = pixel.to_f64() + 0.5
+            let weight: f64 = 1.0
+            if i > 0 { weight = core.min2(weight, core.clamp((center - band.from) / band.blend, 0.0, 1.0)) }
+            if i + 1 < bands.len() { weight = core.min2(weight, core.clamp((band.to - center) / band.blend, 0.0, 1.0)) }
+            let source = pixel - band.at.to_i32()
+            if weight > 0.0 && source >= 0 && source < source_size { samples.push(Sample { pixel, source, weight: weight.to_f32() }) }
+        }
+    }
+    samples
+}

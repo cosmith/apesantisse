@@ -1,0 +1,92 @@
+// The camera: which part of the level shows, shaking, and the colour that covers the screen for a flash or a fade.
+namespace engine
+
+@derive(Copy) pub struct Camera {
+    // The top left corner of what shows.
+    x: f64 = 0.0
+    y: f64 = 0.0
+    follows: bool = false
+    target_x: f64 = 0.0             // the point it keeps in the middle
+    target_y: f64 = 0.0
+    follow_rate: f64 = 1.0          // the share of the way it goes each frame
+    // What it never leaves. No limits when `bounds_w` is 0.
+    bounds_x: f64 = 0.0
+    bounds_y: f64 = 0.0
+    bounds_w: f64 = 0.0
+    bounds_h: f64 = 0.0
+    shake_left: f64 = 0.0           // in ms
+    shake_force: f64 = 0.0          // as a share of the screen
+    offset_x: f64 = 0.0             // where the shake has pushed it in this frame
+    offset_y: f64 = 0.0
+    fade_color: u32 = 0x000000
+    fade_alpha: f64 = 0.0
+    fade_from: f64 = 0.0
+    fade_to: f64 = 0.0
+    fade_time: f64 = 0.0
+    fade_duration: f64 = 0.0        // 0 when the fade is over
+}
+
+// Puts a point in the middle of the screen at once.
+pub fn Stage.look_at(mut stage: Stage, x: f64, y: f64) {
+    let (left, top) = stage.camera.keep_in_bounds(stage.input.overscan, x - SCREEN_W / 2.0, y - SCREEN_H / 2.0)
+    stage.camera.x = left
+    stage.camera.y = top
+}
+// A shake that has started is not replaced.
+pub fn Stage.shake(mut stage: Stage, ms: f64, force: f64) {
+    if stage.camera.shake_left > 0.0 { return }
+    stage.camera.shake_left = ms
+    stage.camera.shake_force = force
+}
+pub fn Stage.flash(mut stage: Stage, ms: f64, color: u32) { stage.start_fade(color, 1.0, 0.0, ms) }
+pub fn Stage.fade_in(mut stage: Stage, ms: f64) { stage.start_fade(0x000000, 1.0, 0.0, ms) }
+pub fn Stage.fade_out(mut stage: Stage, ms: f64) { stage.start_fade(0x000000, 0.0, 1.0, ms) }
+
+pub fn Stage.update_camera(mut stage: Stage, dt: f64) {
+    if stage.camera.follows { stage.camera.follow(stage.input.overscan) }
+    stage.update_shake(dt)
+    stage.camera.update_fade(dt)
+}
+
+priv fn Camera.follow(mut camera: Camera, overscan: f64) {
+    let x = camera.x + (camera.target_x - SCREEN_W / 2.0 - camera.x) * camera.follow_rate
+    let y = camera.y + (camera.target_y - SCREEN_H / 2.0 - camera.y) * camera.follow_rate
+    let (left, top) = camera.keep_in_bounds(overscan, x, y)
+    camera.x = left
+    camera.y = top
+}
+priv fn Camera.keep_in_bounds(camera: Camera, overscan: f64, x: f64, y: f64) -> (f64, f64) {
+    if camera.bounds_w <= 0.0 { return (x, y) }
+    let spare = camera.bounds_h - SCREEN_H
+    // stays clear of the edges by what a tall screen shows in excess; a level no taller than the picture does not move
+    let edge = core.min2(overscan, spare / 2.0)
+    let left = core.max2(camera.bounds_x, core.min2(x, camera.bounds_x + camera.bounds_w - SCREEN_W))
+    let top = core.max2(camera.bounds_y + edge, core.min2(y, camera.bounds_y + spare - edge))
+    (left, top)
+}
+
+priv fn Stage.update_shake(mut stage: Stage, dt: f64) {
+    stage.camera.offset_x = 0.0
+    stage.camera.offset_y = 0.0
+    if stage.camera.shake_left <= 0.0 { return }
+    stage.camera.shake_left -= dt
+    if stage.camera.shake_left <= 0.0 { return }
+    let force = stage.camera.shake_force
+    stage.camera.offset_x = (stage.random() * 2.0 - 1.0) * force * SCREEN_W
+    stage.camera.offset_y = (stage.random() * 2.0 - 1.0) * force * SCREEN_H
+}
+
+priv fn Stage.start_fade(mut stage: Stage, color: u32, from: f64, to: f64, ms: f64) {
+    stage.camera.fade_color = color
+    stage.camera.fade_from = from
+    stage.camera.fade_to = to
+    stage.camera.fade_alpha = from
+    stage.camera.fade_time = 0.0
+    stage.camera.fade_duration = ms
+}
+priv fn Camera.update_fade(mut camera: Camera, dt: f64) {
+    if camera.fade_duration <= 0.0 { return }
+    camera.fade_time += dt
+    camera.fade_alpha = core.lerp(camera.fade_from, camera.fade_to, core.clamp(camera.fade_time / camera.fade_duration, 0.0, 1.0))
+    if camera.fade_time >= camera.fade_duration { camera.fade_duration = 0.0 }
+}

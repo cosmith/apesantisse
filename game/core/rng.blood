@@ -1,52 +1,62 @@
+// Random numbers that can be played again: the same seed always gives the same ones.
+// This is Alea, as in the Phaser library. The scenery of the levels was drawn with it: another generator would move everything.
 namespace core
 
-// ---------- le hasard de Phaser : la même graine donne les mêmes niveaux que le jeu web
-@derive(Copy) pub struct Rng { s0: f64 = 0.0, s1: f64 = 0.0, s2: f64 = 0.0, c: f64 = 1.0, n: f64 = 4022871197.0 }
+// `s0`, `s1`, `s2` and `carry` are the state of the generator. `hash` is only used to mix the seed in.
+@derive(Copy) pub struct Rng { s0: f64 = 0.0, s1: f64 = 0.0, s2: f64 = 0.0, carry: f64 = 1.0, hash: f64 = 4022871197.0 }
 
 const TWO_POW_32: f64 = 4294967296.0
 const TWO_POW_MINUS_32: f64 = 2.3283064365386963e-10
-fn as_u32(v: f64) -> f64 { v - (v / TWO_POW_32).floor() * TWO_POW_32 }   // v >>> 0
+const TWO_POW_21: f64 = 2097152.0
+const TWO_POW_MINUS_53: f64 = 1.1102230246251565e-16
 
-fn Rng.mix(mut h: Rng, s: str) -> f64 {
-    let n = h.n
-    for ch in s.chars() {
-        n += ch.to_f64()
-        let e = 0.02519603282416938 * n
-        n = as_u32(e.floor())
-        e -= n
-        e *= n
-        n = as_u32(e.floor())
-        e -= n
-        n += TWO_POW_32 * e
+pub fn Rng.seeded(seed: str) -> Rng {
+    let r = Rng {}
+    r.s0 = r.mix(" ")
+    r.s1 = r.mix(" ")
+    r.s2 = r.mix(" ")
+    r.s0 = wrap_below_zero(r.s0 - r.mix(seed))
+    r.s1 = wrap_below_zero(r.s1 - r.mix(seed))
+    r.s2 = wrap_below_zero(r.s2 - r.mix(seed))
+    r
+}
+
+// The next number from 0 to 1, with 32 random bits.
+pub fn Rng.next(mut r: Rng) -> f64 {
+    let t = 2091639.0 * r.s0 + r.carry * TWO_POW_MINUS_32
+    r.carry = t.floor()
+    r.s0 = r.s1
+    r.s1 = r.s2
+    r.s2 = t - r.carry
+    r.s2
+}
+// The same with 53 random bits, all that an f64 can hold. Takes two numbers from the generator.
+pub fn Rng.fraction(mut r: Rng) -> f64 {
+    let high = r.next()
+    let low = (r.next() * TWO_POW_21).floor()
+    high + low * TWO_POW_MINUS_53
+}
+pub fn Rng.real_between(mut r: Rng, low: f64, high: f64) -> f64 { r.fraction() * (high - low) + low }
+// Both ends can come out.
+pub fn Rng.int_between(mut r: Rng, low: i32, high: i32) -> i32 { r.real_between(0.0, (high - low + 1).to_f64()).floor().to_i32() + low }
+
+priv fn wrap_below_zero(v: f64) -> f64 { if v < 0.0 { v + 1.0 } else { v } }
+// Keeps the 32 low bits of a whole number.
+priv fn low_32_bits(v: f64) -> f64 { v - (v / TWO_POW_32).floor() * TWO_POW_32 }
+
+// Mixes a text into the hash and gives a number from 0 to 1.
+priv fn Rng.mix(mut r: Rng, text: str) -> f64 {
+    let n = r.hash
+    for letter in text.chars() {
+        n += letter.to_f64()
+        let product = 0.02519603282416938 * n
+        n = low_32_bits(product.floor())
+        product -= n
+        product *= n
+        n = low_32_bits(product.floor())
+        product -= n
+        n += TWO_POW_32 * product
     }
-    h.n = n
-    as_u32(n.floor()) * TWO_POW_MINUS_32
+    r.hash = n
+    low_32_bits(n.floor()) * TWO_POW_MINUS_32
 }
-pub fn Rng.seeded(s: str) -> Rng {
-    let h = Rng {}
-    h.s0 = h.mix(" ")
-    h.s1 = h.mix(" ")
-    h.s2 = h.mix(" ")
-    h.s0 -= h.mix(s)
-    if h.s0 < 0.0 { h.s0 += 1.0 }
-    h.s1 -= h.mix(s)
-    if h.s1 < 0.0 { h.s1 += 1.0 }
-    h.s2 -= h.mix(s)
-    if h.s2 < 0.0 { h.s2 += 1.0 }
-    h
-}
-pub fn Rng.next(mut h: Rng) -> f64 {
-    let t = 2091639.0 * h.s0 + h.c * TWO_POW_MINUS_32
-    h.c = t.floor()
-    h.s0 = h.s1
-    h.s1 = h.s2
-    h.s2 = t - h.c
-    h.s2
-}
-pub fn Rng.fraction(mut h: Rng) -> f64 {
-    let a = h.next()
-    let b = (h.next() * 2097152.0).floor()
-    a + b * 1.1102230246251565e-16
-}
-pub fn Rng.real_between(mut h: Rng, a: f64, b: f64) -> f64 { h.fraction() * (b - a) + a }
-pub fn Rng.int_between(mut h: Rng, a: i32, b: i32) -> i32 { h.real_between(0.0, (b - a + 1).to_f64()).floor().to_i32() + a }

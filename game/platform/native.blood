@@ -1,15 +1,12 @@
-// Le jeu sur l'ordinateur : une fenêtre, et une image après l'autre jusqu'à ce qu'on la ferme.
+// The game on a computer: a window, and one frame after the other until it is closed.
 namespace platform
 
 pub fn main() -> u8 {
     provide { Host } {
         Host.open(c"Apesantisse")
-        let (b, g) = start("mac")
-        let e = input_slots()
-        loop {
-            if !b.frame(mut g, mut e) || e[84] > 0.0 || Host.is_script_done() != 0 { break }
-        }
-        save_on_exit(mut g)
+        let session = open_session("mac")
+        while session.play_frame() && Host.is_script_done() == 0 {}
+        session.save_on_exit()
         Host.close()
     }
     0

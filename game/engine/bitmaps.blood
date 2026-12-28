@@ -1,0 +1,57 @@
+// Pictures made pixel by pixel, and how to change their size.
+// Pixels are RGBA, with the colour already multiplied by its opacity, so that pictures can be added to each other.
+namespace engine
+
+// `x` and `y` are only used for a letter: its corner, counted from the start of its foot. A letter has one byte for each pixel.
+pub struct Bitmap { w: i32 = 0, h: i32 = 0, x: f64 = 0.0, y: f64 = 0.0, pixels: Vec<u8> = [] }
+
+// One pixel of the old picture that goes into a pixel of the new one, along one side.
+@derive(Copy) pub struct Sample { pixel: i32, source: i32, weight: f32 }
+
+// Rebuilds a picture along its width, or along its height.
+fn resample_axis(source: Bitmap, samples: Vec<Sample>, size: i32, horizontal: bool) -> Bitmap {
+    let w = if horizontal { size } else { source.w }
+    let h = if horizontal { source.h } else { size }
+    let sums = zeros(w * h * 4)
+    for sample in samples {
+        for j in 0..(if horizontal { h } else { w }) {
+            let from = ((if horizontal { j * source.w + sample.source } else { sample.source * source.w + j }) * 4).to_u64()
+            let to = ((if horizontal { j * w + sample.pixel } else { sample.pixel * w + j }) * 4).to_u64()
+            for channel in 0..4u64 { sums[to + channel] += source.pixels[from + channel].to_f32() * sample.weight }
+        }
+    }
+    let pixels: Vec<u8> = []
+    for sum in sums { pixels.push(to_byte(sum)) }
+    Bitmap { w, h, pixels: move pixels }
+}
+
+fn resize(source: Bitmap, w: i32, h: i32) -> Bitmap {
+    resample_axis(resample_axis(source, resize_samples(source.w, w), w, true), resize_samples(source.h, h), h, false)
+}
+// Each new pixel is the average of the old ones it covers, the nearest counting most.
+priv fn resize_samples(old_size: i32, new_size: i32) -> Vec<Sample> {
+    let samples: Vec<Sample> = []
+    let ratio = old_size.to_f64() / new_size.to_f64()
+    let reach = core.max2(1.0, ratio)
+    for pixel in 0..new_size {
+        let center = (pixel.to_f64() + 0.5) * ratio
+        let first = (center - reach).floor().to_i32()
+        let last = (center + reach).ceil().to_i32()
+        let total: f64 = 0.0
+        for source in first..last + 1 { total += nearness(source, center, reach) }
+        for source in first..last + 1 {
+            let weight = nearness(source, center, reach) / total
+            if weight > 0.0 { samples.push(Sample { pixel, source: core.min_i32(old_size - 1, core.max_i32(0, source)), weight: weight.to_f32() }) }
+        }
+    }
+    samples
+}
+// 1 at the centre, 0 from `reach` on.
+priv fn nearness(source: i32, center: f64, reach: f64) -> f64 { core.max2(0.0, 1.0 - ((source.to_f64() + 0.5 - center) / reach).abs()) }
+
+fn to_byte(v: f32) -> u8 { if v <= 0.0 { 0 } else if v >= 254.5 { 255 } else { (v + 0.5).to_u8() } }
+fn zeros(count: i32) -> Vec<f32> {
+    let values: Vec<f32> = []
+    for _ in 0..count { values.push(0.0) }
+    values
+}

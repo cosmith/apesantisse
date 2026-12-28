@@ -1,0 +1,38 @@
+// Turns the game's drawing list into the numbers that Host.draw reads: 20 for each quad.
+//   0        the texture's number, -1 for a letter
+//   1        a sum of QUAD_* constants
+//   2 to 7   the transform, a to f
+//   8 to 11  the corners x0, y0, x1, y1; for a letter: its code, its weight and outline, its size, 0
+//   12 to 15 the part of the texture: u0, v0, u1, v1
+//   16 to 19 red, green, blue and opacity, from 0 to 1
+namespace platform
+
+const QUAD_SOLID: f32 = 1.0
+const QUAD_CLIPPED: f32 = 2.0
+const QUAD_ADDITIVE: f32 = 4.0
+const NO_TEXTURE: i32 = -1
+
+// `numbers` only lives here to keep its memory from one frame to the next.
+fn draw_stage(stage: engine.Stage, mut textures: Textures, mut numbers: Vec<f32>) needs { Host } {
+    numbers.clear()
+    for quad in stage.draw_list() {
+        if quad.texture.kind == .Glyph {
+            push_quad(mut numbers, quad, NO_TEXTURE)
+        } else if textures.number_of(stage, quad.texture) is .Some(number) {
+            push_quad(mut numbers, quad, number)
+        }
+    }
+    let clip = stage.clip
+    Host.draw(numbers, [clip.x.to_f32(), clip.y.to_f32(), clip.w.to_f32(), clip.h.to_f32()], stage.background)
+}
+
+priv fn push_quad(mut numbers: Vec<f32>, quad: engine.Quad, texture: i32) {
+    numbers.push(texture.to_f32())
+    numbers.push((if quad.solid { QUAD_SOLID } else { 0.0 }) + (if quad.clipped { QUAD_CLIPPED } else { 0.0 }) + (if quad.additive { QUAD_ADDITIVE } else { 0.0 }))
+    for v in [quad.a, quad.b, quad.c, quad.d, quad.e, quad.f] { numbers.push(v.to_f32()) }
+    push_four(mut numbers, if texture == NO_TEXTURE { [quad.texture.index.to_f64(), quad.texture.w.to_f64(), quad.texture.h.to_f64(), 0.0] } else { [quad.x0, quad.y0, quad.x1, quad.y1] })
+    push_four(mut numbers, [quad.u0, quad.v0, quad.u1, quad.v1])
+    for shift in [16u32, 8, 0] { numbers.push(((quad.tint >> shift) & 255).to_f32() / 255.0) }
+    numbers.push(quad.alpha.to_f32())
+}
+priv fn push_four(mut numbers: Vec<f32>, values: [f64; 4]) { for v in values { numbers.push(v.to_f32()) } }

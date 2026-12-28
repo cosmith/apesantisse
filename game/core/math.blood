@@ -1,19 +1,18 @@
-// Petits outils : hasard, courbes, typographie française, personnages qui parlent.
+// Small number functions.
 namespace core
-pub fn lerp(a: f64, b: f64, k: f64) -> f64 { a + (b - a) * k }
-pub fn speech_seconds(s: str) -> f64 {
-    let n: f64 = 0.0
-    for _ in s.chars() { n += 1.0 }
-    min2(6.0, 0.4 + n * 0.042)
-}
-pub fn blinks(t: f64, ms: f64) -> bool { (t / ms).floor().to_i64() % 2 == 1 }
 
-pub fn clamp(v: f64, a: f64, b: f64) -> f64 { if v < a { a } else if v > b { b } else { v } }
-pub fn sign(v: f64) -> f64 { if v > 0.0 { 1.0 } else if v < 0.0 { -1.0 } else { 0.0 } }
-pub fn max2(a: f64, b: f64) -> f64 { if a > b { a } else { b } }
 pub fn min2(a: f64, b: f64) -> f64 { if a < b { a } else { b } }
-pub fn max_i32(a: i32, b: i32) -> i32 { if a > b { a } else { b } }
+pub fn max2(a: f64, b: f64) -> f64 { if a > b { a } else { b } }
 pub fn min_i32(a: i32, b: i32) -> i32 { if a < b { a } else { b } }
-pub fn hypotenuse(x: f64, y: f64) -> f64 { (x * x + y * y).sqrt() }
+pub fn max_i32(a: i32, b: i32) -> i32 { if a > b { a } else { b } }
+pub fn clamp(v: f64, low: f64, high: f64) -> f64 { if v < low { low } else if v > high { high } else { v } }
+
+// The value at `share` of the way from a to b.
+pub fn lerp(a: f64, b: f64, share: f64) -> f64 { a + (b - a) * share }
+pub fn sign(v: f64) -> f64 { if v > 0.0 { 1.0 } else if v < 0.0 { -1.0 } else { 0.0 } }
 pub fn round_half_up(v: f64) -> f64 { (v + 0.5).floor() }
+pub fn hypotenuse(x: f64, y: f64) -> f64 { (x * x + y * y).sqrt() }
 pub fn radians(degrees: f64) -> f64 { degrees * std.f64.PI / 180.0 }
+
+// Something that shows and hides in turn, `period` each: whether it is the turn of the second state at `time`.
+pub fn blinks(time: f64, period: f64) -> bool { (time / period).floor().to_i64() % 2 == 1 }

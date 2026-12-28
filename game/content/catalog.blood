@@ -1,3 +1,4 @@
+// The content that screens and systems look up while the game runs.
 namespace content
 
 pub struct Catalog {

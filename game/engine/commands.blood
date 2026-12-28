@@ -1,0 +1,20 @@
+// What the game asks the machine to do. The platform obeys after each frame.
+namespace engine
+
+@derive(Copy, Eq) pub enum Waveform { Sine, Square, Triangle, Sawtooth }
+
+// Durations and delays are in seconds, frequencies in hertz. `slide` is how much the frequency has changed at the end of the note.
+@derive(Copy) pub enum Command {
+    PlayNote { frequency: f64, duration: f64, wave: Waveform, volume: f64, slide: f64, delay: f64 }
+    // A track is a rank in `Stage.tracks`.
+    PlayMusic { track: i32, fade: f64 }
+    StopMusic(f64)
+    PreloadMusic(i32)
+    PlayJingle(i32)
+    SetDanger(f64)
+    MuffleMusic(bool)
+    SetMuted(bool)
+    ToggleFullscreen
+    Save
+    Quit
+}

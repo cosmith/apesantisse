@@ -1,0 +1,83 @@
+// Buttons, and what the mouse does to them.
+namespace ui
+
+// `w` is 0 for a button as wide as its words.
+@derive(Copy) pub struct ButtonLook { size: f64 = 34.0, h: f64 = 84.0, w: f64 = 0.0, depth: f64 = 0.0 }
+
+// `color` is the end of the name of a clay piece: bouton_<color>.
+pub fn engine.Stage.spawn_button(mut stage: engine.Stage, x: f64, y: f64, text: str, color: str, look: ButtonLook, event: events.Event) -> events.Handle {
+    let w = if look.w > 0.0 { look.w } else { core.max2(220.0, core.round_half_up(core.letter_count(text) * look.size * 0.55 + 90.0)) }
+    let button = stage.spawn(engine.Sprite { x, y, depth: look.depth, pinned: true })
+    stage.spawn(engine.Sprite { texture: stage.clay("bouton_${color}", w, look.h), parent: button })
+    stage.spawn_text(engine.Sprite { parent: button }, text, engine.ink_style(look.size))
+    stage.pointer.buttons.push(engine.Button { id: button, w, h: look.h, event })
+    button
+}
+// Makes any sprite answer clicks, without moving under the mouse.
+pub fn engine.Stage.add_click_area(mut stage: engine.Stage, id: events.Handle, w: f64, h: f64, event: events.Event) {
+    stage.pointer.buttons.push(engine.Button { id, w, h, event, hover_scale: 1.0 })
+}
+// For a sprite one pixel wide stretched over the screen: nothing behind it answers clicks any more.
+pub fn engine.Stage.block_clicks_below(mut stage: engine.Stage, id: events.Handle) { stage.pointer.buttons.push(engine.Button { id, w: 1.0, h: 1.0, blocks_clicks: true }) }
+
+// Finds the button under the mouse, moves it, and raises its event when it is clicked.
+pub fn engine.Stage.update_pointer(mut stage: engine.Stage) {
+    stage.forget_removed_buttons()
+    let under_mouse = stage.button_under_mouse()
+    stage.pointer.hand_cursor = false
+    let clicked: events.Event = .None
+    for from_front in 0..stage.pointer.buttons.len() {
+        let i = stage.pointer.buttons.len() - 1 - from_front
+        let button = stage.pointer.buttons[i]
+        if button.blocks_clicks { continue }
+        let hovered = under_mouse is .Some(front) && front == i
+        if hovered { stage.pointer.hand_cursor = true }
+        if hovered != button.hovered {
+            stage.pointer.buttons[i].hovered = hovered
+            stage.tween_hover(button, hovered)
+        }
+        if hovered && stage.input.clicked {
+            clicked = button.event
+            if button.hover_scale != 1.0 { stage.tween(engine.Tween { target: button.id, scale: 0.95, duration: 70.0, yoyo: true, runs_paused: true }) }
+        }
+    }
+    if clicked is .None { return }
+    stage.input.clicked = false
+    stage.raise(clicked)
+}
+
+priv fn engine.Stage.forget_removed_buttons(mut stage: engine.Stage) {
+    let kept: Vec<engine.Button> = []
+    for button in stage.pointer.buttons { if stage.is_alive(button.id) { kept.push(button) } }
+    stage.pointer.buttons = kept
+}
+priv fn engine.Stage.button_under_mouse(stage: engine.Stage) -> Option<u64> {
+    for from_front in 0..stage.pointer.buttons.len() {
+        let i = stage.pointer.buttons.len() - 1 - from_front
+        if stage.is_mouse_on(stage.pointer.buttons[i]) { return .Some(i) }
+    }
+    .None
+}
+priv fn engine.Stage.is_mouse_on(stage: engine.Stage, button: engine.Button) -> bool {
+    let .Some(placed) = stage.screen_transform(button.id.index) else { return false }
+    let (transform, _) = placed
+    let determinant = transform.a * transform.d - transform.b * transform.c
+    if determinant == 0.0 { return false }
+    let sprite = stage.sprites[button.id.index]
+    if sprite.clipped && !core.contains(stage.clip, stage.input.x, stage.input.y) { return false }
+    // back from the screen to the button, counted from its middle
+    let dx = stage.input.x - transform.e
+    let dy = stage.input.y - transform.f
+    let x = (dx * transform.d - dy * transform.c) / determinant + (sprite.origin_x - 0.5) * sprite.w
+    let y = (dy * transform.a - dx * transform.b) / determinant + (sprite.origin_y - 0.5) * sprite.h
+    x.abs() <= button.w / 2.0 && y.abs() <= button.h / 2.0
+}
+priv fn engine.Stage.tween_hover(mut stage: engine.Stage, button: engine.Button, hovered: bool) {
+    if button.hover_scale == 1.0 { return }
+    let turns = button.hover_turn != 0.0
+    stage.tween(engine.Tween {
+        target: button.id, scale: if hovered { button.hover_scale } else { 1.0 }
+        angle: if !turns { engine.UNSET } else if hovered { button.hover_turn } else { 0.0 }
+        duration: if turns { 220.0 } else { 120.0 }, runs_paused: true
+    })
+}

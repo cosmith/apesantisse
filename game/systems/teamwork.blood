@@ -67,7 +67,7 @@ priv fn model.Level.keep_together(mut level: model.Level, mut stage: engine.Stag
     let (left, right): (u64, u64) = if level.heroes[0].x < level.heroes[1].x { (0, 1) } else { (1, 0) }
     let distance = level.heroes[right].x - level.heroes[left].x
     if distance <= content.LEASH { return }
-    let excess = distance - content.JUMP_RELEASE
+    let excess = distance - content.AIR_LEASH
     if level.heroes[right].body.vx > 0.0 || level.heroes[left].body.vx >= 0.0 {
         level.hold_right_hero(stage, right, excess)
     } else if excess > 0.0 || level.is_grounded(stage, left) {

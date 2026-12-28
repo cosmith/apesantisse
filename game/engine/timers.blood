@@ -1,0 +1,34 @@
+// Timers: an event raised after a while. They follow the game's clock, so they wait during a pause.
+namespace engine
+
+// `period` is 0 for a timer that rings once. `remaining` is how many times it still rings, -1 for ever.
+@derive(Copy) pub struct Timer { due: f64, period: f64 = 0.0, remaining: i32 = 0, event: events.Event = .None, number: u64 = 0, done: bool = false }
+
+// Raises the event in `ms` milliseconds.
+pub fn Stage.after(mut stage: Stage, ms: f64, event: events.Event) { let _ = stage.schedule(ms, event) }
+// The same, and gives the number that `cancel_timer` wants.
+pub fn Stage.schedule(mut stage: Stage, ms: f64, event: events.Event) -> u64 {
+    stage.next_timer += 1
+    stage.timers.push(Timer { due: stage.now + ms, event, number: stage.next_timer })
+    stage.next_timer
+}
+// Raises the event every `ms` milliseconds, `times` times, or for ever when `times` is -1.
+pub fn Stage.every(mut stage: Stage, ms: f64, times: i32, event: events.Event) {
+    stage.next_timer += 1
+    stage.timers.push(Timer { due: stage.now + ms, period: ms, remaining: times, event, number: stage.next_timer })
+}
+pub fn Stage.cancel_timer(mut stage: Stage, number: u64) { stage.timers.retain { timer => timer.number != number } }
+
+pub fn Stage.run_timers(mut stage: Stage) {
+    let due: Vec<events.Event> = []
+    for timer in mut stage.timers {
+        if stage.now < timer.due { continue }
+        due.push(timer.event)
+        if timer.period > 0.0 && (timer.remaining < 0 || timer.remaining > 1) {
+            timer.due += timer.period
+            if timer.remaining > 0 { timer.remaining -= 1 }
+        } else { timer.done = true }
+    }
+    stage.timers.retain { timer => !timer.done }
+    for event in due { stage.raise(event) }
+}

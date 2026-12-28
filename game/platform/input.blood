@@ -1,0 +1,61 @@
+// Turns the array that the host fills into the game's input.
+namespace platform
+
+// Places in the array of Host.begin_frame. The hosts use the same ones: native/host.h and web/input.js.
+// First three lists of keys, in the order of the engine's KEY_* constants.
+const INPUT_DOWN: u64 = 0
+const INPUT_PRESSED: u64 = 20
+const INPUT_REPEATED: u64 = 40
+const INPUT_MOUSE_X: u64 = 60
+const INPUT_MOUSE_Y: u64 = 61
+const INPUT_CLICKED: u64 = 62
+const INPUT_HELD: u64 = 63
+const INPUT_WHEEL: u64 = 64
+const INPUT_TYPED_COUNT: u64 = 65
+const INPUT_TYPED: u64 = 66             // 16 letters at most
+const INPUT_LOADED: u64 = 82
+const INPUT_FULLSCREEN: u64 = 83
+const INPUT_CLOSE: u64 = 84
+// Orders of the scripts that try the game: enter a level (1 for the first world), put the heroes somewhere.
+const INPUT_TEST_LEVEL: u64 = 85
+const INPUT_TEST_X: u64 = 86
+const INPUT_TEST_Y: u64 = 87
+const INPUT_OVERSCAN: u64 = 88
+const INPUT_SIZE: u64 = 128
+
+fn empty_input() -> Vec<f32> {
+    let slots: Vec<f32> = []
+    for _ in 0..INPUT_SIZE { slots.push(0.0) }
+    slots
+}
+
+// The host plays several steps in a frame when the screen is slow: what is held down counts for each of them,
+// what has just happened only for the first.
+fn read_input(mut input: engine.Input, slots: [f32], is_first_step: bool) {
+    for key in 0..engine.KEY_COUNT {
+        input.down[key] = slots[INPUT_DOWN + key] > 0.0
+        input.pressed[key] = is_first_step && slots[INPUT_PRESSED + key] > 0.0
+        input.repeated[key] = is_first_step && slots[INPUT_REPEATED + key] > 0.0
+    }
+    input.x = slots[INPUT_MOUSE_X].to_f64()
+    input.y = slots[INPUT_MOUSE_Y].to_f64()
+    input.clicked = is_first_step && slots[INPUT_CLICKED] > 0.0
+    input.held = slots[INPUT_HELD] > 0.0
+    input.wheel = if is_first_step { slots[INPUT_WHEEL].to_f64() } else { 0.0 }
+    input.typed = []
+    if is_first_step { for i in 0..slots[INPUT_TYPED_COUNT].to_u64() { input.typed.push(slots[INPUT_TYPED + i].to_u32()) } }
+    input.loaded = slots[INPUT_LOADED].to_f64()
+    input.fullscreen = slots[INPUT_FULLSCREEN] > 0.0
+    input.overscan = slots[INPUT_OVERSCAN].to_f64()
+}
+
+fn obey_test_script(mut game: app.Game, slots: [f32]) {
+    if slots[INPUT_TEST_LEVEL] > 0.0 {
+        if !game.profile.started { game.profile.reset("Léo", "Mia") }
+        game.go_to(.Level, slots[INPUT_TEST_LEVEL].to_i32() - 1)
+    }
+    if slots[INPUT_TEST_X] > 0.0 && game.stage.screen == .Level {
+        // side by side
+        for hero in 0..2u64 { game.level.teleport(game.stage, hero, slots[INPUT_TEST_X].to_f64() + hero.to_f64() * 90.0, slots[INPUT_TEST_Y].to_f64()) }
+    }
+}

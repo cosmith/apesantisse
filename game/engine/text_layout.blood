@@ -1,88 +1,86 @@
-// La mesure des lettres et le passage à la ligne.
+// How much room letters take, and where lines end. The widths come from font_data.blood, so nothing here asks the screen.
 namespace engine
 
-pub fn glyph_index(c: u32) -> i32 {
-    let a: i32 = 0
-    let b: i32 = GLYPHS.len().to_i32() - 1
-    while a <= b {
-        let m = (a + b) / 2
-        let v = GLYPHS[m.to_u64()]
-        if v == c { return m }
-        if v < c { a = m + 1 } else { b = m - 1 }
+// The rank of a letter in the font tables, -1 when the font does not have it.
+pub fn glyph_index(letter: u32) -> i32 { find_sorted(GLYPHS, letter) }
+
+pub fn text_width(text: str, weight: u8, size: f64) -> f64 {
+    let width: f64 = 0.0
+    let previous: i32 = -1
+    for letter in text.chars() {
+        let glyph = glyph_index(letter)
+        width += kerning(weight, previous, glyph) + advance_at(weight, glyph)
+        previous = glyph
     }
-    -1
+    width * size
 }
-fn advance_at(weight: u8, r: i32) -> f64 {
-    if r < 0 { return 0.5 }
-    let i = r.to_u64()
+
+// Cuts a text into lines at its ordinary spaces, never at the ones that must not break.
+pub fn wrap_lines(text: str, style: TextStyle) -> Vec<TextLine> {
+    let lines: Vec<TextLine> = []
+    for paragraph in text.split("\n") {
+        if style.wrap_width <= 0.0 { lines.push(measured_line(paragraph.clone(), style)) } else { wrap_paragraph(paragraph, style, mut lines) }
+    }
+    lines
+}
+pub fn line_height(style: TextStyle) -> f64 { ascent(style) + descent(style) + style.outline + style.line_gap }
+fn text_size(lines: Vec<TextLine>, style: TextStyle) -> (f64, f64) {
+    let width: f64 = 0.0
+    for line in lines { width = core.max2(width, line.width) }
+    ((width + style.outline).ceil(), (line_height(style) * lines.len().to_f64() - style.line_gap).ceil())
+}
+
+// ---------- for a text of size 1: the room a letter takes, and how much closer it comes to the one before it (« AV »)
+fn advance(weight: u8, letter: u32) -> f64 { advance_at(weight, glyph_index(letter)) }
+fn advance_at(weight: u8, glyph: i32) -> f64 {
+    if glyph < 0 { return 0.5 }
+    let i = glyph.to_u64()
     (if weight == 0 { ADVANCES_500[i] } else if weight == 1 { ADVANCES_700[i] } else { ADVANCES_800[i] }).to_f64() / 1000.0
 }
-// Largeur d'une lettre, pour une taille de 1.
-fn advance(weight: u8, c: u32) -> f64 { advance_at(weight, glyph_index(c)) }
+fn kerning(weight: u8, left: i32, right: i32) -> f64 {
+    if left < 0 || right < 0 { return 0.0 }
+    let pair = (left.to_u32() << 16) | right.to_u32()
+    let rank = if weight == 0 { find_sorted(PAIRS_500, pair) } else if weight == 1 { find_sorted(PAIRS_700, pair) } else { find_sorted(PAIRS_800, pair) }
+    if rank < 0 { return 0.0 }
+    let i = rank.to_u64()
+    (if weight == 0 { KERNS_500[i] } else if weight == 1 { KERNS_700[i] } else { KERNS_800[i] }).to_f64() / 1000.0
+}
 
-fn find_kerning_pair(t: [u32], key: u32) -> i32 {
-    let a: i32 = 0
-    let b: i32 = t.len().to_i32() - 1
-    while a <= b {
-        let m = (a + b) / 2
-        let v = t[m.to_u64()]
-        if v == key { return m }
-        if v < key { a = m + 1 } else { b = m - 1 }
+// How far a line goes above and below the foot of its letters.
+fn ascent(style: TextStyle) -> f64 {
+    let metrics = FONT_METRICS[style.weight.to_u64()]
+    (if style.page_metrics { metrics[2] } else { metrics[0] }) * style.size
+}
+priv fn descent(style: TextStyle) -> f64 {
+    let metrics = FONT_METRICS[style.weight.to_u64()]
+    (if style.page_metrics { metrics[3] } else { metrics[1] }) * style.size
+}
+
+priv fn measured_line(move text: str, style: TextStyle) -> TextLine {
+    let width = text_width(text, style.weight, style.size)
+    TextLine { text: move text, width }
+}
+priv fn wrap_paragraph(paragraph: str, style: TextStyle, mut lines: Vec<TextLine>) {
+    let line = ""
+    for word in paragraph.split(" ") {
+        let longer = if line == "" { word.clone() } else { "${line} ${word}" }
+        if line != "" && text_width(longer, style.weight, style.size) > style.wrap_width {
+            lines.push(measured_line(move line, style))
+            line = word.clone()
+        } else { line = move longer }
+    }
+    lines.push(measured_line(move line, style))
+}
+
+// The rank of a value in a table sorted from the smallest, or -1.
+priv fn find_sorted(table: [u32], value: u32) -> i32 {
+    let first: i32 = 0
+    let last: i32 = table.len().to_i32() - 1
+    while first <= last {
+        let middle = (first + last) / 2
+        let found = table[middle.to_u64()]
+        if found == value { return middle }
+        if found < value { first = middle + 1 } else { last = middle - 1 }
     }
     -1
 }
-// Le rapprochement de deux lettres qui se suivent (« AV »).
-fn kerning(weight: u8, a: i32, b: i32) -> f64 {
-    if a < 0 || b < 0 { return 0.0 }
-    let key = (a.to_u32() << 16) | b.to_u32()
-    let r = if weight == 0 { find_kerning_pair(PAIRS_500, key) } else if weight == 1 { find_kerning_pair(PAIRS_700, key) } else { find_kerning_pair(PAIRS_800, key) }
-    if r < 0 { return 0.0 }
-    let i = r.to_u64()
-    (if weight == 0 { KERNS_500[i] } else if weight == 1 { KERNS_700[i] } else { KERNS_800[i] }).to_f64() / 1000.0
-}
-pub fn text_width(s: str, weight: u8, size: f64) -> f64 {
-    let w: f64 = 0.0
-    let before: i32 = -1
-    for c in s.chars() {
-        let r = glyph_index(c)
-        w += kerning(weight, before, r) + advance_at(weight, r)
-        before = r
-    }
-    w * size
-}
-
-// Coupe un texte en lignes, aux espaces ordinaires (pas aux insécables).
-pub fn wrap_lines(s: str, style: TextStyle) -> Vec<TextLine> {
-    let r: Vec<TextLine> = []
-    for per in s.split("\n") {
-        if style.wrap_width <= 0.0 {
-            r.push(TextLine { text: per.clone(), width: text_width(per, style.weight, style.size) })
-            continue
-        }
-        let line = ""
-        for word in per.split(" ") {
-            let attempt = if line == "" { word.clone() } else { "${line} ${word}" }
-            if line != "" && text_width(attempt, style.weight, style.size) > style.wrap_width {
-                let w = text_width(line, style.weight, style.size)
-                r.push(TextLine { text: move line, width: w })
-                line = word.clone()
-            } else { line = move attempt }
-        }
-        let w = text_width(line, style.weight, style.size)
-        r.push(TextLine { text: move line, width: w })
-    }
-    r
-}
-fn ascent(style: TextStyle) -> f64 { (if style.page_metrics { FONT_METRICS[style.weight.to_u64()][2] } else { FONT_METRICS[style.weight.to_u64()][0] }) * style.size }
-fn descent(style: TextStyle) -> f64 { (if style.page_metrics { FONT_METRICS[style.weight.to_u64()][3] } else { FONT_METRICS[style.weight.to_u64()][1] }) * style.size }
-pub fn line_height(style: TextStyle) -> f64 { ascent(style) + descent(style) + style.outline + style.line_gap }
-fn text_size(l: Vec<TextLine>, style: TextStyle) -> (f64, f64) {
-    let w: f64 = 0.0
-    for x in l { w = core.max2(w, x.width) }
-    ((w + style.outline).ceil(), (line_height(style) * l.len().to_f64() - style.line_gap).ceil())
-}
-
-// ---------- les styles (web/src/ui/theme.js)
-pub fn label_style(size: f64, color: u32) -> TextStyle { TextStyle { weight: 1, size, color, outline: core.max2(4.0, core.round_half_up(size / 6.0)) } }
-pub fn body_style(size: f64, color: u32, width: f64) -> TextStyle { TextStyle { weight: 0, size, color, line_gap: 4.0, wrap_width: width } }
-pub fn ink_style(size: f64) -> TextStyle { TextStyle { weight: 1, size, color: content.INK } }

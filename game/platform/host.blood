@@ -1,0 +1,59 @@
+// What the machine does for the game: a window or a page, pictures, letters, sound, input and storage.
+// native/ provides it in C, web/ in JavaScript. Both use the same names and the same rules.
+namespace platform
+
+extern service Host {
+    // ---------- the window and the input
+    fn open(title: std.ffi.CStr) = "host_open"
+    fn close() = "host_close"
+    fn toggle_fullscreen() = "host_toggle_fullscreen"
+    fn set_hand_cursor(hand: i32) = "host_set_hand_cursor"
+    // Fills the array laid out by the INPUT_* constants and returns how many steps of 1/60 s to play.
+    fn begin_frame(mut input: [f32]) -> i32 = "host_begin_frame"
+    // Takes the quads laid out as in drawing.blood.
+    fn draw(quads: [f32], @ptr clip: [f32], background: u32) = "host_draw"
+    fn is_script_done() -> i32 = "host_is_script_done"
+
+    // ---------- pictures. options: a sum of PICTURE_* constants
+    fn register_picture(@ptr file: [u8], options: i32) -> i32 = "host_register_picture"
+    fn want_picture(index: i32, wanted: i32) = "host_want_picture"
+    fn is_picture_ready(index: i32) -> i32 = "host_is_picture_ready"
+    fn read_pixels(index: i32, mut pixels: [u8]) -> i32 = "host_read_pixels"
+    fn upload_bitmap(w: i32, h: i32, pixels: [u8]) -> i32 = "host_upload_bitmap"
+    // box receives the width, height, left and top of the letter; returns the size for read_glyph_pixels.
+    fn measure_glyph(code: u32, size: f32, grow: f32, @ptr mut box: [i32]) -> i32 = "host_measure_glyph"
+    fn read_glyph_pixels(mut pixels: [u8]) = "host_read_glyph_pixels"
+
+    // ---------- storage. read_file returns how many bytes were read, -1 when there is no such file
+    fn write_file(@ptr name: [u8], data: [u8]) -> i32 = "host_write_file"
+    fn read_file(@ptr name: [u8], mut data: [u8]) -> i32 = "host_read_file"
+
+    // ---------- sound
+    fn register_track(@ptr name: [u8], seconds: f32, has_danger: i32) -> i32 = "host_register_track"
+    fn play_note(frequency: f32, duration: f32, waveform: i32, volume: f32, change: f32, delay: f32) = "host_play_note"
+    fn play_music(track: i32, fade: f32) = "host_play_music"
+    fn stop_music(fade: f32) = "host_stop_music"
+    fn set_danger(level: f32) = "host_set_danger"
+    fn muffle_music(on: i32) = "host_muffle_music"
+    fn preload_music(track: i32) = "host_preload_music"
+    fn play_jingle(track: i32) = "host_play_jingle"
+    fn set_muted(on: i32) = "host_set_muted"
+}
+
+const PICTURE_KEEPS_PIXELS: i32 = 1     // for read_pixels
+const PICTURE_REPEATS: i32 = 2
+const PICTURE_SMOOTH: i32 = 4           // when it is shrunk
+
+// ---------- how values cross to the host
+fn flag(on: bool) -> i32 { if on { 1 } else { 0 } }
+// A text as C reads it: it ends with a zero.
+fn c_string(text: str) -> Vec<u8> {
+    let bytes = std.bytes.of_str(text)
+    bytes.push(0)
+    bytes
+}
+fn zero_bytes(count: u64) -> Vec<u8> {
+    let bytes: Vec<u8> = []
+    for _ in 0..count { bytes.push(0) }
+    bytes
+}

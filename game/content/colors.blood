@@ -1,0 +1,28 @@
+// The colours of the interface and of what the game writes over a level.
+namespace content
+
+pub const WHITE: u32 = 0xffffff
+// Letters on clay, and the outline of the letters written over the scenery.
+pub const INK: u32 = 0x2b1450
+// Behind everything, and the veil that darkens the screen.
+pub const NIGHT: u32 = 0x1c0e3e
+pub const WATER: u32 = 0x8decdf
+pub const GOLD: u32 = 0xffd675
+pub const TITLE_GOLD: u32 = 0xf6bb45
+pub const PINK: u32 = 0xffb0dc
+// Help and secondary texts.
+pub const LILAC: u32 = 0xd8caff
+pub const GREEN: u32 = 0x98ecb2
+
+// The first hero's colour, then the second's.
+pub const HERO_TINTS: [u32; 2] = [0x8db4ff, 0xffb866]
+
+// The numbers that fly away when something is won or lost.
+pub const XP_YELLOW: u32 = 0xffe08a
+pub const HEAL_GREEN: u32 = 0x9cf5ae
+pub const HURT_RED: u32 = 0xff8295
+pub const WOOD_ORANGE: u32 = 0xffcf9a
+pub const NAIL_STEEL: u32 = 0xdfe6ff
+// Something is missing, or time is almost over.
+pub const MISSING_RED: u32 = 0xffb0b8
+pub const MAGIC_TEAL: u32 = 0xb0f7ee

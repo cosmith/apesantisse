@@ -1,0 +1,89 @@
+// Bars for health, experience and loading: a roll of clay cut to the right length, with a rounded end.
+namespace ui
+
+// `x` and `y` are its top left corner. After changing them, call `set_bar`.
+@derive(Copy) pub struct Bar {
+    groove: events.Handle = events.Handle {}        // what it lies in; none for some bars
+    fill: events.Handle = events.Handle {}
+    cap: events.Handle = events.Handle {}           // the rounded end, over the place where the fill is cut
+    crumb: events.Handle = events.Handle {}         // almost empty: only a small ball is left
+    x: f64 = 0.0
+    y: f64 = 0.0
+    w: f64 = 0.0
+    h: f64 = 0.0
+    direction: f64 = 1.0                            // 1 fills to the right, -1 to the left
+    margin: f64 = 0.0                               // how far the picture of the clay goes past the bar
+    clay: i32 = -1                                  // the rank of its clay piece
+}
+
+pub fn engine.Stage.spawn_bar(mut stage: engine.Stage, x: f64, y: f64, w: f64, h: f64, clay: str, direction: f64, groove: bool, depth: f64, pinned: bool) -> Bar {
+    let bar = Bar { x, y, w, h, direction }
+    if groove {
+        let scale = h / 34.0
+        let texture = stage.clay("auge_libre", core.round_half_up(w + 10.0 * scale), core.round_half_up(44.0 * scale))
+        bar.groove = stage.spawn(engine.Sprite { texture, x: x + w / 2.0, y: y + h / 2.0, depth, pinned })
+    }
+    // recolor_bar and set_bar complete these three
+    let part = engine.Sprite { texture: engine.Texture { kind: .White }, x: x + w / 2.0, y: y + h / 2.0, depth, pinned, visible: false }
+    bar.fill = stage.spawn(part)
+    bar.cap = stage.spawn(engine.Sprite { origin_x: if direction > 0.0 { 1.0 } else { 0.0 }, ..part })
+    bar.crumb = stage.spawn(engine.Sprite { origin_x: if direction > 0.0 { 0.0 } else { 1.0 }, ..part })
+    stage.recolor_bar(bar, clay)
+}
+// Gives the bar in another clay.
+pub fn engine.Stage.recolor_bar(mut stage: engine.Stage, old: Bar, clay: str) -> Bar {
+    let bar = old
+    let rank = stage.clay_index(clay)
+    if bar.clay == rank { return bar }
+    bar.clay = rank
+    bar.margin = stage.clay_margin_of(clay, bar.h)
+    let texture = stage.clay(clay, bar.w, bar.h)
+    stage.set_texture(bar.fill, texture, 0)
+    stage.set_texture(bar.cap, engine.Texture { kind: if bar.direction > 0.0 { .ClayRightCap } else { .ClayLeftCap }, ..texture }, 0)
+    stage.set_texture(bar.crumb, stage.clay(clay, bar.h, bar.h), 0)
+    bar
+}
+
+// Fills the bar, from 0 to 1.
+pub fn engine.Stage.set_bar(mut stage: engine.Stage, bar: Bar, share: f64, visible: bool) {
+    let length = core.clamp(share, 0.0, 1.0) * bar.w
+    let is_full = length >= bar.w
+    let is_crumb = length < bar.h
+    let middle_y = bar.y + bar.h / 2.0
+    let start = if bar.direction > 0.0 { bar.x } else { bar.x + bar.w }
+
+    let fill = stage.slot(bar.fill)
+    stage.sprites[fill].visible = visible && !is_crumb
+    stage.sprites[fill].x = bar.x + bar.w / 2.0
+    stage.sprites[fill].y = middle_y
+    stage.sprites[fill].cropped = !is_full
+    if !is_full { stage.crop_fill(fill, bar, length) }
+
+    let cap = stage.slot(bar.cap)
+    stage.sprites[cap].visible = visible && !is_crumb && !is_full
+    stage.sprites[cap].x = start + bar.direction * length + bar.direction * bar.margin
+    stage.sprites[cap].y = middle_y
+
+    let crumb = stage.slot(bar.crumb)
+    stage.sprites[crumb].visible = visible && is_crumb && length > 1.0
+    stage.sprites[crumb].x = start - bar.direction * bar.margin * length / bar.h
+    stage.sprites[crumb].y = middle_y
+    stage.sprites[crumb].scale_x = length / bar.h
+
+    if stage.is_alive(bar.groove) {
+        stage.move_to(bar.groove, bar.x + bar.w / 2.0, middle_y)
+        stage.set_visible(bar.groove, visible)
+    }
+}
+pub fn engine.Stage.set_bar_alpha(mut stage: engine.Stage, bar: Bar, alpha: f64) { for id in bar.parts() { stage.set_alpha(id, alpha) } }
+pub fn engine.Stage.remove_bar(mut stage: engine.Stage, bar: Bar) { for id in bar.parts() { stage.remove(id) } }
+
+priv fn Bar.parts(bar: Bar) -> [events.Handle; 4] { [bar.groove, bar.fill, bar.cap, bar.crumb] }
+// Cuts the fill a little before its end: the cap covers the cut.
+priv fn engine.Stage.crop_fill(mut stage: engine.Stage, fill: u64, bar: Bar, length: f64) {
+    let shown = bar.margin + core.max2(0.0, length - bar.h * 0.55)
+    stage.sprites[fill].crop_x = if bar.direction > 0.0 { 0.0 } else { stage.sprites[fill].w - shown }
+    stage.sprites[fill].crop_y = 0.0
+    stage.sprites[fill].crop_w = shown
+    stage.sprites[fill].crop_h = stage.sprites[fill].h
+}

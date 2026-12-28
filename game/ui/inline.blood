@@ -1,74 +1,66 @@
+// Lines that mix words, icons and keys, laid out as in a page.
 namespace ui
 
-// Un morceau d'une ligne écrite comme dans une page : un mot, une icône, une touche, un vide.
-@derive(Copy, Eq) enum InlineKind { Text, Icon, Key, Gap }
+@derive(Copy, Eq) pub enum InlineKind { Text, Icon, Key, Gap }
+// One piece of a line. `size` is the width of an icon or a gap, and the height of a key.
 pub struct Inline { kind: InlineKind, text: str = "", style: engine.TextStyle = engine.TextStyle {}, icon: i32 = 0, size: f64 = 0.0, alpha: f64 = 1.0 }
-pub fn float_text(s: str, weight: u8, size: f64, color: u32) -> Inline { Inline { kind: .Text, text: core.french_spacing(s), style: engine.TextStyle { weight, size, color, page_metrics: true } } }
-pub fn icon_inline(ic: i32, t: f64) -> Inline { Inline { kind: .Icon, icon: ic, size: t } }
-pub fn key_inline(s: str, h: f64) -> Inline { Inline { kind: .Key, text: s.clone(), size: h } }
-pub fn gap_inline(t: f64) -> Inline { Inline { kind: .Gap, size: t } }
-fn Inline.width(b: Inline) -> f64 {
-    match b.kind {
-        .Text => engine.text_width(b.text, b.style.weight, b.style.size)
-        .Key => core.max2(b.size, engine.text_width(b.text, 1, 0.5 * b.size) + 0.52 * b.size + 2.0).ceil()
-        _ => b.size
-    }
+
+pub fn float_text(text: str, weight: u8, size: f64, color: u32) -> Inline {
+    Inline { kind: .Text, text: core.french_spacing(text), style: engine.TextStyle { weight, size, color, page_metrics: true } }
 }
-pub fn line_width(l: Vec<Inline>, gap: f64) -> f64 {
-    let w: f64 = 0.0
-    for b in l { w += b.width() }
-    w + gap * (core.max2(1.0, l.len().to_f64()) - 1.0)
+pub fn icon_inline(icon: i32, size: f64) -> Inline { Inline { kind: .Icon, icon, size } }
+pub fn key_inline(name: str, h: f64) -> Inline { Inline { kind: .Key, text: name.clone(), size: h } }
+pub fn gap_inline(w: f64) -> Inline { Inline { kind: .Gap, size: w } }
+
+pub fn line_width(line: Vec<Inline>, gap: f64) -> f64 {
+    let width: f64 = 0.0
+    for piece in line { width += piece.width() }
+    width + gap * (core.max2(1.0, line.len().to_f64()) - 1.0)
 }
-// Pose une ligne à partir de x ; « base » donne la profondeur, le parent, la transparence. cale : 0 depuis x, 1 centrée sur x, 2 jusqu'à x.
-pub fn engine.Stage.spawn_line(mut stage: engine.Stage, x: f64, y: f64, l: Vec<Inline>, gap: f64, align: i32, base: engine.Sprite) -> Vec<events.Handle> {
-    let r: Vec<events.Handle> = []
-    let w = line_width(l, gap)
-    let cx = if align == 0 { x } else if align == 1 { x - w / 2.0 } else { x - w }
-    for b in l {
-        let bw = b.width()
-        match b.kind {
-            .Text => r.push(stage.spawn_text(engine.Sprite { x: cx - b.style.outline / 2.0, y, origin_x: 0.0, alpha: base.alpha * b.alpha, ..base }, b.text, b.style))
+
+// Puts a line on the stage. `align`: 0 starts at x, 1 has its middle at x, 2 ends at x. `base` gives the depth, the
+// parent and the opacity of every piece.
+pub fn engine.Stage.spawn_line(mut stage: engine.Stage, x: f64, y: f64, line: Vec<Inline>, gap: f64, align: i32, base: engine.Sprite) -> Vec<events.Handle> {
+    let ids: Vec<events.Handle> = []
+    let width = line_width(line, gap)
+    let left = if align == 0 { x } else if align == 1 { x - width / 2.0 } else { x - width }
+    for piece in line {
+        let middle = left + piece.width() / 2.0
+        let alpha = base.alpha * piece.alpha
+        match piece.kind {
+            .Text => ids.push(stage.spawn_text(engine.Sprite { x: left - piece.style.outline / 2.0, y, origin_x: 0.0, alpha, ..base }, piece.text, piece.style))
             .Icon => {
-                let i = stage.icon_at(b.icon)
-                r.push(stage.spawn(engine.Sprite { texture: i.texture, frame: i.frame, x: cx + bw / 2.0, y, scale_x: b.size / 128.0, scale_y: b.size / 128.0, alpha: base.alpha * b.alpha, ..base }))
+                let icon = stage.icon_at(piece.icon)
+                let scale = piece.size / ICON_SIZE
+                ids.push(stage.spawn(engine.Sprite { texture: icon.texture, frame: icon.frame, x: middle, y, scale_x: scale, scale_y: scale, alpha, ..base }))
             }
             .Key => {
-                r.push(stage.spawn(engine.Sprite { texture: stage.clay("touche", bw, b.size), x: cx + bw / 2.0, y, ..base }))
-                r.push(stage.spawn_text(engine.Sprite { x: cx + bw / 2.0, y: y - 0.065 * b.size, ..base }, b.text, engine.TextStyle { size: 0.5 * b.size, color: content.INK, page_metrics: true }))
+                ids.push(stage.spawn(engine.Sprite { texture: stage.clay("touche", piece.width(), piece.size), x: middle, y, ..base }))
+                let style = engine.TextStyle { size: 0.5 * piece.size, color: content.INK, page_metrics: true }
+                ids.push(stage.spawn_text(engine.Sprite { x: middle, y: y - 0.065 * piece.size, ..base }, piece.text, style))
             }
             .Gap => {}
         }
-        cx += bw + gap
+        left += piece.width() + gap
     }
-    r
+    ids
 }
-// Un bouton de page : aussi large que ses mots.
-pub fn engine.Stage.spawn_line_button(mut stage: engine.Stage, x: f64, y: f64, align: i32, l: Vec<Inline>, h: f64, outline: f64, piece: str, depth: f64, event: events.Event) -> (events.Handle, f64) {
-    let w = (line_width(l, 0.0) + 2.0 * outline).ceil()
-    let c = stage.spawn(engine.Sprite { x: if align == 0 { x + w / 2.0 } else if align == 1 { x } else { x - w / 2.0 }, y, depth, pinned: true })
-    stage.spawn(engine.Sprite { texture: stage.clay(piece, w, h), parent: c })
-    stage.spawn_line(0.0, 0.0, l, 0.0, 1, engine.Sprite { parent: c })
-    stage.pointer.buttons.push(engine.Button { id: c, w, h, event, hover_scale: 1.03 })
-    (c, w)
+// A button as wide as its line, with `padding` on each side. Gives the button and its width.
+pub fn engine.Stage.spawn_line_button(mut stage: engine.Stage, x: f64, y: f64, align: i32, line: Vec<Inline>, h: f64, padding: f64, clay: str, depth: f64, event: events.Event) -> (events.Handle, f64) {
+    let w = (line_width(line, 0.0) + 2.0 * padding).ceil()
+    let button = stage.spawn(engine.Sprite { x: if align == 0 { x + w / 2.0 } else if align == 1 { x } else { x - w / 2.0 }, y, depth, pinned: true })
+    stage.spawn(engine.Sprite { texture: stage.clay(clay, w, h), parent: button })
+    stage.spawn_line(0.0, 0.0, line, 0.0, 1, engine.Sprite { parent: button })
+    stage.pointer.buttons.push(engine.Button { id: button, w, h, event, hover_scale: 1.03 })
+    (button, w)
 }
-// Ajoute à un mot ce qu'on vient de taper. Dit s'il a changé.
-pub fn engine.Stage.type_into(stage: engine.Stage, mut s: str, limit: i32) -> bool {
-    let c: Vec<u32> = []
-    for ch in s.chars() {
-        let z: u32 = ch
-        c.push(z)
+
+const ICON_SIZE: f64 = 128.0
+
+priv fn Inline.width(piece: Inline) -> f64 {
+    match piece.kind {
+        .Text => engine.text_width(piece.text, piece.style.weight, piece.style.size)
+        .Key => core.max2(piece.size, engine.text_width(piece.text, 1, 0.5 * piece.size) + 0.52 * piece.size + 2.0).ceil()
+        .Icon | .Gap => piece.size
     }
-    let changed = false
-    for z in stage.input.typed.clone() {
-        if z >= 32 && engine.glyph_index(z) >= 0 && c.len().to_i32() < limit && !(z == 32 && c.len() == 0) {
-            c.push(z)
-            changed = true
-        }
-    }
-    if stage.input.repeated[engine.KEY_BACKSPACE] && c.len() > 0 {
-        let _ = try c.pop()
-        changed = true
-    }
-    if changed { s = core.text_from(c) }
-    changed
 }

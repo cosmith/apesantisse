@@ -1,0 +1,5 @@
+// Going from one screen to another.
+namespace ui
+
+// Asks the app for another screen. What `argument` means depends on the screen: the rank of the world for a level.
+pub fn engine.Stage.go_to(mut stage: engine.Stage, screen: events.Screen, argument: i32) { stage.raise(.OpenScreen { screen, argument }) }

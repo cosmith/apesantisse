@@ -1,0 +1,44 @@
+// Icons and small clay models, ready to be put on the stage.
+namespace ui
+
+// An icon by its number: a frame of the first sheet, or 1000 + a frame of the second one.
+pub fn engine.Stage.icon_at(stage: engine.Stage, icon: i32) -> engine.Sprite {
+    if icon >= SECOND_SHEET { engine.Sprite { texture: stage.picture("icones2"), frame: icon - SECOND_SHEET } }
+    else { engine.Sprite { texture: stage.picture("icones"), frame: icon } }
+}
+pub fn engine.Stage.icon(stage: engine.Stage, name: str) -> engine.Sprite { stage.icon_at(icon_number(name)) }
+// A clay piece at its own size.
+pub fn engine.Stage.clay_model(stage: engine.Stage, name: str) -> engine.Sprite { engine.Sprite { texture: stage.picture("pate_${name}") } }
+pub fn engine.Stage.bead(stage: engine.Stage, x: f64, y: f64, tint: u32) -> engine.Sprite { engine.Sprite { x, y, tint, ..stage.clay_model("point_blanc") } }
+
+const SECOND_SHEET: i32 = 1000
+
+priv fn icon_number(name: str) -> i32 {
+    match name {
+        "piece" => 0
+        "bois" => 2
+        "planche" => 3
+        "clou" => 4
+        "cristal" => 7
+        "vie" => 8
+        "vol" => 9
+        "coeur" => 14
+        "etoile" => 15
+        "marteau" => 20
+        "fleche" => 27
+        "boomerang" => 36
+        "pont" => 1000
+        "bateau" => 1002
+        "voile" => 1003
+        "tremplin" => 1006
+        "levier" => 1008
+        "caisse" => 1009
+        "coffre" => 1011
+        "cadenas" => 1012
+        "sac" => 1023
+        "cristaux" => 1034
+        "lanterne" => 1040
+        "feu" => 1043
+        _ => 0
+    }
+}

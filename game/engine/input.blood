@@ -1,0 +1,59 @@
+// What the players do: the platform fills this in before each frame.
+namespace engine
+
+// Ranks in `Input.down`, `pressed` and `repeated`. The hosts know the same order (native/input.c, web/input.js).
+// They also give Delete, as number 19, which the game does not use.
+pub const KEY_A: u64 = 0
+pub const KEY_D: u64 = 1
+pub const KEY_W: u64 = 2
+pub const KEY_S: u64 = 3
+pub const KEY_TAB: u64 = 4
+pub const KEY_Q: u64 = 5
+pub const KEY_LEFT: u64 = 6
+pub const KEY_RIGHT: u64 = 7
+pub const KEY_UP: u64 = 8
+pub const KEY_DOWN: u64 = 9
+pub const KEY_ENTER: u64 = 10
+pub const KEY_SHIFT: u64 = 11
+pub const KEY_SLASH: u64 = 12
+pub const KEY_ESCAPE: u64 = 13
+pub const KEY_SPACE: u64 = 14
+pub const KEY_B: u64 = 15
+pub const KEY_C: u64 = 16
+pub const KEY_M: u64 = 17
+pub const KEY_BACKSPACE: u64 = 18
+pub const KEY_COUNT: u64 = 20
+
+pub struct Input {
+    down: [bool; 20] = [false; 20]
+    pressed: [bool; 20] = [false; 20]       // went down in this frame
+    repeated: [bool; 20] = [false; 20]      // the same, and again while it stays down, as when writing
+    typed: Vec<u32> = []                    // the letters written in this frame
+    // The mouse, in pixels of the 1920 x 1080 picture.
+    x: f64 = -1.0
+    y: f64 = -1.0
+    clicked: bool = false
+    held: bool = false
+    wheel: f64 = 0.0
+    loaded: f64 = 1.0                       // the share of the wanted pictures that are ready
+    fullscreen: bool = false
+    overscan: f64 = 0.0                     // how much more shows above and below on a screen taller than 16:9
+}
+
+// A part of the screen to click on. `event` is raised by a click.
+@derive(Copy) pub struct Button {
+    id: events.Handle
+    w: f64
+    h: f64
+    event: events.Event = .None
+    hovered: bool = false
+    // What the sprite does under the mouse: its scale, 1 to stay still, and how far it turns, in degrees.
+    hover_scale: f64 = 1.06
+    hover_turn: f64 = 0.0
+    // A veil: does nothing itself, and keeps the mouse from what is behind.
+    blocks_clicks: bool = false
+}
+pub struct PointerState {
+    buttons: Vec<Button> = []               // the last one is in front
+    hand_cursor: bool = false               // the mouse is on a button
+}
