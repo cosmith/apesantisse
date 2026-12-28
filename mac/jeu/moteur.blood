@@ -35,12 +35,15 @@ struct Jeu {
     ordres: Vec<Ordre> = []           // ce qu'on demande à l'ordinateur ; il vide la liste
     groupes: Vec<i32> = [0, 21]       // les images à garder chargées
     hz: Hasard = Hasard {}            // pour les effets, sans conséquence sur la partie
-    // la liste du marché : entre y0 et y1, en fondu sur 26 pixels
+    // la liste du marché : le rectangle où on la voit, en fondu en haut et en bas
     masque: Rect = Rect {}
     ui: Ui = Ui {}
     n: Niveau = Niveau {}
     c: Carte = Carte {}
     s: Scenes = Scenes {}
+    r: Recit = Recit {}
+    h: Accueil = Accueil {}
+    m: Marche = Marche {}
 }
 
 fn jeu_neuf(graine: str) -> Jeu {

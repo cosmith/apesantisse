@@ -1,0 +1,183 @@
+// Le petit dessin animé du début, et la fin de l'histoire (web/src/scenes/IntroScene.js et EndingScene.js).
+namespace jeu
+
+struct Recit {
+    k: i32 = -1                   // l'image en cours
+    images: Vec<Id> = []
+    texte: Id = Id {}
+    boite: Id = Id {}
+    billes: Vec<Id> = []
+    aide: Vec<Id> = []
+    suite: u64 = 0                // la minuterie qui tourne la page
+    fini: bool = false
+    retour: bool = false          // à la fin : Entrée ramène à la carte
+    cristaux: Vec<Id> = []
+}
+fn phrases() -> Vec<str> {
+    [
+        "Avant, dans le pays des Collines Rondes, tout tenait bien par terre."
+        "Mais un soir, Gravélius le Flottant, un magicien très grognon, arriva sur la colline…"
+        "« La pesanteur, c'est nul ! » cria-t-il. Et d'un coup de bâton, il vola la pesanteur. Tout se mit à flotter !"
+        "Puis il cacha les 10 cristaux de gravité dans 10 mondes : le Ciel, les Volcans, l'Espace, Sous la Terre, la Mer, la Glace, la Jungle, le Château hanté, le Monde des Bonbons… et la Ville."
+        "Plume, le petit nuage, vint chercher deux héros très courageux : {p1} et {p2} !"
+        ""
+    ]
+}
+fn phrases_fin() -> Vec<str> {
+    [
+        "Les 10 cristaux de gravité se mettent à briller tous ensemble…"
+        "La pesanteur revient ! Les maisons, les arbres et même la vache redescendent tout doucement."
+        "Gravélius, tout penaud, promet de ne plus jamais voler la pesanteur. Il deviendra même jardinier !"
+        "Merci {p1} et {p2} ! Vous êtes les héros des 10 mondes."
+    ]
+}
+fn Jeu.prenoms_dans(g: Jeu, s: str) -> str { s.replace("{p1}", g.p.h[0].nom).replace("{p2}", g.p.h[1].nom) }
+
+// Un cartouche à la hauteur du texte, qui grandit vers le haut ; son bas reste à « bas ».
+fn Jeu.cartouche(mut g: Jeu, texte: Id, bas: f64, prof: f64) -> Id {
+    let h = max2(120.0, g.ob(texte).h.ceil() + 62.0)
+    let y = bas - h / 2.0
+    g.met_y(texte, y)
+    g.panneau(MILIEU, y, LARGE - 240.0, h, "cartouche_eau", prof)
+}
+
+fn Jeu.monte_histoire(mut g: Jeu) {
+    g.r = Recit {}
+    g.r.texte = g.ecris(Obj { x: MILIEU, y: HAUTE - 120.0, prof: 11.0, fixe: true }, " ", Style { large: LARGE - 340.0, inter: 2.0, ..etiquette(42.0, C_BLANC) })
+    // en haut à droite : les touches ; en haut à gauche : où on en est dans l'histoire
+    let st = Ligne_touches { taille: 22.0, couleur: C_BLANC, espace: 26.0, ech: 0.62, prof: 12.0 }
+    let (l, w) = g.touches(0.0, 55.0, ["Entrée", "=suite", "Échap", "=passer"], st)
+    let hw = vingt(w + 72.0)
+    let hx = LARGE - 40.0 - hw / 2.0
+    g.r.aide.push(g.panneau(hx, 60.0, hw, 68.0, "plaque_eau", 11.0))
+    for id in l {
+        g.o[g.ix(id)].x += hx - w / 2.0
+        g.r.aide.push(id)
+    }
+    g.panneau(176.0, 60.0, 272.0, 68.0, "plaque_lilas", 11.0)
+    for k in 0..6 { g.r.billes.push(g.pose(Obj { x: 176.0 + (k.to_f64() - 2.5) * 36.0, y: 59.0, prof: 12.0, fixe: true, ..g.modele("point_encre") })) }
+    for m in ["magicien", "carte"] { g.ordres.push(.Prepare(g.rang_morceau(m))) }
+    g.page_suivante()
+}
+fn Jeu.histoire_vit(mut g: Jeu) {
+    if g.r.fini { return }
+    if g.e.vient[T_ECHAP] { return g.finit_histoire() }
+    if g.e.vient[T_ENTREE] || g.e.vient[T_ESPACE] || g.e.clic { g.page_suivante() }
+}
+fn Jeu.page_suivante(mut g: Jeu) {
+    if g.r.k >= 5 { return g.finit_histoire() }
+    g.r.k += 1
+    let i = g.r.k
+    g.musique(if i == 0 { "village" } else if i < 4 { "magicien" } else { "carte" }, 1.2)
+    g.annule(g.r.suite)
+    let im = g.pose(Obj { tex: g.img("intro_${i + 1}"), x: MILIEU, y: HAUTE / 2.0, alpha: 0.0, prof: i.to_f64(), fixe: true })
+    g.bouge(Tw { cible: im, alpha: 1.0, duree: 700.0 })
+    // léger zoom, comme une caméra qui avance
+    g.bouge(Tw { cible: im, ech: 1.07, duree: 9000.0, courbe: .SinOut })
+    if i == 2 { g.bouge(Tw { cible: im, angle0: -1.5, angle: 1.5, duree: 1200.0, retour: true, encore: -1, courbe: .SinInOut }) }
+    g.r.images.push(im)
+    if g.r.images.len() > 2 {
+        let vieux = g.r.images[g.r.images.len() - 3]
+        g.efface(vieux)
+    }
+    let l = phrases()
+    let s = g.prenoms_dans(l[i.to_u64()])
+    g.efface(g.r.boite)
+    g.voir(g.r.texte, s != "")
+    if s != "" {
+        g.dit(g.r.texte, s)
+        g.r.boite = g.cartouche(g.r.texte, HAUTE - 44.0, 10.0)
+        for id in [g.r.texte, g.r.boite] {
+            g.arrete(id)
+            g.opaque(id, 0.0)
+            g.bouge(Tw { cible: id, alpha: 1.0, duree: 500.0, delai: 300.0 })
+        }
+    }
+    // les six petites billes : passées, en cours, à venir
+    for k in 0..6i32 {
+        let b = g.r.billes[k.to_u64()]
+        g.montre(b, g.img(if k == i { "pate_point_or" } else if k < i { "pate_point_eau" } else { "pate_point_encre" }), 0)
+        g.echelle(b, if k == i { 0.95 } else { 0.62 })
+    }
+    if i == 5 { g.montre_logo() } else {
+        let n: f64 = 0.0
+        for _ in s.chars() { n += 1.0 }
+        g.r.suite = g.apres_no(max2(6000.0, n * 75.0), .PageSuivante)
+    }
+}
+// Dernière image : le titre et l'appel à jouer se posent en bas, sur les nuages.
+fn Jeu.montre_logo(mut g: Jeu) {
+    for id in g.r.aide.clone() { g.voir(id, false) }
+    let t = g.pose(Obj { tex: g.img("logo"), x: 600.0, y: 920.0, prof: 12.0, fixe: true, alpha: 0.0 })
+    g.bouge(Tw { cible: t, ech0: 0.372, ech: 0.62, alpha: 1.0, duree: 900.0, courbe: .DosOut })
+    g.bouge(Tw { cible: t, y: 930.0, duree: 1800.0, retour: true, encore: -1, courbe: .SinInOut, delai: 900.0 })
+    let cx = 1580.0
+    let w = 600.0
+    let a = g.ecris(Obj { x: cx, prof: 12.0, fixe: true, alpha: 0.0 }, g.prenoms_dans("À vous de jouer,\n{p1} et {p2} !"), Style { large: w - 80.0, inter: 2.0, ..etiquette(42.0, C_OR) })
+    let b = g.ecris(Obj { x: cx, prof: 12.0, fixe: true, alpha: 0.0 }, "Rapportez les 10 cristaux\nde gravité !", Style { inter: 2.0, ..etiquette(34.0, C_BLANC) })
+    let ha = g.ob(a).h
+    let hb = g.ob(b).h
+    let h = (ha + hb).ceil() + 220.0
+    let y0 = HAUTE - 20.0 - h
+    g.met_y(a, y0 + 46.0 + ha / 2.0)
+    g.met_y(b, y0 + 46.0 + ha + 14.0 + hb / 2.0)
+    let p = g.panneau(cx, y0 + h / 2.0, w, h, "cartouche_or", 11.0)
+    let go = g.bouton(cx, y0 + h - 86.0, "C'est parti ! (Entrée)", "or", Allure { taille: 36.0, w: 480.0, prof: 12.0 }, .FinitHistoire)
+    for id in [a, b, p, go] {
+        g.opaque(id, 0.0)
+        g.bouge(Tw { cible: id, alpha: 1.0, delai: 800.0, duree: 600.0 })
+    }
+    g.bouge(Tw { cible: go, ech: 1.05, duree: 700.0, retour: true, encore: -1, courbe: .SinInOut, delai: 1400.0 })
+}
+fn Jeu.finit_histoire(mut g: Jeu) {
+    if g.r.fini { return }
+    g.r.fini = true
+    g.p.histoire = true
+    g.ordres.push(.Sauve)
+    g.ferme(500.0)
+    g.apres(520.0, .Commence { e: .Carte, k: 0 })
+}
+
+// ---------- la fin : les 10 cristaux rendent la pesanteur au monde
+fn Jeu.monte_fin(mut g: Jeu) {
+    g.r = Recit {}
+    g.pose(Obj { tex: g.img("intro_1"), x: MILIEU, y: HAUTE / 2.0, alpha: 0.95, fixe: true })
+    for k in 0..10u64 { g.r.cristaux.push(g.pose(Obj { x: MILIEU, y: 160.0, sx: 0.8, sy: 0.8, fixe: true, ..g.icone_no(1000 + g.us[k].cristal) })) }
+    g.bouge(Tw { val: 1.0, duree: 8000.0, pendant: .CristauxTournent, fin: .GrandCristal })
+    g.r.texte = g.ecris(Obj { x: MILIEU, prof: 2.0, fixe: true }, " ", Style { large: LARGE - 340.0, ..etiquette(44.0, C_BLANC) })
+    g.phrase_de_fin()
+    g.chaque(4500.0, 3, .PhraseDeFin)
+    g.apres(18000.0, .Score)
+    g.musique("fin", 0.8)
+}
+fn Jeu.phrase_de_fin(mut g: Jeu) {
+    g.r.k += 1
+    let l = phrases_fin()
+    g.efface(g.r.boite)
+    g.dit(g.r.texte, g.prenoms_dans(l[g.r.k.to_u64()]))
+    g.r.boite = g.cartouche(g.r.texte, HAUTE - 60.0, 1.0)
+}
+// Les cristaux tournent en cercle dans le ciel, puis descendent se rejoindre entre les deux héros.
+fn Jeu.cristaux_tournent(mut g: Jeu) {
+    let v = g.val
+    let r = 440.0 * (1.0 - v * 0.85)
+    let y = 150.0 + 180.0 * v * v
+    for i in 0..g.r.cristaux.len() {
+        let a = i.to_f64() / 10.0 * 6.2831853 + v * 8.0
+        g.place(g.r.cristaux[i], MILIEU + a.cos() * r, y + a.sin() * r * 0.22)
+    }
+}
+fn Jeu.grand_cristal(mut g: Jeu) {
+    for id in g.r.cristaux.clone() { g.efface(id) }
+    g.r.cristaux = []
+    let c = g.pose(Obj { x: MILIEU, y: 330.0, sx: 0.3, sy: 0.3, fixe: true, ..g.icone("cristaux") })
+    g.bouge(Tw { cible: c, ech: 2.0, duree: 900.0, courbe: .DosOut })
+    g.eclair(500.0, 0xfff0c8)
+}
+fn Jeu.score(mut g: Jeu) {
+    let s = g.hud_mot(MILIEU, 66.0, "Monstres vaincus : ${g.p.vaincus}   ·   Niveau ${g.p.niveau}   ·   ${g.p.or} pièces d'or", etiquette(32.0, C_OR), 0.5, 2.0)
+    g.panneau(MILIEU, 66.0, g.ob(s).w.ceil() + 90.0, 72.0, "plaque_or", 1.0)
+    g.bouton(MILIEU, 158.0, "Retour à la carte (Entrée)", "or", Allure { taille: 34.0, prof: 2.0 }, .Commence { e: .Carte, k: 0 })
+    g.r.retour = true
+}
+fn Jeu.fin_vit(mut g: Jeu) { if g.r.retour && g.e.vient[T_ENTREE] { g.va(.Carte, 0) } }

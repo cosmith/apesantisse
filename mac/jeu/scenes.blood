@@ -1,7 +1,6 @@
 // D'un écran à l'autre, et la boucle du jeu : une image tous les soixantièmes de seconde.
 namespace jeu
 
-struct Carte { a: i32 = 0 }
 struct Scenes {
     vers: Ecran = .Accueil        // l'écran qu'on prépare pendant que ses images arrivent
     k: i32 = 0
@@ -10,6 +9,8 @@ struct Scenes {
     attente: i32 = 0
 }
 fn Jeu.va(mut g: Jeu, e: Ecran, k: i32) {
+    // la musique de la carte continue après l'histoire ; ailleurs, l'ancienne s'efface
+    if g.ecran != .Histoire && !(g.ecran == .Carte && e == .Carte) { g.ordres.push(.Silence(0.6)) }
     g.efface_tout()
     g.ui.boutons = []
     g.s.vers = e
@@ -41,11 +42,15 @@ fn Jeu.charge_vit(mut g: Jeu) {
     g.efface_tout()
     g.ecran = e
     match e {
+        .Accueil => g.monte_accueil()
+        .Prenoms => g.monte_prenoms()
+        .Histoire => g.monte_histoire()
+        .Carte => g.monte_carte(k == 1)
         .Niveau => g.monte_niveau(k)
-        _ => {}
+        .Fin => g.monte_fin()
+        .Charge => {}
     }
 }
-fn Jeu.ouvre_marche(mut g: Jeu, titre: str, genre: Genre) { g.degele() }
 
 // Une image du jeu.
 fn Jeu.image(mut g: Jeu) {
@@ -57,11 +62,22 @@ fn Jeu.image(mut g: Jeu) {
     g.mouvements(PAS)
     if !g.pause { g.animations(PAS) }
     g.souris()
+    // M coupe ou remet la musique, sauf quand on écrit
+    if g.e.vient[T_M] && g.ecran != .Prenoms && !(g.s.marche && g.m.genre == .Vente) { g.coupe_musique() }
+    if g.s.marche { g.marche_vit() }
     match g.ecran {
         .Charge => g.charge_vit()
+        .Accueil => g.accueil_vit()
+        .Prenoms => g.prenoms_vit()
+        .Histoire => g.histoire_vit()
+        .Carte => g.carte_vit()
         .Niveau => g.niveau_vit()
-        _ => {}
+        .Fin => g.fin_vit()
     }
     g.camera(PAS)
     if g.ecran == .Niveau { g.fonds_vont() }
+}
+fn Jeu.coupe_musique(mut g: Jeu) {
+    g.muet = !g.muet
+    g.ordres.push(.Muet(g.muet))
 }

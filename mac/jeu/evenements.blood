@@ -31,6 +31,28 @@ namespace jeu
     SuiteVictoire
     // les écrans
     Commence { e: Ecran, k: i32 }
+    PleinEcran
+    CoupeMusique
+    Demarre
+    Champ(u64)
+    Continue
+    NouvellePartie
+    Recommence
+    OublieQuestion
+    PageSuivante
+    FinitHistoire
+    CristauxTournent
+    GrandCristal
+    PhraseDeFin
+    Score
+    Voyage { x: f64, y: f64 }
+    Reglages
+    FermeReglages
+    Marche { genre: Genre, entre: bool }
+    FermeMarche
+    TourDe(u64)
+    Rayon(i32)
+    Prend(i32)
 }
 fn Jeu.fait(mut g: Jeu, ev: Ev) {
     match ev {
@@ -71,5 +93,33 @@ fn Jeu.fait(mut g: Jeu, ev: Ev) {
         .ApresVictoire => g.apres_victoire()
         .SuiteVictoire => if g.p.finis.len() >= 10 { g.va(.Fin, 0) } else { g.va(.Carte, 1) }
         .Commence { e, k } => g.va(e, k)
+        .PleinEcran => {
+            g.ordres.push(.PleinEcran)
+            if g.c.reglages.len() > 0 { g.apres(350.0, .Reglages) }
+        }
+        .CoupeMusique => {
+            g.coupe_musique()
+            g.ouvre_reglages()
+        }
+        .Demarre => g.demarre()
+        .Champ(i) => g.champ(i)
+        .Continue => g.continue_partie()
+        .NouvellePartie => g.nouvelle_partie()
+        .Recommence => g.recommence()
+        .OublieQuestion => g.oublie_question()
+        .PageSuivante => g.page_suivante()
+        .FinitHistoire => g.finit_histoire()
+        .CristauxTournent => g.cristaux_tournent()
+        .GrandCristal => g.grand_cristal()
+        .PhraseDeFin => g.phrase_de_fin()
+        .Score => g.score()
+        .Voyage { x, y } => g.voyage(x, y)
+        .Reglages => if g.ecran == .Carte { g.ouvre_reglages() }
+        .FermeReglages => g.ferme_reglages()
+        .Marche { genre, entre } => g.ouvre_marche(if entre { "Le marché, entre deux mondes" } else { "" }, genre)
+        .FermeMarche => g.ferme_marche()
+        .TourDe(i) => g.tour_de(i)
+        .Rayon(k) => g.va_au_rayon(k)
+        .Prend(o) => g.prend_objet(o)
     }
 }

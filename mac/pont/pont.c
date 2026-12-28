@@ -311,7 +311,7 @@ static const char *PIXELS =
     "    vec4 c = mode.x > 0.5 ? teinte * t.a : teinte * t;\n"
     "    if (mode.y > 0.5) {\n"
     "        if (lieu.x < masque.x || lieu.x > masque.x + masque.z) discard;\n"
-    "        c *= clamp(min(lieu.y - masque.y, masque.y + masque.w - lieu.y) / 26.0, 0.0, 1.0);\n"
+    "        c *= clamp(min((lieu.y - masque.y) / 12.0, (masque.y + masque.w - lieu.y) / 46.0), 0.0, 1.0);\n"
     "    }\n"
     "    sortie = c;\n"
     "}\n";

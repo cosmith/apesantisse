@@ -1,0 +1,548 @@
+// La carte du monde vue du ciel : les deux héros y voyagent, chacun sur son petit nuage
+// (web/src/scenes/MapScene.js, systems/map/, entities/CloudRider.js, ui/mapBars.js, ui/settings.js).
+namespace jeu
+
+const CARTE_W: f64 = 3840.0
+const CARTE_H: f64 = 2160.0
+const VILLAGE: [f64; 2] = [0.55 * CARTE_W, 0.69 * CARTE_H]       // le village, au centre
+const ILE_ECH: f64 = 0.68
+const ILE_OY: f64 = 0.42
+const VOYAGE: f64 = 520.0                // vitesse des nuages
+const ECART: f64 = 85.0                  // de chaque côté d'un point d'arrivée
+const PRES: f64 = 330.0                  // à cette distance d'un lieu, on peut y entrer
+const BORD_X0: f64 = 150.0
+const BORD_X1: f64 = CARTE_W - 150.0
+const BORD_Y0: f64 = 300.0
+const BORD_Y1: f64 = CARTE_H - 110.0
+const INVITE: f64 = 196.0                // hauteur de l'invite au-dessus du lieu
+
+// Un héros sur son nuage.
+@derive(Copy) struct Nuage {
+    x: f64 = 0.0
+    y: f64 = 0.0
+    vx: f64 = 0.0
+    vy: f64 = 0.0
+    face: f64 = 1.0
+    t: f64 = 0.0
+    penche: f64 = 0.0
+    calme: f64 = 0.0             // depuis combien de temps il ne bouge plus
+    terre: f64 = 0.0             // 1 au-dessus d'une île
+    trainee: f64 = 0.0
+    geste: i32 = 0               // 1 flotte, 2 démarre, 3 vole, 4 dort
+    lueur: Id = Id {}
+    ombre: Id = Id {}
+    corps: Id = Id {}
+    nom: Id = Id {}
+    nom_w: f64 = 0.0
+    nom_haut: f64 = 0.0
+}
+@derive(Copy) struct Terre { x: f64, y: f64, rx: f64, ry: f64 }
+struct Carte {
+    h: [Nuage; 2] = [Nuage {}, Nuage {}]
+    ouverts: Vec<bool> = []
+    lueurs: Vec<Id> = []
+    terres: Vec<Terre> = []
+    pres: i32 = -1               // le lieu où l'on peut entrer
+    invite: Id = Id {}
+    guide: bool = false          // un trajet vers (bx, by), après un clic
+    bx: f64 = 0.0
+    by: f64 = 0.0
+    bt: f64 = 0.0
+    part: bool = false
+    reglages: Vec<Id> = []       // l'écran des paramètres, quand il est ouvert
+}
+
+fn lieu_xy(l: Lieu) -> (f64, f64) { (l.x / 100.0 * CARTE_W, l.y / 100.0 * CARTE_H) }
+// Ce lieu est-il ouvert ? Le Ciel tout de suite, la Ville avec les neuf autres cristaux.
+fn Jeu.lieu_ouvert(g: Jeu, k: u64) -> bool {
+    let l: view Lieu = g.lieux[k]
+    if l.univers <= 0 || g.p.fini(l.univers) { return true }
+    if g.us[l.univers.to_u64()].dernier { return g.p.finis.len() >= 9 }
+    for u in l.ouvert_par { if g.p.fini(u) { return true } }
+    false
+}
+fn terre_de(d: [f64; 4], x: f64, y: f64) -> Terre {
+    let rx = d[3] * ILE_ECH * 0.94
+    Terre { x: x + d[2] * ILE_ECH, y: y + (d[1] - ILE_OY * d[0]) * ILE_ECH, rx, ry: rx * 0.4 }
+}
+fn vingt(w: f64) -> f64 { (w / 20.0).ceil() * 20.0 }
+
+fn Jeu.monte_carte(mut g: Jeu, marche: bool) {
+    g.c = Carte {}
+    g.cam.bw = CARTE_W
+    g.cam.bh = CARTE_H
+    g.pose(Obj { tex: g.img("carte_fond"), x: CARTE_W / 2.0, y: CARTE_H / 2.0, prof: -1.0 })
+    let vil = g.img("ile_village")
+    g.ile(vil, VILLAGE[0], VILLAGE[1], 3000.0, true)
+    g.c.terres.push(terre_de(DESSUS_VILLAGE, VILLAGE[0], VILLAGE[1]))
+    for k in 0..g.lieux.len() { g.pose_lieu(k) }
+    for p in PASSERELLES { g.pose_pont_carte(p) }
+    // départ au dernier lieu visité, sinon au village
+    let x = VILLAGE[0]
+    let y = VILLAGE[1]
+    if g.p.lieu >= 0 {
+        let (a, b) = lieu_xy(g.lieux[g.p.lieu.to_u64()])
+        x = a
+        y = b + 100.0
+    }
+    for i in 0..2u64 { g.pose_nuage(i, x + (if i == 0 { -ECART } else { ECART }), y) }
+    g.regarde(x, y)
+    g.cam.suit = true
+    g.cam.lerp = 0.08
+    g.cam.cx = x
+    g.cam.cy = y
+    g.c.invite = g.pose(Obj { prof: 30.0, visible: false })
+    g.bouge(Tw { cible: g.c.invite, ech: 1.06, duree: 600.0, retour: true, encore: -1, courbe: .SinInOut })
+    g.bandeau_equipe()
+    g.bandeau_aide()
+    let e = g.pose(Obj { x: LARGE - 76.0, y: 70.0, prof: 45.0, fixe: true, ..g.modele("engrenage") })
+    g.ui.boutons.push(Bouton { id: e, w: 120.0, h: 120.0, ev: .Reglages, grossit: 1.1, tourne: 45.0 })
+    g.musique("carte", 0.8)
+    g.ouvre(400.0)
+    if marche { g.apres(300.0, .Marche { genre: .Vente, entre: true }) }
+}
+
+// ---------- le décor
+fn Jeu.ile(mut g: Jeu, tex: Tex, x: f64, y: f64, duree: f64, ouvert: bool) {
+    let id = g.pose(Obj { tex, x, y, oy: ILE_OY, sx: ILE_ECH, sy: ILE_ECH, prof: 2.0, teinte: if ouvert { C_BLANC } else { 0x7a72a8 } })
+    g.bouge(Tw { cible: id, y: y - 10.0, duree, retour: true, encore: -1, courbe: .SinInOut })
+}
+fn Jeu.pose_lieu(mut g: Jeu, k: u64) {
+    let (x, y) = lieu_xy(g.lieux[k])
+    let u = g.lieux[k].univers
+    let ouvert = g.lieu_ouvert(k)
+    let fait = u >= 0 && g.p.fini(u)
+    let der = u >= 0 && g.us[u.to_u64()].dernier
+    g.c.ouverts.push(ouvert)
+    let l = g.pose(Obj { tex: Tex { s: .Lueur }, x, y, sx: 2.2, sy: 2.2, teinte: if fait { C_VERT } else if ouvert { C_EAU } else { 0x3a2a6a }, ajoute: true, prof: 1.0 })
+    g.c.lueurs.push(l)
+    g.eclaire(k, false)
+    // le nom du lieu et son état, au-dessus des héros pour rester lisibles
+    let statut = g.lieux[k].statut.clone()
+    let pate = "lilas"
+    let couleur = C_LILAS
+    if u >= 0 {
+        if fait {
+            statut = "Cristal trouvé !"
+            couleur = C_VERT
+            pate = "vert"
+        } else if !ouvert {
+            statut = if der { "Après les 9 autres" } else { "Fermé" }
+            pate = "ferme"
+        } else {
+            statut = if der { "Gravélius !" } else { "À explorer" }
+            couleur = C_OR
+            pate = "or"
+        }
+    }
+    let nom = if u >= 0 { g.us[u.to_u64()].nom.clone() } else { g.lieux[k].nom.clone() }
+    let b = g.pose(Obj { x, y: y + g.lieux[k].etiquette, prof: 12.0 })
+    let st = etiquette(40.0, if ouvert { C_BLANC } else { C_LILAS })
+    let w = (max2(230.0, largeur(nom, 1, 40.0) + st.bord + 64.0) / 10.0).ceil() * 10.0
+    g.pose(Obj { tex: g.pate("plaque_$pate", 236.0, 44.0), y: 56.0, parent: b })
+    g.ecris(Obj { y: 56.0, parent: b }, statut, etiquette(20.0, couleur))
+    g.pose(Obj { tex: g.pate(if fait { "plaque_vert" } else if ouvert { "plaque_or" } else { "plaque_ferme" }, w, 68.0), parent: b })
+    g.ecris(Obj { parent: b }, nom, st)
+    if !ouvert { g.pose(Obj { x: -w / 2.0 - 2.0, y: -4.0, sx: 0.5, sy: 0.5, parent: b, ..g.icone("cadenas") }) }
+    // l'île
+    let tex = Tex { s: .Image, a: g.lieux[k].ile }
+    let duree = 2600.0 + g.alea() * 1200.0
+    g.ile(tex, x, y, duree, ouvert)
+    if ouvert { g.c.terres.push(terre_de(g.lieux[k].dessus, x, y)) }
+    if fait {
+        let d = g.pose(Obj { tex: g.img("drapeau_cristal"), x: x + 170.0, y: y + 40.0, oy: 1.0, sx: 0.55, sy: 0.55, prof: 4.0 })
+        g.bouge(Tw { cible: d, angle: 3.0, duree: 1200.0, retour: true, encore: -1, courbe: .SinInOut })
+    }
+    // un monde encore fermé est caché sous un voile de nuages
+    if !ouvert {
+        let v = g.pose(Obj { tex: g.img("nuages_voile"), x, y: y + 40.0, sx: 0.62, sy: 0.62, alpha: 0.82, prof: 3.0 })
+        g.bouge(Tw { cible: v, x: x + 18.0, duree: 3000.0 + g.alea() * 1500.0, retour: true, encore: -1, courbe: .SinInOut })
+    }
+    let z = g.pose(Obj { x, y })
+    g.cliquable(z, 420.0, 380.0, .Voyage { x, y: y + 40.0 })
+}
+// La lueur d'un lieu, plus vive quand un héros est à côté.
+fn Jeu.eclaire(mut g: Jeu, k: u64, pres: bool) {
+    let o = g.c.ouverts[k]
+    g.opaque(g.c.lueurs[k], if pres { if o { 0.6 } else { 0.2 } } else if o { 0.28 } else { 0.12 })
+}
+fn Jeu.pose_pont_carte(mut g: Jeu, p: [i32; 2]) {
+    let xs = [VILLAGE[0], VILLAGE[0]]
+    let ys = [VILLAGE[1], VILLAGE[1]]
+    for q in 0..2u64 {
+        if p[q] < 0 { continue }
+        let k = p[q].to_u64()
+        if !g.c.ouverts[k] { return }
+        let (x, y) = lieu_xy(g.lieux[k])
+        xs[q] = x
+        ys[q] = y
+    }
+    let dx = xs[1] - xs[0]
+    let dy = ys[1] - ys[0]
+    let rot = dy.atan2(dx)
+    let id = g.pose(Obj { tex: g.img("passerelle"), x: (xs[0] + xs[1]) / 2.0, y: (ys[0] + ys[1]) / 2.0 + 40.0, rot, renverse: rot.abs() > std.f64.PI / 2.0, prof: 1.5 })
+    let i = g.ix(id)
+    g.o[i].sx = max2(160.0, dist(dx, dy) - 420.0) / g.o[i].w
+    g.o[i].sy = 120.0 / g.o[i].h
+}
+
+// ---------- les bandeaux
+fn Jeu.bandeau_equipe(mut g: Jeu) {
+    let y = 60.0
+    let l: Vec<Id> = []
+    let n = g.hud_mot(0.0, y, "${g.p.h[0].nom} et ${g.p.h[1].nom}", etiquette(28.0, C_BLANC), 0.0, 41.0)
+    let x = g.ob(n).w + 44.0
+    l.push(n)
+    let ic = ["cristal", "etoile", "piece", "bois", "clou"]
+    let mots = ["${g.p.finis.len()} / 10", "Niveau ${g.p.niveau}", "${g.p.or}", "${g.p.bois}", "${g.p.clous}"]
+    let cs = [C_EAU, C_BLANC, C_OR, C_BOIS, C_CLOU]
+    for k in 0..5u64 {
+        l.push(g.pose(Obj { x: x + 20.0, y, sx: 0.32, sy: 0.32, prof: 41.0, fixe: true, ..g.icone(ic[k]) }))
+        let t = g.hud_mot(x + 46.0, y, mots[k], etiquette(28.0, cs[k]), 0.0, 41.0)
+        x += 46.0 + g.ob(t).w + 36.0
+        l.push(t)
+    }
+    let w = x - 36.0
+    for id in l { g.o[g.ix(id)].x += MILIEU - w / 2.0 }
+    let _ = g.panneau(MILIEU, y, vingt(w + 96.0), 76.0, "plaque_or", 40.0)
+}
+fn Jeu.bandeau_aide(mut g: Jeu) {
+    let (_, w) = g.touches(MILIEU, HAUTE - 50.0, ["Tab", "ou", "Entrée", "=entrer dans un lieu", "Échap", "=paramètres"], Ligne_touches { taille: 22.0, couleur: C_BLANC, espace: 36.0, ech: 0.62, prof: 41.0, milieu: true })
+    let _ = g.panneau(MILIEU, HAUTE - 46.0, vingt(w + 80.0), 64.0, "plaque_lilas", 40.0)
+}
+
+// ---------- l'invite au-dessus du lieu le plus proche : les touches pour entrer, ou ce qu'il faut gagner d'abord
+fn Jeu.montre_invite(mut g: Jeu, k: i32) {
+    let b = g.c.invite
+    for i in 1..g.o.len() { if g.o[i].vivant && g.o[i].parent == b { g.efface(g.id_de(i)) } }
+    g.voir(b, k >= 0)
+    if k < 0 { return }
+    let q = k.to_u64()
+    let u = g.lieux[q].univers
+    if g.c.ouverts[q] {
+        let verbe = if u < 0 { g.lieux[q].verbe.clone() } else if g.p.fini(u) { "rejouer" } else { "entrer" }
+        let st = Ligne_touches { taille: 28.0, couleur: C_BLANC, ech: 0.72, milieu: true }
+        // une première fois pour mesurer : la plaque doit être posée avant, derrière
+        let (essai, w) = g.touches(0.0, -6.0, ["Tab", "ou", "Entrée", "=$verbe"], st)
+        for id in essai { g.efface(id) }
+        g.pose(Obj { tex: g.pate("plaque_eau", vingt(w + 74.0), 80.0), parent: b })
+        let (l, _) = g.touches(0.0, -6.0, ["Tab", "ou", "Entrée", "=$verbe"], st)
+        for id in l { g.o[g.ix(id)].parent = b }
+    } else {
+        let s = "Il faut d'abord les 9 autres cristaux"
+        if !g.us[u.to_u64()].dernier {
+            let n = ""
+            for v in g.lieux[q].ouvert_par {
+                if n != "" { n.push(" ou ") }
+                n.push(milieu(g.us[v.to_u64()].nom))
+            }
+            s = "Gagnez d'abord $n"
+        }
+        let st = etiquette(28.0, C_BLANC)
+        let w = (largeur(fr(s), 1, 28.0) + st.bord).ceil()
+        g.pose(Obj { tex: g.pate("plaque_lilas", vingt(w + 134.0), 74.0), parent: b })
+        g.pose(Obj { x: -w / 2.0 - 6.0, y: -4.0, sx: 0.36, sy: 0.36, parent: b, ..g.icone("cadenas") })
+        g.ecris(Obj { x: 24.0, y: -2.0, parent: b }, s, st)
+    }
+    let (x, y) = lieu_xy(g.lieux[q])
+    g.place(b, x, y - INVITE)
+}
+
+// ---------- les nuages
+fn Jeu.pose_nuage(mut g: Jeu, i: u64, x: f64, y: f64) {
+    let n = Nuage { x, y, face: if i == 0 { 1.0 } else { -1.0 }, t: g.alea() * 6.0 }
+    n.lueur = g.pose(Obj { tex: Tex { s: .Lueur }, x, y, teinte: if i == 0 { 0x4a7dff } else { 0xff9a2e }, ajoute: true, alpha: 0.0 })
+    n.ombre = g.pose(Obj { tex: Tex { s: .Ombre }, x, y, alpha: 0.0 })
+    n.corps = g.pose(Obj { tex: g.img("carte_hero_${heros_id(i)}"), x, y: y + 62.0, oy: 0.85, prof: 10.0 })
+    g.bouge(Tw { cible: n.corps, ech0: 0.3, ech: 0.6, alpha0: 0.0, alpha: 1.0, duree: 320.0, courbe: .DosOut })
+    let (nom, w) = g.plaque_nom(g.p.h[i].nom, i, 13.0)
+    n.nom = nom
+    n.nom_w = w
+    g.c.h[i] = n
+    g.bouffees(x, y + 50.0, 5, 10.0)
+}
+fn Jeu.bouffee(mut g: Jeu, x: f64, y: f64, dx: f64, dy: f64, prof: f64) {
+    let k = 0.28 + g.alea() * 0.2
+    let p = g.pose(Obj { x, y, sx: k, sy: k, alpha: 0.9, rot: g.alea() * 6.2831853, prof, ..g.modele("bouffee") })
+    g.bouge(Tw { cible: p, x: x + dx, y: y + dy, ech: k * 2.1, alpha: 0.0, duree: 520.0 + g.alea() * 180.0, courbe: .SinOut, efface: true })
+}
+// Une bouffée ronde autour du nuage, en éventail vers le haut.
+fn Jeu.bouffees(mut g: Jeu, x: f64, y: f64, nb: i32, prof: f64) {
+    for i in 0..nb {
+        let a = std.f64.PI * (1.15 + 0.7 * i.to_f64() / max2(1.0, (nb - 1).to_f64()))
+        g.bouffee(x + a.cos() * 40.0, y + 10.0 + a.sin() * 10.0, a.cos() * 46.0, a.sin() * 30.0 + 26.0, prof)
+    }
+}
+fn Jeu.au_dessus(g: Jeu, x: f64, y: f64) -> bool {
+    for t in g.c.terres {
+        let dx = (x - t.x) / t.rx
+        let dy = (y - t.y) / t.ry
+        if dx * dx + dy * dy < 1.0 { return true }
+    }
+    false
+}
+fn anim_nuage(geste: i32) -> Anim {
+    match geste {
+        1 => Anim { cle: 1, debut: 0, nb: 12, ips: 5.0, boucle: true }
+        2 => Anim { cle: 2, debut: 12, nb: 3, ips: 14.0 }
+        3 => Anim { cle: 3, debut: 15, nb: 8, ips: 10.0, boucle: true }
+        _ => Anim { cle: 4, debut: 23, nb: 10, ips: 10.0 / 3.0, boucle: true }
+    }
+}
+fn frein(v: f64, pos: f64, a: f64, b: f64) -> f64 {
+    if v < 0.0 { v * borne((pos - a) / 160.0, 0.0, 1.0) } else if v > 0.0 { v * borne((b - pos) / 160.0, 0.0, 1.0) } else { v }
+}
+fn bute(v: f64, pos: f64, a: f64, b: f64) -> bool { (pos <= a && v < 0.0) || (pos >= b && v > 0.0) }
+
+fn Jeu.nuage_vit(mut g: Jeu, i: u64) {
+    let n = g.c.h[i]
+    let s = PAS / 1000.0
+    n.t += s
+    let va = dist(n.vx, n.vy) > 90.0
+    if n.vx.abs() > 40.0 { n.face = if n.vx < 0.0 { -1.0 } else { 1.0 } }
+    n.calme = if va { 0.0 } else { n.calme + PAS }
+    n.terre += ((if g.au_dessus(n.x, n.y + 78.0) { 1.0 } else { 0.0 }) - n.terre) * s * 6.0
+    n.penche += ((if va { borne(n.vx / VOYAGE, -1.0, 1.0) * 0.1 } else { 0.0 }) - n.penche) * s * 9.0
+    // le nuage flotte : il monte et descend doucement
+    let flotte = (n.t * 2.3).sin() * 5.0 + (n.t * 1.1 + 1.0).sin() * 2.0
+    let bas = n.y + 62.0
+    let prof = 10.0 + n.y / CARTE_H
+    let c = g.ix(n.corps)
+    g.o[c].x = n.x
+    g.o[c].y = bas + flotte
+    g.o[c].retourne = n.face < 0.0
+    g.o[c].rot = n.penche
+    g.o[c].prof = prof
+    let veut: i32 = if va { 3 } else if n.calme > 6000.0 { 4 } else { 1 }
+    if veut != n.geste && !(veut == 3 && n.geste == 2) {
+        n.geste = if veut == 3 { 2 } else { veut }
+        g.joue(n.corps, anim_nuage(n.geste))
+        if veut == 3 { g.bouffees(n.x - n.face * 40.0, bas - 20.0, 3, prof - 0.0002) }
+    } else if n.geste == 2 && !g.o[c].anim.joue {
+        n.geste = 3
+        g.joue(n.corps, anim_nuage(3))
+    }
+    // l'ombre ne se pose que sur une île ; au-dessus du vide il reste la lueur du nuage
+    let o = g.ix(n.ombre)
+    g.o[o].x = n.x
+    g.o[o].y = bas + 16.0
+    g.o[o].prof = prof - 0.0006
+    g.o[o].alpha = n.terre * 0.9
+    g.o[o].sx = 1.2 - flotte * 0.008
+    let l = g.ix(n.lueur)
+    g.o[l].x = n.x
+    g.o[l].y = bas - 6.0 + flotte
+    g.o[l].prof = prof - 0.0004
+    g.o[l].sx = 0.66
+    g.o[l].sy = 0.2
+    g.o[l].alpha = (0.36 + 0.06 * (n.t * 3.0).sin()) * (1.0 - n.terre * 0.45)
+    if va {
+        n.trainee -= PAS
+        if n.trainee <= 0.0 {
+            n.trainee = 95.0
+            let x = n.x - n.face * (92.0 + g.alea() * 26.0) - n.vx * 0.03
+            let y = bas - 34.0 + g.alea() * 30.0
+            g.bouffee(x, y, -n.vx * 0.1, -n.vy * 0.1 - 12.0, prof - 0.0002)
+            if g.alea() < 0.6 {
+                let q = g.pose(Obj { x: x + (g.alea() - 0.5) * 50.0, y: y + (g.alea() - 0.5) * 40.0, sx: 0.0, sy: 0.0, teinte: C_HEROS[i], prof: prof - 0.0001, ..g.modele("etoile") })
+                g.bouge(Tw { cible: q, ech: 0.3 + g.alea() * 0.35, angle: 90.0, duree: 220.0, retour: true, courbe: .SinOut, efface: true })
+            }
+        }
+    }
+    g.c.h[i] = n
+}
+// Où veut aller ce nuage, et à quelle vitesse. Une touche annule le trajet guidé. Dit s'il est arrivé.
+fn Jeu.nuage_va(mut g: Jeu, i: u64, bloque: bool) -> bool {
+    let n = g.c.h[i]
+    let autre = g.c.h[1 - i]
+    let t: [u64; 4] = if i == 0 { [T_A, T_D, T_W, T_S] } else { [T_GAUCHE, T_DROITE, T_HAUT, T_BAS] }
+    let x: f64 = 0.0
+    let y: f64 = 0.0
+    if !bloque {
+        if g.e.bas[t[0]] { x -= 1.0 }
+        if g.e.bas[t[1]] { x += 1.0 }
+        if g.e.bas[t[2]] { y -= 1.0 }
+        if g.e.bas[t[3]] { y += 1.0 }
+    }
+    let allure: f64 = 1.0
+    let doux = false
+    let arrive = false
+    if x != 0.0 || y != 0.0 { g.c.guide = false }
+    else if g.c.guide && !bloque {
+        let dx = g.c.bx + (if i == 0 { -ECART } else { ECART }) - n.x
+        let dy = g.c.by - n.y
+        let d = dist(dx, dy)
+        if d <= 4.0 {
+            n.vx = 0.0
+            n.vy = 0.0
+            arrive = true
+        } else {
+            x = dx / d
+            y = dy / d
+            let cap = d / (PAS / 1000.0 * VOYAGE) * 0.85
+            allure = min2(1.0, min2(d / 150.0 + 0.03, cap))
+            doux = d < 150.0 || cap < 1.0
+        }
+    }
+    let q = dist(x, y)
+    if q == 0.0 { q = 1.0 }
+    let vx = x / q * VOYAGE * allure
+    let vy = y / q * VOYAGE * allure
+    // les deux héros restent assez proches pour être à l'écran ensemble
+    let dx = n.x - autre.x
+    let dy = n.y - autre.y
+    if dx * vx > 0.0 && dx.abs() > 1500.0 { vx = 0.0 }
+    if dy * vy > 0.0 && dy.abs() > 800.0 { vy = 0.0 }
+    vx = frein(vx, n.x, BORD_X0, BORD_X1)
+    vy = frein(vy, n.y, BORD_Y0, BORD_Y1)
+    // un nuage glisse : il prend et perd sa vitesse en douceur, sauf à l'arrivée d'un trajet guidé
+    let k = if doux { 1.0 } else { 1.0 - (-PAS / 1000.0 * 8.0).exp() }
+    n.vx += (vx - n.vx) * k
+    n.vy += (vy - n.vy) * k
+    if (vx.abs() < 1.0 && n.vx.abs() < 3.0) || bute(n.vx, n.x, BORD_X0, BORD_X1) { n.vx = 0.0 }
+    if (vy.abs() < 1.0 && n.vy.abs() < 3.0) || bute(n.vy, n.y, BORD_Y0, BORD_Y1) { n.vy = 0.0 }
+    g.c.h[i] = n
+    arrive
+}
+
+fn Jeu.carte_vit(mut g: Jeu) {
+    if g.c.part { return }
+    if g.c.reglages.len() > 0 {
+        if g.e.vient[T_ECHAP] { g.ferme_reglages() }
+    } else if !g.s.marche {
+        if g.e.vient[T_TAB] || g.e.vient[T_ENTREE] || g.e.vient[T_ESPACE] { g.entre_dans() }
+        else if g.e.vient[T_B] { g.ouvre_marche("", .Vente) }
+        else if g.e.vient[T_C] { g.ouvre_marche("", .Atelier) }
+        else if g.e.vient[T_ECHAP] { g.ouvre_reglages() }
+    }
+    if g.c.part { return }
+    let bloque = g.s.marche || g.c.reglages.len() > 0
+    for i in 0..2u64 {
+        g.c.h[i].x = borne(g.c.h[i].x + g.c.h[i].vx * PAS / 1000.0, BORD_X0, BORD_X1)
+        g.c.h[i].y = borne(g.c.h[i].y + g.c.h[i].vy * PAS / 1000.0, BORD_Y0, BORD_Y1)
+    }
+    let la: i32 = 0
+    for i in 0..2u64 {
+        if g.nuage_va(i, bloque) { la += 1 }
+        g.nuage_vit(i)
+    }
+    if g.c.guide {
+        g.c.bt += PAS
+        // arrivés : les deux enfants se tournent l'un vers l'autre
+        if la == 2 {
+            g.c.h[0].face = 1.0
+            g.c.h[1].face = -1.0
+        }
+        if la == 2 || g.c.bt > 12000.0 { g.c.guide = false }
+    }
+    let a = g.c.h[0]
+    let b = g.c.h[1]
+    // deux prénoms qui se chevauchent : celui du deuxième héros monte d'un cran
+    let gene = (a.x - b.x).abs() < (a.nom_w + b.nom_w) / 2.0 + 8.0 && (a.y - b.y).abs() < 40.0
+    g.c.h[1].nom_haut = vers(b.nom_haut, if gene { 42.0 } else { 0.0 }, 0.25)
+    for n in g.c.h { g.place(n.nom, n.x, n.y - 146.0 - n.nom_haut) }
+    g.cam.cx = (a.x + b.x) / 2.0
+    g.cam.cy = (a.y + b.y) / 2.0
+    // le lieu le plus proche
+    let pres: i32 = -1
+    let d = PRES
+    for k in 0..g.lieux.len() {
+        let (x, y) = lieu_xy(g.lieux[k])
+        for n in g.c.h {
+            let e = dist(n.x - x, n.y - y)
+            if e < d {
+                d = e
+                pres = k.to_i32()
+            }
+        }
+    }
+    if pres != g.c.pres {
+        if g.c.pres >= 0 { g.eclaire(g.c.pres.to_u64(), false) }
+        if pres >= 0 { g.eclaire(pres.to_u64(), true) }
+        g.c.pres = pres
+        g.montre_invite(pres)
+    }
+    // l'invite reste sous le bandeau du haut
+    if pres >= 0 {
+        let (_, y) = lieu_xy(g.lieux[pres.to_u64()])
+        g.met_y(g.c.invite, max2(y - INVITE, g.cam.y + 150.0))
+    }
+}
+// Entre dans le lieu le plus proche : un monde, le marché ou l'atelier.
+fn Jeu.entre_dans(mut g: Jeu) {
+    if g.c.pres < 0 { return }
+    let k = g.c.pres.to_u64()
+    if !g.c.ouverts[k] {
+        g.tremble(150.0, 0.004)
+        return
+    }
+    g.p.lieu = g.c.pres
+    let u = g.lieux[k].univers
+    if u < 0 {
+        g.ouvre_marche("", if g.lieux[k].atelier { .Atelier } else { .Vente })
+        return
+    }
+    g.ordres.push(.Sauve)
+    g.c.part = true
+    let (x, y) = lieu_xy(g.lieux[k])
+    for i in 0..2u64 {
+        let n = g.c.h[i]
+        let tx = x + (if i == 0 { -40.0 } else { 40.0 })
+        let c = g.ix(n.corps)
+        g.joue(n.corps, anim_nuage(3))
+        g.o[c].retourne = tx < g.o[c].x
+        g.o[c].rot = 0.0
+        g.bouffees(g.o[c].x, g.o[c].y - 20.0, 4, g.o[c].prof - 0.0002)
+        g.bouge(Tw { cible: n.corps, x: tx, y: y + 20.0, ech: 0.21, alpha: 0.0, duree: 380.0, courbe: .CubicIn })
+        for id in [n.lueur, n.ombre, n.nom] { g.bouge(Tw { cible: id, alpha: 0.0, duree: 190.0 }) }
+    }
+    g.ferme(400.0)
+    g.apres(420.0, .Commence { e: .Niveau, k: u })
+}
+fn Jeu.voyage(mut g: Jeu, x: f64, y: f64) {
+    if g.c.part || g.s.marche || g.c.reglages.len() > 0 { return }
+    g.c.guide = true
+    g.c.bx = x
+    g.c.by = y
+    g.c.bt = 0.0
+}
+
+// ---------- les paramètres
+fn Jeu.ferme_reglages(mut g: Jeu) {
+    for id in g.c.reglages.clone() { g.efface(id) }
+    g.c.reglages = []
+}
+fn Jeu.ouvre_reglages(mut g: Jeu) {
+    if g.c.part || g.s.marche { return }
+    g.ferme_reglages()
+    let cx = MILIEU
+    let cy = HAUTE / 2.0
+    let gauche = cx - 610.0
+    let p = 102.0
+    let l: Vec<Id> = []
+    let v = g.voile_nuit(0.72, 100.0)
+    g.ui.boutons.push(Bouton { id: v, w: 1.0, h: 1.0, voile: true })
+    l.push(v)
+    l.push(g.panneau(cx, cy, 1420.0, 840.0, "panneau", 101.0))
+    l.push(g.titre(cx, cy - 318.0, "Paramètres", 76.0, p))
+    let a = Allure { taille: 30.0, h: 76.0, w: 580.0, prof: p }
+    l.push(g.bouton(cx - 310.0, cy - 200.0, "Musique : ${if g.muet { "coupée" } else { "allumée" }}", "eau", a, .CoupeMusique))
+    l.push(g.bouton(cx + 310.0, cy - 200.0, if g.e.plein_ecran { "Quitter le plein écran" } else { "Plein écran" }, "eau", a, .PleinEcran))
+    l.push(g.bouton(cx - 310.0, cy - 104.0, "Revoir l'histoire", "lilas", a, .Commence { e: .Histoire, k: 0 }))
+    l.push(g.bouton(cx + 310.0, cy - 104.0, "Prénoms ou nouvelle partie", "rose", a, .Commence { e: .Prenoms, k: 0 }))
+    // les touches, dessinées comme sur le clavier
+    l.push(g.titre(cx, cy - 12.0, "Les touches", 42.0, p))
+    let st = Ligne_touches { taille: 22.0, espace: 16.0, ech: 0.72, prof: p }
+    for i in 0..2u64 {
+        let y = cy + 58.0 + i.to_f64() * 74.0
+        let n = g.hud_mot(gauche, y + 4.0, g.p.h[i].nom, etiquette(28.0, C_HEROS[i]), 0.0, p)
+        g.tient_dans(n, 206.0)
+        l.push(n)
+        let (ids, _) = g.touches(gauche + 222.0, y, aide_touches(i), st)
+        for id in ids { l.push(id) }
+    }
+    let (ids, _) = g.touches(gauche, cy + 206.0, ["S", "+", "Tab", "ou", "↓", "+", "Entrée", "=poser une planche", "M", "=musique", "Échap", "=pause"], Ligne_touches { espace: 30.0, ..st })
+    for id in ids { l.push(id) }
+    l.push(g.bouton(cx, cy + 322.0, "Fermer (Échap)", "or", Allure { taille: 32.0, h: 78.0, prof: p }, .FermeReglages))
+    g.c.reglages = move l
+}
