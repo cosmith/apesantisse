@@ -55,7 +55,7 @@ jobs:
       - name: Vérifier le site
         run: |
           voulu=$(sha256sum < mac/sortie/web/jeu.wasm)
-          for i in 1 2 3 4 5 6 7 8 9 10; do
+          for i in $(seq 30); do   # Cloudflare met environ une minute à diffuser les fichiers
             [ "$(curl -fsSL "https://apesantisse.cosmith.fr/jeu.wasm?v=$GITHUB_SHA-$i" | sha256sum)" = "$voulu" ] && echo "Le site sert cette version." && exit 0
             sleep 6
           done
