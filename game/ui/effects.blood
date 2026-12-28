@@ -47,8 +47,6 @@ pub fn engine.Stage.burst_chips(mut stage: engine.Stage, x: f64, y: f64, count: 
     }
 }
 
-// ---------- on the canvas
-
 // A crown of rays that rocks gently. `elapsed` is the time since it appeared.
 pub fn engine.Stage.rays(stage: engine.Stage, x: f64, y: f64, scale: f64, depth: f64, elapsed: f64) -> engine.Sprite {
     let angle = core.lerp(-7.0, 7.0, engine.sway(elapsed, 2600.0, .SinInOut))

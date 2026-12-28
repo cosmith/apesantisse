@@ -19,7 +19,7 @@ pub fn model.Level.update_level(mut level: model.Level, mut stage: engine.Stage,
     level.update_gadgets(mut stage)
     for i in 0..2u64 { level.update_hero(mut stage, mut profile, catalog, i) }
     // a hero may have just opened a stall: the rest of the level waits
-    if level.activity != .Playing { return level.sync_sprites(mut stage) }
+    if level.activity != .Playing { return level.follow_bodies(stage) }
 
     level.update_build_sites(mut stage, mut profile)
     level.update_monsters(mut stage, mut profile)
@@ -32,11 +32,10 @@ pub fn model.Level.update_level(mut level: model.Level, mut stage: engine.Stage,
     level.update_lessons(stage, profile)
     level.start_fight(mut stage, profile, catalog)
     level.update_danger_music(mut stage)
-    level.sync_sprites(mut stage)
+    level.follow_bodies(stage)
 }
 
-// What is drawn from its state. The rest of the level still has its own sprites on the stage.
-// At equal depth, what is drawn last is in front.
+// Draws the level from its state. At equal depth, what is drawn last is in front.
 pub fn model.Level.draw(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas, profile: save.Profile, catalog: content.Catalog) {
     level.draw_backdrops(stage, mut canvas)
     level.draw_grounds(stage, catalog, mut canvas)
@@ -75,8 +74,8 @@ fn model.Level.follow_heroes(level: model.Level, mut stage: engine.Stage) {
     stage.camera.target_x = (level.heroes[0].x + level.heroes[1].x) / 2.0
 }
 
-// The pictures join their bodies, once everything has moved.
-priv fn model.Level.sync_sprites(mut level: model.Level, mut stage: engine.Stage) {
+// The place of each character is the middle of its body, once everything has moved.
+priv fn model.Level.follow_bodies(mut level: model.Level, stage: engine.Stage) {
     for hero in mut level.heroes {
         hero.x = hero.body.center_x()
         hero.y = hero.body.center_y()

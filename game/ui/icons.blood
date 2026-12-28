@@ -1,4 +1,4 @@
-// Icons and small clay models, ready to be put on the stage.
+// Icons and small clay models, ready to be drawn.
 namespace ui
 
 // An icon by its number: a frame of the first sheet, or 1000 + a frame of the second one.

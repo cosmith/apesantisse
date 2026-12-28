@@ -18,44 +18,7 @@ pub fn line_width(line: Vec<Inline>, gap: f64) -> f64 {
     width + gap * (core.max2(1.0, line.len().to_f64()) - 1.0)
 }
 
-// Puts a line on the stage. `align` says which point of the line is at x. `base` gives the depth, the
-// parent and the opacity of every piece.
-pub fn engine.Stage.spawn_line(mut stage: engine.Stage, x: f64, y: f64, line: Vec<Inline>, gap: f64, align: engine.Align, base: engine.Sprite) -> Vec<events.Handle> {
-    let ids: Vec<events.Handle> = []
-    let width = line_width(line, gap)
-    let left = if align == .Left { x } else if align == .Middle { x - width / 2.0 } else { x - width }
-    for piece in line {
-        let middle = left + piece.width() / 2.0
-        let alpha = base.alpha * piece.alpha
-        match piece.kind {
-            .Text => ids.push(stage.spawn_text(engine.Sprite { x: left - piece.style.outline / 2.0, y, origin_x: 0.0, alpha, ..base }, piece.text, piece.style))
-            .Icon => {
-                let icon = stage.icon_at(piece.icon)
-                let scale = piece.size / ICON_SIZE
-                ids.push(stage.spawn(engine.Sprite { texture: icon.texture, frame: icon.frame, x: middle, y, scale_x: scale, scale_y: scale, alpha, ..base }))
-            }
-            .Key => {
-                ids.push(stage.spawn(engine.Sprite { texture: stage.clay("touche", piece.width(), piece.size), x: middle, y, ..base }))
-                let style = engine.TextStyle { size: 0.5 * piece.size, color: content.INK, page_metrics: true }
-                ids.push(stage.spawn_text(engine.Sprite { x: middle, y: y - 0.065 * piece.size, ..base }, piece.text, style))
-            }
-            .Gap => {}
-        }
-        left += piece.width() + gap
-    }
-    ids
-}
-// A button as wide as its line, with `padding` on each side. Gives the button and its width.
-pub fn engine.Stage.spawn_line_button(mut stage: engine.Stage, x: f64, y: f64, align: engine.Align, line: Vec<Inline>, h: f64, padding: f64, clay: str, depth: f64, event: events.Event) -> (events.Handle, f64) {
-    let w = (line_width(line, 0.0) + 2.0 * padding).ceil()
-    let button = stage.spawn(engine.Sprite { x: if align == .Left { x + w / 2.0 } else if align == .Middle { x } else { x - w / 2.0 }, y, depth, pinned: true })
-    stage.spawn(engine.Sprite { texture: stage.clay(clay, w, h), parent: button })
-    stage.spawn_line(0.0, 0.0, line, 0.0, .Middle, engine.Sprite { parent: button })
-    stage.pointer.buttons.push(engine.Button { id: button, w, h, event, hover_scale: 1.03 })
-    (button, w)
-}
-
-// The same, on the canvas: x and y count from the middle of `group`.
+// Draws the line. x and y count from the middle of `group`.
 pub fn engine.Canvas.draw_line(mut canvas: engine.Canvas, stage: engine.Stage, group: engine.Group, x: f64, y: f64, line: Vec<Inline>, gap: f64, align: engine.Align) {
     let width = line_width(line, gap)
     let left = match align { .Left => x, .Middle => x - width / 2.0, .Right => x - width }

@@ -29,15 +29,9 @@ namespace engine
 
 pub fn Stage.draw_list(stage: Stage, canvas: Canvas) -> Vec<Quad> {
     let quads: Vec<Quad> = []
-    for shown in stage.shown_sprites(canvas) {
-        match shown.source {
-            .Canvas(i) => {
-                let picture = stage.sized(canvas.items[i].picture)
-                if canvas.items[i].words is .Some(words) { push_text(picture, words, shown.transform, mut quads) } else { quads.push(stage.picture_quad(picture, shown.transform)) }
-            }
-            .Stage(i) if stage.sprites[i].is_text => push_text(stage.sprites[i], stage.texts[i], shown.transform, mut quads)
-            .Stage(i) => quads.push(stage.picture_quad(stage.sprites[i], shown.transform))
-        }
+    for shown in stage.shown_items(canvas) {
+        let picture = stage.sized(canvas.items[shown.item].picture)
+        if canvas.items[shown.item].words is .Some(words) { push_text(picture, words, shown.transform, mut quads) } else { quads.push(stage.picture_quad(picture, shown.transform)) }
     }
     if stage.camera.fade_alpha > 0.0 {
         let overscan = stage.input.overscan
@@ -46,29 +40,21 @@ pub fn Stage.draw_list(stage: Stage, canvas: Canvas) -> Vec<Quad> {
     quads
 }
 
-// ---------- which sprites, and in what order
+// ---------- what shows, and in what order
 const INVISIBLE_ALPHA: f64 = 0.002
 
-@derive(Copy) enum SpriteSource { Canvas(u64), Stage(u64) }
-@derive(Copy) struct ShownSprite { depth: f64, root_order: u64, order: u64, source: SpriteSource, transform: Transform }
+// `item` is a rank in the canvas.
+@derive(Copy) struct ShownItem { depth: f64, item: u64, transform: Transform }
 
-// The sprites to draw, from back to front.
-priv fn Stage.shown_sprites(stage: Stage, canvas: Canvas) -> Vec<ShownSprite> {
-    let shown: Vec<ShownSprite> = []
+// From back to front. At equal depth, what was drawn last is in front.
+priv fn Stage.shown_items(stage: Stage, canvas: Canvas) -> Vec<ShownItem> {
+    let shown: Vec<ShownItem> = []
     for i in 0..canvas.items.len() {
         let sprite = stage.sized(canvas.items[i].picture)
         let transform = stage.seen_by_camera(sprite, canvas.items[i].transform)
-        if transform.alpha <= INVISIBLE_ALPHA || stage.is_off_screen(sprite, transform) { continue }
-        shown.push(ShownSprite { depth: sprite.depth, root_order: 0, order: i, source: .Canvas(i), transform })
+        if transform.alpha > INVISIBLE_ALPHA && !stage.is_off_screen(sprite, transform) { shown.push(ShownItem { depth: sprite.depth, item: i, transform }) }
     }
-    for i in 1..stage.sprites.len() {
-        if !stage.sprites[i].alive || (stage.sprites[i].texture.kind == .None && !stage.sprites[i].is_text) { continue }
-        let .Some(placed) = stage.screen_transform(i) else { continue }
-        let (transform, root) = placed
-        if transform.alpha <= INVISIBLE_ALPHA || stage.is_off_screen(stage.sprites[i], transform) { continue }
-        shown.push(ShownSprite { depth: stage.sprites[root].depth, root_order: stage.sprites[root].order, order: stage.sprites[i].order, source: .Stage(i), transform })
-    }
-    shown.sort_by { a, b => draw_order(a, b) }
+    shown.sort_by { a, b => if a.depth < b.depth { Ordering.Less } else if a.depth > b.depth { Ordering.Greater } else { a.item.cmp(b.item) } }
     shown
 }
 // A picture of the canvas, as large as its texture.
@@ -76,13 +62,6 @@ priv fn Stage.sized(stage: Stage, picture: Sprite) -> Sprite {
     if picture.is_text { return picture }
     let (w, h) = stage.texture_size(picture.texture)
     Sprite { w, h, ..picture }
-}
-// A family stays together, at the depth of its oldest parent.
-priv fn draw_order(a: ShownSprite, b: ShownSprite) -> Ordering {
-    if a.depth < b.depth { Ordering.Less }
-    else if a.depth > b.depth { Ordering.Greater }
-    else if a.root_order != b.root_order { a.root_order.cmp(b.root_order) }
-    else { a.order.cmp(b.order) }
 }
 // Quick and generous: keeps some sprites that are just outside. Backdrops always show.
 priv fn Stage.is_off_screen(stage: Stage, sprite: Sprite, transform: Transform) -> bool {

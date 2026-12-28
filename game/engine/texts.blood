@@ -1,4 +1,4 @@
-// Texts on the stage.
+// What a text looks like. text_layout.blood works out where its letters go.
 namespace engine
 
 @derive(Copy, Eq) pub enum Weight { Medium, Bold, ExtraBold }
@@ -26,28 +26,3 @@ fn Weight.rank(weight: Weight) -> u64 {
 }
 pub struct TextLine { text: str, width: f64 }
 pub struct TextBlock { text: str = "", style: TextStyle = TextStyle {}, lines: Vec<TextLine> = [] }
-
-pub fn Stage.spawn_text(mut stage: Stage, new_sprite: Sprite, text: str, style: TextStyle) -> events.Handle {
-    let sprite = new_sprite
-    sprite.is_text = true
-    let id = stage.spawn(sprite)
-    stage.texts[id.index].style = style
-    stage.set_text(id, text)
-    id
-}
-pub fn Stage.set_text(mut stage: Stage, id: events.Handle, text: str) {
-    let i = stage.slot(id)
-    if i == 0 { return }
-    let spaced = core.french_spacing(text)
-    if stage.texts[i].lines.len() > 0 && stage.texts[i].text == spaced { return }
-    let style = stage.texts[i].style
-    let lines = wrap_lines(spaced, style)
-    let (w, h) = text_size(lines, style)
-    stage.sprites[i].w = w
-    stage.sprites[i].h = h
-    stage.texts[i] = TextBlock { text: move spaced, style, lines: move lines }
-}
-pub fn Stage.set_text_color(mut stage: Stage, id: events.Handle, color: u32) {
-    let i = stage.slot(id)
-    stage.texts[i].style.color = color
-}

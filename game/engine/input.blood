@@ -41,19 +41,6 @@ pub struct Input {
     overscan: f64 = 0.0                     // how much more shows above and below on a screen taller than 16:9
 }
 
-// A part of the screen to click on. `event` is raised by a click.
-@derive(Copy) pub struct Button {
-    id: events.Handle
-    w: f64
-    h: f64
-    event: events.Event = .None
-    hovered: bool = false
-    // What the sprite does under the mouse: its scale, 1 to stay still, and how far it turns, in degrees.
-    hover_scale: f64 = 1.06
-    hover_turn: f64 = 0.0
-    // A veil: does nothing itself, and keeps the mouse from what is behind.
-    blocks_clicks: bool = false
-}
 // A part of the picture to click on. `event` is raised by a click. It comes from the picture that the players see.
 @derive(Copy) pub struct ClickArea {
     group: Group                    // its middle
@@ -71,6 +58,4 @@ pub struct PointerState {
     left_since: f64 = 0.0
     clicked: Option<events.Event> = .None
     clicked_at: f64 = 0.0
-    buttons: Vec<Button> = []               // the last one is in front
-    hand_cursor: bool = false               // the mouse is on a button
 }

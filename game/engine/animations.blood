@@ -2,58 +2,20 @@
 namespace engine
 
 @derive(Copy) pub struct Animation {
-    key: i32 = -1                   // tells the game which one is playing; the stage does not read it
     first: i32 = 0                  // its first frame, then how many
     count: i32 = 1
     fps: f64 = 0.0
-    speed: f64 = 1.0
     loops: bool = false
     // One loop out of three starts with the frame after the last one: eyes closed.
     blinks: bool = false
-    removes: bool = false           // removes the sprite at the end
-
-    // Filled in by the stage.
-    time: f64 = 0.0
-    playing: bool = false
 }
 
-pub fn Stage.play(mut stage: Stage, id: events.Handle, animation: Animation) {
-    let i = stage.slot(id)
-    stage.sprites[i].animation = animation
-    stage.sprites[i].animation.playing = true
-    stage.sprites[i].animation.time = 0.0
-    stage.sprites[i].frame = animation.first
-}
-
-pub fn Stage.run_animations(mut stage: Stage, dt: f64) {
-    let ended: Vec<u64> = []
-    for i in 1..stage.sprites.len() {
-        if !stage.sprites[i].alive || !stage.sprites[i].animation.playing { continue }
-        let animation = stage.sprites[i].animation
-        animation.time += dt * animation.speed
-        stage.sprites[i].frame = animation.current_frame()
-        if animation.is_over() {
-            animation.playing = false
-            if animation.removes { ended.push(i) }
-        }
-        stage.sprites[i].animation = animation
-    }
-    for i in ended {
-        let id = stage.handle_at(i)
-        stage.remove(id)
-    }
-}
-
-// ---------- without the stage: the frame to show `elapsed` milliseconds after the start, and how long the animation lasts
-// The clock adds up sixtieths of a second and is never exact: the hundredth keeps all frames equally long on the screen.
-pub fn Animation.frame_at(animation: Animation, elapsed: f64) -> i32 { Animation { time: elapsed + 0.01, ..animation }.current_frame() }
 pub fn Animation.duration(animation: Animation) -> f64 { 1000.0 * animation.count.to_f64() / animation.fps }
 
-// How many frames have been shown since the start.
-priv fn Animation.frames_played(animation: Animation) -> i32 { (animation.time * animation.fps / 1000.0).floor().to_i32() }
-priv fn Animation.is_over(animation: Animation) -> bool { !animation.loops && animation.frames_played() >= animation.count }
-priv fn Animation.current_frame(animation: Animation) -> i32 {
-    let played = animation.frames_played()
+// The frame to show `elapsed` milliseconds after the start.
+pub fn Animation.frame_at(animation: Animation, elapsed: f64) -> i32 {
+    // the clock adds up sixtieths of a second and is never exact: the hundredth keeps all frames equally long on the screen
+    let played = ((elapsed + 0.01) * animation.fps / 1000.0).floor().to_i32()
     if !animation.loops { return animation.first + core.min_i32(played, animation.count - 1) }
     let step = played % animation.count
     let loop_number = played / animation.count

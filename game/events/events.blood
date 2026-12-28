@@ -1,17 +1,10 @@
 // The words the layers use to talk to each other. A lower layer raises an event, `app` hands it to whoever handles it.
 namespace events
 
-// A sprite on the stage: its slot, and how many sprites have used this slot. Once the sprite is gone its slot serves
-// again with another generation, so an old handle finds nothing. Slot 0 is never used: the default handle means "none".
-@derive(Copy, Eq, Hash) pub struct Handle { index: u64 = 0, generation: u32 = 0 }
-
 @derive(Copy, Eq) pub enum Screen { Title, Names, Loading, Story, Map, Level, Ending }
 
 @derive(Copy, Eq) pub enum Event {
     None
-
-    // ---------- sprites
-    Remove(Handle)
 
     // ---------- a level
     OpenStall

@@ -16,21 +16,21 @@ priv const AIR_FRAME_SPEED: f64 = 110.5
 // The frames of each pose on its sheet.
 pub fn pose_animation(pose: model.Pose) -> engine.Animation {
     match pose {
-        .Run => engine.Animation { key: 0, first: 0, count: 12, fps: 30.0, loops: true }
-        .Jump => engine.Animation { key: 1, first: 12, count: 20 }
-        .Land => engine.Animation { key: 14, first: 28, count: 4, fps: 13.57 }
-        .Axe => engine.Animation { key: 2, first: 32, count: 10, fps: 30.0 }
-        .Fly => engine.Animation { key: 3, first: 42, count: 12, fps: 15.0, loops: true }
-        .Idle => engine.Animation { key: 4, first: 54, count: 12, fps: 5.0, loops: true }
-        .Hurt => engine.Animation { key: 5, first: 0, count: 8, fps: 20.0 }
-        .Drink => engine.Animation { key: 6, first: 8, count: 11, fps: 20.0 }
-        .Bow => engine.Animation { key: 7, first: 19, count: 12, fps: 30.0 }
-        .Wand => engine.Animation { key: 8, first: 31, count: 12, fps: 30.0 }
-        .Lever => engine.Animation { key: 9, first: 43, count: 12, fps: 27.0 }
-        .KnockedOut => engine.Animation { key: 10, first: 55, count: 12, fps: 10.0, loops: true }
-        .Carry => engine.Animation { key: 11, first: 67, count: 8, fps: 5.0, loops: true }
-        .CarryRun => engine.Animation { key: 12, first: 75, count: 12, fps: 23.0, loops: true }
-        .Hammer => engine.Animation { key: 13, first: 87, count: 12, fps: 24.0, loops: true }
+        .Run => engine.Animation { first: 0, count: 12, fps: 30.0, loops: true }
+        .Jump => engine.Animation { first: 12, count: 20 }
+        .Land => engine.Animation { first: 28, count: 4, fps: 13.57 }
+        .Axe => engine.Animation { first: 32, count: 10, fps: 30.0 }
+        .Fly => engine.Animation { first: 42, count: 12, fps: 15.0, loops: true }
+        .Idle => engine.Animation { first: 54, count: 12, fps: 5.0, loops: true }
+        .Hurt => engine.Animation { first: 0, count: 8, fps: 20.0 }
+        .Drink => engine.Animation { first: 8, count: 11, fps: 20.0 }
+        .Bow => engine.Animation { first: 19, count: 12, fps: 30.0 }
+        .Wand => engine.Animation { first: 31, count: 12, fps: 30.0 }
+        .Lever => engine.Animation { first: 43, count: 12, fps: 27.0 }
+        .KnockedOut => engine.Animation { first: 55, count: 12, fps: 10.0, loops: true }
+        .Carry => engine.Animation { first: 67, count: 8, fps: 5.0, loops: true }
+        .CarryRun => engine.Animation { first: 75, count: 12, fps: 23.0, loops: true }
+        .Hammer => engine.Animation { first: 87, count: 12, fps: 24.0, loops: true }
     }
 }
 // The picture that holds a pose: each hero has two sheets.

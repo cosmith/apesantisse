@@ -43,7 +43,7 @@ fn Session.save_on_exit(mut session: Session) needs { Host } {
 }
 
 priv fn Session.update_cursor(mut session: Session) needs { Host } {
-    let hand = session.game.stage.pointer.hand_cursor
+    let hand = session.game.stage.pointer.hovered is .Some(_)
     if hand == session.hand_cursor { return }
     session.hand_cursor = hand
     Host.set_hand_cursor(flag(hand))

@@ -27,9 +27,6 @@ pub fn new_game(seed: str) -> Game {
     game.profile.items = content.items()
     for i in 0..game.stage.pictures.len() { game.stage.picture_ranks.insert(game.stage.pictures[i].name.clone(), i.to_i32()) }
     for i in 0..game.stage.clay_pieces.len() { game.stage.clay_ranks.insert(game.stage.clay_pieces[i].name.clone(), i.to_i32()) }
-    // Slot 0 belongs to nobody: a handle to a removed sprite leads there.
-    game.stage.sprites.push(engine.Sprite {})
-    game.stage.texts.push(engine.TextBlock {})
     game
 }
 
@@ -45,7 +42,6 @@ pub fn Game.go_to(mut game: Game, screen: events.Screen, argument: i32) {
     let keeps_music = game.screen == .Story || (game.screen == .Map && screen == .Map)
     if !keeps_music { game.stage.commands.push(.StopMusic(0.6)) }
     game.stage.clear()
-    game.stage.pointer.buttons = []
     game.stage.pointer.click_areas = []
     game.shop.opened = false
     game.screen = .Loading
@@ -79,9 +75,6 @@ fn Game.frame(mut game: Game) {
         game.stage.run_timers()
         game.handle_raised()
     }
-    game.stage.run_tweens(engine.FRAME_MS)
-    game.handle_raised()
-    if !game.stage.paused { game.stage.run_animations(engine.FRAME_MS) }
     game.stage.update_pointer()
     game.handle_raised()
     if game.stage.input.pressed[engine.KEY_M] && !game.is_typing() { game.stage.toggle_music() }
@@ -129,12 +122,7 @@ priv fn Game.update_screen(mut game: Game) {
 // Handles what the last step raised, and whatever that raises in turn.
 priv fn Game.handle_raised(mut game: Game) {
     while game.stage.raised.len() > 0 {
-        let batch: Vec<engine.Raised> = []
-        std.mem.swap(mut batch, mut game.stage.raised)
-        for raised in batch {
-            game.stage.tween_value = raised.value
-            game.stage.tween_target = raised.target
-            game.handle(raised.event)
-        }
+        let batch = std.mem.take(mut game.stage.raised)
+        for event in batch { game.handle(event) }
     }
 }

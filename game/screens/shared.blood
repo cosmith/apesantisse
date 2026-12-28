@@ -8,20 +8,6 @@ const CARET_BLINK_MS: f64 = 530.0
 
 // ---------- title and names
 
-// The game's title and its shadow. It floats from `y` to `y + rise` and back.
-fn engine.Stage.spawn_logo(mut stage: engine.Stage, y: f64, scale: f64, rise: f64, duration: f64) {
-    let logo = stage.spawn(engine.Sprite { x: engine.CENTER_X, y, scale_x: scale, scale_y: scale, depth: 2.0, pinned: true })
-    let texture = stage.picture("logo")
-    // Three faint copies, lower and lower, make a soft shadow.
-    for shadow_y in [4.0f64, 9.0, 14.0] { stage.spawn(engine.Sprite { texture, y: shadow_y, solid: true, tint: content.INK, alpha: 0.09, parent: logo }) }
-    stage.spawn(engine.Sprite { texture, parent: logo })
-    stage.tween(engine.Tween { target: logo, y: y + rise, duration, yoyo: true, repeat: -1, easing: .SinInOut })
-}
-
-fn engine.Stage.spawn_fullscreen_button(mut stage: engine.Stage) {
-    let _ = stage.spawn_line_button(engine.SCREEN_W - 27.0, engine.SCREEN_H - 27.0 - 28.0, .Right, [ui.text_inline("Plein écran", .Bold, 23.4, content.INK)], 56.0, 28.0, "bouton_lilas", 5.0, .ToggleFullscreen)
-}
-
 // The logo is at `y` when `elapsed` is 0, and takes `period` to reach the other end.
 @derive(Copy) struct LogoLook { y: f64, scale: f64, rise: f64, period: f64 }
 fn engine.Canvas.draw_logo(mut canvas: engine.Canvas, stage: engine.Stage, look: LogoLook, elapsed: f64) {

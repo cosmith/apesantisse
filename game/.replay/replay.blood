@@ -17,7 +17,7 @@ fn Game.frame_hash(g: Game, start: u64) -> u64 {
         h = mix(h, q.tint.to_u64())
         h = mix(h, b(q.additive) + 2 * b(q.solid) + 4 * b(q.clipped))
     }
-    mix(h, b(g.is_typing()) + 2 * b(g.stage.pointer.hand_cursor))
+    mix(h, b(g.is_typing()) + 2 * b(g.stage.pointer.hovered is .Some(_)))
 }
 fn Game.command_hash(mut g: Game, worlds: Vec<content.World>, places: Vec<content.Place>) -> u64 {
     let h: u64 = 7

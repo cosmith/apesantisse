@@ -10,34 +10,7 @@ pub fn hero_key_help(hero: u64) -> Vec<str> {
 }
 pub fn plank_key_help(caption: str) -> Vec<str> { ["S", "+", "Tab", "ou", "↓", "+", "Entrée", "=${caption}"] }
 
-// Gives the sprites of the row and its width. The row starts at x, or has its middle there when it is centered.
-pub fn engine.Stage.spawn_key_row(mut stage: engine.Stage, x: f64, y: f64, words: Vec<str>, row: KeyRow) -> (Vec<events.Handle>, f64) {
-    let ids: Vec<events.Handle> = []
-    let next_x = x
-    for word in words {
-        if word == "=" {
-            next_x += row.gap
-        } else if word.starts_with("=") {
-            let id = stage.spawn_row_text(next_x + 6.0, y, word[1..word.len()], row, row.color)
-            next_x += stage.sprite(id).w + 6.0
-            next_x += row.gap
-            ids.push(id)
-        } else if word == "+" || word == "ou" {
-            let id = stage.spawn_row_text(next_x + 2.0, y, word, row, content.WHITE)
-            next_x += stage.sprite(id).w + 10.0
-            ids.push(id)
-        } else {
-            let (id, w) = stage.spawn_key(next_x, y, word, row)
-            next_x += (w + 10.0) * row.scale + 4.0
-            ids.push(id)
-        }
-    }
-    let width = next_x - row.gap - x
-    if row.centered { for id in ids { stage.sprites[stage.slot(id)].x -= width / 2.0 } }
-    (move ids, width)
-}
-
-// The same, on the canvas. Gives its width.
+// Draws a row and gives its width.
 pub fn engine.Canvas.draw_key_row(mut canvas: engine.Canvas, stage: engine.Stage, x: f64, y: f64, words: Vec<str>, row: KeyRow) -> f64 {
     canvas.draw_key_row_in(engine.group(engine.Sprite { x, y, depth: row.depth, pinned: true, alpha: row.alpha }), stage, words, row)
 }
@@ -75,14 +48,3 @@ priv fn word_width(word: str, row: KeyRow) -> f64 {
 priv fn row_text(word: str) -> str { if word.starts_with("=") { word[1..word.len()].clone() } else { word.clone() } }
 priv fn key_width(name: str) -> f64 { core.max2(62.0, core.letter_count(name) * 18.0 + 34.0) }
 
-priv fn engine.Stage.spawn_row_text(mut stage: engine.Stage, x: f64, y: f64, text: str, row: KeyRow, color: u32) -> events.Handle {
-    stage.spawn_text(engine.Sprite { x, y: y + 6.0 * row.scale, origin_x: 0.0, depth: row.depth, pinned: true }, text, label_style(row.size, color))
-}
-// Gives the key and its width before scaling.
-priv fn engine.Stage.spawn_key(mut stage: engine.Stage, x: f64, y: f64, name: str, row: KeyRow) -> (events.Handle, f64) {
-    let w = key_width(name)
-    let key = stage.spawn(engine.Sprite { x, y: y + 8.0 * row.scale, scale_x: row.scale, scale_y: row.scale, depth: row.depth, pinned: true })
-    stage.spawn(engine.Sprite { texture: stage.clay("touche", w, 62.0), x: w / 2.0, parent: key })
-    stage.spawn_text(engine.Sprite { x: w / 2.0, y: -4.0, parent: key }, name, ink_style(28.0))
-    (key, w)
-}

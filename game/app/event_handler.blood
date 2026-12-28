@@ -6,7 +6,6 @@ namespace app
 pub fn Game.handle(mut game: Game, event: events.Event) {
     match event {
         .None => {}
-        .Remove(id) => game.stage.remove(id)
 
         // from one screen to another
         .OpenScreen { screen, argument } => game.go_to(screen, argument)
