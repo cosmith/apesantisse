@@ -1,10 +1,10 @@
 // Bâtir : un appui sur la touche d'action devant un panneau, et l'ouvrage se construit tout seul.
-// Le plan bleu s'envole du panneau, le bois sort du sac à dos, puis un nuage de chantier traverse les lieux
+// Le bois sort du sac à dos, puis un nuage de chantier traverse les lieux
 // et laisse derrière lui l'ouvrage fini. À deux, et avec le marteau de l'atelier, le nuage va plus vite.
 namespace jeu
 
 const TRANCHES: i32 = 8                 // les grands ouvrages apparaissent en huit morceaux
-const ENVOL: f64 = 430.0                // le temps que le plan et le bois arrivent
+const ENVOL: f64 = 430.0                // le temps que le bois arrive
 const PLANCHE_VOLE: i32 = 0             // les cases de « chantier_outils » : douze images de chaque, puis les outils
 const BUCHE_VOLE: i32 = 12
 const CLOU_VOLE: i32 = 24
@@ -75,14 +75,8 @@ fn Jeu.lance_chantier(mut g: Jeu, q: u64, i: u64) {
     g.n.ch[q].debut = g.t
     g.se_met_au_travail(q, i)
     g.son(.Leve)
-    // le plan se décroche, grandit et se fond dans le dessin transparent de l'ouvrage
-    let o = g.ob(c.plan)
-    g.voir(c.plan, false)
-    let y = c.y + 8.0 + o.y * PANNEAU_E
-    let v = g.pose(Obj { tex: o.tex, cadre: o.cadre, x: c.px, y, sx: o.sx * PANNEAU_E, sy: o.sy * PANNEAU_E, prof: 42.0 })
-    g.bouge(Tw { cible: v, x: c.milieu(), duree: ENVOL, courbe: .SinInOut })
-    g.bouge(Tw { cible: v, y: c.y - 230.0, angle: 8.0, ech: 0.72, duree: ENVOL * 0.6, courbe: .QuadOut })
-    g.bouge(Tw { cible: v, y: c.y - 40.0, angle: 0.0, ech: 1.15, alpha: 0.0, delai: ENVOL * 0.6, duree: 380.0, courbe: .QuadIn, efface: true })
+    // le panneau s'écrase un peu sous l'appui ; le plan y reste accroché
+    g.echelle(c.plan, 0.5)
     let s = g.n.ch[q].pan
     g.bouge(Tw { cible: s, sy: PANNEAU_E * 0.92, duree: 80.0, retour: true, courbe: .QuadOut })
     // le bois et les clous sortent du sac, l'un après l'autre
@@ -227,7 +221,6 @@ fn Jeu.fin_du_nuage(mut g: Jeu, q: u64) {
         g.n.mobiles[g.n.bat.m].actif = true
         if !g.n.bat.mat_mis {
             g.fantome_part(c.fantomes[0])
-            g.voir(c.plan, true)
             g.tout_montrer(q)
             g.son(.Fini)
             g.mot(x, y - 200.0, "La coque est prête !", C_OR, 44.0)
