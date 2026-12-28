@@ -57,7 +57,7 @@ priv fn Game.open_loaded_screen(mut game: Game) {
     game.screen = game.loading.next
     match game.loading.next {
         .Title => game.title.open(mut game.stage, game.profile)
-        .Names => game.names.open(mut game.stage, game.profile)
+        .Names => game.names.open(game.stage, game.profile)
         .Story => game.story.open(mut game.stage, mut game.profile)
         .Map => game.map.open(mut game.stage, game.profile, game.catalog, argument == 1)
         .Level => game.level.open_level(mut game.stage, game.profile, game.catalog, argument)
@@ -97,8 +97,14 @@ fn Game.frame(mut game: Game) {
 // Draws everything again from the state of the game.
 priv fn Game.draw(mut game: Game) {
     let canvas = engine.Canvas {}
-    if game.screen == .Level { game.level.draw(game.stage, mut canvas) }
+    match game.screen {
+        .Names => game.names.draw(game.stage, mut canvas, game.profile)
+        .Map => game.map.settings.draw(game.stage, mut canvas, game.profile)
+        .Level => game.level.draw(game.stage, mut canvas)
+        _ => {}
+    }
     game.stage.draw_particles(mut canvas)
+    game.shop.draw(game.stage, mut canvas, game.profile)
     game.stage.adopt(mut canvas)
     game.canvas = move canvas
 }

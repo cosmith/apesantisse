@@ -12,8 +12,11 @@ const MOOD_DELIGHTED: i32 = 3
 
 // What the team owns, shown at the top of the window.
 @derive(Copy, Eq) enum Stock { Gold, Wood, Nails }
+@derive(Copy) struct StockChange { stock: Stock, at: f64 }
 
 pub struct ShopScreen {
+    // Nothing else counts while it is closed: `open` starts a new visit.
+    opened: bool = false
     kind: content.ShopKind = .Market
     title: str = ""
     // What each hero may still spend on this visit.
@@ -23,43 +26,35 @@ pub struct ShopScreen {
     // A rank in `aisle_names`; 0 shows everything.
     aisle: i32 = 0
     search: str = ""
-    // What the merchant says, since which frame, and how long the mouth moves.
-    speech: str = ""
-    opened: bool = false
-    mood: i32 = MOOD_WELCOMING
-    speech_start: u64 = 0
-    talk_seconds: f64 = 0.0
-    // The stock that has just changed: it jumps once.
-    changed_stock: Option<Stock> = .None
-    // Everything drawn, and the parts that move by themselves.
-    sprites: Vec<events.Handle> = []
-    merchant: events.Handle = events.Handle {}
-    caret: events.Handle = events.Handle {}
+    // The cards of the aisle, or those that the search finds.
     list: ItemList = ItemList {}
+    // What the merchant says, since when on `Stage.clock`, and how long the mouth moves.
+    speech: str = ""
+    speech_start: f64 = 0.0
+    talk_seconds: f64 = 0.0
+    mood: i32 = MOOD_WELCOMING
+    // What the last purchase changed: it jumps once.
+    last_change: Option<StockChange> = .None
 }
 
 // ---------- opening and closing
-
-// The engine keeps this flag because the level reads it too.
 
 // An empty title gives the shop's usual name.
 pub fn ShopScreen.open(mut shop: ShopScreen, mut stage: engine.Stage, profile: save.Profile, title: str, kind: content.ShopKind) {
     if shop.opened { return }
     let half = profile.gold / 2
     let usual_title = if kind == .Market { "Le marché" } else { "L'atelier" }
-    shop = ShopScreen { kind, title: if title != "" { title.clone() } else { usual_title }, budget: [half, half] }
-    shop.opened = true
+    shop = ShopScreen { opened: true, kind, title: if title != "" { title.clone() } else { usual_title }, budget: [half, half] }
+    stage.clip = LIST_CLIP
     // The key that opened the shop must not be typed in the search box.
     stage.input.typed = []
     stage.input.pressed = engine.NO_KEYS
     stage.input.repeated = engine.NO_KEYS
     shop.say(stage, greeting(kind, half), MOOD_WELCOMING)
-    shop.draw(mut stage, profile)
+    shop.list = lay_out_items(profile, shop.items_in_aisle(profile), kind)
 }
 
 fn ShopScreen.close(mut shop: ShopScreen, mut stage: engine.Stage) {
-    for id in shop.sprites { stage.remove(id) }
-    shop.sprites = []
     shop.opened = false
     stage.clip = core.Rect {}
     stage.commands.push(.Save)
@@ -76,14 +71,14 @@ pub fn ShopScreen.handle(mut shop: ShopScreen, mut stage: engine.Stage, mut prof
         .OpenShop { kind, between_worlds } => shop.open(mut stage, profile, if between_worlds { "Le marché, entre deux mondes" } else { "" }, kind)
         .OpenStall => shop.open(mut stage, profile, "Le marchand ambulant", .Market)
         .CloseShop => shop.close(mut stage)
-        .SelectShopper(hero_index) => shop.select_shopper(mut stage, profile, hero_index)
-        .SelectAisle(aisle) => shop.select_aisle(mut stage, profile, aisle)
+        .SelectShopper(hero_index) => shop.select_shopper(stage, profile, hero_index)
+        .SelectAisle(aisle) => shop.select_aisle(profile, aisle)
         .TakeItem(item_index) => shop.take_item(mut stage, mut profile, item_index)
         _ => {}
     }
 }
 
-fn ShopScreen.select_shopper(mut shop: ShopScreen, mut stage: engine.Stage, profile: save.Profile, hero_index: u64) {
+fn ShopScreen.select_shopper(mut shop: ShopScreen, stage: engine.Stage, profile: save.Profile, hero_index: u64) {
     shop.shopper = hero_index
     let name: view str = profile.heroes[hero_index].name
     let budget = shop.budget[hero_index]
@@ -91,14 +86,12 @@ fn ShopScreen.select_shopper(mut shop: ShopScreen, mut stage: engine.Stage, prof
         else if budget > 0 { "À toi, $name ! Tu peux dépenser ${coins_label(budget)}." }
         else { "$name, tu as déjà tout dépensé pour aujourd'hui !" }
     shop.say(stage, line, MOOD_WELCOMING)
-    shop.draw(mut stage, profile)
 }
 
-priv fn ShopScreen.select_aisle(mut shop: ShopScreen, mut stage: engine.Stage, profile: save.Profile, aisle: i32) {
+priv fn ShopScreen.select_aisle(mut shop: ShopScreen, profile: save.Profile, aisle: i32) {
     shop.aisle = aisle
     shop.search = ""
-    shop.list.scroll = 0.0
-    shop.draw(mut stage, profile)
+    shop.list = lay_out_items(profile, shop.items_in_aisle(profile), shop.kind)
 }
 
 // Buys, crafts or puts on an item for the hero whose turn it is.
@@ -107,35 +100,26 @@ fn ShopScreen.take_item(mut shop: ShopScreen, mut stage: engine.Stage, mut profi
     let .Some(action) = profile.take_item(item_index, shop.shopper, mut budget) else { return }
     shop.budget[shop.shopper] = budget
     let item: view content.Item = profile.items[item_index.to_u64()]
-    shop.changed_stock = match action {
-        .Craft => .Some(.Wood)
-        .Equip => .None
-        _ => if item.slot == .Nails { .Some(.Nails) } else { .Some(.Gold) }
+    shop.last_change = match action {
+        .Craft => .Some(StockChange { stock: .Wood, at: stage.clock })
+        .Buy => .Some(StockChange { stock: if item.slot == .Nails { .Nails } else { .Gold }, at: stage.clock })
+        _ => .None
     }
     shop.say(stage, thanks(action, item, profile.heroes[shop.shopper].name), MOOD_DELIGHTED)
     stage.play_sound(.Coin)
     stage.commands.push(.Save)
-    shop.draw(mut stage, profile)
 }
 
 // ---------- every frame
 
 pub fn ShopScreen.update(mut shop: ShopScreen, mut stage: engine.Stage, profile: save.Profile) {
     if stage.input.pressed[engine.KEY_ESCAPE] { return shop.close(mut stage) }
-    let merchant = stage.slot(shop.merchant)
-    let speech_seconds = (stage.frame_count - shop.speech_start).to_f64() / 60.0
-    stage.sprites[merchant].frame = systems.talk_frame(shop.mood, speech_seconds, shop.talk_seconds)
-    if shop.kind == .Workshop {
-        // Plume, the cloud, floats: up and down in 2.4 seconds.
-        stage.sprites[merchant].y = 227.0 - 4.0 * (1.0 - (stage.frame_count.to_f64() / 60.0 / 2.4 * 6.2831853).cos())
-        return
-    }
-    stage.set_visible(shop.caret, !core.blinks(stage.frame_count.to_f64() * engine.FRAME_MS, CARET_BLINK_MS))
-    shop.update_search(mut stage, profile)
-    shop.list.update(mut stage)
+    if shop.kind == .Workshop { return }
+    shop.update_search(stage, profile)
+    shop.list.update(stage.input)
 }
 
-priv fn ShopScreen.update_search(mut shop: ShopScreen, mut stage: engine.Stage, profile: save.Profile) {
+priv fn ShopScreen.update_search(mut shop: ShopScreen, stage: engine.Stage, profile: save.Profile) {
     let search = shop.search.clone()
     if !stage.type_into(mut search, LONGEST_SEARCH) { return }
     shop.search = move search
@@ -145,8 +129,7 @@ priv fn ShopScreen.update_search(mut shop: ShopScreen, mut stage: engine.Stage, 
     else if count > 0 { shop.say(stage, "Voilà ce que j'ai pour « $words » !", MOOD_SEARCHING) }
     else { shop.say(stage, "Je n'ai pas de « $words », mais regardez mes autres trésors !", MOOD_SORRY) }
     if words != "" { shop.aisle = 0 }
-    shop.list.scroll = 0.0
-    shop.draw(mut stage, profile)
+    shop.list = lay_out_items(profile, shop.items_in_aisle(profile), .Market)
 }
 
 // ---------- aisles
@@ -192,7 +175,7 @@ priv fn ShopScreen.say(mut shop: ShopScreen, stage: engine.Stage, line: str, moo
     shop.mood = mood
     if shop.speech == line { return }
     shop.speech = line.clone()
-    shop.speech_start = stage.frame_count
+    shop.speech_start = stage.clock
     shop.talk_seconds = core.speech_seconds(line)
 }
 

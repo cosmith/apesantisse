@@ -38,8 +38,10 @@ pub fn Canvas.draw_title(mut canvas: Canvas, place: Sprite, text: str, size: f64
 pub fn Canvas.draw_title_in(mut canvas: Canvas, group: Group, place: Sprite, text: str, size: f64, color: u32) {
     canvas.items.push(CanvasItem { picture: group.holding(place), transform: compose(group.transform, local_transform(place)), title: .Some(Title { text: text.clone(), size, color }) })
 }
-// How large words and titles are, to place something next to them.
+// How large words are, to place something next to them.
 pub fn text_box(text: str, style: TextStyle) -> (f64, f64) { text_size(wrap_lines(core.french_spacing(text), style), style) }
+// The scale of words or of a title that must not be wider than `room`.
+pub fn scale_to_fit(width: f64, room: f64) -> f64 { if width > room { room / width } else { 1.0 } }
 
 priv fn Group.holding(group: Group, picture: Sprite) -> Sprite { Sprite { depth: group.depth, pinned: group.pinned, covers_screen: group.covers_screen, clipped: group.clipped, ..picture } }
 priv fn laid_out(text: str, style: TextStyle) -> TextBlock {

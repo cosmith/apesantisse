@@ -17,7 +17,6 @@ const LANDING_GAP: f64 = 85.0
 const TRIP_LIMIT_MS: f64 = 12000.0
 // The prompt stays below the team banner.
 const PROMPT_TOP_LIMIT: f64 = 150.0
-const FULLSCREEN_SWITCH_MS: f64 = 350.0
 
 pub struct MapScreen {
     clouds: [MapCloud; 2] = [MapCloud {}, MapCloud {}]
@@ -33,7 +32,7 @@ pub struct MapScreen {
     trip: Trip = Trip {}
     // A world was chosen: nothing else can happen.
     is_leaving: bool = false
-    settings: SettingsWindow = SettingsWindow {}
+    settings: SettingsWindow = .Closed
 }
 
 // A trip to the point that was clicked. Any movement key stops it.
@@ -83,28 +82,22 @@ fn place_position(place: content.Place) -> (f64, f64) { (place.x / 100.0 * MAP_W
 
 // ---------- events
 
-pub fn MapScreen.handle(mut map: MapScreen, mut stage: engine.Stage, profile: save.Profile, shop: ShopScreen, event: events.Event) {
+pub fn MapScreen.handle(mut map: MapScreen, mut stage: engine.Stage, shop: ShopScreen, event: events.Event) {
     match event {
         .TravelTo { x, y } => if !map.is_leaving && !map.is_blocked(stage, shop) { map.trip = Trip { is_active: true, x, y } }
-        .OpenSettings => map.open_settings(mut stage, profile, shop)
-        .CloseSettings => map.settings.close(mut stage)
-        .ToggleMusic => {
-            stage.toggle_music()
-            // Drawn again, for the button's new words.
-            map.open_settings(mut stage, profile, shop)
-        }
-        // Drawn again too, once the switch is over.
-        .ToggleFullscreen => if map.settings.is_open() { stage.after(FULLSCREEN_SWITCH_MS, .OpenSettings) }
+        .OpenSettings => map.open_settings(shop)
+        .CloseSettings => map.settings = .Closed
+        .ToggleMusic => stage.toggle_music()
         _ => {}
     }
 }
 
-priv fn MapScreen.open_settings(mut map: MapScreen, mut stage: engine.Stage, profile: save.Profile, shop: ShopScreen) {
-    if !map.is_leaving && !shop.opened { map.settings.open(mut stage, profile) }
+priv fn MapScreen.open_settings(mut map: MapScreen, shop: ShopScreen) {
+    if !map.is_leaving && !shop.opened { map.settings = .Open }
 }
 
 // A window is open over the map.
-priv fn MapScreen.is_blocked(map: MapScreen, stage: engine.Stage, shop: ShopScreen) -> bool { shop.opened || map.settings.is_open() }
+priv fn MapScreen.is_blocked(map: MapScreen, stage: engine.Stage, shop: ShopScreen) -> bool { shop.opened || map.settings == .Open }
 
 // ---------- every frame
 
@@ -120,15 +113,15 @@ pub fn MapScreen.update(mut map: MapScreen, mut stage: engine.Stage, mut profile
 }
 
 priv fn MapScreen.read_keys(mut map: MapScreen, mut stage: engine.Stage, mut profile: save.Profile, mut shop: ShopScreen, catalog: content.Catalog) {
-    if map.settings.is_open() {
-        if stage.input.pressed[engine.KEY_ESCAPE] { map.settings.close(mut stage) }
+    if map.settings == .Open {
+        if stage.input.pressed[engine.KEY_ESCAPE] { map.settings = .Closed }
         return
     }
     if shop.opened { return }
     if stage.input.pressed[engine.KEY_TAB] || stage.input.pressed[engine.KEY_ENTER] || stage.input.pressed[engine.KEY_SPACE] { map.enter_place(mut stage, mut profile, mut shop, catalog) }
     else if stage.input.pressed[engine.KEY_B] { shop.open(mut stage, profile, "", .Market) }
     else if stage.input.pressed[engine.KEY_C] { shop.open(mut stage, profile, "", .Workshop) }
-    else if stage.input.pressed[engine.KEY_ESCAPE] { map.open_settings(mut stage, profile, shop) }
+    else if stage.input.pressed[engine.KEY_ESCAPE] { map.open_settings(shop) }
 }
 
 priv fn MapScreen.update_clouds(mut map: MapScreen, mut stage: engine.Stage, is_blocked: bool) {

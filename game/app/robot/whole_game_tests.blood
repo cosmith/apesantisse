@@ -28,7 +28,7 @@ test "the robot finishes the ten worlds" {
 // Each hero in turn buys all he can afford.
 fn buy_what_we_can(mut game: Game) {
     for i in 0..2u64 {
-        game.shop.select_shopper(mut game.stage, game.profile, i)
+        game.shop.select_shopper(game.stage, game.profile, i)
         for item in game.shop.items_in_aisle(game.profile) {
             let (offer, affordable) = game.profile.offer(item, i, game.shop.budget[i])
             if affordable && offer == .Buy { game.shop.take_item(mut game.stage, mut game.profile, item) }

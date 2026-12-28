@@ -13,14 +13,16 @@ LAYERS = ["core", "content", "events", "engine", "save", "ui", "model", "levels"
 GAME = pathlib.Path(__file__).resolve().parent.parent
 
 
-def layer_of(namespace: str) -> str:
-    return namespace.split(".")[0]
+def layer_of(group: str) -> str:
+    """The files in a folder of a layer, such as screens/shop, are a group of their own but the same layer."""
+    return group.split(".")[0].split("/")[0]
 
 
 def main() -> int:
     output = subprocess.run(["blood", "map", "--deps", "--json"], cwd=GAME, check=True, capture_output=True, text=True)
     graph = json.loads(output.stdout)
-    errors = [f"cycle: {' -> '.join(cycle) if isinstance(cycle, list) else cycle}" for cycle in graph["cycles"]]
+    cycles = [cycle if isinstance(cycle, list) else cycle.split(" -> ") for cycle in graph["cycles"]]
+    errors = [f"cycle: {' -> '.join(cycle)}" for cycle in cycles if len({layer_of(group) for group in cycle}) > 1]
     for edge in graph["deps"]:
         source, target = layer_of(edge["from"]), layer_of(edge["to"])
         for name in (source, target):

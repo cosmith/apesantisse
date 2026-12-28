@@ -1,0 +1,150 @@
+// The items of the shop, four cards to a row, each with its button: buy, craft, put on…
+namespace screens
+
+const CARDS_PER_ROW: u64 = 4
+const CARD_GAP: f64 = 16.0
+const WIDE_CARD_W: f64 = 321.0
+// Narrower, to leave room for the scroll bar.
+const NARROW_CARD_W: f64 = 312.0
+const CARD_BUTTON_H: f64 = 56.0
+const NAME_LINE_H: f64 = 27.0
+// The kind of item, under its name.
+const SLOT_LABEL_H: f64 = 26.0
+const EFFECT_LINE_H: f64 = 24.4
+const MISSING_COLOR: u32 = 0xffb3bd
+
+// The spaces inside a card. The workshop's are smaller, so that they all fit without scrolling.
+@derive(Copy) struct CardLayout { first_row_y: f64, top: f64, side: f64, bottom: f64, gap: f64, medal: f64, medal_scale: f64, icon: f64 }
+const MARKET_CARD: CardLayout = CardLayout { first_row_y: 382.0, top: 19.0, side: 21.0, bottom: 20.0, gap: 8.0, medal: 90.0, medal_scale: 1.0, icon: 72.0 }
+const WORKSHOP_CARD: CardLayout = CardLayout { first_row_y: 364.0, top: 16.0, side: 20.0, bottom: 18.0, gap: 5.0, medal: 78.0, medal_scale: 0.863, icon: 64.0 }
+
+// ---------- sizes
+
+// Puts the items in rows, from the top of the list.
+fn lay_out_items(profile: save.Profile, items: Vec<i32>, kind: content.ShopKind) -> ItemList {
+    if kind == .Workshop { return lay_out_rows(profile, items, WIDE_CARD_W, WORKSHOP_CARD) }
+    let list = lay_out_rows(profile, items, WIDE_CARD_W, MARKET_CARD)
+    if list.content_h() > LIST_H { lay_out_rows(profile, items, NARROW_CARD_W, MARKET_CARD) } else { list }
+}
+priv fn lay_out_rows(profile: save.Profile, items: Vec<i32>, card_w: f64, layout: CardLayout) -> ItemList {
+    let rows: Vec<CardRow> = []
+    let y = layout.first_row_y
+    for row in 0..(items.len() + CARDS_PER_ROW - 1) / CARDS_PER_ROW {
+        let row_items = items.slice(row * CARDS_PER_ROW, std.num.min((row + 1) * CARDS_PER_ROW, items.len()))
+        let h = row_height(profile, row_items, card_w, layout)
+        rows.push(CardRow { items: move row_items, y, h })
+        y += h + CARD_GAP
+    }
+    ItemList { rows: move rows, card_w, layout }
+}
+// That of its tallest card.
+priv fn row_height(profile: save.Profile, items: Vec<i32>, card_w: f64, layout: CardLayout) -> f64 {
+    let head_h = layout.medal
+    // At least two lines.
+    let effect_h = 2.0 * EFFECT_LINE_H
+    for item_index in items {
+        let item: view content.Item = profile.items[item_index.to_u64()]
+        head_h = core.max2(head_h, name_height(item, card_w, layout) + SLOT_LABEL_H)
+        effect_h = core.max2(effect_h, effect_height(item, card_w, layout))
+    }
+    (layout.top + head_h + layout.gap + effect_h + layout.gap + CARD_BUTTON_H + layout.bottom + 2.0).ceil()
+}
+
+priv fn name_style(card_w: f64, layout: CardLayout) -> engine.TextStyle {
+    engine.TextStyle { weight: .ExtraBold, size: 25.0, color: content.WHITE, wrap_width: card_w - 2.0 * layout.side - layout.medal - 14.0, align: .Left, page_metrics: true }.with_line_height(1.08)
+}
+priv fn effect_style(card_w: f64, layout: CardLayout) -> engine.TextStyle {
+    engine.TextStyle { weight: .Medium, size: 20.0, color: 0xebe5ff, wrap_width: card_w - 2.0 * layout.side - 2.0, align: .Left, page_metrics: true }.with_line_height(1.22)
+}
+
+priv fn name_height(item: content.Item, card_w: f64, layout: CardLayout) -> f64 {
+    engine.wrap_lines(core.french_spacing(item.name), name_style(card_w, layout)).len().to_f64() * NAME_LINE_H
+}
+priv fn effect_height(item: content.Item, card_w: f64, layout: CardLayout) -> f64 {
+    engine.wrap_lines(core.french_spacing(save.item_effect(item)), effect_style(card_w, layout)).len().to_f64() * EFFECT_LINE_H
+}
+
+// ---------- the cards
+
+fn ShopScreen.draw_items(shop: ShopScreen, stage: engine.Stage, mut canvas: engine.Canvas, window: engine.Group, profile: save.Profile) {
+    let list: view ItemList = shop.list
+    if list.rows.len() == 0 {
+        let style = engine.TextStyle { weight: .Medium, size: 26.0, color: content.LILAC, page_metrics: true }
+        return canvas.write_in(window, engine.Sprite { x: SHOP_X + SHOP_W / 2.0, y: list.layout.first_row_y + 75.0 }, "Rien ici… Essayez un autre mot !", style)
+    }
+    for row in list.rows {
+        if !list.is_in_view(row) { continue }
+        for column in 0..row.items.len() {
+            let area = core.Rect { x: SHOP_X + column.to_f64() * (list.card_w + CARD_GAP), y: row.y - list.scroll, w: list.card_w, h: row.h }
+            shop.draw_card(stage, mut canvas, profile, row.items[column], area)
+        }
+    }
+    if shop.kind == .Market { list.draw_scroll_bar(stage, mut canvas, window) }
+}
+
+priv fn ShopScreen.draw_card(shop: ShopScreen, stage: engine.Stage, mut canvas: engine.Canvas, profile: save.Profile, item_index: i32, area: core.Rect) {
+    let layout = shop.list.layout
+    let item: view content.Item = profile.items[item_index.to_u64()]
+    let (action, is_possible) = profile.offer(item_index, shop.shopper, shop.budget[shop.shopper])
+    let is_owned = action == .Worn || action == .InBag
+    // Only the market's cards scroll, and disappear outside the list.
+    let card = engine.group(engine.Sprite { x: area.x + area.w / 2.0, y: area.y + area.h / 2.0, depth: SHOP_DEPTH, pinned: true, clipped: shop.kind == .Market })
+    canvas.draw_in(card, engine.Sprite { texture: stage.clay(if is_owned { "fiche_eau" } else { "fiche_roule" }, area.w, area.h) })
+    canvas.draw_card_content(stage, card, item, area, layout)
+
+    let event = events.Event.TakeItem(item_index)
+    let button_w = area.w - 2.0 * layout.side - 2.0
+    let still = engine.Sprite { y: area.h / 2.0 - layout.bottom - 1.0 - CARD_BUTTON_H / 2.0 }
+    let button = card.group(if is_possible { stage.pressable(still, event, SHOP_HOVER) } else { still })
+    let piece = if is_owned { "plaque_eau" } else if !is_possible { "bouton_gris" } else if action == .Equip { "bouton_eau" } else { "bouton_or" }
+    let text_color: u32 = if is_owned { content.WATER } else if is_possible { content.INK } else { 0xefe8ff }
+    let icon_alpha = if is_possible || is_owned { 1.0 } else { 0.8 }
+    canvas.draw_in(button, engine.Sprite { texture: stage.clay(piece, button_w, CARD_BUTTON_H) })
+    canvas.draw_line(stage, button, 0.0, 0.0, shop.offer_label(profile, item, action, text_color, icon_alpha), 7.0, .Middle)
+    if is_possible { canvas.add_click_area(button, button_w, CARD_BUTTON_H, event) }
+}
+
+// The icon on its medal, the name, the kind of item and what it does. Placed from the middle of the card.
+priv fn engine.Canvas.draw_card_content(mut canvas: engine.Canvas, stage: engine.Stage, card: engine.Group, item: content.Item, area: core.Rect, layout: CardLayout) {
+    let left = -area.w / 2.0 + layout.side + 1.0
+    let top = -area.h / 2.0 + layout.top + 1.0
+    let name_h = name_height(item, area.w, layout)
+    let head_h = core.max2(layout.medal, name_h + SLOT_LABEL_H)
+    let medal = engine.Sprite { x: left + layout.medal / 2.0, y: top + head_h / 2.0, scale_x: layout.medal_scale, scale_y: layout.medal_scale, texture: stage.picture("pate_medaillon") }
+    canvas.draw_in(card, medal)
+    // Icons are 128 pixels wide.
+    canvas.draw_in(card, engine.Sprite { x: medal.x, y: medal.y, scale_x: layout.icon / 128.0, scale_y: layout.icon / 128.0, ..stage.icon_at(item.icon) })
+    let text_x = left + layout.medal + 12.0
+    let text_top = medal.y - (name_h + SLOT_LABEL_H) / 2.0
+    canvas.write_in(card, engine.Sprite { x: text_x, y: text_top + name_h / 2.0, origin_x: 0.0 }, item.name, name_style(area.w, layout))
+    canvas.write_in(card, engine.Sprite { x: text_x, y: text_top + name_h + 14.0, origin_x: 0.0 }, save.slot_label(item.slot), engine.TextStyle { weight: .Medium, size: 18.0, color: content.LILAC, page_metrics: true })
+    let effect_y = top + head_h + layout.gap + effect_height(item, area.w, layout) / 2.0
+    canvas.write_in(card, engine.Sprite { x: left, y: effect_y, origin_x: 0.0 }, save.item_effect(item), effect_style(area.w, layout))
+}
+
+// The words of a card's button. A price the hero cannot pay is in red.
+priv fn ShopScreen.offer_label(shop: ShopScreen, profile: save.Profile, item: content.Item, action: save.Offer, color: u32, icon_alpha: f64) -> Vec<ui.Inline> {
+    let label: Vec<ui.Inline> = [ui.text_inline(offer_verb(action), .Bold, 23.0, color)]
+    if action == .Craft {
+        push_price(mut label, WOOD_ICON, item.wood, profile.wood, color, icon_alpha)
+        push_price(mut label, NAIL_ICON, item.nails, profile.nails, color, icon_alpha)
+    }
+    if action == .Buy { push_price(mut label, COIN_ICON, item.price, shop.budget[shop.shopper], color, icon_alpha) }
+    label
+}
+
+priv fn offer_verb(action: save.Offer) -> str {
+    match action {
+        .Craft => "Fabriquer"
+        .Buy => "Acheter"
+        .Equip => "Équiper"
+        .Worn => "Équipé"
+        .InBag => "Dans le sac"
+        .Full => "Sac plein (${content.BAG_POTIONS})"
+    }
+}
+
+priv fn push_price(mut label: Vec<ui.Inline>, icon: i32, price: i32, owned: i32, color: u32, icon_alpha: f64) {
+    label.push(ui.Inline { alpha: icon_alpha, ..ui.icon_inline(icon, 34.0) })
+    label.push(ui.text_inline("$price", .Bold, 23.0, if owned < price { MISSING_COLOR } else { color }))
+}

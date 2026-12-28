@@ -31,7 +31,11 @@ pub fn engine.Canvas.add_click_area(mut canvas: engine.Canvas, group: engine.Gro
 pub fn engine.Canvas.draw_blocking_veil(mut canvas: engine.Canvas, alpha: f64, depth: f64) {
     let veil = night_veil(alpha, depth)
     canvas.draw(veil)
-    canvas.click_areas.push(engine.ClickArea { group: engine.group(veil), w: 1.0, h: 1.0, blocks_clicks: true })
+    canvas.block_clicks_behind(engine.group(veil), 1.0, 1.0)
+}
+// Nothing behind this part of the picture answers clicks.
+pub fn engine.Canvas.block_clicks_behind(mut canvas: engine.Canvas, group: engine.Group, w: f64, h: f64) {
+    canvas.click_areas.push(engine.ClickArea { group, w, h, blocks_clicks: true })
 }
 // What a button does under the mouse: how much it grows, and how far it turns, in degrees.
 @derive(Copy) pub struct HoverLook { scale: f64 = 1.06, turn: f64 = 0.0 }
@@ -90,8 +94,6 @@ priv fn engine.Stage.is_mouse_in(stage: engine.Stage, area: engine.ClickArea) ->
 pub fn engine.Stage.add_click_area(mut stage: engine.Stage, id: events.Handle, w: f64, h: f64, event: events.Event) {
     stage.pointer.buttons.push(engine.Button { id, w, h, event, hover_scale: 1.0 })
 }
-// For a sprite one pixel wide stretched over the screen: nothing behind it answers clicks any more.
-pub fn engine.Stage.block_clicks_below(mut stage: engine.Stage, id: events.Handle) { stage.pointer.buttons.push(engine.Button { id, w: 1.0, h: 1.0, blocks_clicks: true }) }
 
 // Finds the button under the mouse, moves it, and raises its event when it is clicked.
 pub fn engine.Stage.update_pointer(mut stage: engine.Stage) {

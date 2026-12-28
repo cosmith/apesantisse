@@ -22,6 +22,25 @@ fn engine.Stage.spawn_fullscreen_button(mut stage: engine.Stage) {
     let _ = stage.spawn_line_button(engine.SCREEN_W - 27.0, engine.SCREEN_H - 27.0 - 28.0, .Right, [ui.text_inline("Plein écran", .Bold, 23.4, content.INK)], 56.0, 28.0, "bouton_lilas", 5.0, .ToggleFullscreen)
 }
 
+// The game's title and its shadow, on the canvas.
+fn engine.Canvas.draw_logo(mut canvas: engine.Canvas, stage: engine.Stage, y: f64, scale: f64) {
+    let logo = engine.group(engine.Sprite { x: engine.CENTER_X, y, scale_x: scale, scale_y: scale, pinned: true })
+    let texture = stage.picture("logo")
+    // Three faint copies, lower and lower, make a soft shadow.
+    for shadow_y in [4.0f64, 9.0, 14.0] { canvas.draw_in(logo, engine.Sprite { texture, y: shadow_y, solid: true, tint: content.INK, alpha: 0.09 }) }
+    canvas.draw_in(logo, engine.Sprite { texture })
+}
+
+fn engine.Canvas.draw_fullscreen_button(mut canvas: engine.Canvas, stage: engine.Stage) {
+    let look = ui.LineButtonLook { h: 56.0, padding: 28.0, depth: 0.0, align: .Right }
+    let _ = canvas.draw_line_button(stage, engine.SCREEN_W - 27.0, engine.SCREEN_H - 55.0, [ui.text_inline("Plein écran", .Bold, 23.4, content.INK)], "bouton_lilas", look, .ToggleFullscreen)
+}
+
+// The blinking line where the next letter goes. The scale of `place` is its size.
+fn engine.Canvas.draw_caret(mut canvas: engine.Canvas, stage: engine.Stage, group: engine.Group, place: engine.Sprite) {
+    if !core.blinks(stage.clock, CARET_BLINK_MS) { canvas.draw_in(group, engine.Sprite { texture: engine.Texture { kind: .White }, tint: content.INK, ..place }) }
+}
+
 // ---------- story and ending
 
 // Puts the heroes' names in the place of {p1} and {p2}.

@@ -1,0 +1,61 @@
+// The market's list of items: it scrolls with the wheel, or with the scroll bar on its right.
+namespace screens
+
+const LIST_TOP: f64 = 368.0
+const LIST_H: f64 = SHOP_BOTTOM - LIST_TOP
+// Cards fade at its top and bottom, and do not answer clicks outside.
+const LIST_CLIP: core.Rect = core.Rect { x: SHOP_X - 30.0, y: LIST_TOP, w: SHOP_W + 44.0, h: LIST_H }
+const WHEEL_STEP: f64 = 90.0
+const SHORTEST_THUMB: f64 = 90.0
+// Where the mouse can take the scroll bar.
+const SCROLL_BAR: core.Rect = core.Rect { x: 1770.0, y: LIST_TOP, w: 56.0, h: LIST_H }
+// The clay of a card goes a little past its sides.
+const CARD_OVERFLOW: f64 = 40.0
+
+// Laid out once for each choice of items, because measuring all the texts takes time.
+struct ItemList {
+    rows: Vec<CardRow> = []
+    card_w: f64 = WIDE_CARD_W
+    layout: CardLayout = MARKET_CARD
+    scroll: f64 = 0.0
+    // How far below the top of the scroll bar's thumb the mouse holds it.
+    grab: Option<f64> = .None
+}
+
+// Ranks of items, and where their row is when the list is not scrolled.
+struct CardRow { items: Vec<i32>, y: f64, h: f64 }
+
+fn ItemList.update(mut list: ItemList, input: engine.Input) {
+    let limit = list.scroll_limit()
+    if !input.held { list.grab = .None }
+    if limit == 0.0 { return }
+    let thumb_h = list.thumb_h()
+    if input.clicked && core.contains(SCROLL_BAR, input.x, input.y) {
+        let below_top = input.y - list.thumb_top()
+        list.grab = .Some(if below_top >= 0.0 && below_top <= thumb_h { below_top } else { thumb_h / 2.0 })
+    }
+    let scroll = if list.grab is .Some(grab) { (input.y - grab - LIST_TOP) / (LIST_H - thumb_h) * limit } else { list.scroll - input.wheel * WHEEL_STEP }
+    list.scroll = core.clamp(scroll, 0.0, limit)
+}
+
+fn ItemList.draw_scroll_bar(list: ItemList, stage: engine.Stage, mut canvas: engine.Canvas, window: engine.Group) {
+    if list.scroll_limit() == 0.0 { return }
+    let h = list.thumb_h()
+    canvas.draw_in(window, engine.Sprite { texture: stage.clay("ascenseur", 88.0, h), x: 1798.0, y: list.thumb_top() + h / 2.0, cropped: true, crop_x: 26.0, crop_w: 36.0, crop_h: h.ceil() })
+}
+
+fn ItemList.is_in_view(list: ItemList, row: CardRow) -> bool {
+    let y = row.y - list.scroll
+    y + row.h + CARD_OVERFLOW > LIST_TOP && y - CARD_OVERFLOW < SHOP_BOTTOM
+}
+
+// The height of all the rows together.
+fn ItemList.content_h(list: ItemList) -> f64 {
+    if list.rows.len() == 0 { return 0.0 }
+    let last: view CardRow = list.rows[list.rows.len() - 1]
+    last.y + last.h - LIST_TOP + 46.0
+}
+priv fn ItemList.scroll_limit(list: ItemList) -> f64 { core.max2(0.0, list.content_h() - LIST_H) }
+priv fn ItemList.thumb_h(list: ItemList) -> f64 { core.max2(SHORTEST_THUMB, LIST_H * LIST_H / core.max2(1.0, list.content_h())) }
+// Only when the list can scroll.
+priv fn ItemList.thumb_top(list: ItemList) -> f64 { LIST_TOP + list.scroll / list.scroll_limit() * (LIST_H - list.thumb_h()) }
