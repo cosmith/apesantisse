@@ -42,6 +42,7 @@ pub fn model.Level.draw(level: model.Level, stage: engine.Stage, mut canvas: eng
     level.draw_backdrops(stage, mut canvas)
     level.draw_grounds(stage, catalog, mut canvas)
     level.draw_patrolling_rocks(stage, catalog, mut canvas)
+    level.draw_build_sites(stage, profile, mut canvas)
     level.draw_breakables(stage, mut canvas)
     level.draw_chests(stage, mut canvas)
     level.draw_levers(stage, mut canvas)
@@ -86,11 +87,6 @@ priv fn model.Level.sync_sprites(mut level: model.Level, mut stage: engine.Stage
         level.boss.y = level.boss.body.center_y()
         stage.move_to(level.boss.id, level.boss.x, level.boss.y)
     }
-    for site in level.sites {
-        if site.kind != .Boat { continue }
-        let deck = level.movers[level.boats[site.boat].mover].rect
-        for id in site.sprites { stage.move_to(id, deck.x + deck.w / 2.0, stage.sprite(id).y) }
-    }
-    level.hold_mast_logs(mut stage)
+    level.hold_mast_logs(stage)
     level.update_name_plates(mut stage)
 }

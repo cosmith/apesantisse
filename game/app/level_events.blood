@@ -5,10 +5,7 @@ fn Game.handle_level_event(mut game: Game, event: events.Event) {
     match event {
         // the heroes and what they find
         .Slash { index, side } => game.level.spawn_slash(mut game.stage, index, side)
-        .Bounce(id) => game.stage.tween(engine.Tween { target: id, from_scale_y: 1.55, scale_y: 1.3, duration: 260.0, easing: .BounceOut })
         .RespawnFlightPotion(spot) => game.respawn_flight_potion(spot)
-        .PlaceSlice { site, slice } => game.level.place_slice(mut game.stage, site, slice)
-        .MastRaised(site) => game.level.mast_raised(mut game.stage, mut game.profile, site)
 
         // the boss
         .Lightning(x) => game.level.strike_lightning(mut game.stage, game.profile, game.catalog, x)

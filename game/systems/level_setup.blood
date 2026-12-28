@@ -36,10 +36,10 @@ priv fn model.Level.spawn_scenery(mut level: model.Level, mut stage: engine.Stag
     for plan in level.plan.movers.clone() { level.place_patrolling_rock(plan) }
     for rect in level.plan.cliffs.clone() { level.place_cliff(rect) }
     for spot in level.plan.trees.clone() { level.place_breakable(stage, .Tree, spot) }
-    for plan in level.plan.bridges.clone() { level.spawn_bridge_site(mut stage, profile, catalog, plan) }
-    for plan in level.plan.boats.clone() { level.spawn_boat_site(mut stage, profile, plan) }
-    for plan in level.plan.springboards.clone() { level.spawn_springboard_site(mut stage, profile, plan) }
-    for plan in level.plan.campfires.clone() { level.spawn_campfire_site(mut stage, profile, plan) }
+    for plan in level.plan.bridges.clone() { level.place_bridge_site(mut stage, catalog, plan) }
+    for plan in level.plan.boats.clone() { level.place_boat_site(mut stage, plan) }
+    for plan in level.plan.springboards.clone() { level.place_springboard_site(plan) }
+    for plan in level.plan.campfires.clone() { level.place_campfire_site(plan) }
     for spot in level.plan.crates.clone() { level.place_breakable(stage, .Crate, spot) }
     for spot in level.plan.chests.clone() { level.place_chest(stage, spot) }
     level.place_levers(stage)

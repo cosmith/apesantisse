@@ -4,7 +4,7 @@ namespace systems
 pub const MUSHROOM_CAP_H: f64 = 186.0  // from the foot of a mushroom to the top of its cap
 const BOUNCE_SPEED: f64 = 1180.0
 const HIGH_BOUNCE_SPEED: f64 = 1330.0
-const SQUASH_MS: f64 = 520.0
+const CAP_SQUASH_MS: f64 = 520.0
 
 fn model.Level.update_mushroom(mut level: model.Level, mut stage: engine.Stage, mushroom_index: u64) {
     let mushroom = level.mushrooms[mushroom_index]
@@ -29,7 +29,7 @@ fn model.Level.update_mushroom(mut level: model.Level, mut stage: engine.Stage, 
 fn model.Level.draw_mushrooms(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
     for mushroom in level.mushrooms {
         if stage.is_far_off_screen(mushroom.x) { continue }
-        let height = if mushroom.squashed_at is .Some(at) { core.lerp(0.72, 1.0, engine.progress(stage.now - at, SQUASH_MS, .BackOut)) } else { 1.0 }
+        let height = if mushroom.squashed_at is .Some(at) { core.lerp(0.72, 1.0, engine.progress(stage.now - at, CAP_SQUASH_MS, .BackOut)) } else { 1.0 }
         canvas.draw(engine.Sprite { x: mushroom.x, y: mushroom.y + 6.0, scale_y: GADGET_SCALE * height, depth: 6.0, ..stage.gadget_picture("monde_champignon") })
     }
 }

@@ -95,7 +95,7 @@ priv fn model.Level.animate_hero(mut level: model.Level, mut stage: engine.Stage
 priv fn model.Level.animate_standing_hero(mut level: model.Level, mut stage: engine.Stage, i: u64) {
     let site = level.heroes[i].working_on
     if site >= 0 {
-        if level.sites[site.to_u64()].building { return level.loop_pose(mut stage, i, .Hammer) }
+        if level.sites[site.to_u64()].is_building() { return level.loop_pose(mut stage, i, .Hammer) }
         level.heroes[i].working_on = -1
     }
     let since_landing = stage.now - level.heroes[i].landed_at

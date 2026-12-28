@@ -2,50 +2,39 @@
 namespace systems
 
 const SPRINGBOARD_SPEED: f64 = 1290.0
+const SPRINGBOARD_READY_MS: f64 = 450.0    // once built
+const BOUNCE_AGAIN_MS: f64 = 500.0
 const CAMPFIRE_HEAL_MS: f64 = 1000.0
 const CAMPFIRE_HEAL_HP: f64 = 2.0
 const CAMPFIRE_EMBER_MS: f64 = 260.0
 const CAMPFIRE_ORANGE: u32 = 0xffa040
 const EMBER_ORANGE: u32 = 0xff8a3a
 
-fn model.Level.spawn_springboard_site(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, plan: model.SitePlan) {
-    let site = model.BuildSite {
-        kind: .Springboard,
-        sign_x: plan.sign_x,
-        x: plan.x,
-        y: plan.y,
-        wood: content.SPRINGBOARD_WOOD,
-        nails: content.SPRINGBOARD_NAILS,
-    }
-    level.spawn_small_site(mut stage, profile, site, "tremplin", 1.3)
+fn model.Level.place_springboard_site(mut level: model.Level, plan: model.SitePlan) {
+    let structure = model.Structure.Springboard { bounced_at: [.None, .None] }
+    level.sites.push(model.BuildSite { structure, sign_x: plan.sign_x, x: plan.x, y: plan.y, wood: content.SPRINGBOARD_WOOD, nails: content.SPRINGBOARD_NAILS })
 }
-fn model.Level.spawn_campfire_site(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, plan: model.SitePlan) {
-    let glow = stage.spawn_glow(plan.x, plan.y - 50.0, CAMPFIRE_ORANGE, 1.1, 0.0, DEPTH_GLOW)
-    let site = model.BuildSite { kind: .Campfire, sign_x: plan.sign_x, x: plan.x, y: plan.y, wood: content.CAMPFIRE_WOOD, glow }
-    level.spawn_small_site(mut stage, profile, site, "feu", 1.1)
-}
-priv fn model.Level.spawn_small_site(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, new_site: model.BuildSite, icon: str, scale: f64) {
-    let site = new_site
-    let base = engine.Sprite { x: site.x, y: site.y + 14.0, origin_y: 0.92, scale_x: scale, scale_y: scale, ..stage.icon(icon) }
-    site.ghosts[0] = stage.spawn_ghost(engine.Sprite { depth: 6.4, ..base })
-    site.sprites[0] = stage.spawn(engine.Sprite { depth: 6.5, visible: false, ..base })
-    let _ = level.spawn_sign(mut stage, profile, site)
+fn model.Level.place_campfire_site(mut level: model.Level, plan: model.SitePlan) {
+    let structure = model.Structure.Campfire { next_ember_at: 0.0, next_heal_at: 0.0 }
+    level.sites.push(model.BuildSite { structure, sign_x: plan.sign_x, x: plan.x, y: plan.y, wood: content.CAMPFIRE_WOOD })
 }
 
 // Whoever lands on the springboard flies up.
 fn model.Level.update_springboard(mut level: model.Level, mut stage: engine.Stage, site_index: u64) {
     let site = level.sites[site_index]
+    let .Springboard { bounced_at } = site.structure else { return }
+    let .Some(built_at) = site.built_at() else { return }
     for i in 0..2u64 {
-        if stage.now < site.bounce_ready_at[i] || !level.is_landing_on_springboard(stage, site, i) { continue }
-        level.sites[site_index].bounce_ready_at[i] = stage.now + 500.0
+        let ready_at = if bounced_at[i] is .Some(at) { at + BOUNCE_AGAIN_MS } else { built_at + SPRINGBOARD_READY_MS }
+        if stage.now < ready_at || !level.is_landing_on_springboard(stage, site, i) { continue }
+        bounced_at[i] = .Some(stage.now)
         level.heroes[i].body.vy = -SPRINGBOARD_SPEED
         level.heroes[i].launched_until = stage.now + 900.0
         level.heroes[i].on_partner = false
         stage.play_sound(.Springboard)
         stage.play_effect(.Puff, site.x, site.y - 30.0, 0.6)
-        let sprite = site.sprites[0]
-        stage.tween(engine.Tween { target: sprite, scale_y: 0.9, duration: 70.0, yoyo: true, easing: .QuadOut, on_end: .Bounce(sprite) })
     }
+    level.sites[site_index].structure = .Springboard { bounced_at }
 }
 priv fn model.Level.is_landing_on_springboard(level: model.Level, stage: engine.Stage, site: model.BuildSite, hero_index: u64) -> bool {
     if level.is_flying(stage, hero_index) || level.is_knocked_out(stage, hero_index) { return false }
@@ -54,39 +43,22 @@ priv fn model.Level.is_landing_on_springboard(level: model.Level, stage: engine.
     (hero.x - site.x).abs() <= 66.0 && feet >= site.y - 100.0 && feet <= site.y + 8.0 && hero.body.vy >= 0.0
 }
 
-fn engine.Stage.light_campfire(mut stage: engine.Stage, site: model.BuildSite) {
-    stage.play_sound(.Campfire)
-    stage.tween(engine.Tween {
-        target: site.glow,
-        from_alpha: 0.3,
-        alpha: 0.55,
-        from_scale: 1.05,
-        scale: 1.25,
-        duration: 520.0,
-        yoyo: true,
-        repeat: -1,
-        easing: .SinInOut,
-    })
-    stage.tween(engine.Tween {
-        target: site.sprites[0],
-        scale_x: 1.14,
-        scale_y: 1.06,
-        delay: 440.0,
-        duration: 260.0,
-        yoyo: true,
-        repeat: -1,
-        easing: .SinInOut,
-    })
-}
-// Gives HP to the heroes who stay close.
+// It crackles, and gives HP to the heroes who stay close.
 fn model.Level.update_campfire(mut level: model.Level, mut stage: engine.Stage, site_index: u64) {
     let site = level.sites[site_index]
-    if stage.now - site.ember_at > CAMPFIRE_EMBER_MS {
-        level.sites[site_index].ember_at = stage.now
-        stage.spawn_ember(site)
+    let .Campfire { next_ember_at, next_heal_at } = site.structure else { return }
+    if !site.is_finished() { return }
+    if stage.now > next_ember_at {
+        next_ember_at = stage.now + CAMPFIRE_EMBER_MS
+        stage.emit_ember(site)
     }
-    if stage.now - site.healed_at < CAMPFIRE_HEAL_MS { return }
-    level.sites[site_index].healed_at = stage.now
+    if stage.now >= next_heal_at {
+        next_heal_at = stage.now + CAMPFIRE_HEAL_MS
+        level.warm_heroes(mut stage, site)
+    }
+    level.sites[site_index].structure = .Campfire { next_ember_at, next_heal_at }
+}
+priv fn model.Level.warm_heroes(mut level: model.Level, mut stage: engine.Stage, site: model.BuildSite) {
     for i in 0..2u64 {
         let hero = level.heroes[i]
         if hero.hp <= 0.0 || hero.hp >= hero.max_hp || (hero.x - site.x).abs() > 240.0 || (hero.y - site.y).abs() > 220.0 { continue }
@@ -94,18 +66,51 @@ fn model.Level.update_campfire(mut level: model.Level, mut stage: engine.Stage, 
         if healed > 0.0 { stage.float_text(hero.x, hero.y - 110.0, "+${healed.to_i32()} PV", content.HEAL_GREEN, 24.0) }
     }
 }
-priv fn engine.Stage.spawn_ember(mut stage: engine.Stage, site: model.BuildSite) {
+priv fn engine.Stage.emit_ember(mut stage: engine.Stage, site: model.BuildSite) {
     let x = site.x + (stage.random() - 0.5) * 50.0
     let y = site.y - 70.0
     let scale = 0.25 + stage.random() * 0.25
     let tint: u32 = if stage.random() < 0.5 { content.GOLD } else { EMBER_ORANGE }
-    let ember = stage.spawn(engine.Sprite { scale_x: scale, scale_y: scale, depth: 6.6, ..stage.bead(x, y, tint) })
-    stage.tween(engine.Tween {
-        target: ember,
-        y: y - 110.0 - stage.random() * 70.0,
-        x: x + (stage.random() - 0.5) * 60.0,
-        alpha: 0.0,
-        duration: 900.0 + stage.random() * 500.0,
-        removes: true,
-    })
+    let from = engine.Sprite { scale_x: scale, scale_y: scale, depth: 6.6, ..stage.bead(x, y, tint) }
+    let to_y = y - 110.0 - stage.random() * 70.0
+    let to_x = x + (stage.random() - 0.5) * 60.0
+    stage.emit(engine.Particle { from, to: engine.Sprite { x: to_x, y: to_y, alpha: 0.0, ..from }, life: 900.0 + stage.random() * 500.0 })
+}
+
+// ---------- the picture
+
+const SPRINGBOARD_SCALE: f64 = 1.3
+const CAMPFIRE_SCALE: f64 = 1.1
+const SPRINGBOARD_SQUASH_MS: f64 = 140.0
+
+fn model.Level.draw_springboard(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas, site: model.BuildSite, bounced_at: [Option<f64>; 2]) {
+    if stage.is_far_off_screen(site.x) { return }
+    let board = stage.small_structure(site, "tremplin", SPRINGBOARD_SCALE)
+    level.draw_blueprint(stage, mut canvas, engine.Sprite { depth: 6.4, ..board }, site.built_at())
+    let .Some(built_at) = site.built_at() else { return }
+    // it goes down under the feet, then stretches and shakes
+    let age = stage.now - core.max2(bounced_at[0] ?? model.NEVER, bounced_at[1] ?? model.NEVER)
+    let scale_y = if age < SPRINGBOARD_SQUASH_MS { core.lerp(SPRINGBOARD_SCALE, 0.9, engine.sway(age, SPRINGBOARD_SQUASH_MS / 2.0, .QuadOut)) } else { core.lerp(1.55, SPRINGBOARD_SCALE, engine.progress(age - SPRINGBOARD_SQUASH_MS, 260.0, .BounceOut)) }
+    canvas.draw(popping_out(engine.Sprite { scale_y, ..board }, stage.now - built_at))
+}
+fn model.Level.draw_campfire(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas, site: model.BuildSite) {
+    if stage.is_far_off_screen(site.x) { return }
+    let fire = stage.small_structure(site, "feu", CAMPFIRE_SCALE)
+    level.draw_blueprint(stage, mut canvas, engine.Sprite { depth: 6.4, ..fire }, site.built_at())
+    let .Some(built_at) = site.built_at() else { return }
+    let age = stage.now - built_at
+    let light = engine.sway(age, 520.0, .SinInOut)
+    canvas.draw(glow(site.x, site.y - 50.0, CAMPFIRE_ORANGE, core.lerp(1.05, 1.25, light), core.lerp(0.3, 0.55, light), DEPTH_GLOW))
+    // the flames dance once the fire has finished growing
+    let dance = if age > 440.0 { engine.sway(age - 440.0, 260.0, .SinInOut) } else { 0.0 }
+    let burning = engine.Sprite { scale_x: core.lerp(CAMPFIRE_SCALE, 1.14, dance), scale_y: core.lerp(CAMPFIRE_SCALE, 1.06, dance), ..fire }
+    canvas.draw(popping_out(burning, age))
+}
+priv fn engine.Stage.small_structure(stage: engine.Stage, site: model.BuildSite, icon: str, scale: f64) -> engine.Sprite {
+    engine.Sprite { x: site.x, y: site.y + 14.0, origin_y: 0.92, scale_x: scale, scale_y: scale, depth: 6.5, ..stage.icon(icon) }
+}
+// It grows out of the dust cloud.
+priv fn popping_out(picture: engine.Sprite, age: f64) -> engine.Sprite {
+    let grown = core.lerp(0.25, 1.0, engine.progress(age, 420.0, .BackOut))
+    engine.Sprite { scale_x: picture.scale_x * grown, scale_y: picture.scale_y * grown, ..picture }
 }
