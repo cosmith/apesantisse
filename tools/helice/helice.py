@@ -1,5 +1,5 @@
 """L'hélice du bateau volant, vue de côté : elle tourne autour de son axe (horizontal), une case par pas.
-pip install bpy pillow, puis : python3 helice.py tout (images/NN.png), et python3 planche.py (la feuille du jeu, web/assets/objets/helice.webp).
+pip install bpy pillow, puis : python3 helice.py tout (images/NN.png), et python3 planche.py (la feuille du jeu, web/assets/objets/helice.webp)."""
 import bpy, math, sys, os, numpy as np
 from mathutils import Vector, Matrix
 ICI=os.path.dirname(os.path.abspath(__file__)); N=24
