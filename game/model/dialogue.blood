@@ -1,13 +1,16 @@
+// What Plume says, in the speech bubble at the bottom of the screen.
 namespace model
+
 pub struct Message { text: str, ms: f64 }
+
 pub struct Dialogue {
     queue: Vec<Message> = []
-    current: str = ""                 // ce qu'elle dit en ce moment (vide : la bulle est fermée)
-    hush_timer: u64 = 0                // quelle minuterie la fait taire
+    current: str = ""              // empty: the bubble is closed
+    speech_timer: u64 = 0          // the timer that ends the current message
     mood: i32 = 0
     since: f64 = 0.0
-    talk_seconds: f64 = 0.0              // combien de secondes elle remue la bouche
-    base_y: f64 = 0.0
+    talk_seconds: f64 = 0.0        // how long her mouth moves
+    plume_y: f64 = 0.0
     bubble: events.Handle = events.Handle {}
     ring: events.Handle = events.Handle {}
     plume: events.Handle = events.Handle {}

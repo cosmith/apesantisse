@@ -61,7 +61,7 @@ test "one press builds a bridge, and takes its wood once" {
     assert game.profile.wood == 50 - content.BRIDGE_WOOD
     game.run_frames(240)
     assert game.level.sites[site].finished
-    for k in 0..plan.last_ground { assert game.level.grounds[plan.first_ground + k].active }
+    for k in 0..plan.ground_count { assert game.level.grounds[plan.first_ground + k].active }
 }
 
 test "the pause stops time, and the same key ends it" {

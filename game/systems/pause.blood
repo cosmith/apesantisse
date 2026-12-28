@@ -1,0 +1,58 @@
+// The pause screen, and what stops or resumes a level.
+namespace systems
+
+const PAUSE_DEPTH: f64 = 400.0
+
+// Escape opens and closes the pause screen. Space, on that screen, goes back to the map.
+fn model.Level.update_pause(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
+    if level.pause_sprites.len() > 0 && stage.input.pressed[engine.KEY_SPACE] { return stage.leave_level() }
+    if stage.input.pressed[engine.KEY_ESCAPE] { level.toggle_pause(mut stage, profile) }
+}
+pub fn model.Level.toggle_pause(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
+    if level.victory_shown || stage.shop_open { return }
+    if level.pause_sprites.len() > 0 {
+        for id in level.pause_sprites { stage.remove(id) }
+        level.pause_sprites = []
+        level.unfreeze(mut stage)
+        return
+    }
+    stage.freeze()
+    level.pause_sprites = stage.spawn_pause_screen(profile)
+}
+fn engine.Stage.freeze(mut stage: engine.Stage) {
+    stage.paused = true
+    stage.commands.push(.MuffleMusic(true))
+}
+pub fn model.Level.unfreeze(mut level: model.Level, mut stage: engine.Stage) {
+    stage.paused = false
+    for i in 0..2u64 { level.forget_keys(i) }
+    stage.commands.push(.MuffleMusic(false))
+}
+pub fn engine.Stage.leave_level(mut stage: engine.Stage) {
+    stage.commands.push(.Save)
+    stage.commands.push(.MuffleMusic(false))
+    stage.go_to(.Map, 0)
+}
+
+priv fn engine.Stage.spawn_pause_screen(mut stage: engine.Stage, profile: save.Profile) -> Vec<events.Handle> {
+    let sprites: Vec<events.Handle> = []
+    let left = engine.CENTER_X - 620.0
+    let row = ui.KeyRow { depth: PAUSE_DEPTH }
+    sprites.push(stage.spawn_night_veil(0.72, PAUSE_DEPTH))
+    sprites.push(stage.spawn_panel(engine.CENTER_X, 540.0, 1420.0, 760.0, "panneau", PAUSE_DEPTH))
+    sprites.push(stage.spawn_title(engine.CENTER_X, 254.0, "Pause", 84.0, PAUSE_DEPTH))
+    for i in 0..2u64 {
+        let y = 372.0 + i.to_f64() * 146.0
+        sprites.push(stage.spawn_hud_text(left, y - 52.0, profile.heroes[i].name, engine.label_style(34.0, content.HERO_TINTS[i]), 0.0, PAUSE_DEPTH))
+        let (keys, _) = stage.spawn_key_row(left, y, ui.hero_key_help(i), row)
+        for id in keys { sprites.push(id) }
+    }
+    let (plank_keys, _) = stage.spawn_key_row(left, 630.0, ui.plank_key_help("poser une planche (${content.PLANK_WOOD} bois)"), row)
+    let (menu_keys, _) = stage.spawn_key_row(left, 712.0, ["M", "=musique", "Échap", "=reprendre"], row)
+    for id in plank_keys { sprites.push(id) }
+    for id in menu_keys { sprites.push(id) }
+    let look = ui.ButtonLook { size: 32.0, depth: PAUSE_DEPTH }
+    sprites.push(stage.spawn_button(engine.CENTER_X - 250.0, 836.0, "Reprendre (Échap)", "or", look, .TogglePause))
+    sprites.push(stage.spawn_button(engine.CENTER_X + 270.0, 836.0, "Carte (Espace)", "lilas", look, .LeaveLevel))
+    sprites
+}

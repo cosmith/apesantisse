@@ -1,113 +1,129 @@
-// Bulle de dialogue en bas de l'écran : Plume, le petit nuage guide, parle aux joueurs (web/src/systems/Dialog.js, ui/talker.js).
+// The speech bubble at the bottom of the screen: Plume, the little guide cloud, talks to the players.
 namespace systems
 
 const BUBBLE_W: f64 = engine.SCREEN_W - 560.0
 const BUBBLE_H: f64 = 196.0
 const BUBBLE_BOTTOM: f64 = engine.SCREEN_H - 18.0
+const SPEECH_MIN_MS: f64 = 3800.0
+const SPEECH_MS_PER_LETTER: f64 = 55.0
+const HURRIED_SPEECH_MS: f64 = 3500.0  // when another message waits
 
-// 0 bonjour, 1 cherche, 2 désolée, 3 contente : d'après ce qu'elle dit.
-fn mood_of(s: str) -> i32 {
-    let m = s.lower()
-    for w in ["bravo", "bien joué", "cassé", "battu", "est prête", "est en place", "montez à bord", "marchez dessus", "bon feu"] { if m.contains(w) { return 3 } }
-    for w in ["attention", "danger", "oh non", "piquent", "est juste là", "est revenu", "appelle ses monstres", "restez ensemble"] { if m.contains(w) { return 2 } }
-    if m.starts_with("oh") { return 1 }
-    for w in ["regardez", "trop haut", "grand vide", "une caisse", "une potion", "ambulant"] { if m.contains(w) { return 1 } }
-    0
+// The moods of Plume, in the order of her sprite sheet.
+const MOOD_HELLO: i32 = 0
+const MOOD_CURIOUS: i32 = 1
+const MOOD_SORRY: i32 = 2
+const MOOD_HAPPY: i32 = 3
+
+const HAPPY_WORDS: [str; 9] = ["bravo", "bien joué", "cassé", "battu", "est prête", "est en place", "montez à bord", "marchez dessus", "bon feu"]
+const SORRY_WORDS: [str; 8] = ["attention", "danger", "oh non", "piquent", "est juste là", "est revenu", "appelle ses monstres", "restez ensemble"]
+const CURIOUS_WORDS: [str; 6] = ["regardez", "trop haut", "grand vide", "une caisse", "une potion", "ambulant"]
+
+// ---------- her face
+
+// Her mood follows from what she says.
+priv fn mood_of(text: str) -> i32 {
+    let lower = text.lower()
+    for word in HAPPY_WORDS { if lower.contains(word) { return MOOD_HAPPY } }
+    for word in SORRY_WORDS { if lower.contains(word) { return MOOD_SORRY } }
+    if lower.starts_with("oh") { return MOOD_CURIOUS }
+    for word in CURIOUS_WORDS { if lower.contains(word) { return MOOD_CURIOUS } }
+    MOOD_HELLO
 }
-// La case de la planche d'un personnage qui parle. t : secondes depuis le début de la phrase ; parle : combien de temps il parle.
-// Ensuite il attend, et cligne des yeux toutes les trois secondes.
-pub fn talk_frame(mood: i32, t: f64, talks: f64) -> i32 {
-    if t < talks { return (mood * 2 + 1) * 9 + (t * 11.0).floor().to_i32() % 8 }
-    let i = ((t - talks) * 8.0).floor().to_i32()
-    mood * 18 + (if i % 8 == 0 && (i / 8) % 3 == 1 { 8 } else { i % 8 })
+// The frame of someone who talks. Each mood has 18 frames: 8 to wait and 1 with closed eyes, then 8 to talk and 1 unused.
+// `seconds` counts from the start of the sentence. After `talk_seconds` the mouth stops, and the eyes blink every three loops.
+pub fn talk_frame(mood: i32, seconds: f64, talk_seconds: f64) -> i32 {
+    if seconds < talk_seconds { return (mood * 2 + 1) * 9 + (seconds * 11.0).floor().to_i32() % 8 }
+    let step = ((seconds - talk_seconds) * 8.0).floor().to_i32()
+    let is_blinking = step % 8 == 0 && (step / 8) % 3 == 1
+    mood * 18 + (if is_blinking { 8 } else { step % 8 })
 }
+
+// ---------- the bubble
 
 fn model.Level.spawn_dialogue(mut level: model.Level, mut stage: engine.Stage) {
-    let x = engine.SCREEN_W / 2.0 - BUBBLE_W / 2.0 + 20.0
-    let nx = x + 120.0
-    let d = model.Dialogue {}
-    d.bubble = stage.spawn_panel(engine.SCREEN_W / 2.0 + 40.0, 0.0, BUBBLE_W, BUBBLE_H, "cartouche_eau", 200.0)
-    d.ring = stage.spawn(engine.Sprite { x, depth: 201.0, pinned: true, ..stage.clay_model("anneau_eau") })
-    d.plume = stage.spawn(engine.Sprite { texture: stage.picture("plume_ui"), x, scale_x: 0.9, scale_y: 0.9, depth: 202.0, pinned: true })
-    d.plate = stage.spawn_panel(nx + 70.0, 0.0, 170.0, 54.0, "plaque_eau", 201.0)
-    d.name = stage.spawn_text(engine.Sprite { x: nx + 70.0, depth: 202.0, pinned: true }, "Plume", engine.label_style(28.0, content.WATER))
-    d.text = stage.spawn_text(engine.Sprite { x: nx, origin_x: 0.0, origin_y: 0.0, depth: 202.0, pinned: true }, " ", engine.TextStyle { align: 0, ..engine.body_style(34.0, content.WHITE, BUBBLE_W - 230.0) })
-    level.dialogue = move d
+    let plume_x = engine.SCREEN_W / 2.0 - BUBBLE_W / 2.0 + 20.0
+    let text_x = plume_x + 120.0
+    let text_style = engine.TextStyle { align: 0, ..engine.body_style(34.0, content.WHITE, BUBBLE_W - 230.0) }
+    let dialogue = model.Dialogue {}
+    dialogue.bubble = stage.spawn_panel(engine.SCREEN_W / 2.0 + 40.0, 0.0, BUBBLE_W, BUBBLE_H, "cartouche_eau", 200.0)
+    dialogue.ring = stage.spawn(engine.Sprite { x: plume_x, depth: 201.0, pinned: true, ..stage.clay_model("anneau_eau") })
+    dialogue.plume = stage.spawn(engine.Sprite { texture: stage.picture("plume_ui"), x: plume_x, scale_x: 0.9, scale_y: 0.9, depth: 202.0, pinned: true })
+    dialogue.plate = stage.spawn_panel(text_x + 70.0, 0.0, 170.0, 54.0, "plaque_eau", 201.0)
+    dialogue.name = stage.spawn_text(engine.Sprite { x: text_x + 70.0, depth: 202.0, pinned: true }, "Plume", engine.label_style(28.0, content.WATER))
+    dialogue.text = stage.spawn_text(engine.Sprite { x: text_x, origin_x: 0.0, origin_y: 0.0, depth: 202.0, pinned: true }, " ", text_style)
+    level.dialogue = move dialogue
     for id in level.bubble_parts() { stage.set_alpha(id, 0.0) }
     level.place_bubble(mut stage, BUBBLE_H)
 }
-fn model.Level.bubble_parts(level: model.Level) -> [events.Handle; 6] { [level.dialogue.bubble, level.dialogue.ring, level.dialogue.plume, level.dialogue.plate, level.dialogue.name, level.dialogue.text] }
-pub fn engine.Stage.set_y(mut stage: engine.Stage, id: events.Handle, y: f64) {
-    let i = stage.slot(id)
-    stage.sprites[i].y = y
+priv fn model.Level.bubble_parts(level: model.Level) -> [events.Handle; 6] {
+    [level.dialogue.bubble, level.dialogue.ring, level.dialogue.plume, level.dialogue.plate, level.dialogue.name, level.dialogue.text]
 }
-// Place tout pour une bulle de hauteur h, posée en bas de l'écran.
-fn model.Level.place_bubble(mut level: model.Level, mut stage: engine.Stage, h: f64) {
-    let y = BUBBLE_BOTTOM - h / 2.0
-    let top = BUBBLE_BOTTOM - h
-    let t = stage.clay("cartouche_eau", BUBBLE_W, h)
-    stage.set_texture(level.dialogue.bubble, t, 0)
-    level.dialogue.base_y = y - 8.0
+// Moves every part for a bubble of this height, whose bottom does not move.
+priv fn model.Level.place_bubble(mut level: model.Level, mut stage: engine.Stage, height: f64) {
+    let y = BUBBLE_BOTTOM - height / 2.0
+    let top = BUBBLE_BOTTOM - height
+    stage.set_texture(level.dialogue.bubble, stage.clay("cartouche_eau", BUBBLE_W, height), 0)
+    level.dialogue.plume_y = y - 8.0
     stage.set_y(level.dialogue.bubble, y)
     stage.set_y(level.dialogue.ring, y - 10.0)
-    stage.set_y(level.dialogue.plume, y - 8.0)
+    stage.set_y(level.dialogue.plume, level.dialogue.plume_y)
     stage.set_y(level.dialogue.plate, top + 2.0)
     stage.set_y(level.dialogue.name, top + 2.0)
     stage.set_y(level.dialogue.text, top + 52.0)
 }
 fn model.Level.update_dialogue(level: model.Level, mut stage: engine.Stage) {
     if level.dialogue.current == "" { return }
-    let i = stage.slot(level.dialogue.plume)
-    stage.sprites[i].frame = talk_frame(level.dialogue.mood, (stage.now - level.dialogue.since) / 1000.0, level.dialogue.talk_seconds)
+    let slot = stage.slot(level.dialogue.plume)
+    stage.sprites[slot].frame = talk_frame(level.dialogue.mood, (stage.now - level.dialogue.since) / 1000.0, level.dialogue.talk_seconds)
 }
 
-// Plume parle. ms : combien de temps (0 : selon la longueur). {p1} et {p2} deviennent les prénoms.
-fn model.Level.say(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, s: str, ms: f64) {
-    let t = s.replace("{p1}", profile.heroes[0].name).replace("{p2}", profile.heroes[1].name)
-    if level.dialogue.current == t { return }
-    for m in level.dialogue.queue { if m.text == t { return } }
-    let n: f64 = 0.0
-    for _ in t.chars() { n += 1.0 }
-    let lasts = if ms > 0.0 { ms } else { core.max2(3800.0, n * 55.0) }
-    // pas de longue file d'attente : on garde seulement les messages les plus récents
-    if level.dialogue.queue.len() >= 2 {
-        let q: Vec<model.Message> = []
-        for k in level.dialogue.queue.len() - 1..level.dialogue.queue.len() { q.push(model.Message { text: level.dialogue.queue[k].text.clone(), ms: level.dialogue.queue[k].ms }) }
-        level.dialogue.queue = move q
-    }
-    level.dialogue.queue.push(model.Message { text: move t, ms: lasts })
+// ---------- the messages
+
+// Plume says something, now or after the current message. `ms` is how long (0: from its length).
+// {p1} and {p2} become the names of the heroes.
+fn model.Level.say(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, message: str, ms: f64) {
+    let text = message.replace("{p1}", profile.heroes[0].name).replace("{p2}", profile.heroes[1].name)
+    if level.dialogue.current == text { return }
+    for waiting in level.dialogue.queue { if waiting.text == text { return } }
+    let duration = if ms > 0.0 { ms } else { reading_ms(text) }
+    // no long queue: only the most recent message stays in it
+    let waiting_count = level.dialogue.queue.len()
+    if waiting_count >= 2 { level.dialogue.queue = level.dialogue.queue.slice(waiting_count - 1, waiting_count) }
+    level.dialogue.queue.push(model.Message { text: move text, ms: duration })
     if level.dialogue.current == "" { level.next_speech(mut stage) }
 }
-// Plus rien à dire : la bulle se referme.
+priv fn reading_ms(text: str) -> f64 {
+    let letters: f64 = 0.0
+    for _ in text.chars() { letters += 1.0 }
+    core.max2(SPEECH_MIN_MS, letters * SPEECH_MS_PER_LETTER)
+}
+// Nothing more to say: the bubble closes.
 fn model.Level.hush(mut level: model.Level, mut stage: engine.Stage) {
     level.dialogue.queue = []
     level.next_speech(mut stage)
 }
 pub fn model.Level.next_speech(mut level: model.Level, mut stage: engine.Stage) {
-    stage.cancel_timer(level.dialogue.hush_timer)
-    if level.dialogue.queue.len() == 0 {
+    stage.cancel_timer(level.dialogue.speech_timer)
+    let waiting_count = level.dialogue.queue.len()
+    if waiting_count == 0 {
         level.dialogue.current = ""
         for id in level.bubble_parts() { stage.tween(engine.Tween { target: id, alpha: 0.0, duration: 250.0 }) }
         return
     }
-    let s = level.dialogue.queue[0].text.clone()
-    let ms = level.dialogue.queue[0].ms
-    let q: Vec<model.Message> = []
-    for k in 1..level.dialogue.queue.len() { q.push(model.Message { text: level.dialogue.queue[k].text.clone(), ms: level.dialogue.queue[k].ms }) }
-    // plus court si d'autres messages attendent
-    if q.len() > 0 { ms = core.min2(ms, 3500.0) }
-    level.dialogue.queue = move q
-    stage.set_text(level.dialogue.text, s)
-    let h = stage.sprite(level.dialogue.text).h
-    level.place_bubble(mut stage, core.max2(BUBBLE_H, h.ceil() + 96.0))
-    level.dialogue.mood = mood_of(s)
+    let message = level.dialogue.queue[0].clone()
+    level.dialogue.queue = level.dialogue.queue.slice(1, waiting_count)
+    let ms = if waiting_count > 1 { core.min2(message.ms, HURRIED_SPEECH_MS) } else { message.ms }
+    stage.set_text(level.dialogue.text, message.text)
+    let text_h = stage.sprite(level.dialogue.text).h
+    level.place_bubble(mut stage, core.max2(BUBBLE_H, text_h.ceil() + 96.0))
+    level.dialogue.mood = mood_of(message.text)
     level.dialogue.since = stage.now
-    level.dialogue.talk_seconds = core.min2(core.speech_seconds(s), ms / 1000.0 - 0.5)
-    level.dialogue.current = move s
+    level.dialogue.talk_seconds = core.min2(core.speech_seconds(message.text), ms / 1000.0 - 0.5)
+    level.dialogue.current = message.text.clone()
     for id in level.bubble_parts() {
         stage.stop_tweens(id)
         stage.tween(engine.Tween { target: id, alpha: 1.0, duration: 200.0 })
     }
-    stage.tween(engine.Tween { target: level.dialogue.plume, y: level.dialogue.base_y - 12.0, duration: 300.0, yoyo: true, repeat: 1 })
-    level.dialogue.hush_timer = stage.schedule(ms, .NextSpeech)
+    stage.tween(engine.Tween { target: level.dialogue.plume, y: level.dialogue.plume_y - 12.0, duration: 300.0, yoyo: true, repeat: 1 })
+    level.dialogue.speech_timer = stage.schedule(ms, .NextSpeech)
 }

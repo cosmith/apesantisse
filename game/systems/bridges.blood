@@ -1,0 +1,37 @@
+// Bridges: one picture from cloud to cloud, over pieces of ground that open one after the other during the construction.
+namespace systems
+
+const BRIDGE_PIECE_W: f64 = 100.0
+const BRIDGE_OVERHANG: f64 = 20.0      // the picture rests on the clouds on both sides
+
+fn model.Level.spawn_bridge_site(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog, plan: model.BridgePlan) {
+    let ground_count = core.round_half_up(plan.w / BRIDGE_PIECE_W).to_u64()
+    let piece_w = plan.w / ground_count.to_f64()
+    let first_ground = level.grounds.len()
+    for i in 0..ground_count {
+        let piece = model.GroundPlan { kind: .Hidden, x: plan.x + i.to_f64() * piece_w, y: plan.y, w: piece_w.ceil() }
+        let _ = level.spawn_ground(mut stage, catalog, piece, true)
+    }
+    let picture = level.decor_sprite(stage, "passerelle", level.ground_line(catalog, 4))
+    let scale = (plan.w + 40.0) / stage.texture_width(picture.texture)
+    let base = engine.Sprite { x: plan.x - BRIDGE_OVERHANG, y: plan.y, origin_x: 0.0, scale_x: scale, scale_y: scale, ..picture }
+    let ghost = stage.spawn_ghost(engine.Sprite { depth: DEPTH_BRIDGE - 0.1, ..base })
+    let sprite = stage.spawn(engine.Sprite { depth: DEPTH_BRIDGE, ..base })
+    let site_index = level.spawn_sign(mut stage, profile, model.BuildSite {
+        kind: .Bridge,
+        sign_x: plan.sign_x,
+        x: plan.x,
+        y: plan.y,
+        w: plan.w,
+        wood: content.BRIDGE_WOOD,
+        first_ground,
+        ground_count,
+        ghosts: [ghost, events.Handle {}, events.Handle {}],
+        sprites: [sprite, events.Handle {}],
+    })
+    level.reveal_part(mut stage, site_index, 0.0)
+}
+// Lets the heroes walk on the first `count` pieces.
+fn model.Level.open_bridge(mut level: model.Level, site: model.BuildSite, count: u64) {
+    for i in 0..count { level.grounds[site.first_ground + i].active = true }
+}

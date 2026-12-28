@@ -1,0 +1,82 @@
+// Crystals that two heroes light together, to open a path or to break the shield of the boss. Each stays lit for a moment.
+namespace systems
+
+const CRYSTAL_SCALE: f64 = 0.92
+const CRYSTAL_CENTER_Y: f64 = 108.0
+const UNLIT_VIOLET: u32 = 0x7a70b0
+const CRYSTAL_STEP_DELAY_MS: f64 = 180.0
+
+// Returns its place in Level.crystals. `pair` is its pair in Level.crystal_pairs, or -1 for the boss.
+fn model.Level.spawn_crystal(mut level: model.Level, mut stage: engine.Stage, x: f64, y: f64, ms: f64, pair: i32) -> u64 {
+    stage.spawn(engine.Sprite { texture: stage.picture("socle"), x, y: y + 8.0, origin_y: 1.0, depth: 6.0 })
+    let glow = stage.spawn_glow(x, y - CRYSTAL_CENTER_Y, content.WATER, 0.7, 0.0, 6.1)
+    let sprite = stage.spawn(engine.Sprite { x, y: y - 50.0, origin_y: 1.0, scale_x: CRYSTAL_SCALE, scale_y: CRYSTAL_SCALE, depth: 6.2, ..stage.icon("cristal") })
+    let ring = stage.spawn_bead_ring(x, y - CRYSTAL_CENTER_Y, 80.0, content.MAGIC_TEAL)
+    let zone = core.Rect { x: x - 62.0, y: y - 170.0, w: 124.0, h: 170.0 }
+    level.crystals.push(model.Crystal { x, y, ms, pair, zone, sprite, glow, ring })
+    let crystal_index = level.crystals.len() - 1
+    level.props.push(model.Prop { kind: .Crystal, index: crystal_index })
+    crystal_index
+}
+// Two crystals and the hidden steps that they reveal together.
+fn model.Level.spawn_crystal_pair(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, pair_index: u64) {
+    let first_step = level.grounds.len()
+    for step in level.plan.crystal_pairs[pair_index].steps.clone() { let _ = level.spawn_ground(mut stage, catalog, step, true) }
+    let steps_end = level.grounds.len()
+    let a = level.plan.crystal_pairs[pair_index].a
+    let b = level.plan.crystal_pairs[pair_index].b
+    let ms = level.plan.crystal_pairs[pair_index].ms
+    let first_crystal = level.spawn_crystal(mut stage, a.x, a.y, ms, pair_index.to_i32())
+    let _ = level.spawn_crystal(mut stage, b.x, b.y, ms, pair_index.to_i32())
+    level.crystal_pairs.push((first_crystal, first_step, steps_end))
+}
+
+fn model.Level.hit_crystal(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, crystal_index: u64) {
+    let crystal = level.crystals[crystal_index]
+    level.crystals[crystal_index].lit_until = stage.now + crystal.ms
+    stage.play_sound(.Lever)
+    stage.play_effect(.Spark, crystal.x, crystal.y - 110.0, 0.7)
+    stage.tween(engine.Tween { target: crystal.sprite, from_scale: 1.15, scale: CRYSTAL_SCALE, duration: 220.0, easing: .BackOut })
+    if crystal.pair < 0 { level.hit_boss_crystal(mut stage) } else { level.hit_paired_crystal(mut stage, mut profile, crystal.pair.to_u64()) }
+}
+// The path opens once both crystals of the pair are lit.
+priv fn model.Level.hit_paired_crystal(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, pair_index: u64) {
+    let (first, first_step, steps_end) = level.crystal_pairs[pair_index]
+    let second = first + 1
+    let a = level.crystals[first]
+    let b = level.crystals[second]
+    if stage.now >= a.lit_until || stage.now >= b.lit_until {
+        // the other crystal calls
+        level.crystals[if stage.now < a.lit_until { second } else { first }].signal_at = stage.now + a.ms
+        return
+    }
+    for i in [first, second] {
+        level.crystals[i].active = false
+        level.crystals[i].lit_until = 0.0
+        stage.play_effect(.Magic, level.crystals[i].x, level.crystals[i].y - 100.0, 0.9)
+    }
+    level.learn_together(.CrystalPair)
+    level.reveal_steps(mut stage, first_step, steps_end, CRYSTAL_STEP_DELAY_MS)
+    stage.play_sound(.Built)
+    stage.float_text((a.x + b.x) / 2.0, a.y - 260.0, "Ensemble !", content.GOLD, 48.0)
+    level.give_xp(mut stage, mut profile, 5, b.x, b.y - 100.0)
+}
+
+// Unlit, it is dark and nearly still. Lit, it shines and shakes, and its ring of beads runs down.
+fn model.Level.update_crystals(level: model.Level, mut stage: engine.Stage) {
+    for crystal in level.crystals {
+        let now = stage.now
+        let is_lit = now < crystal.lit_until
+        let slot = stage.slot(crystal.sprite)
+        stage.sprites[slot].tint = if is_lit { content.WHITE } else { UNLIT_VIOLET }
+        stage.sprites[slot].y = crystal.y - 50.0 + (if is_lit { (now / 130.0).sin() * 5.0 } else { (now / 600.0 + crystal.x).sin() * 3.0 })
+        stage.set_alpha(crystal.glow, crystal.glow_alpha(now))
+        stage.update_bead_ring(crystal.ring, if is_lit { (crystal.lit_until - now) / crystal.ms } else { 0.0 }, content.MAGIC_TEAL)
+    }
+}
+priv fn model.Crystal.glow_alpha(crystal: model.Crystal, now: f64) -> f64 {
+    if now < crystal.lit_until { return 0.6 + (now / 110.0).sin() * 0.2 }
+    if now < crystal.signal_at { return 0.75 }
+    if crystal.active { return 0.22 + (now / 320.0).sin() * 0.12 }
+    0.0
+}

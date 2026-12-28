@@ -1,17 +1,24 @@
+// What some worlds add to the ground: geysers, mushrooms, lanterns, biscuits and lifts.
 namespace model
 
-@derive(Copy) pub struct Geyser { plan: GeyserPlan, column: events.Handle, blow: f64 = 0.0, open: bool = true }
+@derive(Copy) pub struct Geyser { plan: GeyserPlan, column: events.Handle, next_puff_at: f64 = 0.0 }
+
 @derive(Copy) pub struct Mushroom { x: f64, y: f64, sprite: events.Handle }
+
+// Its steps are Level.grounds[first_step..steps_end]. Two lanterns around the same gap share them.
 @derive(Copy) pub struct Lantern {
     x: f64
     y: f64
-    ms: f64
-    first_step: u64                       // ses marches, dans g.n.sols
-    last_step: u64
+    ms: f64                        // how long it burns
+    first_step: u64
+    steps_end: u64
     sprite: events.Handle
     glow: events.Handle
     ring: [events.Handle; 16]
-    lit_until: f64 = 0.0            // jusqu'à quand
+    lit_until: f64 = 0.0
 }
+
+// A piece of ground that cracks under the heroes, falls and comes back. 0: not cracking, not fallen.
 @derive(Copy) pub struct Biscuit { ground: u64, sprite: events.Handle, x: f64, y: f64, cracking_since: f64 = 0.0, fallen_at: f64 = 0.0 }
+
 @derive(Copy) pub struct Lift { plan: LiftPlan, mover: u64, buttons: [events.Handle; 2], pressed: [bool; 2] = [false, false] }

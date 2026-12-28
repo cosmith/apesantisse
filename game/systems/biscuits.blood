@@ -1,0 +1,70 @@
+// Biscuits: they crack under the heroes, fall, and come back.
+namespace systems
+
+const BISCUIT_W: f64 = 230.0
+const BISCUIT_HOLD_MS: f64 = 900.0
+const BISCUIT_RETURN_MS: f64 = 3000.0
+
+fn model.Level.spawn_biscuit(mut level: model.Level, mut stage: engine.Stage, spot: model.Spot) {
+    let x = spot.x + BISCUIT_W / 2.0
+    let sprite = stage.spawn(engine.Sprite {
+        texture: stage.picture("monde_biscuit_0"),
+        x,
+        y: spot.y,
+        origin_y: 8.0 / 70.0,
+        scale_x: GADGET_SCALE,
+        scale_y: GADGET_SCALE,
+        depth: DEPTH_BRIDGE,
+    })
+    level.grounds.push(model.Ground { rect: core.Rect { x: spot.x, y: spot.y, w: BISCUIT_W, h: 30.0 }, sprite })
+    level.biscuits.push(model.Biscuit { ground: level.grounds.len() - 1, sprite, x, y: spot.y })
+}
+fn model.Level.update_biscuit(mut level: model.Level, mut stage: engine.Stage, biscuit_index: u64) {
+    if level.biscuits[biscuit_index].fallen_at > 0.0 {
+        if stage.now >= level.biscuits[biscuit_index].fallen_at + BISCUIT_RETURN_MS { level.restore_biscuit(mut stage, biscuit_index) }
+        return
+    }
+    for i in 0..2u64 { if level.is_on_biscuit(biscuit_index, i) { level.press_biscuit(mut stage, biscuit_index, i) } }
+    let biscuit = level.biscuits[biscuit_index]
+    if biscuit.cracking_since == 0.0 { return }
+    let age = stage.now - biscuit.cracking_since
+    let slot = stage.slot(biscuit.sprite)
+    stage.sprites[slot].x = biscuit.x + (stage.now / 22.0).sin() * 3.5 * (age / BISCUIT_HOLD_MS)
+    if age > BISCUIT_HOLD_MS { level.drop_biscuit(mut stage, biscuit_index) }
+}
+priv fn model.Level.is_on_biscuit(level: model.Level, biscuit_index: u64, hero_index: u64) -> bool {
+    let biscuit = level.biscuits[biscuit_index]
+    let hero = level.heroes[hero_index]
+    hero.body.grounded && (hero.body.bottom() - biscuit.y).abs() <= 3.0 && (hero.x - biscuit.x).abs() <= BISCUIT_W / 2.0 + model.HERO_BODY_W / 2.0
+}
+priv fn model.Level.press_biscuit(mut level: model.Level, mut stage: engine.Stage, biscuit_index: u64, hero_index: u64) {
+    level.heroes[hero_index].unsafe_until = stage.now + 250.0
+    let biscuit = level.biscuits[biscuit_index]
+    if biscuit.cracking_since != 0.0 { return }
+    level.biscuits[biscuit_index].cracking_since = stage.now
+    stage.set_texture(biscuit.sprite, stage.picture("monde_biscuit_1"), 0)
+    stage.play_sound(.Plank)
+    stage.burst_chips(level.heroes[hero_index].x, biscuit.y + 10.0, 3)
+}
+priv fn model.Level.drop_biscuit(mut level: model.Level, mut stage: engine.Stage, biscuit_index: u64) {
+    let biscuit = level.biscuits[biscuit_index]
+    level.biscuits[biscuit_index].fallen_at = stage.now
+    level.grounds[biscuit.ground].active = false
+    stage.play_sound(.Crate)
+    stage.burst_chips(biscuit.x, biscuit.y + 20.0, 7)
+    stage.tween(engine.Tween { target: biscuit.sprite, y: biscuit.y + 520.0, angle: 24.0, alpha: 0.0, duration: 750.0, easing: .QuadIn })
+}
+priv fn model.Level.restore_biscuit(mut level: model.Level, mut stage: engine.Stage, biscuit_index: u64) {
+    level.biscuits[biscuit_index].fallen_at = 0.0
+    level.biscuits[biscuit_index].cracking_since = 0.0
+    let biscuit = level.biscuits[biscuit_index]
+    level.grounds[biscuit.ground].active = true
+    stage.stop_tweens(biscuit.sprite)
+    stage.set_texture(biscuit.sprite, stage.picture("monde_biscuit_0"), 0)
+    let slot = stage.slot(biscuit.sprite)
+    stage.sprites[slot].x = biscuit.x
+    stage.sprites[slot].y = biscuit.y
+    stage.sprites[slot].alpha = 1.0
+    stage.sprites[slot].rotation = 0.0
+    stage.tween(engine.Tween { target: biscuit.sprite, from_scale: 0.1, scale: GADGET_SCALE, duration: 300.0, easing: .BackOut })
+}

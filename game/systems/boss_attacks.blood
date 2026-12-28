@@ -103,7 +103,7 @@ priv fn model.Level.arena_ground_y(level: model.Level, x: f64) -> f64 {
 priv fn model.Level.prepare_waves(mut level: model.Level, mut stage: engine.Stage) {
     if !level.wave_seen {
         level.wave_seen = true
-        level.lessons.reminder_until = stage.now + 1800.0
+        level.lessons.jump_reminder_until = stage.now + 1800.0
     }
     stage.spawn_ground_warning(level.boss.x, level.plan.arena.ground_y, 260.0, WAVE_WARNING_MS)
     stage.after(WAVE_WARNING_MS, .Waves)

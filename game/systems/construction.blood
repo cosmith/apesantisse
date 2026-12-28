@@ -1,0 +1,144 @@
+// Building a structure: the wood flies out of the backpack, then a dust cloud crosses the place and leaves the finished work behind it.
+// The cloud goes faster when both heroes help, and with the hammer of the workshop.
+namespace systems
+
+const SLICES: i32 = 8                  // a large structure appears in eight slices
+const MATERIAL_FLIGHT_MS: f64 = 430.0  // the time the wood takes to arrive
+const LARGE_BUILD_MS: f64 = 2300.0
+const SMALL_BUILD_MS: f64 = 1500.0
+const HAMMER_TOOL_SPEED: f64 = 2.0
+const TOGETHER_SPEED: f64 = 1.5
+
+// ---------- the heroes start or join
+
+fn model.Level.start_build(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, site_index: u64, hero_index: u64) {
+    let site = level.sites[site_index]
+    if site.kind == .Boat { level.load_boat(site_index) }
+    profile.wood -= site.wood
+    profile.nails -= site.nails
+    level.sites[site_index].building = true
+    level.sites[site_index].started_at = stage.now
+    level.start_working(site_index, hero_index)
+    stage.play_sound(.Lift)
+    // the sign gives a little under the press
+    stage.set_scale(site.blueprint, BLUEPRINT_SCALE)
+    stage.tween(engine.Tween { target: site.sign, scale_y: SIGN_SCALE * 0.92, duration: 80.0, yoyo: true, easing: .QuadOut })
+    stage.throw_price(site, level.heroes[hero_index])
+}
+fn model.Level.help_build(mut level: model.Level, mut stage: engine.Stage, site_index: u64, hero_index: u64) {
+    if level.sites[site_index].helpers[hero_index] { return }
+    level.start_working(site_index, hero_index)
+    stage.float_text(level.heroes[hero_index].x, level.heroes[hero_index].y - 130.0, "Ensemble !", content.GOLD, 38.0)
+    stage.play_sound(.Together)
+}
+priv fn model.Level.start_working(mut level: model.Level, site_index: u64, hero_index: u64) {
+    level.sites[site_index].helpers[hero_index] = true
+    level.heroes[hero_index].working_on = site_index.to_i32()
+    level.heroes[hero_index].facing = if level.sites[site_index].center_x() < level.heroes[hero_index].x { -1.0 } else { 1.0 }
+}
+// The wood and the nails leave the backpack one after the other.
+priv fn engine.Stage.throw_price(mut stage: engine.Stage, site: model.BuildSite, hero: model.Hero) {
+    let goal = if site.is_large() { site.x + 60.0 } else { site.x }
+    for i in 0..(site.wood + site.nails) {
+        stage.throw_material(Throw {
+            material: if i < site.wood { .Log } else { .Nail },
+            x: hero.x - hero.facing * 24.0,
+            y: hero.y - 30.0,
+            to_x: goal + stage.random_between(-40.0, 40.0),
+            to_y: site.y - 40.0,
+            height: 150.0 + stage.random() * 90.0,
+            duration: 330.0,
+            delay: i.to_f64() * 38.0,
+            scale: 0.55,
+        })
+    }
+}
+
+// ---------- frame by frame
+
+fn model.Level.update_construction(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, site_index: u64) {
+    if stage.now - level.sites[site_index].started_at < MATERIAL_FLIGHT_MS { return }
+    if !stage.is_alive(level.sites[site_index].dust_cloud) { level.spawn_dust_cloud(mut stage, site_index) }
+    let speed = level.build_speed(profile, site_index)
+    let duration = if level.sites[site_index].is_large() { LARGE_BUILD_MS } else { SMALL_BUILD_MS }
+    level.sites[site_index].progress = core.min2(1.0, level.sites[site_index].progress + model.DT * 1000.0 * speed / duration)
+    level.update_dust_cloud(mut stage, site_index, speed)
+    if level.sites[site_index].is_large() {
+        level.drop_slices(mut stage, site_index)
+        if level.sites[site_index].slices_placed < SLICES { return }
+    }
+    if level.sites[site_index].progress >= 1.0 { level.end_construction(mut stage, mut profile, site_index) }
+}
+priv fn model.Level.build_speed(level: model.Level, profile: save.Profile, site_index: u64) -> f64 {
+    let helpers = level.sites[site_index].helpers
+    (if profile.has_tool("marteau") { HAMMER_TOOL_SPEED } else { 1.0 }) * (if helpers[0] && helpers[1] { TOGETHER_SPEED } else { 1.0 })
+}
+// Drops every slice that the cloud has already passed.
+priv fn model.Level.drop_slices(mut level: model.Level, mut stage: engine.Stage, site_index: u64) {
+    let site = level.sites[site_index]
+    let cloud_x = site.dust_cloud_area().x
+    let slice_w = site.w / SLICES.to_f64()
+    let slice = site.slices_dropped
+    while slice < SLICES && (site.progress >= 1.0 || cloud_x > site.x + (slice.to_f64() + 1.0) * slice_w + 20.0) {
+        level.drop_slice(mut stage, site_index, slice)
+        slice += 1
+    }
+    level.sites[site_index].slices_dropped = slice
+}
+priv fn model.Level.drop_slice(level: model.Level, mut stage: engine.Stage, site_index: u64, slice: i32) {
+    for id in level.sites[site_index].sprites {
+        if !stage.is_alive(id) { continue }
+        let whole = stage.sprite(id)
+        let slice_w = whole.w / SLICES.to_f64()
+        let piece = stage.spawn(engine.Sprite {
+            cropped: true,
+            crop_x: slice.to_f64() * slice_w,
+            crop_y: 0.0,
+            crop_w: slice_w,
+            crop_h: whole.h,
+            alpha: 0.0,
+            y: whole.y - 64.0,
+            ..whole
+        })
+        stage.tween(engine.Tween { target: piece, alpha: 1.0, duration: 70.0 })
+        let landed = events.Event.PlaceSlice { site: site_index, slice }
+        stage.tween(engine.Tween { target: piece, y: whole.y, duration: 230.0, easing: .BackOut, removes: true, on_end: landed })
+    }
+}
+// A slice has landed: the real picture shows up to there, and the heroes can walk on it.
+pub fn model.Level.place_slice(mut level: model.Level, mut stage: engine.Stage, site_index: u64, slice: i32) {
+    let site = level.sites[site_index]
+    let placed = slice + 1
+    if placed <= site.slices_placed { return }
+    level.sites[site_index].slices_placed = placed
+    let part = placed.to_f64() / SLICES.to_f64()
+    level.reveal_part(mut stage, site_index, part)
+    if site.kind != .Bridge { return }
+    level.open_bridge(site, (part * site.ground_count.to_f64() + 0.000001).floor().to_u64())
+}
+// The cloud bursts, and the structure is there.
+priv fn model.Level.end_construction(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, site_index: u64) {
+    level.sites[site_index].building = false
+    level.sites[site_index].built = true
+    let site = level.sites[site_index]
+    stage.burst_dust_cloud(site)
+    if !site.is_large() {
+        let structure = site.sprites[0]
+        let scale = stage.sprite(structure).scale_x
+        stage.set_visible(structure, true)
+        stage.tween(engine.Tween { target: structure, from_scale: scale * 0.25, scale, duration: 420.0, easing: .BackOut })
+        for i in 0..2u64 { level.sites[site_index].bounce_ready_at[i] = stage.now + 450.0 }
+    }
+    if site.kind == .Boat {
+        // the hull already carries the heroes: they can step on it to raise the mast
+        level.load_boat(site_index)
+        level.movers[level.boat.mover].active = true
+        if !level.boat.has_mast {
+            stage.remove_ghost(site.ghosts[0])
+            level.reveal_all(mut stage, site_index)
+            stage.play_sound(.Built)
+            return level.ask_for_mast(mut stage, site_index)
+        }
+    }
+    level.finish_build(mut stage, mut profile, site_index)
+}

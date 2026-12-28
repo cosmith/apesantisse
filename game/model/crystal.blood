@@ -1,0 +1,16 @@
+// A crystal that stays lit for a while when hit. The heroes must light two of them together.
+namespace model
+
+@derive(Copy) pub struct Crystal {
+    x: f64
+    y: f64
+    ms: f64                        // how long it stays lit
+    pair: i32                      // its pair in Level.crystal_pairs (-1: a crystal of the boss)
+    zone: core.Rect
+    sprite: events.Handle
+    glow: events.Handle
+    ring: [events.Handle; 16]
+    lit_until: f64 = 0.0
+    signal_at: f64 = 0.0           // it shines to call the heroes until then
+    active: bool = true
+}

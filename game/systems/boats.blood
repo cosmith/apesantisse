@@ -1,0 +1,270 @@
+// The flying boat: its build site, and its trips between two docks.
+// It leaves when both heroes are aboard, and goes to fetch them when they both wait on the other dock.
+namespace systems
+
+const DECK_Y: f64 = 72.0               // from the top of the hull picture down to the deck
+const SAIL_Y: f64 = 196.0
+const MAST_X: f64 = 10.0
+const LAMP_Y: f64 = 26.0
+const GLOW_Y: f64 = 120.0
+const RAILING_INSET: f64 = 17.0
+const RAILING_H: f64 = 330.0
+const HULL_MOVERS: u64 = 3             // the hull and its two railings
+const BOAT_SPEED: f64 = 300.0
+const BOARDING_MS: f64 = 700.0
+const EMPTY_WAIT_MS: f64 = 1500.0
+const ADVICE_EVERY_MS: f64 = 6000.0
+const PROPELLER_FRAMES: f64 = 24.0     // for a third of a turn: its three blades look the same
+
+// ---------- the build site
+
+fn model.Level.spawn_boat_site(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, plan: model.BoatPlan) {
+    let hull_x = plan.dock_a + plan.w / 2.0
+    let hull = stage.picture("coque")
+    let (_, hull_h) = stage.texture_size(hull)
+    let hull_y = plan.y - DECK_Y + hull_h / 2.0
+    let boat = model.Boat { mover: level.movers.len(), w: plan.w, y: plan.y, sign_x: plan.sign_x, docks: [hull_x, plan.dock_b + plan.w / 2.0] }
+    let sprite = stage.spawn(engine.Sprite { texture: hull, x: hull_x, y: hull_y, depth: 8.2 })
+    // the front edge is drawn over the heroes: they stand inside the boat
+    boat.bow = stage.spawn(engine.Sprite { texture: stage.picture("coque_avant"), x: hull_x, y: hull_y, depth: 20.5 })
+    level.add_hull_movers(boat, sprite, hull_y)
+    let hull_ghost = stage.spawn_ghost(engine.Sprite { texture: hull, x: hull_x, y: hull_y, depth: 8.1 })
+    let (mast_ghost, sail_ghost) = stage.spawn_rigging(mut boat, hull_x, hull_y)
+    stage.spawn_mast_log(mut boat, plan)
+    if level.boats.len() > 0 { level.store_boat() }
+    level.boats.push(boat)
+    level.boat = boat
+    let site_index = level.spawn_sign(mut stage, profile, model.BuildSite {
+        kind: .Boat,
+        boat: level.boats.len() - 1,
+        sign_x: plan.sign_x,
+        x: plan.dock_a,
+        y: plan.y,
+        w: plan.w,
+        wood: content.BOAT_WOOD,
+        ghosts: [hull_ghost, mast_ghost, sail_ghost],
+        sprites: [sprite, boat.bow],
+    })
+    level.boat_site = site_index
+    level.reveal_part(mut stage, site_index, 0.0)
+}
+// The deck, and two invisible walls that follow it so that nobody walks off the boat.
+priv fn model.Level.add_hull_movers(mut level: model.Level, boat: model.Boat, sprite: events.Handle, hull_y: f64) {
+    let hull_x = boat.docks[0]
+    let deck_w = boat.w - 90.0
+    let deck = core.Rect { x: hull_x - deck_w / 2.0, y: boat.y, w: deck_w, h: 30.0 }
+    level.movers.push(model.Mover {
+        rect: deck,
+        previous_x: deck.x,
+        previous_y: deck.y,
+        active: false,
+        sprite,
+        sprite_dx: deck.w / 2.0,
+        sprite_dy: hull_y - boat.y,
+    })
+    for side in [-1.0f64, 1.0] {
+        let railing = core.Rect { x: hull_x + side * (boat.w / 2.0 - RAILING_INSET) - 12.0, y: boat.y - RAILING_H, w: 24.0, h: RAILING_H }
+        level.movers.push(model.Mover { rect: railing, previous_x: railing.x, previous_y: railing.y, active: false, solid: true })
+    }
+}
+// The mast, the sail, the propeller and the lamp, hidden for now. Returns the ghosts of the mast and of the sail.
+priv fn engine.Stage.spawn_rigging(mut stage: engine.Stage, mut boat: model.Boat, hull_x: f64, hull_y: f64) -> (events.Handle, events.Handle) {
+    let mast = engine.Sprite { texture: stage.picture("tronc"), x: hull_x + MAST_X, y: boat.y + 4.0, origin_x: 0.03, rotation: core.radians(-90.0) }
+    let mast_ghost = stage.spawn_ghost(engine.Sprite { depth: 8.3, ..mast })
+    boat.mast = stage.spawn(engine.Sprite { depth: 8.5, visible: false, ..mast })
+    let sail = engine.Sprite { texture: stage.picture("voile"), x: hull_x + MAST_X, y: boat.y - SAIL_Y }
+    let sail_ghost = stage.spawn_ghost(engine.Sprite { depth: 8.4, ..sail })
+    boat.sail = stage.spawn(engine.Sprite { depth: 8.6, visible: false, ..sail })
+    // behind the hull: only its shaft goes in, the blades turn outside
+    boat.propeller = stage.spawn(engine.Sprite { texture: stage.picture("helice"), x: hull_x - boat.w / 2.0 + 1.0, y: hull_y + 26.0, depth: 8.15, visible: false })
+    boat.lamp = stage.spawn(engine.Sprite {
+        x: hull_x + boat.w / 2.0 - 2.0,
+        y: boat.y - LAMP_Y,
+        scale_x: 0.4,
+        scale_y: 0.4,
+        depth: 20.6,
+        visible: false,
+        ..stage.icon("lanterne")
+    })
+    boat.glow = stage.spawn_glow(hull_x, boat.y + GLOW_Y, content.WATER, 1.5, 0.0, 7.0)
+    let glow_slot = stage.slot(boat.glow)
+    stage.sprites[glow_slot].scale_y = 0.35
+    (mast_ghost, sail_ghost)
+}
+
+// A world can have two boats. Level.boat is the one at work, the others wait in Level.boats.
+fn model.Level.store_boat(mut level: model.Level) { level.boats[level.sites[level.boat_site].boat] = level.boat }
+pub fn model.Level.load_boat(mut level: model.Level, site_index: u64) {
+    if site_index == level.boat_site { return }
+    level.store_boat()
+    level.boat = level.boats[level.sites[site_index].boat]
+    level.boat_site = site_index
+}
+
+// Hull and mast are ready: the sail opens, the horn sounds.
+fn model.Level.launch_boat(mut level: model.Level, mut stage: engine.Stage) {
+    let boat = level.boat
+    level.movers[boat.mover].active = true
+    for id in [boat.sail, boat.propeller, boat.lamp] { stage.set_visible(id, true) }
+    stage.tween(engine.Tween { target: boat.sail, from_scale_y: 0.1, scale_y: 1.0, duration: 600.0, easing: .BackOut })
+    stage.tween(engine.Tween { target: boat.glow, alpha: 0.32, duration: 600.0 })
+    level.boat.state = .Docked
+    stage.play_sound(.Horn)
+}
+
+// ---------- the trips
+
+fn model.Level.update_boat(mut level: model.Level, mut stage: engine.Stage, site_index: u64) {
+    level.load_boat(site_index)
+    level.update_railings(stage)
+    if !level.sites[site_index].finished { return level.update_mast_log(mut stage) }
+    let aboard = [level.is_aboard(stage, 0), level.is_aboard(stage, 1)]
+    let boat = level.boat
+    let heroes_x = (level.heroes[0].x + level.heroes[1].x) / 2.0
+    let nearest_dock: u64 = if (heroes_x - boat.docks[0]).abs() <= (heroes_x - boat.docks[1]).abs() { 0 } else { 1 }
+    let vx = if boat.state == .Docked {
+        level.wait_at_dock(mut stage, aboard, nearest_dock)
+        0.0
+    } else {
+        level.sail(stage, !aboard[0] && !aboard[1], nearest_dock)
+    }
+    for k in 0..HULL_MOVERS { level.movers[boat.mover + k].vx = vx }
+    level.dress_boat(mut stage, vx)
+}
+// Middle of the hull, as drawn in this frame.
+pub fn model.Level.hull_x(level: model.Level) -> f64 {
+    let hull = level.movers[level.boat.mover]
+    hull.previous_x + hull.sprite_dx
+}
+// On the deck, or on the head of the partner who is on the deck.
+priv fn model.Level.is_aboard(level: model.Level, stage: engine.Stage, hero_index: u64) -> bool {
+    let deck_y = level.movers[level.boat.mover].rect.y
+    let hero = level.heroes[hero_index]
+    let partner = level.heroes[1 - hero_index]
+    if level.is_flying(stage, hero_index) || (hero.x - level.hull_x()).abs() > level.boat.w / 2.0 - 30.0 { return false }
+    (hero.body.bottom() - deck_y).abs() < 16.0 || (hero.on_partner && (partner.body.bottom() - deck_y).abs() < 16.0)
+}
+// The railings close, except on the side of the dock. A hero who is already past a closed one is pushed back on deck.
+priv fn model.Level.update_railings(mut level: model.Level, stage: engine.Stage) {
+    let boat = level.boat
+    let hull = level.movers[boat.mover]
+    let left_open = boat.state != .Sailing && boat.dock == 0
+    let right_open = boat.state == .Docked && boat.dock == 1
+    level.movers[boat.mover + 1].active = hull.active && !left_open
+    level.movers[boat.mover + 2].active = hull.active && !right_open
+    if !hull.active { return }
+    let half = boat.w / 2.0 - 58.0
+    let hull_x = level.hull_x()
+    for i in 0..2u64 {
+        let hero = level.heroes[i]
+        let feet = hero.body.bottom()
+        let is_beside = feet <= hull.rect.y + 20.0 && feet >= hull.rect.y - RAILING_H && (hero.x - hull_x).abs() <= half + 90.0
+        if level.is_flying(stage, i) || !is_beside { continue }
+        let excess = if !right_open && hero.x > hull_x + half {
+            hero.x - (hull_x + half)
+        } else if !left_open && hero.x < hull_x - half {
+            hero.x - (hull_x - half)
+        } else {
+            0.0
+        }
+        if excess == 0.0 { continue }
+        level.heroes[i].body.x -= excess
+        if hero.body.vx * excess > 0.0 { level.heroes[i].body.vx = 0.0 }
+    }
+}
+priv fn model.Level.wait_at_dock(mut level: model.Level, mut stage: engine.Stage, aboard: [bool; 2], nearest_dock: u64) {
+    let x = level.hull_x()
+    let y = level.boat.y - 400.0
+    let is_full = aboard[0] && aboard[1]
+    let is_empty = !aboard[0] && !aboard[1]
+    if !is_full { level.boat.can_leave = true }
+    if is_full && level.boat.can_leave {
+        if level.boat.aboard_since == 0.0 { level.boat.aboard_since = stage.now }
+        if stage.now - level.boat.aboard_since > BOARDING_MS {
+            level.set_sail(stage, 1 - level.boat.dock)
+            stage.play_sound(.Horn)
+            stage.float_text(x, y, "En route !", content.GOLD, 44.0)
+        }
+    } else {
+        level.boat.aboard_since = 0.0
+        if !is_full && !is_empty && stage.now - level.boat.advice_at > ADVICE_EVERY_MS {
+            level.boat.advice_at = stage.now
+            level.ask_partner(mut stage, if aboard[0] { 1 } else { 0 }, x, y)
+        }
+    }
+    if level.has_waited_empty(stage, is_empty && nearest_dock != level.boat.dock) { level.set_sail(stage, nearest_dock) }
+}
+// Moves towards the other dock, or back to the heroes when nobody is aboard any more. Returns its speed.
+priv fn model.Level.sail(mut level: model.Level, stage: engine.Stage, is_empty: bool, nearest_dock: u64) -> f64 {
+    if level.has_waited_empty(stage, is_empty) {
+        level.boat.destination = nearest_dock
+        level.boat.empty_since = 0.0
+    }
+    let boat = level.boat
+    let distance = boat.docks[boat.destination] - level.hull_x()
+    if distance.abs() < 5.0 {
+        level.dock_boat()
+        return 0.0
+    }
+    let slow_arrival = core.min2(BOAT_SPEED, distance.abs() * 2.4 + 40.0)
+    let slow_start = core.max2(0.2, core.min2(1.0, (stage.now - boat.left_at) / 900.0))
+    core.sign(distance) * slow_arrival * slow_start
+}
+priv fn model.Level.dock_boat(mut level: model.Level) {
+    let boat = level.boat
+    let x = boat.docks[boat.destination]
+    let centers = [x, x - (boat.w / 2.0 - RAILING_INSET), x + (boat.w / 2.0 - RAILING_INSET)]
+    for k in 0..HULL_MOVERS {
+        let mover = level.movers[boat.mover + k]
+        mover.rect.x = centers[k] - mover.rect.w / 2.0
+        mover.previous_x = mover.rect.x
+        mover.vx = 0.0
+        level.movers[boat.mover + k] = mover
+    }
+    level.boat.state = .Docked
+    level.boat.dock = boat.destination
+    level.boat.can_leave = false
+    level.boat.aboard_since = 0.0
+}
+priv fn model.Level.set_sail(mut level: model.Level, stage: engine.Stage, destination: u64) {
+    level.boat.destination = destination
+    level.boat.state = .Sailing
+    level.boat.left_at = stage.now
+    level.boat.empty_since = 0.0
+}
+// Called on every frame: true once `is_empty` has stayed true long enough.
+priv fn model.Level.has_waited_empty(mut level: model.Level, stage: engine.Stage, is_empty: bool) -> bool {
+    if !is_empty {
+        level.boat.empty_since = 0.0
+        return false
+    }
+    if level.boat.empty_since == 0.0 { level.boat.empty_since = stage.now }
+    stage.now - level.boat.empty_since > EMPTY_WAIT_MS
+}
+
+// The mast, the sail, the propeller, the lamp and the glow follow the hull.
+priv fn model.Level.dress_boat(mut level: model.Level, mut stage: engine.Stage, vx: f64) {
+    let boat = level.boat
+    let x = level.hull_x()
+    let now = stage.now
+    stage.move_to(boat.mast, x + MAST_X, boat.y + 4.0)
+    stage.move_to(boat.sail, x + MAST_X, boat.y - SAIL_Y)
+    stage.move_to(boat.propeller, x - boat.w / 2.0 + 1.0, boat.y + 32.0)
+    stage.move_to(boat.lamp, x + boat.w / 2.0 - 2.0, boat.y - LAMP_Y)
+    stage.move_to(boat.glow, x, boat.y + GLOW_Y)
+    let sail_slot = stage.slot(boat.sail)
+    stage.sprites[sail_slot].rotation = core.radians(-vx / BOAT_SPEED * 4.0 + (now / 700.0).sin() * 1.2)
+    level.turn_propeller(mut stage, vx)
+    let lamp_slot = stage.slot(boat.lamp)
+    stage.sprites[lamp_slot].rotation = core.radians((now / 500.0).sin() * 6.0 - vx / BOAT_SPEED * 8.0)
+    stage.set_alpha(boat.glow, 0.26 + (now / 300.0).sin() * 0.07 + (if vx != 0.0 { 0.12 } else { 0.0 }))
+}
+// Seen from the side, it turns around its shaft. It idles slowly at the dock.
+priv fn model.Level.turn_propeller(mut level: model.Level, mut stage: engine.Stage, vx: f64) {
+    let frame = level.boat.propeller_frame + (if vx != 0.0 { vx / BOAT_SPEED * 3.0 } else { 0.4 })
+    if frame >= PROPELLER_FRAMES { frame -= PROPELLER_FRAMES }
+    if frame < 0.0 { frame += PROPELLER_FRAMES }
+    level.boat.propeller_frame = frame
+    let slot = stage.slot(level.boat.propeller)
+    stage.sprites[slot].frame = core.min2(PROPELLER_FRAMES - 1.0, frame.floor()).to_i32()
+}

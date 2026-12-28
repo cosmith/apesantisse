@@ -1,0 +1,24 @@
+// A ring of beads around a crystal or a lantern: they go out one by one, to show how much time is left.
+namespace systems
+
+const RING_BEADS: u64 = 16
+const FULL_TURN: f64 = 6.2831853
+const QUARTER_TURN: f64 = 1.5707963
+
+fn engine.Stage.spawn_bead_ring(mut stage: engine.Stage, x: f64, y: f64, radius: f64, tint: u32) -> [events.Handle; 16] {
+    let ring = [events.Handle {}; 16]
+    for i in 0..RING_BEADS {
+        let angle = (i.to_f64() + 0.5) / RING_BEADS.to_f64() * FULL_TURN - QUARTER_TURN
+        let bead = stage.bead(x + angle.cos() * radius, y + angle.sin() * radius, tint)
+        ring[i] = stage.spawn(engine.Sprite { scale_x: 0.6, scale_y: 0.6, depth: 7.0, visible: false, ..bead })
+    }
+    ring
+}
+// `time_left` goes from 1 to 0. The last beads turn red.
+fn engine.Stage.update_bead_ring(mut stage: engine.Stage, ring: [events.Handle; 16], time_left: f64, tint: u32) {
+    for i in 0..RING_BEADS {
+        let slot = stage.slot(ring[i])
+        stage.sprites[slot].visible = i.to_f64() < time_left * RING_BEADS.to_f64()
+        stage.sprites[slot].tint = if time_left < 0.3 { content.MISSING_RED } else { tint }
+    }
+}

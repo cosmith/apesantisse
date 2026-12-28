@@ -1,0 +1,69 @@
+// Lifts: a platform goes forward while a hero stands on one of its two buttons, and comes back otherwise.
+namespace systems
+
+pub const LIFT_W: f64 = 260.0
+const LIFT_SPEED: f64 = 330.0
+
+fn model.Level.spawn_lift(mut level: model.Level, mut stage: engine.Stage, plan: model.LiftPlan) {
+    let rect = core.Rect { x: plan.x, y: plan.y, w: LIFT_W, h: 30.0 }
+    let sprite = stage.spawn(engine.Sprite {
+        texture: stage.picture("monde_plateau"),
+        x: rect.x + rect.w / 2.0,
+        y: rect.y,
+        origin_y: 812.0 / 900.0,
+        scale_x: GADGET_SCALE,
+        scale_y: GADGET_SCALE,
+        depth: 5.0,
+    })
+    level.movers.push(model.Mover { rect, previous_x: rect.x, previous_y: rect.y, sprite, sprite_dx: rect.w / 2.0 })
+    let buttons = [events.Handle {}, events.Handle {}]
+    let spots = [plan.button_a, plan.button_b]
+    for k in 0..2u64 {
+        buttons[k] = stage.spawn(engine.Sprite {
+            texture: stage.picture("monde_bouton_0"),
+            x: spots[k].x,
+            y: spots[k].y + 8.0,
+            origin_y: 1.0,
+            scale_x: GADGET_SCALE,
+            scale_y: GADGET_SCALE,
+            depth: 6.0,
+        })
+    }
+    level.lifts.push(model.Lift { plan, mover: level.movers.len() - 1, buttons })
+}
+fn model.Level.update_lift(mut level: model.Level, mut stage: engine.Stage, lift_index: u64) {
+    level.update_lift_buttons(mut stage, lift_index)
+    let lift = level.lifts[lift_index]
+    let goes = lift.pressed[0] || lift.pressed[1]
+    let rect = level.movers[lift.mover].rect
+    let dx = (if goes { lift.plan.x + lift.plan.dx } else { lift.plan.x }) - rect.x
+    let dy = (if goes { lift.plan.y + lift.plan.dy } else { lift.plan.y }) - rect.y
+    let distance = core.hypotenuse(dx, dy)
+    let rate = if distance < 0.5 { 0.0 } else { core.min2(LIFT_SPEED, distance * 7.0) / distance }
+    level.movers[lift.mover].vx = dx * rate
+    level.movers[lift.mover].vy = dy * rate
+    if !goes || distance >= 30.0 { return }
+    // a hero has reached the end while the partner holds the button: they understood
+    for hero in level.heroes {
+        if hero.body.carried && (hero.x - rect.x - rect.w / 2.0).abs() < 150.0 { level.learn_together(.LiftButton) }
+    }
+}
+priv fn model.Level.update_lift_buttons(mut level: model.Level, mut stage: engine.Stage, lift_index: u64) {
+    let lift = level.lifts[lift_index]
+    let spots = [lift.plan.button_a, lift.plan.button_b]
+    for k in 0..2u64 {
+        let pressed = level.is_button_pressed(stage, spots[k])
+        if pressed == lift.pressed[k] { continue }
+        level.lifts[lift_index].pressed[k] = pressed
+        stage.set_texture(lift.buttons[k], stage.picture(if pressed { "monde_bouton_1" } else { "monde_bouton_0" }), 0)
+        if pressed { stage.play_sound(.Place) }
+    }
+}
+priv fn model.Level.is_button_pressed(level: model.Level, stage: engine.Stage, spot: model.Spot) -> bool {
+    for i in 0..2u64 {
+        let hero = level.heroes[i]
+        let is_on_it = (hero.x - spot.x).abs() < 80.0 && (hero.body.bottom() - spot.y).abs() < 14.0
+        if is_on_it && hero.body.grounded && !level.is_flying(stage, i) { return true }
+    }
+    false
+}

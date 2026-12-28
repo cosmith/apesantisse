@@ -1,536 +1,61 @@
-// La construction : avec le bois (et parfois des clous), les deux héros bâtissent des choses dans les niveaux (web/src/systems/sites/).
-// Un chantier montre l'ouvrage en transparence, et un panneau avec son plan et ce qu'il faut. Un seul appui devant le panneau
-// lance toute la construction (batir.blood).
+// The life of a build site: its ghost and its sign wait, a construction reveals the structure, and the finished structure works.
+// Each structure has its own file, and so do the sign and the construction.
 namespace systems
-const BLUEPRINT_BLUE: u32 = 0xbfe4ff
-const DECK_Y: f64 = 72.0       // le pont, où l'on marche, à 72 px du haut de l'image de la coque
-const SAIL_Y: f64 = 196.0
-fn engine.Stage.spawn_ghost(mut stage: engine.Stage, o: engine.Sprite) -> events.Handle {
-    let id = stage.spawn(engine.Sprite { tint: BLUEPRINT_BLUE, alpha: 0.6, ..o })
-    stage.tween(engine.Tween { target: id, alpha: 0.36, duration: 900.0, yoyo: true, repeat: -1, easing: .SinInOut })
-    id
-}
-fn engine.Stage.remove_ghost(mut stage: engine.Stage, id: events.Handle) {
-    stage.stop_tweens(id)
-    stage.tween(engine.Tween { target: id, alpha: 0.0, duration: 300.0, removes: true })
-}
-// Le panneau : un chevalet avec le plan bleu de l'ouvrage, et une ardoise qui dit ce qu'il faut et ce qu'on a (« 2/6 »).
-const SIGN_SCALE: f64 = 0.8
-const SIGN_INK: u32 = 0x6b4226
-const SIGN_READY_INK: u32 = 0x2c9150
-fn model.Level.spawn_sign(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, before: model.BuildSite) -> u64 {
-    let c = before
-    let frame: i32 = match c.kind {
-        .Bridge => 0
-        .Boat => 1
-        .Springboard => 2
-        .Campfire => 3
-    }
-    c.sign = stage.spawn(engine.Sprite { x: c.sign_x, y: c.y + 8.0, scale_x: SIGN_SCALE, scale_y: SIGN_SCALE, depth: 6.0 })
-    stage.spawn(engine.Sprite { texture: stage.picture("chantier_panneau"), scale_x: 0.5, scale_y: 0.5, origin_y: 0.985, parent: c.sign })
-    c.blueprint = stage.spawn(engine.Sprite { texture: stage.picture("chantier_plans"), frame, y: -156.0, scale_x: 0.5, scale_y: 0.5, parent: c.sign })
-    let names: Vec<str> = ["bois"]
-    if c.nails > 0 { names.push("clou") }
-    if c.kind == .Boat { names.push("voile") }
-    for i in 0..names.len() {
-        let x = (i.to_f64() - (names.len().to_f64() - 1.0) / 2.0) * 84.0
-        stage.spawn(engine.Sprite { x: x - 21.0, y: -41.0, scale_x: 0.3, scale_y: 0.3, parent: c.sign, ..stage.icon(names[i]) })
-        c.counts[i] = stage.spawn_text(engine.Sprite { x: x - 1.0, y: -42.0, origin_x: 0.0, parent: c.sign }, " ", engine.TextStyle { weight: 1, size: 25.0, color: SIGN_INK })
-    }
-    level.sites.push(c)
-    let q = level.sites.len() - 1
-    level.props.push(model.Prop { kind: .BuildSite, index: q })
-    level.update_sign_counts(mut stage, profile, q)
-    q
-}
-fn model.Level.update_sign_count(mut level: model.Level, mut stage: engine.Stage, q: u64, k: u64, owned: i32, needed: i32) {
-    let a = core.min_i32(owned, needed)
-    if level.sites[q].shown_counts[k] == a { return }
-    level.sites[q].shown_counts[k] = a
-    let id = level.sites[q].counts[k]
-    stage.set_text(id, "$a/$needed")
-    stage.set_text_color(id, if a >= needed { SIGN_READY_INK } else { SIGN_INK })
-}
-fn model.Level.update_sign_counts(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, q: u64) {
-    let c = level.sites[q]
-    let paid = c.building || c.built
-    level.update_sign_count(mut stage, q, 0, if paid { c.wood } else { profile.wood }, c.wood)
-    if c.nails > 0 { level.update_sign_count(mut stage, q, 1, if paid { c.nails } else { profile.nails }, c.nails) }
-    if c.kind == .Boat { level.update_sign_count(mut stage, q, 1, if level.boats[c.boat].has_mast || q == level.boat_site && level.boat.has_mast { 1 } else { 0 }, 1) }
-}
-fn model.Level.shake_sign(level: model.Level, mut stage: engine.Stage, q: u64) {
-    let c = level.sites[q]
-    let o = stage.slot(c.sign)
-    stage.sprites[o].x = c.sign_x
-    stage.tween(engine.Tween { target: c.sign, x: c.sign_x + 9.0, duration: 50.0, yoyo: true, repeat: 3 })
-}
-// Au-dessus du panneau quand un héros s'approche : sa touche et un marteau, ou ce qui manque.
-fn model.Level.update_sign_prompt(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, q: u64) {
-    let c = level.sites[q]
-    let la: [bool; 2] = [false, false]
-    for i in 0..2u64 { la[i] = !c.finished && !c.built && !c.helpers[i] && level.is_near_sign(stage, q, i, 150.0) }
-    let kind: i32 = if !la[0] && !la[1] { 0 } else if c.building { 3 } else if level.can_afford(profile, q) { 1 } else { 2 }
-    let no = if kind == 0 { 0 } else if kind == 2 { 2 + 10 * core.max_i32(0, c.wood - profile.wood) + 1000 * core.max_i32(0, c.nails - profile.nails) } else { kind + (if la[0] { 100000 } else { 0 }) + (if la[1] { 200000 } else { 0 }) }
-    // prêt : le plan respire, pour qu'on le voie
-    if !c.building && !c.built {
-        let e = 0.5 * (if kind == 1 { 1.0 + (stage.now / 190.0).sin() * 0.035 } else { 1.0 })
-        stage.set_scale(c.blueprint, e)
-    }
-    if no == c.prompt_key { return }
-    level.sites[q].prompt_key = no
-    stage.remove(c.prompt)
-    if kind == 0 { return }
-    let b = stage.spawn(engine.Sprite { x: c.sign_x, y: c.y - 278.0, depth: 26.0 })
-    // un marteau quand on peut bâtir ; sinon, ce qui manque encore
-    let missing: Vec<(i32, str)> = []
-    if kind == 2 && c.wood > profile.wood { missing.push((c.wood - profile.wood, "bois")) }
-    if kind == 2 && c.nails > profile.nails { missing.push((c.nails - profile.nails, "clou")) }
-    let total = if kind == 2 { missing.len().to_f64() * 120.0 } else { 62.0 }
-    let names = ["Tab", "Entrée"]
-    let ws = [84.0f64, 134.0]
-    for i in 0..2u64 { if kind != 2 && la[i] { total += ws[i] + 14.0 } }
-    let x = -total / 2.0
-    for i in 0..2u64 {
-        if kind == 2 || !la[i] { continue }
-        let t = stage.spawn(engine.Sprite { x: x + ws[i] / 2.0, parent: b })
-        stage.spawn(engine.Sprite { texture: stage.clay("touche", ws[i], 62.0), parent: t })
-        stage.spawn_text(engine.Sprite { y: -4.0, parent: t }, names[i], engine.ink_style(28.0))
-        stage.tween(engine.Tween { target: t, y: 5.0, duration: 320.0, yoyo: true, repeat: -1, easing: .SinInOut })
-        x += ws[i] + 14.0
-    }
-    if kind != 2 {
-        let m = stage.spawn(engine.Sprite { x: x + 31.0, scale_x: 0.5, scale_y: 0.5, parent: b, ..stage.icon("marteau") })
-        stage.tween(engine.Tween { target: m, from_angle: -16.0, angle: 22.0, duration: 320.0, yoyo: true, repeat: -1, easing: .SinInOut })
-    }
-    for (n, name) in missing {
-        stage.spawn_text(engine.Sprite { x: x + 34.0, parent: b }, "$n", engine.label_style(38.0, content.MISSING_RED))
-        stage.spawn(engine.Sprite { x: x + 80.0, scale_x: 0.42, scale_y: 0.42, parent: b, ..stage.icon(name) })
-        x += 120.0
-    }
-    stage.tween(engine.Tween { target: b, from_scale: 0.6, scale: 1.0, duration: 190.0, easing: .BackOut })
-    level.sites[q].prompt = b
-}
 
-// Un grand ouvrage se découvre de gauche à droite ; un petit apparaît d'un coup.
-fn model.Level.reveal_part(level: model.Level, mut stage: engine.Stage, q: u64, part: f64) {
-    for id in level.sites[q].sprites {
-        let o = stage.slot(id)
-        stage.sprites[o].cropped = true
-        stage.sprites[o].crop_x = 0.0
-        stage.sprites[o].crop_y = 0.0
-        stage.sprites[o].crop_w = part * stage.sprites[o].w
-        stage.sprites[o].crop_h = stage.sprites[o].h
-    }
+fn model.Level.update_build_sites(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile) {
+    for site_index in 0..level.sites.len() { level.update_build_site(mut stage, mut profile, site_index) }
 }
-fn model.Level.reveal_all(level: model.Level, mut stage: engine.Stage, q: u64) {
-    for id in level.sites[q].sprites {
-        let o = stage.slot(id)
-        stage.sprites[o].cropped = false
+priv fn model.Level.update_build_site(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, site_index: u64) {
+    if level.sites[site_index].building { level.update_construction(mut stage, mut profile, site_index) }
+    if !level.sites[site_index].finished { level.update_sign_counts(mut stage, profile, site_index) }
+    level.update_sign_prompt(mut stage, profile, site_index)
+    let finished = level.sites[site_index].finished
+    match level.sites[site_index].kind {
+        .Bridge => {}
+        .Boat => level.update_boat(mut stage, site_index)
+        .Springboard => if finished { level.update_springboard(mut stage, site_index) }
+        .Campfire => if finished { level.update_campfire(mut stage, site_index) }
     }
 }
 
-fn model.Level.refuse_build(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, q: u64) {
-    let c = level.sites[q]
-    let wood = profile.wood < c.wood
-    level.shake_sign(mut stage, q)
-    stage.play_sound(.Refused)
-    if stage.now - c.warned_at < 1500.0 { return }
-    level.sites[q].warned_at = stage.now
-    level.signal_prop(mut stage, if wood { .Tree } else { .Crate }, c.sign_x)
+// A large structure is uncovered from left to right. `part` goes from 0 to 1.
+fn model.Level.reveal_part(level: model.Level, mut stage: engine.Stage, site_index: u64, part: f64) {
+    for id in level.sites[site_index].sprites {
+        let slot = stage.slot(id)
+        stage.sprites[slot].cropped = true
+        stage.sprites[slot].crop_x = 0.0
+        stage.sprites[slot].crop_y = 0.0
+        stage.sprites[slot].crop_w = part * stage.sprites[slot].w
+        stage.sprites[slot].crop_h = stage.sprites[slot].h
+    }
 }
-fn model.Level.finish_build(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, q: u64) {
-    let c = level.sites[q]
-    if c.finished { return }
-    level.sites[q].finished = true
-    for id in c.ghosts { if stage.is_alive(id) { stage.remove_ghost(id) } }
-    // le panneau a fini son travail : il saute et disparaît
-    stage.tween(engine.Tween { target: c.sign, y: c.y - 40.0, delay: 350.0, duration: 160.0, easing: .QuadOut })
-    stage.tween(engine.Tween { target: c.sign, scale: 0.0, angle: 14.0, delay: 510.0, duration: 220.0, easing: .QuadIn, removes: true })
+fn model.Level.reveal_all(level: model.Level, mut stage: engine.Stage, site_index: u64) {
+    for id in level.sites[site_index].sprites {
+        let slot = stage.slot(id)
+        stage.sprites[slot].cropped = false
+    }
+}
+
+// The structure is complete: the sign leaves, and the structure starts to work.
+fn model.Level.finish_build(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, site_index: u64) {
+    let site = level.sites[site_index]
+    if site.finished { return }
+    level.sites[site_index].finished = true
+    for id in site.ghosts { if stage.is_alive(id) { stage.remove_ghost(id) } }
+    stage.dismiss_sign(site)
     stage.play_sound(.Built)
-    let x = if c.kind == .Bridge || c.kind == .Boat { c.x + c.w / 2.0 } else { c.x }
-    let y = c.y - (match c.kind {
+    let spark_height = match site.kind {
         .Bridge => 40.0
         .Boat => 60.0
-        _ => 70.0
-    })
-    stage.play_effect(.Spark, x, y, 1.3)
-    level.give_xp(mut stage, mut profile, if c.kind == .Boat { 10 } else { 5 }, c.sign_x, c.y - 150.0)
-    level.reveal_all(mut stage, q)
-    match c.kind {
-        .Bridge => { for r in 0..c.last_ground { level.grounds[c.first_ground + r].active = true } }
-        .Boat => level.boat_ready(mut stage)
+        .Springboard | .Campfire => 70.0
+    }
+    stage.play_effect(.Spark, site.center_x(), site.y - spark_height, 1.3)
+    level.give_xp(mut stage, mut profile, if site.kind == .Boat { 10 } else { 5 }, site.sign_x, site.y - 150.0)
+    level.reveal_all(mut stage, site_index)
+    match site.kind {
+        .Bridge => level.open_bridge(site, site.ground_count)
+        .Boat => level.launch_boat(mut stage)
         .Springboard => {}
-        .Campfire => {
-            stage.play_sound(.Campfire)
-            stage.tween(engine.Tween { target: c.glow, from_alpha: 0.3, alpha: 0.55, from_scale: 1.05, scale: 1.25, duration: 520.0, yoyo: true, repeat: -1, easing: .SinInOut })
-            stage.tween(engine.Tween { target: c.sprites[0], scale_x: 1.14, scale_y: 1.06, delay: 440.0, duration: 260.0, yoyo: true, repeat: -1, easing: .SinInOut })
-        }
+        .Campfire => stage.light_campfire(site)
     }
-}
-
-// ---------- mise en place
-fn model.Level.spawn_bridge_site(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog, p: model.BridgePlan) {
-    let n = core.round_half_up(p.w / 100.0).to_u64()
-    let w = p.w / n.to_f64()
-    let s0 = level.grounds.len()
-    for i in 0..n { let _ = level.spawn_ground(mut stage, catalog, model.GroundPlan { kind: .Hidden, x: p.x + i.to_f64() * w, y: p.y, w: w.ceil() }, true) }
-    let o = level.decor_sprite(stage, "passerelle", level.ground_line(catalog, 4))
-    let e = (p.w + 40.0) / stage.opaque_width(o.texture)
-    let base = engine.Sprite { x: p.x - 20.0, y: p.y, origin_x: 0.0, scale_x: e, scale_y: e, ..o }
-    let f = stage.spawn_ghost(engine.Sprite { depth: DEPTH_BRIDGE - 0.1, ..base })
-    let sprite = stage.spawn(engine.Sprite { depth: DEPTH_BRIDGE, ..base })
-    let q = level.spawn_sign(mut stage, profile, model.BuildSite { kind: .Bridge, sign_x: p.sign_x, y: p.y, x: p.x, w: p.w, wood: content.BRIDGE_WOOD, first_ground: s0, last_ground: n, ghosts: [f, events.Handle {}, events.Handle {}], sprites: [sprite, events.Handle {}] })
-    level.reveal_part(mut stage, q, 0.0)
-}
-// Petit chantier : l'objet est une grande icône, qui sort du nuage.
-fn model.Level.spawn_small_site(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, k: model.StructureKind, p: model.BridgePlan) {
-    let name = if k == .Springboard { "tremplin" } else { "feu" }
-    let e = if k == .Springboard { 1.3 } else { 1.1 }
-    let base = engine.Sprite { x: p.x, y: p.y + 14.0, origin_y: 0.92, scale_x: e, scale_y: e, ..stage.icon(name) }
-    let glow = if k == .Campfire { stage.spawn_glow(p.x, p.y - 50.0, 0xffa040, 1.1, 0.0, DEPTH_GLOW) } else { events.Handle {} }
-    let f = stage.spawn_ghost(engine.Sprite { depth: 6.4, ..base })
-    let sprite = stage.spawn(engine.Sprite { depth: 6.5, visible: false, ..base })
-    let c = model.BuildSite { kind: k, sign_x: p.sign_x, y: p.y, x: p.x, wood: if k == .Campfire { content.CAMPFIRE_WOOD } else { content.SPRINGBOARD_WOOD }, nails: if k == .Campfire { 0 } else { content.SPRINGBOARD_NAILS }, ghosts: [f, events.Handle {}, events.Handle {}], sprites: [sprite, events.Handle {}], glow }
-    let _ = level.spawn_sign(mut stage, profile, c)
-}
-
-fn model.Level.update_site(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, q: u64) {
-    if level.sites[q].building { level.update_build(mut stage, mut profile, q) }
-    if !level.sites[q].finished { level.update_sign_counts(mut stage, profile, q) }
-    level.update_sign_prompt(mut stage, profile, q)
-    let c = level.sites[q]
-    if c.kind == .Boat { return level.update_boat(mut stage, q) }
-    if !c.finished { return }
-    if c.kind == .Springboard { level.update_springboard(mut stage, q) }
-    if c.kind == .Campfire { level.update_campfire(mut stage, q) }
-}
-// Tremplin : on marche dessus et on saute très haut.
-fn model.Level.update_springboard(mut level: model.Level, mut stage: engine.Stage, q: u64) {
-    let c = level.sites[q]
-    for i in 0..2u64 {
-        let p = level.heroes[i]
-        let feet = p.body.bottom()
-        if level.is_flying(stage, i) || level.is_knocked_out(stage, i) || stage.now < c.ready_at[i] || (p.x - c.x).abs() > 66.0 || feet < c.y - 100.0 || feet > c.y + 8.0 || p.body.vy < 0.0 { continue }
-        level.sites[q].ready_at[i] = stage.now + 500.0
-        level.heroes[i].body.vy = -1290.0
-        level.heroes[i].launched_until = stage.now + 900.0
-        level.heroes[i].on_partner = false
-        stage.play_sound(.Springboard)
-        stage.play_effect(.Puff, c.x, c.y - 30.0, 0.6)
-        stage.tween(engine.Tween { target: c.sprites[0], scale_y: 0.9, duration: 70.0, yoyo: true, easing: .QuadOut, on_end: .Bounce(c.sprites[0]) })
-    }
-}
-// Feu de camp : rend des PV aux héros qui restent à côté.
-fn model.Level.update_campfire(mut level: model.Level, mut stage: engine.Stage, q: u64) {
-    let c = level.sites[q]
-    if stage.now - c.ember_at > 260.0 {
-        level.sites[q].ember_at = stage.now
-        let x = c.x + (stage.random() - 0.5) * 50.0
-        let y = c.y - 70.0
-        let e = 0.25 + stage.random() * 0.25
-        let tint: u32 = if stage.random() < 0.5 { content.GOLD } else { 0xff8a3a }
-        let b = stage.spawn(engine.Sprite { scale_x: e, scale_y: e, depth: 6.6, ..stage.bead(x, y, tint) })
-        stage.tween(engine.Tween { target: b, y: y - 110.0 - stage.random() * 70.0, x: x + (stage.random() - 0.5) * 60.0, alpha: 0.0, duration: 900.0 + stage.random() * 500.0, removes: true })
-    }
-    if stage.now - c.heal_at < 1000.0 { return }
-    level.sites[q].heal_at = stage.now
-    for i in 0..2u64 {
-        let p = level.heroes[i]
-        if p.hp <= 0.0 || p.hp >= p.max_hp || (p.x - c.x).abs() > 240.0 || (p.y - c.y).abs() > 220.0 { continue }
-        let n = level.heal(i, 2.0)
-        if n > 0.0 { stage.float_text(p.x, p.y - 110.0, "+${n.to_i32()} PV", content.HEAL_GREEN, 24.0) }
-    }
-}
-fn model.Level.spawn_boat_site(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, p: model.BoatPlan) {
-    let cx = p.dock_a + p.w / 2.0
-    let hull = stage.picture("coque")
-    let (_, h) = stage.texture_size(hull)
-    let y = p.y - DECK_Y + h / 2.0
-    let b = model.Boat { mover: level.movers.len(), w: p.w, y: p.y, sign_x: p.sign_x, docks: [cx, p.dock_b + p.w / 2.0] }
-    let sprite = stage.spawn(engine.Sprite { texture: hull, x: cx, y, depth: 8.2 })
-    // le bord avant passe devant les héros : ils sont dans le bateau
-    b.bow = stage.spawn(engine.Sprite { texture: stage.picture("coque_avant"), x: cx, y, depth: 20.5 })
-    let r = core.Rect { x: cx - (p.w - 90.0) / 2.0, y: p.y, w: p.w - 90.0, h: 30.0 }
-    level.movers.push(model.Mover { rect: r, previous_x: r.x, previous_y: r.y, active: false, sprite, sprite_dx: r.w / 2.0, sprite_dy: y - p.y })
-    // le bastingage : deux murs invisibles qui suivent la coque (le côté du quai reste ouvert)
-    for side in [-1.0f64, 1.0] {
-        let m = core.Rect { x: cx + side * (p.w / 2.0 - 17.0) - 12.0, y: p.y - 330.0, w: 24.0, h: 330.0 }
-        level.movers.push(model.Mover { rect: m, previous_x: m.x, previous_y: m.y, active: false, solid: true })
-    }
-    let f1 = stage.spawn_ghost(engine.Sprite { texture: hull, x: cx, y, depth: 8.1 })
-    let mast = engine.Sprite { texture: stage.picture("tronc"), x: cx + 10.0, y: p.y + 4.0, origin_x: 0.03, rotation: core.radians(-90.0) }
-    let f2 = stage.spawn_ghost(engine.Sprite { depth: 8.3, ..mast })
-    b.mast = stage.spawn(engine.Sprite { depth: 8.5, visible: false, ..mast })
-    let veil = engine.Sprite { texture: stage.picture("voile"), x: cx + 10.0, y: p.y - SAIL_Y }
-    let f3 = stage.spawn_ghost(engine.Sprite { depth: 8.4, ..veil })
-    b.sail = stage.spawn(engine.Sprite { depth: 8.6, visible: false, ..veil })
-    // derrière la coque : seul son arbre y entre, les pales tournent en dehors
-    b.propeller = stage.spawn(engine.Sprite { texture: stage.picture("helice"), x: cx - p.w / 2.0 + 1.0, y: y + 26.0, depth: 8.15, visible: false })
-    b.lamp = stage.spawn(engine.Sprite { x: cx + p.w / 2.0 - 2.0, y: p.y - 26.0, scale_x: 0.4, scale_y: 0.4, depth: 20.6, visible: false, ..stage.icon("lanterne") })
-    b.glow = stage.spawn_glow(cx, p.y + 120.0, content.WATER, 1.5, 0.0, 7.0)
-    let o = stage.slot(b.glow)
-    stage.sprites[o].scale_y = 0.35
-    // le grand tronc : trop lourd pour un seul héros
-    b.home_x = p.log_x
-    b.home_y = p.log_y - 30.0
-    b.phase = stage.random() * 6.0
-    b.log = stage.spawn(engine.Sprite { texture: stage.picture("tronc"), x: b.home_x, y: b.home_y, depth: 19.0 })
-    b.log_plate = stage.spawn(engine.Sprite { x: b.home_x, y: b.home_y - 62.0, depth: 19.0 })
-    stage.spawn(engine.Sprite { texture: stage.clay("plaque_eau", 140.0, 54.0), parent: b.log_plate })
-    for i in 0..2u64 { b.log_beads[i] = stage.spawn(engine.Sprite { scale_x: 0.75, scale_y: 0.75, parent: b.log_plate, ..stage.bead(if i == 1 { 28.0 } else { -28.0 }, 0.0, ABSENT_TINT) }) }
-    if level.boats.len() > 0 { level.store_boat() }
-    level.boats.push(b)
-    level.boat = b
-    let q = level.spawn_sign(mut stage, profile, model.BuildSite { kind: .Boat, boat: level.boats.len() - 1, sign_x: p.sign_x, y: p.y, x: p.dock_a, w: p.w, wood: content.BOAT_WOOD, ghosts: [f1, f2, f3], sprites: [sprite, b.bow] })
-    level.boat_site = q
-    level.reveal_part(mut stage, q, 0.0)
-}
-// Il peut y avoir deux bateaux dans un monde : g.n.bat est celui dont on s'occupe, les autres attendent dans g.n.bats.
-fn model.Level.store_boat(mut level: model.Level) { level.boats[level.sites[level.boat_site].boat] = level.boat }
-pub fn model.Level.load_boat(mut level: model.Level, q: u64) {
-    if q == level.boat_site { return }
-    level.store_boat()
-    level.boat = level.boats[level.sites[q].boat]
-    level.boat_site = q
-}
-fn model.Level.wait_for_mast(mut level: model.Level, mut stage: engine.Stage, q: u64) {
-    if stage.now - level.sites[q].warned_at < 7000.0 { return }
-    level.sites[q].warned_at = stage.now
-    level.shake_sign(mut stage, q)
-    // le tronc remue : c'est lui qui manque
-    stage.tween(engine.Tween { target: level.boat.log, from_angle: -5.0, angle: 5.0, duration: 130.0, yoyo: true, repeat: 3, easing: .SinInOut })
-}
-// Le tronc est arrivé : il se dresse à sa place.
-fn model.Level.raise_mast(mut level: model.Level, mut stage: engine.Stage) {
-    level.boat.has_mast = true
-    let b = level.boat
-    stage.tween(engine.Tween { target: b.log, x: stage.sprite(b.mast).x, y: b.y - 160.0, angle: -90.0, duration: 420.0, easing: .BackOut, removes: true, on_end: .MastRaised(level.boat_site) })
-}
-pub fn model.Level.mast_raised(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, q: u64) {
-    level.load_boat(q)
-    let b = level.boat
-    stage.set_visible(b.mast, true)
-    let f = level.sites[q].ghosts[1]
-    level.sites[q].ghosts[1] = events.Handle {}
-    stage.remove_ghost(f)
-    stage.play_effect(.Puff, stage.sprite(b.mast).x, b.y - 20.0, 0.7)
-    stage.play_sound(.Place)
-    if level.sites[q].built { level.finish_build(mut stage, mut profile, q) } else if !level.sites[q].building { level.shake_sign(mut stage, q) }
-}
-fn model.Level.boat_ready(mut level: model.Level, mut stage: engine.Stage) {
-    let b = level.boat
-    level.movers[b.mover].active = true
-    for id in [b.sail, b.propeller, b.lamp] { stage.set_visible(id, true) }
-    stage.tween(engine.Tween { target: b.sail, from_scale_y: 0.1, scale_y: 1.0, duration: 600.0, easing: .BackOut })
-    stage.tween(engine.Tween { target: b.glow, alpha: 0.32, duration: 600.0 })
-    level.boat.state = .Docked
-    stage.play_sound(.Horn)
-}
-// Le milieu de la coque, comme on la voit à cette image.
-pub fn model.Level.hull_x(level: model.Level) -> f64 {
-    let m = level.movers[level.boat.mover]
-    m.previous_x + m.sprite_dx
-}
-fn model.Level.is_aboard(level: model.Level, stage: engine.Stage, i: u64) -> bool {
-    let bridge = level.movers[level.boat.mover].rect.y
-    if level.is_flying(stage, i) || (level.heroes[i].x - level.hull_x()).abs() > level.boat.w / 2.0 - 30.0 { return false }
-    // debout sur le pont, ou sur la tête de l'autre héros qui y est
-    (level.heroes[i].body.bottom() - bridge).abs() < 16.0 || (level.heroes[i].on_partner && (level.heroes[1 - i].body.bottom() - bridge).abs() < 16.0)
-}
-fn model.Level.update_railings(mut level: model.Level, stage: engine.Stage) {
-    let b = level.boat
-    let hull = level.movers[b.mover]
-    let left_open = b.state != .Sailing && b.dock == 0
-    let right_open = b.state == .Docked && b.dock == 1
-    level.movers[b.mover + 1].active = hull.active && !left_open
-    level.movers[b.mover + 2].active = hull.active && !right_open
-    if !hull.active { return }
-    let half = b.w / 2.0 - 58.0
-    let hx = level.hull_x()
-    for i in 0..2u64 {
-        let p = level.heroes[i]
-        let feet = p.body.bottom()
-        if level.is_flying(stage, i) || feet > hull.rect.y + 20.0 || feet < hull.rect.y - 330.0 || (p.x - hx).abs() > half + 90.0 { continue }
-        let too_much = if !right_open && p.x > hx + half { p.x - (hx + half) } else if !left_open && p.x < hx - half { p.x - (hx - half) } else { 0.0 }
-        if too_much == 0.0 { continue }
-        level.heroes[i].body.x -= too_much
-        if p.body.vx * too_much > 0.0 { level.heroes[i].body.vx = 0.0 }
-    }
-}
-fn model.Level.update_boat(mut level: model.Level, mut stage: engine.Stage, q: u64) {
-    level.load_boat(q)
-    level.update_railings(stage)
-    if !level.sites[q].finished { return level.update_mast_log(mut stage) }
-    let count = (if level.is_aboard(stage, 0) { 1 } else { 0 }) + (if level.is_aboard(stage, 1) { 1 } else { 0 })
-    let mi = (level.heroes[0].x + level.heroes[1].x) / 2.0
-    let b = level.boat
-    let near: u64 = if (mi - b.docks[0]).abs() <= (mi - b.docks[1]).abs() { 0 } else { 1 }     // le quai le plus proche des héros
-    let vx = if b.state == .Docked { level.update_docked_boat(mut stage, count, near) } else { level.update_sailing_boat(stage, count, near) }
-    for k in 0..3u64 { level.movers[b.mover + k].vx = vx }
-    level.dress_boat(mut stage, vx)
-}
-// À quai : il part quand les deux héros sont à bord. S'ils sont tous les deux sur l'autre quai, il va les chercher.
-fn model.Level.update_docked_boat(mut level: model.Level, mut stage: engine.Stage, count: i32, near: u64) -> f64 {
-    let x = level.hull_x()
-    let top = level.boat.y - 400.0
-    if count < 2 { level.boat.armed = true }
-    if count == 2 && level.boat.armed {
-        if level.boat.aboard_since == 0.0 { level.boat.aboard_since = stage.now }
-        if stage.now - level.boat.aboard_since > 700.0 {
-            level.set_sail(stage, 1 - level.boat.dock)
-            stage.play_sound(.Horn)
-            stage.float_text(x, top, "En route !", content.GOLD, 44.0)
-        }
-    } else {
-        level.boat.aboard_since = 0.0
-        if count == 1 && stage.now - level.boat.advice_at > 6000.0 {
-            level.boat.advice_at = stage.now
-            level.ask_partner(mut stage, if level.is_aboard(stage, 0) { 1 } else { 0 }, x, top)
-        }
-    }
-    if level.is_empty_boat(stage, count == 0 && near != level.boat.dock) { level.set_sail(stage, near) }
-    0.0
-}
-// En route vers l'autre quai (demi-tour vers les héros s'il n'y a plus personne à bord). Rend sa vitesse.
-fn model.Level.update_sailing_boat(mut level: model.Level, stage: engine.Stage, count: i32, near: u64) -> f64 {
-    if level.is_empty_boat(stage, count == 0) {
-        level.boat.destination = near
-        level.boat.empty_since = 0.0
-    }
-    let b = level.boat
-    let dx = b.docks[b.destination] - level.hull_x()
-    if dx.abs() >= 5.0 { return core.sign(dx) * core.min2(300.0, dx.abs() * 2.4 + 40.0) * core.max2(0.2, core.min2(1.0, (stage.now - b.left_at) / 900.0)) }
-    let x = b.docks[b.destination]
-    let xs = [x, x - (b.w / 2.0 - 17.0), x + (b.w / 2.0 - 17.0)]
-    for k in 0..3u64 {
-        let m = level.movers[b.mover + k]
-        m.rect.x = xs[k] - m.rect.w / 2.0
-        m.previous_x = m.rect.x
-        m.vx = 0.0
-        level.movers[b.mover + k] = m
-    }
-    level.boat.state = .Docked
-    level.boat.dock = b.destination
-    level.boat.armed = false
-    level.boat.aboard_since = 0.0
-    0.0
-}
-fn model.Level.set_sail(mut level: model.Level, stage: engine.Stage, goal: u64) {
-    level.boat.destination = goal
-    level.boat.state = .Sailing
-    level.boat.left_at = stage.now
-    level.boat.empty_since = 0.0
-}
-// « seul » est-il vrai depuis plus d'une seconde et demie ?
-fn model.Level.is_empty_boat(mut level: model.Level, stage: engine.Stage, alone: bool) -> bool {
-    if !alone {
-        level.boat.empty_since = 0.0
-        return false
-    }
-    if level.boat.empty_since == 0.0 { level.boat.empty_since = stage.now }
-    stage.now - level.boat.empty_since > 1500.0
-}
-// Le mât, la voile, l'hélice, la lanterne et la lueur suivent la coque.
-fn model.Level.dress_boat(mut level: model.Level, mut stage: engine.Stage, vx: f64) {
-    let b = level.boat
-    let x = level.hull_x()
-    let t = stage.now
-    stage.move_to(b.mast, x + 10.0, b.y + 4.0)
-    stage.move_to(b.sail, x + 10.0, b.y - SAIL_Y)
-    stage.move_to(b.propeller, x - b.w / 2.0 + 1.0, b.y + 32.0)
-    stage.move_to(b.lamp, x + b.w / 2.0 - 2.0, b.y - 26.0)
-    stage.move_to(b.glow, x, b.y + 120.0)
-    let v = stage.slot(b.sail)
-    stage.sprites[v].rotation = core.radians(-vx / 300.0 * 4.0 + (t / 700.0).sin() * 1.2)
-    let h = stage.slot(b.propeller)
-    // Vue de côté, elle tourne autour de son arbre : 24 cases pour un tiers de tour (ses trois pales sont pareilles).
-    let lap = b.propeller_frame + (if vx != 0.0 { vx / 300.0 * 3.0 } else { 0.4 })
-    if lap >= 24.0 { lap -= 24.0 }
-    if lap < 0.0 { lap += 24.0 }
-    level.boat.propeller_frame = lap
-    stage.sprites[h].frame = core.min2(23.0, lap.floor()).to_i32()
-    let l = stage.slot(b.lamp)
-    stage.sprites[l].rotation = core.radians((t / 500.0).sin() * 6.0 - vx / 300.0 * 8.0)
-    stage.set_alpha(b.glow, 0.26 + (t / 300.0).sin() * 0.07 + (if vx != 0.0 { 0.12 } else { 0.0 }))
-}
-
-// ---------- le tronc : si on le lâche, il reste en l'air, et Plume le rapporte s'il est abandonné
-const ABSENT_TINT: u32 = 0x5a4a8c        // la bille d'un héros qui n'est pas encore là
-fn model.Level.is_near_mast_log(level: model.Level, stage: engine.Stage, i: u64) -> bool {
-    let s = stage.sprite(level.boat.log)
-    let p = level.heroes[i]
-    !level.is_flying(stage, i) && !level.is_knocked_out(stage, i) && p.hp > 0.0 && (p.x - s.x).abs() < 215.0 && (p.y - 20.0 - s.y).abs() < 190.0
-}
-fn model.Level.update_mast_log(mut level: model.Level, mut stage: engine.Stage) {
-    let b = level.boat
-    if b.delivered { return }
-    let o = stage.slot(b.log)
-    let t = stage.now
-    if b.carried { return level.carry_mast_log(mut stage) }
-    let ready = [level.is_near_mast_log(stage, 0), level.is_near_mast_log(stage, 1)]
-    for i in 0..2u64 {
-        let d = stage.slot(b.log_beads[i])
-        stage.sprites[d].tint = if ready[i] { content.HERO_TINTS[i] } else { ABSENT_TINT }
-    }
-    if !stage.is_tweening(b.log) { stage.sprites[o].y += (t / 420.0 + b.phase).sin() * 0.25 }
-    let x = stage.sprites[o].x
-    let y = stage.sprites[o].y
-    stage.move_to(b.log_plate, x, y - 62.0)
-    if ready[0] && ready[1] && t > b.blocked_since {
-        level.boat.carried = true
-        level.boat.taken_at = t
-        stage.set_visible(b.log_plate, false)
-        stage.play_sound(.Lift)
-        stage.float_text(x, y - 80.0, "Ho hisse !", content.GOLD, 36.0)
-    } else if b.too_far && t - b.dropped_at > 7000.0 {
-        level.boat.too_far = false
-        stage.play_effect(.Puff, x, y, 0.7)
-        stage.tween(engine.Tween { target: b.log, x: b.home_x, y: b.home_y, angle: 0.0, duration: 900.0, easing: .SinInOut })
-    }
-}
-// Porté à deux : lâché s'ils s'écartent trop, livré près du bateau.
-fn model.Level.carry_mast_log(mut level: model.Level, mut stage: engine.Stage) {
-    let b = level.boat
-    let o = stage.slot(b.log)
-    let p = level.heroes[0]
-    let q = level.heroes[1]
-    // la hauteur ne compte que si les deux sont posés : un petit saut ne fait pas lâcher le tronc
-    if (p.x - q.x).abs() > 350.0 || (level.is_grounded(stage, 0) && level.is_grounded(stage, 1) && (p.y - q.y).abs() > 250.0) || level.is_flying(stage, 0) || level.is_flying(stage, 1) || level.is_knocked_out(stage, 0) || level.is_knocked_out(stage, 1) {
-        level.boat.carried = false
-        level.boat.dropped_at = stage.now
-        level.boat.too_far = true
-        level.boat.blocked_since = stage.now + 500.0
-        stage.set_visible(b.log_plate, true)
-        stage.play_sound(.Refused)
-        return
-    }
-    for i in 0..2u64 {
-        level.heroes[i].slowdown = 0.78
-        level.heroes[i].carries_log_until = stage.now + 120.0
-        level.heroes[i].log_h = stage.sprites[o].h
-    }
-    if (stage.sprites[o].x - (b.sign_x + 150.0)).abs() >= 230.0 { return }
-    level.boat.carried = false
-    level.boat.delivered = true
-    stage.remove(b.log_plate)
-    level.raise_mast(mut stage)
-}
-// Porté : posé dans leurs mains, au-dessus des têtes, penché si l'un est plus haut que l'autre.
-const HANDS_Y: f64 = 48.0             // hauteur du dessous du tronc au-dessus du point (x, y) d'un héros, bras levés : les doigts passent devant
-fn model.Level.hold_mast_log(mut level: model.Level, mut stage: engine.Stage) {
-    if level.boats.len() == 0 { return }
-    level.store_boat()
-    for b in level.boats.clone() { if b.carried { level.place_mast_log(mut stage, b) } }
-}
-fn model.Level.place_mast_log(level: model.Level, mut stage: engine.Stage, b: model.Boat) {
-    let o = stage.slot(b.log)
-    let p = level.heroes[0]
-    let q = level.heroes[1]
-    let (l, r) = if p.x <= q.x { (p, q) } else { (q, p) }
-    // il arrive dans leurs mains en douceur, puis ne les quitte plus, même quand ils sautent
-    let follows = core.clamp((stage.now - b.taken_at) / 250.0, 0.4, 1.0)
-    stage.sprites[o].x += ((p.x + q.x) / 2.0 - stage.sprites[o].x) * follows
-    stage.sprites[o].y += ((p.y + q.y) / 2.0 - HANDS_Y - stage.sprites[o].h / 2.0 - stage.sprites[o].y) * follows
-    let a = core.clamp((r.y - l.y).atan2(core.max2(40.0, r.x - l.x)), -1.3, 1.3)
-    stage.sprites[o].rotation += (a - stage.sprites[o].rotation) * follows
 }

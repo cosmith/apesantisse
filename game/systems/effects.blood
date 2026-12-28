@@ -1,0 +1,35 @@
+// Small visual effects shared by several systems: glows, blueprint ghosts, numbers that fly away.
+namespace systems
+
+const BLUEPRINT_BLUE: u32 = 0xbfe4ff
+
+fn engine.Stage.spawn_glow(mut stage: engine.Stage, x: f64, y: f64, tint: u32, scale: f64, alpha: f64, depth: f64) -> events.Handle {
+    stage.spawn(engine.Sprite { texture: engine.Texture { kind: .Glow }, x, y, tint, additive: true, scale_x: scale, scale_y: scale, alpha, depth })
+}
+fn engine.Stage.pulse(mut stage: engine.Stage, id: events.Handle, alpha: f64, scale: f64) {
+    stage.tween(engine.Tween { target: id, alpha, scale, duration: 800.0, yoyo: true, repeat: -1, easing: .SinInOut })
+}
+
+// The transparent blue outline of something still to build.
+fn engine.Stage.spawn_ghost(mut stage: engine.Stage, sprite: engine.Sprite) -> events.Handle {
+    let id = stage.spawn(engine.Sprite { tint: BLUEPRINT_BLUE, alpha: 0.6, ..sprite })
+    stage.tween(engine.Tween { target: id, alpha: 0.36, duration: 900.0, yoyo: true, repeat: -1, easing: .SinInOut })
+    id
+}
+fn engine.Stage.remove_ghost(mut stage: engine.Stage, id: events.Handle) {
+    stage.stop_tweens(id)
+    stage.tween(engine.Tween { target: id, alpha: 0.0, duration: 300.0, removes: true })
+}
+
+// A number and its icon that fly away: "+1" and a log.
+fn engine.Stage.float_icon_text(mut stage: engine.Stage, x: f64, y: f64, text: str, icon: str, color: u32) {
+    let group = stage.spawn(engine.Sprite { x, y, depth: 60.0 })
+    stage.spawn_text(engine.Sprite { x: -26.0, parent: group }, text, engine.label_style(30.0, color))
+    stage.spawn(engine.Sprite { x: 24.0, scale_x: 0.34, scale_y: 0.34, parent: group, ..stage.icon(icon) })
+    stage.tween(engine.Tween { target: group, y: y - 70.0, alpha: 0.0, duration: 1200.0, easing: .SinOut, removes: true })
+}
+
+pub fn engine.Stage.set_y(mut stage: engine.Stage, id: events.Handle, y: f64) {
+    let slot = stage.slot(id)
+    stage.sprites[slot].y = y
+}

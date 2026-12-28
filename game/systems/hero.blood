@@ -180,13 +180,13 @@ priv fn model.Level.jump_from_ground(mut level: model.Level, mut stage: engine.S
     level.heroes[i].grounded_at = model.NEVER
     level.heroes[i].body.vy = -level.heroes[i].jump_speed
     level.heroes[i].on_partner = false
-    level.has_learned(i, 1)
+    level.mark_learned(i, .Jump)
     stage.play_sound(.Jump)
 }
 
 priv fn model.Level.jump_in_air(mut level: model.Level, mut stage: engine.Stage, i: u64) {
     level.heroes[i].air_jumps += 1
-    level.has_learned(i, 2)
+    level.mark_learned(i, .DoubleJump)
     level.heroes[i].jump_pressed_at = model.NEVER
     level.heroes[i].body.vy = -level.heroes[i].jump_speed * AIR_JUMP_FORCE
     stage.play_effect(.Puff, level.heroes[i].x, level.heroes[i].y + 60.0, 0.4)
@@ -209,7 +209,7 @@ priv fn model.Level.use_axe(mut level: model.Level, mut stage: engine.Stage, mut
     level.heroes[i].axe_pressed_at = model.NEVER
     if level.use_sign(mut stage, mut profile, i) { return }
     level.heroes[i].last_swing = stage.now
-    level.has_learned(i, 3)
+    level.mark_learned(i, .Axe)
     stage.play_sound(.Axe)
     level.swing_axe(mut stage, mut profile, catalog, i)
 }
