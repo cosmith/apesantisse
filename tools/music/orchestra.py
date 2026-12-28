@@ -1,4 +1,4 @@
-from samp import *
+from sampler import *
 V=['_v1','_v2','_v3','_v4','_v5']; P=VC+'Membranophones/Struck Membranophones/'; I=VC+'Idiophones/Struck Idiophones/'; A=VC+'Aerophones/Edge-blown Aerophones/'
 DEF={
  'vln':   lambda: Inst(VS+'Strings/Violin Section/susVib',vel=V[:3],rel=.16,lag=.05),
@@ -49,7 +49,6 @@ DEF={
  'strum': lambda: Inst(VC+'Chordophones/Composite Chordophones/Strumstick/Finger',vel=['_vl1','_vl2','_vl3'],rx=r'_([A-G]#?\d)_',rel=.18),
  'sax':   lambda: Inst(VC+'Aerophones/Reed Aerophones/Tenor Saxophone/Staccato',vel=['_vl1','_vl2','_vl3'],rx=r'_([A-G]#?\d)_',rel=.06),
  'glass': lambda: Inst(VC+'Idiophones/Friction Idiophones/Wine Glasses/Sustains/Fast',rx=r'_([A-G]#?\d)_',rel=.35,frac=.4),
- 'timp':  lambda: Inst(VS+'Percussion/Timpani',rx=r'(Timpani\d)',rel=.6) if False else None,
 }
 _I={}
 def ins(n):
@@ -58,7 +57,7 @@ def ins(n):
 if __name__=='__main__':
     import sys, time
     for n in DEF:
-        if n=='timp' or (len(sys.argv)>1 and n not in sys.argv[1:]): continue
+        if len(sys.argv)>1 and n not in sys.argv[1:]: continue
         t=time.time()
         try: q=ins(n); cs=[z[3]['p'][2] for z in q.S if z[3]['p'] and z[3]['p'][1]==q.oc]; bad=[os.path.basename(z[0])+str(z[3]['p'][1:]) for z in q.S if z[3]['p'] and z[3]['p'][1]!=q.oc]; print(f"{n:8s} n={len(q.S):3d} layers={q.nv} octave={q.oc:+d} range={q.lo:.0f}-{q.hi:.0f} cents={np.min(cs):+.0f}..{np.max(cs):+.0f} attack={np.median([z[3]['o'] for z in q.S])/48:.0f}ms odd={len(bad)} {bad[:2]} {time.time()-t:.1f}s",flush=True)
         except Exception as e: print(n,'ERROR',repr(e)[:150],flush=True)

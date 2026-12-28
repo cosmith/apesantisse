@@ -2,7 +2,7 @@
 # lines the attacks up on the beat, evens the levels out, and plays notes on stereo buses.
 import numpy as np, soundfile as sf, re, os, glob, pickle, hashlib, soxr
 from scipy.signal import butter, sosfilt, fftconvolve, lfilter
-SR=48000; BQ=os.path.expanduser(os.environ.get('BANQUES','~/banques'))+'/'; VS=BQ+'VSCO-2-CE/'; VC=BQ+'VCSL/'; CA=BQ+'cache/'; os.makedirs(CA,exist_ok=True)
+SR=48000; BANKS=os.path.expanduser(os.environ.get('SAMPLES','~/samples'))+'/'; VS=BANKS+'VSCO-2-CE/'; VC=BANKS+'VCSL/'; CA=BANKS+'cache/'; os.makedirs(CA,exist_ok=True)
 N={'C':0,'D':2,'E':4,'F':5,'G':7,'A':9,'B':11}
 def m(s):
     """'F#4' -> 66"""

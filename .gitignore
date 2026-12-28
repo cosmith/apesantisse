@@ -1,5 +1,5 @@
-tools/.venv/
+.venv/
 .DS_Store
 .wrangler/
 node_modules/
-tools/helice/images/
+tools/propeller/images/
