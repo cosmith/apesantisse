@@ -1,0 +1,34 @@
+// Le jeu dans le navigateur : la page (navigateur/pont.js) l'ouvre, puis demande une image après l'autre.
+// page_image rend 1 quand les joueurs écrivent (un prénom, une recherche) : les lettres vont alors dans le texte.
+namespace bureau
+
+struct Page {
+    b: Bureau
+    g: jeu.Jeu
+    e: Vec<f32>
+}
+
+@export("page_ouvre")
+pub fn page_ouvre() -> u64 {
+    provide { Pont } {
+        let (b, g) = commence("web")
+        std.hot.box_new<Page>(Page { b: move b, g: move g, e: cases() })
+    }
+}
+@export("page_image")
+pub fn page_image(page: u64) -> i32 {
+    provide { Pont } {
+        let .Some(p) = std.hot.try_box_take<Page>(page) else { return 0 }
+        defer { std.hot.box_put<Page>(page, move p) }
+        let _ = p.b.tour(mut p.g, mut p.e)
+        if p.g.ecrit_on() { 1 } else { 0 }
+    }
+}
+@export("page_garde")
+pub fn page_garde(page: u64) {
+    provide { Pont } {
+        let .Some(p) = std.hot.try_box_take<Page>(page) else { return }
+        defer { std.hot.box_put<Page>(page, move p) }
+        garde(mut p.g)
+    }
+}
