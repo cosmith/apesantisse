@@ -20,6 +20,7 @@ const PV_MAX: f64 = 50.0
 const INVINCIBLE: f64 = 1000.0
 const ETOURDI: f64 = 1200.0
 const LAISSE: f64 = 1500.0
+const LAISSE_SAUT: f64 = 1850.0
 const PV_POTION: f64 = 20.0
 const SAC_POTIONS: i32 = 5
 const PV_POTION_SAC: f64 = 25.0
