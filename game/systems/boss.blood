@@ -58,7 +58,7 @@ pub fn model.Level.start_fight(mut level: model.Level, mut stage: engine.Stage, 
     level.boss.next_summon = stage.now + 9000.0
     stage.play_music("boss_${level.world_id}", 0.3)
     let speech = if level.is_last_world(catalog) { "Gravélius : « Vous ne me prendrez jamais le dernier cristal ! »" } else { "${core.capitalized(level.boss_name(catalog))} se réveille !" }
-    level.say(mut stage, profile, speech, 3500.0)
+    level.say(stage, profile, speech, 3500.0)
 }
 
 // One crystal of the arena has been hit: it calls the other one. Both together break the shield.
@@ -133,7 +133,7 @@ priv fn model.Level.is_waiting_for_heroes(mut level: model.Level, mut stage: eng
         level.lone_since = stage.now
         let missing: u64 = if first_is_out { 0 } else { 1 }
         let waiting = level.heroes[1 - missing]
-        level.ask_partner(mut stage, missing, waiting.x, waiting.y - 190.0)
+        level.ask_partner(stage, missing, waiting.x, waiting.y - 190.0)
     }
     true
 }
@@ -152,7 +152,7 @@ priv fn model.Level.defeat_boss(mut level: model.Level, mut stage: engine.Stage,
     stage.tween(engine.Tween { target: boss.id, alpha: 0.0, scale: 0.3, delay: 1600.0, duration: 900.0 })
     for monster_index in 0..level.monsters.len() { level.kill_monster(mut stage, mut profile, monster_index, true) }
     level.drop_crystal(mut stage, boss.x, boss.y)
-    level.say(mut stage, profile, "Vous avez battu ${level.boss_name(catalog)} !", 5000.0)
+    level.say(stage, profile, "Vous avez battu ${level.boss_name(catalog)} !", 5000.0)
 }
 
 // The crystal of the world comes down from the boss to the ground.
@@ -238,7 +238,7 @@ priv fn model.Level.raise_shield(mut level: model.Level, mut stage: engine.Stage
 priv fn model.Level.remind_about_crystals(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
     if level.boss.state != .Shielded || stage.now - level.shield_hint_at <= SHIELD_HINT_MS { return }
     level.shield_hint_at = stage.now
-    level.say(mut stage, profile, "Chacun va vers un cristal, et frappez-les en même temps !", 3000.0)
+    level.say(stage, profile, "Chacun va vers un cristal, et frappez-les en même temps !", 3000.0)
 }
 
 // ---------- what we see

@@ -44,6 +44,9 @@ pub fn Stage.run_animations(mut stage: Stage, dt: f64) {
     }
 }
 
+// The frame to draw when the animation started `elapsed` ms ago.
+pub fn Animation.frame_at(animation: Animation, elapsed: f64) -> i32 { Animation { time: elapsed, ..animation }.current_frame() }
+
 // How many frames have been shown since the start.
 priv fn Animation.frames_played(animation: Animation) -> i32 { (animation.time * animation.fps / 1000.0).floor().to_i32() }
 priv fn Animation.is_over(animation: Animation) -> bool { !animation.loops && animation.frames_played() >= animation.count }

@@ -15,9 +15,9 @@ fn model.Level.spawn_stall(mut level: model.Level, mut stage: engine.Stage, x: f
     level.props.push(model.Prop { kind: .Stall, zone: core.Rect { x: x - 150.0, y: y - 300.0, w: 300.0, h: 300.0 } })
 }
 // The level stops while the heroes shop.
-fn engine.Stage.open_stall(mut stage: engine.Stage) {
-    if stage.paused { return }
-    stage.freeze()
+fn model.Level.open_stall(mut level: model.Level, mut stage: engine.Stage) {
+    if level.activity != .Playing { return }
+    level.freeze(mut stage, .Shopping)
     stage.raise(.OpenStall)
 }
 // What the heroes have just bought works at once.

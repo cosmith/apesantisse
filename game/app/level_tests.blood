@@ -23,7 +23,7 @@ test "heroes walk and jump, and the key hints notice it" {
     assert game.level.heroes[1].y < start_y - 200.0
     game.run_frames(60)
     let learned = game.level.lessons.learned
-    assert learned[0][0] && learned[1][1]
+    assert learned[0].contains(.Walk) && learned[1].contains(.Jump)
 }
 
 test "a tree falls in two blows and gives wood" {
@@ -67,12 +67,48 @@ test "one press builds a bridge, and takes its wood once" {
 test "the pause stops time, and the same key ends it" {
     let game = test_level(levels.SKY)
     game.tap(engine.KEY_ESCAPE)
-    assert game.stage.paused && game.level.pause_sprites.len() > 10
+    assert game.stage.paused && game.level.activity == .Paused
     let paused_at = game.stage.now
     game.run_frames(30)
     assert game.stage.now == paused_at
     game.tap(engine.KEY_ESCAPE)
     assert !game.stage.paused
+}
+
+test "the buttons of the pause screen answer the mouse" {
+    let game = test_level(levels.SKY)
+    game.tap(engine.KEY_ESCAPE)
+    game.click(engine.CENTER_X - 250.0, 836.0)
+    assert !game.stage.paused && game.level.activity == .Playing
+    // the button went away with the screen
+    game.click(engine.CENTER_X - 250.0, 836.0)
+    assert !game.stage.paused
+    game.tap(engine.KEY_ESCAPE)
+    game.click(engine.CENTER_X + 270.0, 836.0)
+    assert game.screen == .Loading
+    assert game.loading.next == .Map
+}
+
+test "Escape does not close the shop's pause" {
+    let game = test_level(levels.SKY)
+    game.level.open_stall(mut game.stage)
+    assert game.level.activity == .Shopping
+    game.level.toggle_pause(mut game.stage)
+    assert game.stage.paused && game.level.activity == .Shopping
+}
+
+test "the button of the victory panel leads to the market" {
+    let game = test_level(levels.SKY)
+    game.level.take_crystal(mut game.stage, mut game.profile, game.catalog)
+    game.run_frames(40)
+    assert game.level.victory.shown_at().is_none()
+    game.run_frames(20)
+    assert game.level.victory.shown_at().is_some()
+    game.click(engine.CENTER_X, 872.0)
+    assert game.level.victory.phase is .Leaving { .. }
+    game.run_frames(30)
+    assert game.screen != .Level
+    assert game.loading.next == .Map && game.loading.argument == 1
 }
 
 test "two heroes beat the boss, who gives his crystal and a power" {
@@ -97,8 +133,8 @@ test "two heroes beat the boss, who gives his crystal and a power" {
     game.run_frames(200)
     game.level.teleport(game.stage, 0, game.level.boss.x, arena.ground_y - 80.0)
     game.run_frames(120)
-    assert game.level.finished
-    assert game.level.victory_shown
+    assert game.level.is_finished()
+    assert game.level.victory.shown_at().is_some()
     assert game.profile.has_finished(levels.SKY)
     assert game.profile.has_power("doubleSaut")
 }
@@ -135,7 +171,7 @@ test "a weapon bought from the travelling merchant works at once" {
     let game = test_level(levels.SKY)
     game.profile.gold = 1000
     let damage = game.level.heroes[0].damage
-    game.stage.open_stall()
+    game.level.open_stall(mut game.stage)
     game.run_frames(2)
     assert game.shop.opened
     game.stage.raise(.TakeItem(game.profile.item_index("hache_fer")))

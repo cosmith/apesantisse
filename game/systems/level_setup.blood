@@ -23,10 +23,8 @@ pub fn model.Level.open_level(mut level: model.Level, mut stage: engine.Stage, p
     for plan in level.plan.monsters.clone() { let _ = level.spawn_monster(mut stage, catalog, plan) }
     level.spawn_boss(mut stage, catalog)
     level.spawn_planned_pickups(mut stage)
-    level.spawn_dialogue(mut stage)
-    level.spawn_hud(mut stage, profile)
-    level.spawn_lessons(mut stage, profile)
-    level.say(mut stage, profile, level.plan.greeting.clone(), 0.0)
+    level.prepare_lessons(stage, profile)
+    level.say(stage, profile, level.plan.greeting.clone(), 0.0)
     level.follow_heroes(mut stage)
     stage.camera.target_y = engine.SCREEN_H / 2.0
     stage.look_at(stage.camera.target_x, stage.camera.target_y)
@@ -34,7 +32,6 @@ pub fn model.Level.open_level(mut level: model.Level, mut stage: engine.Stage, p
     stage.play_music(level.world_id.clone(), 0.8)
     stage.commands.push(.PreloadMusic(stage.track_index("boss_${level.world_id}")))
     stage.commands.push(.PreloadMusic(stage.track_index("victoire")))
-    level.update_hud(mut stage, profile, catalog)
 }
 // The ground and everything that stands on it.
 priv fn model.Level.spawn_scenery(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog) {

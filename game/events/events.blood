@@ -21,7 +21,6 @@ namespace events
     RespawnFlightPotion(i32)
     PlaceSlice { site: u64, slice: i32 }
     MastRaised(u64)
-    NextSpeech
     OpenStall
 
     // ---------- the attacks of a boss
@@ -35,10 +34,7 @@ namespace events
     // ---------- pausing, leaving and winning a level
     TogglePause
     LeaveLevel
-    ShowVictory
-    CountCoins
     LeaveVictory
-    AfterVictory
 
     // ---------- any screen
     OpenScreen { screen: Screen, argument: i32 }

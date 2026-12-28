@@ -51,7 +51,7 @@ priv fn Robot.launch_keys(robot: Robot, game: Game, i: u64, x: f64) -> RobotKeys
 
 priv fn Robot.take_boss_crystal(mut robot: Robot, mut game: Game) {
     let end = game.stage.now + 25000.0
-    while !game.level.victory_shown {
+    while game.level.victory.shown_at().is_none() {
         let keys = NO_KEYS
         for pickup in game.level.pickups {
             if !pickup.active || pickup.kind != .Crystal { continue }
@@ -60,6 +60,6 @@ priv fn Robot.take_boss_crystal(mut robot: Robot, mut game: Game) {
         }
         if !robot.play(mut game, keys, end) { break }
     }
-    robot.report(game, "take the crystal", game.level.victory_shown)
+    robot.report(game, "take the crystal", game.level.victory.shown_at().is_some())
     robot.release_keys(mut game)
 }

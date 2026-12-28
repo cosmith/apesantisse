@@ -189,7 +189,7 @@ priv fn model.Level.wait_at_dock(mut level: model.Level, mut stage: engine.Stage
         level.boat.aboard_since = 0.0
         if !is_full && !is_empty && stage.now - level.boat.advice_at > ADVICE_EVERY_MS {
             level.boat.advice_at = stage.now
-            level.ask_partner(mut stage, if aboard[0] { 1 } else { 0 }, x, y)
+            level.ask_partner(stage, if aboard[0] { 1 } else { 0 }, x, y)
         }
     }
     if level.has_waited_empty(stage, is_empty && nearest_dock != level.boat.dock) { level.set_sail(stage, nearest_dock) }

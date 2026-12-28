@@ -1,0 +1,5 @@
+// Whether a level goes on, and why not.
+namespace model
+
+// Paused: the pause screen is shown. Shopping: the merchant's window is open over the level.
+@derive(Copy, Eq) pub enum Activity { Playing, Paused, Shopping }

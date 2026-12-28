@@ -4,9 +4,10 @@ namespace systems
 const REGEN_MS: f64 = 3000.0
 
 pub fn model.Level.update_level(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog) {
-    level.update_pause(mut stage, profile)
-    if stage.paused { return }
-    if level.victory_shown && stage.input.pressed[engine.KEY_ENTER] { level.leave_victory(mut stage) }
+    level.update_pause(mut stage)
+    if level.activity != .Playing { return }
+    level.update_victory(mut stage, profile)
+    level.dialogue.update(stage.now)
 
     level.update_breakables(mut stage)
     level.update_physics(mut stage, profile)
@@ -14,7 +15,7 @@ pub fn model.Level.update_level(mut level: model.Level, mut stage: engine.Stage,
     level.update_gadgets(mut stage)
     for i in 0..2u64 { level.update_hero(mut stage, mut profile, catalog, i) }
     // a hero may have just opened a stall: the rest of the level waits
-    if stage.paused { return level.sync_sprites(mut stage) }
+    if level.activity != .Playing { return level.sync_sprites(mut stage) }
 
     level.update_build_sites(mut stage, mut profile)
     for i in 0..level.monsters.len() {
@@ -27,20 +28,23 @@ pub fn model.Level.update_level(mut level: model.Level, mut stage: engine.Stage,
     level.update_pickups(mut stage, mut profile, catalog)
     level.update_shots(mut stage, mut profile, catalog)
     level.update_teamwork(mut stage, profile)
-    level.update_dialogue(mut stage)
     level.regenerate_heroes(stage, profile)
     level.follow_heroes(mut stage)
-    level.update_lessons(mut stage, profile)
+    level.update_lessons(stage, profile)
     level.start_fight(mut stage, profile, catalog)
-    level.update_hud(mut stage, profile, catalog)
     level.update_danger_music(mut stage)
     level.sync_sprites(mut stage)
 }
 
 // What is drawn from its state. The rest of the level still has its own sprites on the stage.
-pub fn model.Level.draw(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
+pub fn model.Level.draw(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas, profile: save.Profile, catalog: content.Catalog) {
     level.draw_breakables(stage, mut canvas)
     level.draw_chests(stage, mut canvas)
+    level.draw_lessons(stage, mut canvas)
+    level.draw_hud(stage, mut canvas, profile, catalog)
+    level.dialogue.draw(stage, mut canvas)
+    level.draw_victory(stage, mut canvas, profile, catalog)
+    if level.activity == .Paused { draw_pause_screen(stage, mut canvas, profile) }
 }
 
 // The "regen" power: HP slowly come back on their own.

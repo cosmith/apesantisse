@@ -1,4 +1,4 @@
-// Short visual effects: they start alone and remove themselves. The rays and twinkles stay until the screen changes.
+// Short visual effects: they start alone and nobody looks after them. The rays and twinkles last as long as their screen.
 namespace ui
 
 @derive(Copy, Eq) pub enum Effect { Hit, Puff, Spark, Magic }
@@ -53,31 +53,9 @@ pub fn engine.Stage.burst_chips(mut stage: engine.Stage, x: f64, y: f64, count: 
     }
 }
 
-// A crown of rays that rocks gently.
-pub fn engine.Stage.spawn_rays(mut stage: engine.Stage, x: f64, y: f64, scale: f64, depth: f64) -> events.Handle {
-    let id = stage.spawn(engine.Sprite { x, y, scale_x: scale, scale_y: scale, rotation: core.radians(-7.0), depth, pinned: true, ..stage.clay_model("rayons") })
-    stage.tween(engine.Tween { target: id, angle: 7.0, duration: 2600.0, yoyo: true, repeat: -1, easing: .SinInOut })
-    id
-}
-// Stars that come and go in a part of the screen.
-pub fn engine.Stage.spawn_twinkles(mut stage: engine.Stage, count: i32, area: core.Rect, depth: f64) {
-    for _ in 0..count {
-        let y = area.y + stage.random() * area.h
-        let scale = 0.3 + stage.random() * 0.6
-        let color = stage.random() * 3.0
-        let tint = if color < 1.0 { content.WHITE } else if color < 2.0 { content.GOLD } else { content.WATER }
-        let x = area.x + stage.random() * area.w
-        let id = stage.spawn(engine.Sprite { x, y, scale_x: 0.0, scale_y: 0.0, tint, depth, pinned: true, ..stage.clay_model("etoile") })
-        stage.tween(engine.Tween {
-            target: id, scale, angle: 40.0, y: y - 40.0 - stage.random() * 60.0, duration: 1500.0 + stage.random() * 1500.0
-            yoyo: true, repeat: -1, delay: stage.random() * 3000.0, easing: .SinInOut
-        })
-    }
-}
-
 // ---------- on the canvas
 
-// The same rays. `elapsed` is the time since they appeared.
+// A crown of rays that rocks gently. `elapsed` is the time since it appeared.
 pub fn engine.Stage.rays(stage: engine.Stage, x: f64, y: f64, scale: f64, depth: f64, elapsed: f64) -> engine.Sprite {
     let angle = core.lerp(-7.0, 7.0, engine.sway(elapsed, 2600.0, .SinInOut))
     engine.Sprite { x, y, scale_x: scale, scale_y: scale, rotation: core.radians(angle), depth, pinned: true, ..stage.clay_model("rayons") }

@@ -33,6 +33,15 @@ fn Game.tap(mut game: Game, key: u64) {
     game.run_frames(1)
 }
 
+// One click of the mouse, on the picture of the last frame.
+fn Game.click(mut game: Game, x: f64, y: f64) {
+    game.stage.input.x = x
+    game.stage.input.y = y
+    game.stage.input.clicked = true
+    game.run_frames(1)
+    game.stage.input.clicked = false
+}
+
 // Holds a key for some frames.
 fn Game.hold(mut game: Game, key: u64, frames: i32) {
     game.stage.input.down[key] = true

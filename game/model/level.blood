@@ -63,20 +63,14 @@ pub struct Level {
     pub dialogue: Dialogue = Dialogue {}
     pub hud: Hud = Hud {}
     pub lessons: Lessons = Lessons {}
-    // Empty when the game is not paused.
-    pub pause_sprites: Vec<events.Handle> = []
+    pub activity: Activity = .Playing
+    // The music stays tense until then.
     pub danger_until: f64 = 0.0
-    // The last danger level given to the music, or -1.
-    pub danger_sent: f64 = -1.0
+    // The last danger level given to the music.
+    pub danger_sent: Option<f64> = .None
 
     // The end of the level.
     pub kills: i32 = 0
     pub coins_earned: i32 = 0
-    // The crystal is taken.
-    pub finished: bool = false
-    pub victory_shown: bool = false
-    pub coins_text: events.Handle = events.Handle {}
-    // How many times the coins have rung while they are counted.
-    pub coin_sounds: i32 = 0
-    pub leaving: bool = false
+    pub victory: Victory = Victory {}
 }

@@ -10,7 +10,7 @@ fn model.Level.hit_props(mut level: model.Level, mut stage: engine.Stage, mut pr
         if prop.kind == .BuildSite || !level.is_prop_active(prop) || !core.overlaps(zone, level.prop_zone(stage, prop)) { continue }
         match prop.kind {
             .Lever => level.pull_lever(mut stage, prop_index, hero_index)
-            .Stall => stage.open_stall()
+            .Stall => level.open_stall(mut stage)
             .Crystal => level.hit_crystal(mut stage, mut profile, prop.index)
             .Lantern => level.light_lantern(mut stage, prop.index)
             .BuildSite => {}
