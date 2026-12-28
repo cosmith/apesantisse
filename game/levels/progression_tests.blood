@@ -1,0 +1,59 @@
+// The game teaches one thing at a time and gets harder: each world, in the order of play, against the ones before it.
+namespace levels
+
+// What a level asks the heroes to know how to do.
+@derive(Copy, Eq) enum Skill { Crystals, Cliff, Building, Carrying, Geysers, LowGravity, MovingRocks, Ice, Bouncing, Flying, Lanterns, Biscuits, Lifts }
+
+fn needed_skills(plan: model.LevelPlan) -> Vec<Skill> {
+    let skills: Vec<Skill> = []
+    if plan.crystal_pairs.len() > 0 { skills.push(.Crystals) }
+    if plan.cliffs.len() > 0 { skills.push(.Cliff) }
+    if plan.bridges.len() > 0 { skills.push(.Building) }
+    if plan.boats.len() > 0 { skills.push(.Carrying) }
+    if plan.geysers.len() > 0 { skills.push(.Geysers) }
+    if plan.gravity < content.GRAVITY { skills.push(.LowGravity) }
+    if plan.movers.len() > 0 { skills.push(.MovingRocks) }
+    if plan.slippery { skills.push(.Ice) }
+    if plan.mushrooms.len() > 0 { skills.push(.Bouncing) }
+    if plan.flight_potions.len() > 0 { skills.push(.Flying) }
+    if plan.lanterns.len() > 0 { skills.push(.Lanterns) }
+    if plan.biscuits.len() > 0 { skills.push(.Biscuits) }
+    if plan.lifts.len() > 0 { skills.push(.Lifts) }
+    skills
+}
+
+// The ten plans, in the order of play.
+fn plans_in_order() -> Vec<model.LevelPlan> {
+    let worlds = content.worlds()
+    [plan_for(worlds[world.to_u64()]) for world in WORLD_ORDER]
+}
+
+test "each world brings something new, and only asks for what was learned before" {
+    let new_skills: [Vec<Skill>; 10] = [[.Crystals], [.Cliff], [.Building, .Carrying], [.Geysers], [.LowGravity, .MovingRocks], [.Ice], [.Bouncing, .Flying], [.Lanterns], [.Biscuits], [.Lifts]]
+    let known: Vec<Skill> = []
+    let plans = plans_in_order()
+    for rank in 0..10u64 {
+        let needed = needed_skills(plans[rank])
+        for skill in new_skills[rank] {
+            assert needed.contains(skill)
+            known.push(skill)
+        }
+        for skill in needed { assert known.contains(skill) }
+    }
+}
+
+test "worlds are harder and harder" {
+    let plans = plans_in_order()
+    for rank in 1..10u64 {
+        assert plans[rank].arena.boss_hp > plans[rank - 1].arena.boss_hp
+        assert plans[rank].monsters.len() > plans[0].monsters.len()
+    }
+}
+
+test "no pair of crystals waits longer than the very first one" {
+    let plans = plans_in_order()
+    let longest = plans[0].crystal_pairs[0].ms
+    for plan in plans {
+        for pair in plan.crystal_pairs { assert pair.ms <= longest }
+    }
+}

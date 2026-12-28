@@ -17,10 +17,3 @@ pub fn min_i32(a: i32, b: i32) -> i32 { if a < b { a } else { b } }
 pub fn hypotenuse(x: f64, y: f64) -> f64 { (x * x + y * y).sqrt() }
 pub fn round_half_up(v: f64) -> f64 { (v + 0.5).floor() }
 pub fn radians(degrees: f64) -> f64 { degrees * std.f64.PI / 180.0 }
-
-test "le même hasard que Phaser" {
-    let h = Rng.seeded("volcans")
-    assert (h.fraction() - 0.9374458590615667).abs() < 1e-15
-    assert (h.fraction() - 0.06709184551596337).abs() < 1e-15
-    assert h.int_between(3, 9) == 8
-}

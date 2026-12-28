@@ -1,0 +1,92 @@
+// The robot plays each world from left to right, and shops between two worlds, as the children will.
+namespace app
+
+// Something to do in a world, at x.
+struct RobotTask { x: f64, skill: RobotSkill, index: u64 }
+// Smash: a tree or a crate. The others: what stands in the way.
+@derive(Copy, Eq) enum RobotSkill { Smash, Build, TakeBoat, ClimbCliff, Fly, SolveCrystalPair, FollowRoute, FollowLantern, TakeLift }
+
+test "the robot finishes the ten worlds" {
+    let game = test_game(0)
+    game.profile.wood = 0
+    game.profile.nails = 0
+    let robot = Robot {}
+    for world in levels.WORLD_ORDER {
+        robot.play_world(mut game, world)
+        if robot.failures.len() > 0 { break }
+        // From the victory screen to the map, where the market may open.
+        game.tap(engine.KEY_ENTER)
+        game.run_frames(200)
+        if game.stage.shop_open { buy_what_we_can(mut game) }
+        game.run_frames(90)
+    }
+    assert robot.failures.len() == 0
+    assert game.profile.finished_worlds.len() == 10
+    assert game.stage.screen == .Ending
+}
+
+// Each hero in turn buys all he can afford.
+fn buy_what_we_can(mut game: Game) {
+    for i in 0..2u64 {
+        game.shop.select_shopper(mut game.stage, game.profile, i)
+        for item in game.shop.items_in_aisle(game.profile) {
+            let (offer, affordable) = game.profile.offer(item, i, game.shop.budget[i])
+            if affordable && offer == .Buy { game.shop.take_item(mut game.stage, mut game.profile, item) }
+        }
+    }
+    game.shop.close_shop(mut game.stage)
+}
+
+// A whole world. Stops at the first failure.
+fn Robot.play_world(mut robot: Robot, mut game: Game, world: i32) {
+    game.go_to(.Level, world)
+    game.run_frames(30)
+    robot.look_around(game)
+    for task in tasks_from_left_to_right(game) {
+        robot.do_task(mut game, task)
+        if robot.failures.len() > 0 { return }
+    }
+    robot.beat_boss(mut game)
+    let seconds = core.round_half_up((game.stage.now - game.level.started_at) / 1000.0)
+    let _ = dbg("${game.level.world_id}: $seconds s, ${game.level.kills} monsters, ${game.level.coins_earned} coins, level ${game.profile.level}, ${robot.knock_outs} knock-outs, ${robot.failures.len()} failures")
+}
+
+fn tasks_from_left_to_right(game: Game) -> Vec<RobotTask> {
+    let level: view model.Level = game.level
+    let tasks: Vec<RobotTask> = []
+    for k in 0..level.props.len() {
+        if level.props[k].kind == .Tree || level.props[k].kind == .Crate { tasks.push(RobotTask { x: game.stage.sprite(level.props[k].id).x, skill: .Smash, index: k }) }
+    }
+    for k in 0..level.sites.len() { tasks.push(RobotTask { x: level.sites[k].sign_x, skill: if level.sites[k].kind == .Boat { .TakeBoat } else { .Build }, index: k }) }
+    for k in 0..level.plan.cliffs.len() { tasks.push(RobotTask { x: level.plan.cliffs[k].x, skill: .ClimbCliff, index: k }) }
+    for k in 0..level.plan.flight_potions.len() { tasks.push(RobotTask { x: level.plan.flight_potions[k].x, skill: .Fly, index: k }) }
+    for k in 0..level.plan.crystal_pairs.len() { tasks.push(RobotTask { x: level.plan.crystal_pairs[k].a.x, skill: .SolveCrystalPair, index: k }) }
+    for k in 0..level.plan.routes.len() { tasks.push(RobotTask { x: level.plan.routes[k].x, skill: .FollowRoute, index: k }) }
+    // A lantern without steps is the far side of the one before it.
+    for k in 0..level.plan.lanterns.len() { if level.plan.lanterns[k].steps.len() > 0 { tasks.push(RobotTask { x: level.plan.lanterns[k].x, skill: .FollowLantern, index: k }) } }
+    for k in 0..level.plan.lifts.len() { tasks.push(RobotTask { x: level.plan.lifts[k].button_a.x, skill: .TakeLift, index: k }) }
+    tasks.sort_by { (a: RobotTask, b: RobotTask) -> Ordering => if a.x < b.x { .Less } else if a.x > b.x { .Greater } else { .Equal } }
+    tasks
+}
+
+fn Robot.do_task(mut robot: Robot, mut game: Game, task: RobotTask) {
+    match task.skill {
+        .Smash => {
+            robot.bring_both_to(mut game, "to a tree or a crate", task.x - 40.0, 60.0, 40.0, 45.0)
+            robot.smash(mut game, task.index, 15.0)
+            robot.gather(mut game, 350.0, true)
+        }
+        .Build => {
+            robot.find_material(mut game, task.index)
+            robot.bring_both_to(mut game, "to a sign", task.x - 40.0, 60.0, 40.0, 60.0)
+            robot.build(mut game, task.index)
+        }
+        .TakeBoat => robot.take_boat(mut game, task.index)
+        .ClimbCliff => robot.climb_cliff(mut game, task.index)
+        .Fly => robot.fly_over_void(mut game, game.level.plan.flight_potions[task.index])
+        .SolveCrystalPair => robot.solve_crystal_pair(mut game, task.index)
+        .FollowRoute => robot.follow_route(mut game, task.index)
+        .FollowLantern => robot.follow_lantern(mut game, task.index)
+        .TakeLift => robot.take_lift(mut game, task.index)
+    }
+}

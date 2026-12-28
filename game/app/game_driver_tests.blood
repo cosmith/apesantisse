@@ -1,0 +1,48 @@
+// Helpers for the tests that play the game without a screen: start a game, let frames pass, press a key.
+namespace app
+
+// A new game with some material, and the first `finished_worlds` worlds won (by number, see levels/worlds.blood).
+fn test_game(finished_worlds: i32) -> Game {
+    let game = new_game("essai")
+    game.profile.reset("Léo", "Mia")
+    game.profile.wood = 50
+    game.profile.nails = 20
+    for world in 0..finished_worlds { game.profile.finish_world(world, "") }
+    game
+}
+
+// The same, a second after entering a world.
+fn test_level(world: i32) -> Game {
+    let game = test_game(0)
+    game.go_to(.Level, world)
+    game.run_frames(60)
+    game
+}
+
+fn Game.run_frames(mut game: Game, count: i32) {
+    for _ in 0..count {
+        game.frame()
+        game.stage.commands = []
+        game.stage.input.pressed = [false; 20]
+    }
+}
+
+// One press, released at once.
+fn Game.tap(mut game: Game, key: u64) {
+    game.stage.input.pressed[key] = true
+    game.run_frames(1)
+}
+
+// Holds a key for some frames.
+fn Game.hold(mut game: Game, key: u64, frames: i32) {
+    game.stage.input.down[key] = true
+    game.stage.input.pressed[key] = true
+    game.run_frames(frames)
+    game.stage.input.down[key] = false
+}
+
+// Both heroes strike at once.
+fn Game.tap_both_axes(mut game: Game) {
+    game.stage.input.pressed[engine.KEY_ENTER] = true
+    game.tap(engine.KEY_TAB)
+}

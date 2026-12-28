@@ -1,0 +1,20 @@
+// Which places of the map are open.
+namespace screens
+
+test "a world opens when the ones before it are won" {
+    let catalog = content.Catalog { worlds: content.worlds(), places: content.places() }
+    let profile = save.Profile {}
+    profile.items = content.items()
+    profile.reset("Léo", "Mia")
+    for rank in 0..10u64 {
+        let checked: i32 = 0
+        for k in 0..catalog.places.len() {
+            let world = catalog.places[k].world
+            if world < 0 { continue }
+            assert profile.is_place_open(catalog, k) == (levels.world_rank(world) <= rank.to_i32())
+            checked += 1
+        }
+        assert checked == 10
+        profile.finish_world(levels.WORLD_ORDER[rank], "")
+    }
+}

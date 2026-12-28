@@ -1,0 +1,154 @@
+// The robot finds wood and nails, builds in front of a sign, and sails a boat.
+namespace app
+
+// ---------- wood and nails
+
+// Both heroes strike a tree or a crate, one on each side, until it breaks.
+fn Robot.smash(mut robot: Robot, mut game: Game, prop: u64, seconds: f64) {
+    let end = game.stage.now + seconds * 1000.0
+    let x = game.stage.sprite(game.level.props[prop].id).x
+    while game.level.props[prop].active {
+        let keys = NO_KEYS
+        for i in 0..2u64 { keys[i] = robot.smash_keys(game, i, x + side_of(i) * 75.0) }
+        if !robot.play(mut game, keys, end) { break }
+    }
+    robot.report(game, "break a tree or a crate", !game.level.props[prop].active)
+    robot.release_keys(mut game)
+}
+priv fn Robot.smash_keys(mut robot: Robot, game: Game, i: u64, x: f64) -> RobotKeys {
+    let keys = robot.walk_to(game, i, x, 25.0)
+    if !game.level.is_grounded(game.stage, i) { return keys }
+    if robot.fight(game, i) is .Some(fight_keys) { return fight_keys }
+    if is_in_place(game, i, x, 45.0, inward(i)) { robot.strike(game, i, inward(i), mut keys) }
+    keys
+}
+
+// Picks up the wood and the nails lying around the heroes, and the coins if asked.
+fn Robot.gather(mut robot: Robot, mut game: Game, radius: f64, with_coins: bool) {
+    let end = game.stage.now + 8000.0
+    while true {
+        let spots = pickups_around(game, radius, with_coins)
+        if spots.len() == 0 { break }
+        let keys = NO_KEYS
+        for i in 0..2u64 {
+            let feet = game.level.heroes[i].body.bottom()
+            let (x, y) = nearest_spot(spots, game.level.heroes[i].x)
+            let wanted = if y < feet - 150.0 { robot.climb_to(game, i, x, 25.0, y + 60.0) } else { robot.walk_to(game, i, x, 25.0) }
+            keys[i] = robot.fight_first(game, i, wanted)
+        }
+        if !robot.play(mut game, keys, end) { break }
+    }
+    robot.release_keys(mut game)
+}
+priv fn pickups_around(game: Game, radius: f64, with_coins: bool) -> Vec<(f64, f64)> {
+    let heroes = game.level.heroes
+    let middle_x = (heroes[0].x + heroes[1].x) / 2.0
+    let top = core.min2(heroes[0].body.bottom(), heroes[1].body.bottom()) - 230.0 - 60.0
+    let bottom = core.max2(heroes[0].body.bottom(), heroes[1].body.bottom()) + 20.0
+    let spots: Vec<(f64, f64)> = []
+    for pickup in game.level.pickups {
+        if !pickup.active || !(pickup.kind == .Wood || pickup.kind == .Nail || with_coins && pickup.kind == .Coin) { continue }
+        let sprite = game.stage.sprite(pickup.id)
+        if (sprite.x - middle_x).abs() < radius && sprite.y > top && sprite.y < bottom { spots.push((sprite.x, sprite.y)) }
+    }
+    spots
+}
+priv fn nearest_spot(spots: Vec<(f64, f64)>, x: f64) -> (f64, f64) {
+    let nearest = spots[0]
+    for spot in spots { if (spot.0 - x).abs() < (nearest.0 - x).abs() { nearest = spot } }
+    nearest
+}
+
+// Cuts trees and breaks crates until there is enough to build a site.
+fn Robot.find_material(mut robot: Robot, mut game: Game, site: u64) {
+    for _ in 0..14 {
+        let needs_wood = game.profile.wood < game.level.sites[site].wood
+        if !needs_wood && game.profile.nails >= game.level.sites[site].nails { return }
+        if nearest_prop(game, if needs_wood { .Tree } else { .Crate }) is .Some(prop) {
+            robot.smash(mut game, prop, 40.0)
+            robot.gather(mut game, 300.0, false)
+        } else {
+            // Nothing around: he waits for it to grow back.
+            for _ in 0..100 { robot.release_keys(mut game) }
+        }
+    }
+    robot.report(game, "find wood or nails", false)
+}
+priv fn nearest_prop(game: Game, kind: model.PropKind) -> Option<u64> {
+    let nearest: Option<u64> = .None
+    let nearest_distance: f64 = 1600.0
+    for k in 0..game.level.props.len() {
+        if game.level.props[k].kind != kind || !game.level.props[k].active { continue }
+        let distance = (game.stage.sprite(game.level.props[k].id).x - game.level.heroes[0].x).abs()
+        if distance >= nearest_distance { continue }
+        nearest_distance = distance
+        nearest = .Some(k)
+    }
+    nearest
+}
+
+// ---------- building
+
+// Both heroes stand in front of the sign and strike until it is built.
+fn Robot.build(mut robot: Robot, mut game: Game, site: u64) {
+    let end = game.stage.now + 30000.0
+    let sign_x = game.level.sites[site].sign_x
+    while !game.level.sites[site].built {
+        let keys = NO_KEYS
+        for i in 0..2u64 { keys[i] = robot.build_keys(game, i, sign_x + (if i == 0 { -50.0 } else { 40.0 })) }
+        if !robot.play(mut game, keys, end) { break }
+    }
+    robot.report(game, "build", game.level.sites[site].built)
+    robot.release_keys(mut game)
+}
+priv fn Robot.build_keys(mut robot: Robot, game: Game, i: u64, x: f64) -> RobotKeys {
+    let keys = robot.walk_to(game, i, x, 25.0)
+    if robot.fight(game, i) is .Some(fight_keys) { return fight_keys }
+    if game.level.is_grounded(game.stage, i) && is_in_place(game, i, x, 40.0, 1.0) { robot.strike(game, i, 1.0, mut keys) }
+    keys
+}
+
+// ---------- the boat
+
+fn Robot.take_boat(mut robot: Robot, mut game: Game, site: u64) {
+    let plan = game.level.plan.boats[game.level.sites[site].boat]
+    robot.find_material(mut game, site)
+    robot.bring_both_to(mut game, "to the boat", plan.sign_x - 40.0, 60.0, 40.0, 60.0)
+    robot.build(mut game, site)
+    robot.bring_both_to(mut game, "to the log", plan.log_x, 120.0, 30.0, 60.0)
+    robot.carry_log(mut game, site, plan.sign_x)
+    robot.board(mut game, site)
+    robot.sail(mut game, site)
+}
+priv fn Robot.carry_log(mut robot: Robot, mut game: Game, site: u64, sign_x: f64) {
+    let end = game.stage.now + 30000.0
+    while !game.level.sites[site].finished {
+        game.level.load_boat(site)
+        let keys = [robot.walk_to(game, 0, sign_x + 70.0, 20.0), robot.walk_to(game, 1, sign_x + 190.0, 20.0)]
+        if !robot.play(mut game, keys, end) { break }
+    }
+    robot.report(game, "carry the log", game.level.sites[site].finished)
+}
+priv fn Robot.board(mut robot: Robot, mut game: Game, site: u64) {
+    let end = game.stage.now + 20000.0
+    game.level.load_boat(site)
+    while game.level.boat.state != .Sailing {
+        let x = game.level.hull_x()
+        let keys = [robot.walk_to(game, 0, x - 45.0, 25.0), robot.walk_to(game, 1, x + 45.0, 25.0)]
+        if !robot.play(mut game, keys, end) { break }
+        game.level.load_boat(site)
+    }
+    robot.report(game, "board the boat", game.level.boat.state == .Sailing)
+}
+priv fn Robot.sail(mut robot: Robot, mut game: Game, site: u64) {
+    let end = game.stage.now + 25000.0
+    while game.level.boat.state == .Sailing {
+        let keys = NO_KEYS
+        for i in 0..2u64 { keys[i] = robot.fight(game, i) ?? RobotKeys {} }
+        if !robot.play(mut game, keys, end) { break }
+        game.level.load_boat(site)
+    }
+    robot.release_keys(mut game)
+    game.level.load_boat(site)
+    robot.report(game, "sail to the other dock", game.level.boat.state != .Sailing && game.level.boat.dock == 1)
+}

@@ -1,0 +1,126 @@
+// The robot follows the route that a level gives for a difficult passage: grounds, geysers, mushrooms and biscuits, step by step.
+namespace app
+
+// Where both heroes are on a route.
+struct RouteProgress {
+    steps: Vec<model.RouteStep>
+    // The step each hero goes to; the number of steps when he has arrived.
+    next: [u64; 2] = [0, 0]
+    has_biscuits: bool = false
+}
+fn RouteProgress.has_arrived(progress: RouteProgress, i: u64) -> bool { progress.next[i] >= progress.steps.len() }
+fn RouteProgress.previous_step(progress: RouteProgress, i: u64) -> Option<model.RouteStep> { if progress.next[i] == 0 { .None } else { .Some(progress.steps[progress.next[i] - 1]) } }
+
+fn Robot.follow_route(mut robot: Robot, mut game: Game, route: u64) {
+    let progress = RouteProgress { steps: game.level.plan.routes[route].steps.clone() }
+    for step in progress.steps { if step.kind == .Biscuit { progress.has_biscuits = true } }
+    robot.bring_both_to(mut game, "to a passage", progress.steps[0].x - 60.0, 90.0, 50.0, 45.0)
+    let end = game.stage.now + 90000.0
+    while !progress.has_arrived(0) || !progress.has_arrived(1) {
+        let keys = NO_KEYS
+        for i in 0..2u64 { keys[i] = robot.route_keys(game, i, mut progress) }
+        if !robot.play(mut game, keys, end) { break }
+    }
+    robot.report(game, "cross passage $route (steps ${progress.next[0]} and ${progress.next[1]} of ${progress.steps.len()})", progress.has_arrived(0) && progress.has_arrived(1))
+    robot.release_keys(mut game)
+}
+
+priv fn Robot.route_keys(mut robot: Robot, game: Game, i: u64, mut progress: RouteProgress) -> RobotKeys {
+    if game.level.heroes[i].body.grounded { progress.locate(game.level.heroes[i], i) }
+    if progress.has_arrived(i) {
+        if !game.level.is_grounded(game.stage, i) { return RobotKeys {} }
+        // He makes room for the other one.
+        let last = progress.steps[progress.steps.len() - 1]
+        return robot.jump_to(game, i, last.x + (if i == 0 { 210.0 } else { 40.0 }), last.y)
+    }
+    let may_go = progress.is_way_free(game, i)
+    match progress.steps[progress.next[i]].kind {
+        .Ground => {
+            let keys = robot.ground_step_keys(game, i, progress, may_go)
+            robot.fight_first(game, i, keys)
+        }
+        .Biscuit => robot.ground_step_keys(game, i, progress, may_go)
+        .Geyser => {
+            let keys = robot.geyser_step_keys(game, i, mut progress, may_go)
+            robot.fight_first(game, i, keys)
+        }
+        .Mushroom => robot.mushroom_step_keys(game, i, mut progress, may_go)
+    }
+}
+
+// ---------- where they are, and whose turn it is
+
+// Finds the step under a standing hero: after a fall, Plume may have put him back anywhere.
+priv fn RouteProgress.locate(mut progress: RouteProgress, hero: model.Hero, i: u64) {
+    let feet = hero.body.bottom()
+    let count = progress.steps.len()
+    for k in 0..count {
+        let step = progress.steps[k]
+        if (hero.x - step.x).abs() >= (if k == 0 { 260.0 } else { 130.0 }) || (feet - step.y).abs() >= 25.0 { continue }
+        // Standing next to a geyser or a mushroom is not having used it.
+        progress.next[i] = if step.kind == .Geyser || step.kind == .Mushroom { k } else { k + 1 }
+    }
+    let last = progress.steps[count - 1]
+    if hero.x > last.x - 60.0 && (feet - last.y).abs() < 25.0 { progress.next[i] = count }
+}
+
+// May he go to his next step? Hero 1 leads, hero 0 follows him one step behind.
+// Over biscuits they go one after the other, from rock to rock, and only when the biscuits are whole.
+priv fn RouteProgress.is_way_free(progress: RouteProgress, game: Game, i: u64) -> bool {
+    let mine = progress.next[i]
+    let other = progress.next[1 - i]
+    if !progress.has_biscuits { return if i == 0 { mine <= other + 1 } else { other > mine } }
+    let .Some(previous) = progress.previous_step(i) else { return true }
+    if previous.kind != .Ground { return true }
+    let hero_x = game.level.heroes[i].x
+    for biscuit in game.level.biscuits { if (biscuit.x - hero_x).abs() < 1600.0 && biscuit.cracking_since > 0.0 { return false } }
+    if i == 0 { other >= mine } else { other > mine }
+}
+
+// ---------- one kind of step each
+
+// To a ground or a biscuit. If he may not go yet, he stays on what carries him.
+priv fn Robot.ground_step_keys(robot: Robot, game: Game, i: u64, progress: RouteProgress, may_go: bool) -> RobotKeys {
+    let step = progress.steps[progress.next[i]]
+    if may_go {
+        // They do not land on the same spot.
+        let is_last = progress.next[i] + 1 == progress.steps.len()
+        let aside = if is_last && i == 0 { 210.0 } else if !progress.has_biscuits || step.kind == .Biscuit { 0.0 } else if i == 0 { 50.0 } else { -40.0 }
+        return robot.jump_to(game, i, step.x + aside, step.y)
+    }
+    let .Some(previous) = progress.previous_step(i) else { return RobotKeys {} }
+    match previous.kind {
+        .Mushroom => robot.jump_on_mushroom(game, i, previous.x, previous.y)
+        .Geyser => robot.jump_to(game, i, previous.x, game.level.heroes[i].body.bottom())
+        .Ground | .Biscuit => RobotKeys {}
+    }
+}
+
+// Into a geyser, at the right moment, until it has carried him to its top.
+priv fn Robot.geyser_step_keys(robot: Robot, game: Game, i: u64, mut progress: RouteProgress, may_go: bool) -> RobotKeys {
+    let hero = game.level.heroes[i]
+    let feet = hero.body.bottom()
+    let step = progress.steps[progress.next[i]]
+    let geyser = game.level.plan.geysers[step.geyser]
+    let is_inside = (hero.x - step.x).abs() < 80.0
+    let will_blow = systems.is_blowing(geyser, game.stage.now + 700.0) && systems.is_blowing(geyser, game.stage.now + 1500.0)
+    let keys = RobotKeys {}
+    let has_jumped = hero.body.vy.abs() > 1.0
+    if progress.previous_step(i) is .Some(previous) {
+        if is_inside || has_jumped && (hero.x - previous.x).abs() > 130.0 || may_go && will_blow {
+            keys = robot.jump_to(game, i, step.x, step.y)
+        } else if !game.level.is_grounded(game.stage, i) { keys = robot.jump_to(game, i, previous.x, previous.y) }
+    } else if is_inside || has_jumped || may_go && will_blow { keys = robot.jump_to(game, i, step.x, step.y) }
+    if is_inside && hero.body.vy < 60.0 && feet < geyser.y - geyser.h + 95.0 { progress.next[i] += 1 }
+    keys
+}
+
+priv fn Robot.mushroom_step_keys(mut robot: Robot, game: Game, i: u64, mut progress: RouteProgress, may_go: bool) -> RobotKeys {
+    let hero = game.level.heroes[i]
+    let step = progress.steps[progress.next[i]]
+    let wanted = if may_go || !game.level.is_grounded(game.stage, i) { robot.jump_on_mushroom(game, i, step.x, step.y) } else { RobotKeys {} }
+    let keys = robot.fight_first(game, i, wanted)
+    // Thrown up faster than by any jump.
+    if (hero.x - step.x).abs() < 140.0 && hero.body.vy < -900.0 { progress.next[i] += 1 }
+    keys
+}
