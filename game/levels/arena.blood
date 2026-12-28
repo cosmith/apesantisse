@@ -17,7 +17,11 @@ fn LevelBuilder.arena(mut level: LevelBuilder, part: ArenaPart) {
     level.cloud(180.0, REST_Y, 1000.0)
     let rest_x = level.start_x
     for i in 0..part.life_potions { level.life(rest_x + 200.0 + i.to_f64() * 100.0) }
-    if part.campfire { level.campfire(rest_x + 760.0) }
+    if part.campfire {
+        level.campfire(rest_x + 760.0)
+        // the wood for it
+        level.trees([rest_x + 120.0, rest_x + 880.0])
+    }
 
     level.cloud(120.0, ARENA_Y, ARENA_W)
     let x = level.start_x

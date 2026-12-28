@@ -130,3 +130,17 @@ priv fn face_each_other(mut game: Game) {
     game.level.heroes[0].facing = 1.0
     game.level.heroes[1].facing = -1.0
 }
+
+test "a weapon bought from the travelling merchant works at once" {
+    let game = test_level(levels.SKY)
+    game.profile.gold = 1000
+    let damage = game.level.heroes[0].damage
+    game.stage.open_stall()
+    game.run_frames(2)
+    assert game.shop.opened
+    game.stage.raise(.TakeItem(game.profile.item_index("hache_fer")))
+    game.stage.raise(.CloseShop)
+    game.run_frames(60)
+    assert !game.shop.opened && !game.stage.paused
+    assert game.level.heroes[0].damage > damage
+}

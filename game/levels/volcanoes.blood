@@ -43,7 +43,5 @@ fn build_volcanoes(mut level: LevelBuilder) {
     level.monster_field(280.0, 820.0, 1600.0, [2, 1, 0])
 
     level.arena(world: VOLCANOES, life_potions: 3, campfire: true)
-    // wood for the campfire
-    level.trees([level.plan.arena.left - 1000.0, level.plan.arena.left - 240.0])
     level.raise_crystals_over_geysers()
 }

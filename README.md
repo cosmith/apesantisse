@@ -24,6 +24,7 @@ Run them from the root of the repository.
 | --- | --- | --- |
 | Run all the tests (a robot plays the ten worlds) | `sh game/scripts/test.sh` | Blood |
 | Check that no layer uses a layer above it | `python3 game/scripts/check-layers.py` | Blood, Python |
+| Look for dead code and suspicious code | `cd game && blood lint --dead` | Blood |
 | Build the browser game into `game/build/web` | `sh game/web/build.sh` | Blood, `wasm-ld` |
 | Build the desktop game into `game/build/native` | `sh game/native/build.sh` | Blood, git, cmake, a C compiler |
 | Update the list of pictures after adding one | `node game/scripts/pictures.mjs` | Node |
@@ -32,7 +33,7 @@ To try the browser game, serve the folder: `npx serve game/build/web`. Opening `
 
 ## Publishing
 
-Each change on `main` updates the site: `.github/workflows/site.yml` checks the layers and the pictures, runs the tests, builds the game, publishes it with wrangler, then checks that the site serves the new version. If a check fails, the site does not change. Other branches are checked and built, but not published. The repository needs two secrets: `CLOUDFLARE_API_TOKEN` (template "Edit Cloudflare Workers") and `CLOUDFLARE_ACCOUNT_ID`.
+Each change on `main` updates the site: `.github/workflows/site.yml` checks the layers, dead code and the pictures, runs the tests, builds the game, publishes it with wrangler, then checks that the site serves the new version. If a check fails, the site does not change. Other branches are checked and built, but not published. The repository needs two secrets: `CLOUDFLARE_API_TOKEN` (template "Edit Cloudflare Workers") and `CLOUDFLARE_ACCOUNT_ID`.
 
 By hand: `sh game/web/build.sh`, then `npx wrangler deploy`. On a machine without `wasm-ld`, `sh game/web/build.sh --prebuilt` uses the committed `game/web/game.wasm`.
 
