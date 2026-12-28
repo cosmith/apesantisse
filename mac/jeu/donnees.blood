@@ -43,11 +43,11 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "fond_volcans_2", fichier: "decors/fond_volcans_2.webp", w: 1237, h: 1080, cw: 1237, ch: 1080, groupe: 2 }
         Fiche { nom: "fond_volcans_3", fichier: "decors/fond_volcans_3.webp", w: 1237, h: 1080, cw: 1237, ch: 1080, groupe: 2 }
         Fiche { nom: "fond_volcans_4", fichier: "decors/fond_volcans_4.webp", w: 1237, h: 1080, cw: 1237, ch: 1080, groupe: 2 }
-        Fiche { nom: "bonbons_arbre", fichier: "decors/plateformes/bonbons_arbre.webp", w: 235, h: 444, cw: 235, ch: 444, groupe: 9 }
+        Fiche { nom: "bonbons_arbre", fichier: "decors/plateformes/bonbons_arbre.webp", w: 237, h: 444, cw: 237, ch: 444, groupe: 9 }
         Fiche { nom: "bonbons_caisse", fichier: "decors/plateformes/bonbons_caisse.webp", w: 196, h: 193, cw: 196, ch: 193, groupe: 9 }
         Fiche { nom: "bonbons_deco_1", fichier: "decors/plateformes/bonbons_deco_1.webp", w: 216, h: 245, cw: 216, ch: 245, groupe: 9 }
         Fiche { nom: "bonbons_deco_2", fichier: "decors/plateformes/bonbons_deco_2.webp", w: 203, h: 279, cw: 203, ch: 279, groupe: 9 }
-        Fiche { nom: "bonbons_deco_3", fichier: "decors/plateformes/bonbons_deco_3.webp", w: 228, h: 178, cw: 228, ch: 178, groupe: 9 }
+        Fiche { nom: "bonbons_deco_3", fichier: "decors/plateformes/bonbons_deco_3.webp", w: 228, h: 152, cw: 228, ch: 152, groupe: 9 }
         Fiche { nom: "bonbons_nuage_grand", fichier: "decors/plateformes/bonbons_nuage_grand.webp", w: 460, h: 169, cw: 460, ch: 169, groupe: 9 }
         Fiche { nom: "bonbons_nuage_moyen", fichier: "decors/plateformes/bonbons_nuage_moyen.webp", w: 374, h: 211, cw: 374, ch: 211, groupe: 9 }
         Fiche { nom: "bonbons_nuage_petit", fichier: "decors/plateformes/bonbons_nuage_petit.webp", w: 291, h: 209, cw: 291, ch: 209, groupe: 9 }
@@ -59,6 +59,7 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "chateau_deco_1", fichier: "decors/plateformes/chateau_deco_1.webp", w: 227, h: 285, cw: 227, ch: 285, groupe: 8 }
         Fiche { nom: "chateau_deco_2", fichier: "decors/plateformes/chateau_deco_2.webp", w: 160, h: 217, cw: 160, ch: 217, groupe: 8 }
         Fiche { nom: "chateau_deco_3", fichier: "decors/plateformes/chateau_deco_3.webp", w: 150, h: 192, cw: 150, ch: 192, groupe: 8 }
+        Fiche { nom: "chateau_falaise", fichier: "decors/plateformes/chateau_falaise.webp", w: 1260, h: 1360, cw: 1260, ch: 1360, groupe: 8 }
         Fiche { nom: "chateau_nuage_grand", fichier: "decors/plateformes/chateau_nuage_grand.webp", w: 460, h: 169, cw: 460, ch: 169, groupe: 8 }
         Fiche { nom: "chateau_nuage_moyen", fichier: "decors/plateformes/chateau_nuage_moyen.webp", w: 339, h: 159, cw: 339, ch: 159, groupe: 8 }
         Fiche { nom: "chateau_nuage_petit", fichier: "decors/plateformes/chateau_nuage_petit.webp", w: 264, h: 149, cw: 264, ch: 149, groupe: 8 }
@@ -68,6 +69,7 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "ciel_arbre", fichier: "decors/plateformes/ciel_arbre.webp", w: 194, h: 218, cw: 194, ch: 218, groupe: 1 }
         Fiche { nom: "ciel_caisse", fichier: "decors/plateformes/ciel_caisse.webp", w: 197, h: 192, cw: 197, ch: 192, groupe: 1 }
         Fiche { nom: "ciel_chaise", fichier: "decors/plateformes/ciel_chaise.webp", w: 154, h: 213, cw: 154, ch: 213, groupe: 1 }
+        Fiche { nom: "ciel_falaise", fichier: "decors/plateformes/ciel_falaise.webp", w: 1260, h: 1360, cw: 1260, ch: 1360, groupe: 1 }
         Fiche { nom: "ciel_maison", fichier: "decors/plateformes/ciel_maison.webp", w: 267, h: 290, cw: 267, ch: 290, groupe: 1 }
         Fiche { nom: "ciel_nuage_grand", fichier: "decors/plateformes/ciel_nuage_grand.webp", w: 460, h: 168, cw: 460, ch: 168, groupe: 1 }
         Fiche { nom: "ciel_nuage_moyen", fichier: "decors/plateformes/ciel_nuage_moyen.webp", w: 380, h: 178, cw: 380, ch: 178, groupe: 1 }
@@ -91,6 +93,7 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "glace_deco_1", fichier: "decors/plateformes/glace_deco_1.webp", w: 283, h: 195, cw: 283, ch: 195, groupe: 6 }
         Fiche { nom: "glace_deco_2", fichier: "decors/plateformes/glace_deco_2.webp", w: 272, h: 165, cw: 272, ch: 165, groupe: 6 }
         Fiche { nom: "glace_deco_3", fichier: "decors/plateformes/glace_deco_3.webp", w: 171, h: 199, cw: 171, ch: 199, groupe: 6 }
+        Fiche { nom: "glace_falaise", fichier: "decors/plateformes/glace_falaise.webp", w: 1260, h: 1360, cw: 1260, ch: 1360, groupe: 6 }
         Fiche { nom: "glace_nuage_grand", fichier: "decors/plateformes/glace_nuage_grand.webp", w: 460, h: 196, cw: 460, ch: 196, groupe: 6 }
         Fiche { nom: "glace_nuage_moyen", fichier: "decors/plateformes/glace_nuage_moyen.webp", w: 379, h: 212, cw: 379, ch: 212, groupe: 6 }
         Fiche { nom: "glace_nuage_petit", fichier: "decors/plateformes/glace_nuage_petit.webp", w: 284, h: 196, cw: 284, ch: 196, groupe: 6 }
@@ -124,17 +127,19 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "sous_terre_deco_1", fichier: "decors/plateformes/sous_terre_deco_1.webp", w: 219, h: 203, cw: 219, ch: 203, groupe: 4 }
         Fiche { nom: "sous_terre_deco_2", fichier: "decors/plateformes/sous_terre_deco_2.webp", w: 292, h: 340, cw: 292, ch: 340, groupe: 4 }
         Fiche { nom: "sous_terre_deco_3", fichier: "decors/plateformes/sous_terre_deco_3.webp", w: 195, h: 200, cw: 195, ch: 200, groupe: 4 }
+        Fiche { nom: "sous_terre_falaise", fichier: "decors/plateformes/sous_terre_falaise.webp", w: 1260, h: 1360, cw: 1260, ch: 1360, groupe: 4 }
         Fiche { nom: "sous_terre_nuage_grand", fichier: "decors/plateformes/sous_terre_nuage_grand.webp", w: 460, h: 171, cw: 460, ch: 171, groupe: 4 }
         Fiche { nom: "sous_terre_nuage_moyen", fichier: "decors/plateformes/sous_terre_nuage_moyen.webp", w: 380, h: 192, cw: 380, ch: 192, groupe: 4 }
         Fiche { nom: "sous_terre_nuage_petit", fichier: "decors/plateformes/sous_terre_nuage_petit.webp", w: 289, h: 170, cw: 289, ch: 170, groupe: 4 }
         Fiche { nom: "sous_terre_passerelle", fichier: "decors/plateformes/sous_terre_passerelle.webp", w: 960, h: 72, cw: 960, ch: 72, groupe: 4 }
         Fiche { nom: "sous_terre_rocher", fichier: "decors/plateformes/sous_terre_rocher.webp", w: 349, h: 177, cw: 349, ch: 177, groupe: 4 }
         Fiche { nom: "sous_terre_souche", fichier: "decors/plateformes/sous_terre_souche.webp", w: 226, h: 133, cw: 226, ch: 133, groupe: 4 }
-        Fiche { nom: "ville_arbre", fichier: "decors/plateformes/ville_arbre.webp", w: 372, h: 521, cw: 372, ch: 521, groupe: 10 }
+        Fiche { nom: "ville_arbre", fichier: "decors/plateformes/ville_arbre.webp", w: 405, h: 521, cw: 405, ch: 521, groupe: 10 }
         Fiche { nom: "ville_caisse", fichier: "decors/plateformes/ville_caisse.webp", w: 204, h: 193, cw: 204, ch: 193, groupe: 10 }
-        Fiche { nom: "ville_deco_1", fichier: "decors/plateformes/ville_deco_1.webp", w: 175, h: 199, cw: 175, ch: 199, groupe: 10 }
+        Fiche { nom: "ville_deco_1", fichier: "decors/plateformes/ville_deco_1.webp", w: 177, h: 199, cw: 177, ch: 199, groupe: 10 }
         Fiche { nom: "ville_deco_2", fichier: "decors/plateformes/ville_deco_2.webp", w: 155, h: 278, cw: 155, ch: 278, groupe: 10 }
         Fiche { nom: "ville_deco_3", fichier: "decors/plateformes/ville_deco_3.webp", w: 122, h: 180, cw: 122, ch: 180, groupe: 10 }
+        Fiche { nom: "ville_falaise", fichier: "decors/plateformes/ville_falaise.webp", w: 1260, h: 1360, cw: 1260, ch: 1360, groupe: 10 }
         Fiche { nom: "ville_nuage_grand", fichier: "decors/plateformes/ville_nuage_grand.webp", w: 460, h: 237, cw: 460, ch: 237, groupe: 10 }
         Fiche { nom: "ville_nuage_moyen", fichier: "decors/plateformes/ville_nuage_moyen.webp", w: 380, h: 190, cw: 380, ch: 190, groupe: 10 }
         Fiche { nom: "ville_nuage_petit", fichier: "decors/plateformes/ville_nuage_petit.webp", w: 285, h: 202, cw: 285, ch: 202, groupe: 10 }
@@ -146,6 +151,7 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "volcans_deco_1", fichier: "decors/plateformes/volcans_deco_1.webp", w: 304, h: 300, cw: 304, ch: 300, groupe: 2 }
         Fiche { nom: "volcans_deco_2", fichier: "decors/plateformes/volcans_deco_2.webp", w: 171, h: 196, cw: 171, ch: 196, groupe: 2 }
         Fiche { nom: "volcans_deco_3", fichier: "decors/plateformes/volcans_deco_3.webp", w: 189, h: 230, cw: 189, ch: 230, groupe: 2 }
+        Fiche { nom: "volcans_falaise", fichier: "decors/plateformes/volcans_falaise.webp", w: 1260, h: 1360, cw: 1260, ch: 1360, groupe: 2 }
         Fiche { nom: "volcans_nuage_grand", fichier: "decors/plateformes/volcans_nuage_grand.webp", w: 460, h: 165, cw: 460, ch: 165, groupe: 2 }
         Fiche { nom: "volcans_nuage_moyen", fichier: "decors/plateformes/volcans_nuage_moyen.webp", w: 375, h: 188, cw: 375, ch: 188, groupe: 2 }
         Fiche { nom: "volcans_nuage_petit", fichier: "decors/plateformes/volcans_nuage_petit.webp", w: 290, h: 181, cw: 290, ch: 181, groupe: 2 }
@@ -215,17 +221,17 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "m_taxi_fou", fichier: "monstres/taxi_fou.webp", w: 2244, h: 940, cw: 374, ch: 188, groupe: 10 }
         Fiche { nom: "m_ver_de_terre", fichier: "monstres/ver_de_terre.webp", w: 1600, h: 1116, cw: 320, ch: 186, groupe: 4 }
         Fiche { nom: "m_yeti_des_neiges", fichier: "monstres/yeti_des_neiges.webp", w: 2748, h: 4096, cw: 458, ch: 512, groupe: 6 }
-        Fiche { nom: "comptoir", fichier: "objets/comptoir.webp", w: 340, h: 131, cw: 340, ch: 131, groupe: 0 }
+        Fiche { nom: "comptoir", fichier: "objets/comptoir.webp", w: 340, h: 109, cw: 340, ch: 109, groupe: 0 }
         Fiche { nom: "coque", fichier: "objets/coque.webp", w: 392, h: 156, cw: 392, ch: 156, groupe: 0 }
         Fiche { nom: "coque_avant", fichier: "objets/coque_avant.webp", w: 392, h: 156, cw: 392, ch: 156, groupe: 0 }
         Fiche { nom: "effets", fichier: "objets/effets.webp", w: 1536, h: 1024, cw: 256, ch: 256, groupe: 0 }
         Fiche { nom: "etal", fichier: "objets/etal.webp", w: 340, h: 330, cw: 340, ch: 330, groupe: 0 }
-        Fiche { nom: "helice", fichier: "objets/helice.webp", w: 104, h: 104, cw: 104, ch: 104, groupe: 0 }
+        Fiche { nom: "helice", fichier: "objets/helice.webp", w: 2496, h: 104, cw: 104, ch: 104, groupe: 0 }
         Fiche { nom: "icones", fichier: "objets/icones_1.webp", w: 1024, h: 1024, cw: 128, ch: 128, groupe: 0 }
         Fiche { nom: "icones2", fichier: "objets/icones_2.webp", w: 1024, h: 768, cw: 128, ch: 128, groupe: 0 }
         Fiche { nom: "panneau", fichier: "objets/panneau.webp", w: 160, h: 170, cw: 160, ch: 170, groupe: 0 }
-        Fiche { nom: "planche", fichier: "objets/planche.webp", w: 196, h: 51, cw: 196, ch: 51, groupe: 0 }
-        Fiche { nom: "socle", fichier: "objets/socle.webp", w: 128, h: 73, cw: 128, ch: 73, groupe: 0 }
+        Fiche { nom: "planche", fichier: "objets/planche.webp", w: 196, h: 37, cw: 196, ch: 37, groupe: 0 }
+        Fiche { nom: "socle", fichier: "objets/socle.webp", w: 128, h: 55, cw: 128, ch: 55, groupe: 0 }
         Fiche { nom: "tronc", fichier: "objets/tronc.webp", w: 338, h: 58, cw: 338, ch: 58, groupe: 0 }
         Fiche { nom: "voile", fichier: "objets/voile.webp", w: 212, h: 234, cw: 212, ch: 234, groupe: 0 }
         Fiche { nom: "carte_fond", fichier: "ui/carte/carte_fond.webp", w: 3840, h: 2160, cw: 3840, ch: 2160, groupe: 0 }
@@ -247,6 +253,21 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "ile_volcans", fichier: "ui/carte/ile_volcans.webp", w: 850, h: 863, cw: 850, ch: 863, groupe: 0 }
         Fiche { nom: "nuages_voile", fichier: "ui/carte/nuages_voile.webp", w: 1000, h: 789, cw: 1000, ch: 789, groupe: 0 }
         Fiche { nom: "passerelle", fichier: "ui/carte/passerelle.webp", w: 600, h: 278, cw: 600, ch: 278, groupe: 0 }
+        Fiche { nom: "pont_atelier_village", fichier: "ui/carte/pont_atelier_village.webp", w: 240, h: 753, cw: 240, ch: 753, groupe: 0 }
+        Fiche { nom: "pont_chateau_bonbons", fichier: "ui/carte/pont_chateau_bonbons.webp", w: 432, h: 582, cw: 432, ch: 582, groupe: 0 }
+        Fiche { nom: "pont_ciel_sous_terre", fichier: "ui/carte/pont_ciel_sous_terre.webp", w: 492, h: 786, cw: 492, ch: 786, groupe: 0 }
+        Fiche { nom: "pont_ciel_volcans", fichier: "ui/carte/pont_ciel_volcans.webp", w: 1056, h: 414, cw: 1056, ch: 414, groupe: 0 }
+        Fiche { nom: "pont_espace_glace", fichier: "ui/carte/pont_espace_glace.webp", w: 762, h: 396, cw: 762, ch: 396, groupe: 0 }
+        Fiche { nom: "pont_espace_volcans", fichier: "ui/carte/pont_espace_volcans.webp", w: 645, h: 372, cw: 645, ch: 372, groupe: 0 }
+        Fiche { nom: "pont_glace_jungle", fichier: "ui/carte/pont_glace_jungle.webp", w: 420, h: 855, cw: 420, ch: 855, groupe: 0 }
+        Fiche { nom: "pont_jungle_chateau", fichier: "ui/carte/pont_jungle_chateau.webp", w: 543, h: 672, cw: 543, ch: 672, groupe: 0 }
+        Fiche { nom: "pont_jungle_village", fichier: "ui/carte/pont_jungle_village.webp", w: 525, h: 849, cw: 525, ch: 849, groupe: 0 }
+        Fiche { nom: "pont_marche_village", fichier: "ui/carte/pont_marche_village.webp", w: 375, h: 465, cw: 375, ch: 465, groupe: 0 }
+        Fiche { nom: "pont_marche_ville", fichier: "ui/carte/pont_marche_ville.webp", w: 321, h: 735, cw: 321, ch: 735, groupe: 0 }
+        Fiche { nom: "pont_sous_terre_marche", fichier: "ui/carte/pont_sous_terre_marche.webp", w: 279, h: 666, cw: 279, ch: 666, groupe: 0 }
+        Fiche { nom: "pont_sous_terre_mer", fichier: "ui/carte/pont_sous_terre_mer.webp", w: 465, h: 468, cw: 465, ch: 468, groupe: 0 }
+        Fiche { nom: "pont_village_bonbons", fichier: "ui/carte/pont_village_bonbons.webp", w: 597, h: 525, cw: 597, ch: 525, groupe: 0 }
+        Fiche { nom: "pont_volcans_atelier", fichier: "ui/carte/pont_volcans_atelier.webp", w: 297, h: 654, cw: 297, ch: 654, groupe: 0 }
         Fiche { nom: "fond_chargement", fichier: "ui/fond_chargement.webp", w: 1920, h: 1080, cw: 1920, ch: 1080, groupe: 0 }
         Fiche { nom: "marchand_grand", fichier: "ui/marchand.webp", w: 2880, h: 2560, cw: 320, ch: 320, groupe: 0 }
         Fiche { nom: "marchand", fichier: "ui/marchand_etal.webp", w: 1800, h: 200, cw: 200, ch: 200, groupe: 0 }
@@ -401,56 +422,56 @@ pub fn univers() -> Vec<Univers> {
 }
 
 pub const CREATURES: [Creature; 50] = [
-    Creature { image: 172, w: 260.0, h: 224.0, echelle: 0.5885, ax: 0.55769, ay: 0.58036, corps: [-49.0, -56.0, 99.0, 104.0], vole: true, haut: -106.0, bas: 91.0, anims: [[0, 12, 16, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 185, w: 270.0, h: 200.0, echelle: 0.5885, ax: 0.48519, ay: 0.975, corps: [-74.0, -158.0, 145.0, 110.0], vole: false, haut: -183.0, bas: -34.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 169, w: 334.0, h: 394.0, echelle: 0.5885, ax: 0.5, ay: 0.316, corps: [-71.0, -61.0, 143.0, 122.0], vole: true, haut: -114.0, bas: 258.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 166, w: 270.0, h: 312.0, echelle: 0.5885, ax: 0.47407, ay: 0.98077, corps: [-63.0, -276.0, 142.0, 152.0], vole: false, haut: -303.0, bas: 3.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 168, w: 568.0, h: 562.0, echelle: 0.8, ax: 0.42606, ay: 0.50712, corps: [-138.0, -165.0, 262.0, 330.0], vole: true, haut: -224.0, bas: 217.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] },
-    Creature { image: 178, w: 390.0, h: 230.0, echelle: 0.5885, ax: 0.37179, ay: 0.95652, corps: [-78.0, -137.0, 160.0, 126.0], vole: false, haut: -191.0, bas: 6.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 202, w: 318.0, h: 214.0, echelle: 0.5885, ax: 0.44654, ay: 0.85047, corps: [-107.0, -118.0, 194.0, 112.0], vole: false, haut: -157.0, bas: 29.0, anims: [[0, 12, 26, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 200, w: 326.0, h: 242.0, echelle: 0.5885, ax: 0.44172, ay: 0.94215, corps: [-74.0, -197.0, 152.0, 153.0], vole: false, haut: -225.0, bas: 10.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 173, w: 246.0, h: 214.0, echelle: 0.5885, ax: 0.56911, ay: 0.53271, corps: [-32.0, -65.0, 74.0, 113.0], vole: true, haut: -103.0, bas: 97.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 176, w: 520.0, h: 424.0, echelle: 0.8, ax: 0.44615, ay: 0.45755, corps: [-125.0, -165.0, 250.0, 330.0], vole: true, haut: -186.0, bas: 182.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] },
-    Creature { image: 188, w: 247.0, h: 241.0, echelle: 0.5885, ax: 0.4615, ay: 0.9004, corps: [-47.0, -134.0, 93.0, 128.0], vole: false, haut: -185.0, bas: 20.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 165, w: 263.0, h: 227.0, echelle: 0.5885, ax: 0.4183, ay: 0.5154, corps: [-65.0, -64.0, 130.0, 140.0], vole: true, haut: -102.0, bas: 97.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 199, w: 312.0, h: 232.0, echelle: 0.5885, ax: 0.3526, ay: 0.4784, corps: [-55.0, -57.0, 110.0, 121.0], vole: true, haut: -101.0, bas: 113.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 184, w: 340.0, h: 249.0, echelle: 0.5885, ax: 0.4471, ay: 0.3454, corps: [-61.0, -43.0, 122.0, 90.0], vole: true, haut: -63.0, bas: 159.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 190, w: 514.0, h: 542.0, echelle: 0.8, ax: 0.4844, ay: 0.4889, corps: [-128.0, -158.0, 256.0, 316.0], vole: true, haut: -207.0, bas: 265.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] },
-    Creature { image: 208, w: 270.0, h: 256.0, echelle: 0.5885, ax: 0.4, ay: 0.85547, corps: [-45.0, -177.0, 130.0, 167.0], vole: false, haut: -195.0, bas: 10.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 210, w: 320.0, h: 186.0, echelle: 0.5885, ax: 0.38438, ay: 0.97849, corps: [-102.0, -141.0, 177.0, 128.0], vole: false, haut: -163.0, bas: 1.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 163, w: 310.0, h: 214.0, echelle: 0.5885, ax: 0.40968, ay: 0.95327, corps: [-69.0, -112.0, 131.0, 85.0], vole: false, haut: -178.0, bas: 1.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 170, w: 412.0, h: 292.0, echelle: 0.5885, ax: 0.42233, ay: 0.95205, corps: [-94.0, -225.0, 192.0, 206.0], vole: false, haut: -264.0, bas: 11.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 201, w: 512.0, h: 494.0, echelle: 0.8, ax: 0.52148, ay: 0.51417, corps: [-112.0, -190.0, 224.0, 380.0], vole: true, haut: -232.0, bas: 236.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] },
-    Creature { image: 175, w: 340.0, h: 170.0, echelle: 0.5885, ax: 0.40294, ay: 0.97059, corps: [-47.0, -93.0, 92.0, 71.0], vole: false, haut: -160.0, bas: 2.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 194, w: 322.0, h: 270.0, echelle: 0.5885, ax: 0.43478, ay: 0.52222, corps: [-71.0, -69.0, 139.0, 136.0], vole: true, haut: -97.0, bas: 82.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 162, w: 390.0, h: 180.0, echelle: 0.5885, ax: 0.35385, ay: 0.47222, corps: [-110.0, -51.0, 214.0, 105.0], vole: true, haut: -74.0, bas: 91.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 183, w: 294.0, h: 234.0, echelle: 0.5885, ax: 0.42857, ay: 0.37179, corps: [-76.0, -53.0, 142.0, 86.0], vole: true, haut: -83.0, bas: 121.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 189, w: 540.0, h: 450.0, echelle: 0.8, ax: 0.42222, ay: 0.50222, corps: [-149.0, -138.0, 308.0, 298.0], vole: true, haut: -217.0, bas: 217.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] },
-    Creature { image: 167, w: 278.0, h: 274.0, echelle: 0.5885, ax: 0.3849, ay: 0.9781, corps: [-58.0, -174.0, 116.0, 169.0], vole: false, haut: -263.0, bas: 0.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 192, w: 312.0, h: 170.0, echelle: 0.5885, ax: 0.5, ay: 0.9059, corps: [-73.0, -102.0, 151.0, 97.0], vole: false, haut: -143.0, bas: 8.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 182, w: 288.0, h: 224.0, echelle: 0.5885, ax: 0.441, ay: 0.933, corps: [-64.0, -145.0, 140.0, 140.0], vole: false, haut: -170.0, bas: 4.0, anims: [[0, 12, 20, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 177, w: 268.0, h: 218.0, echelle: 0.5885, ax: 0.4179, ay: 0.5046, corps: [-67.0, -64.0, 134.0, 128.0], vole: true, haut: -105.0, bas: 94.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 211, w: 458.0, h: 512.0, echelle: 0.8, ax: 0.4214, ay: 0.4609, corps: [-111.0, -171.0, 222.0, 351.0], vole: true, haut: -193.0, bas: 224.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] },
-    Creature { image: 205, w: 258.0, h: 206.0, echelle: 0.5885, ax: 0.5155, ay: 0.98058, corps: [-39.0, -166.0, 92.0, 149.0], vole: false, haut: -199.0, bas: 0.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 193, w: 356.0, h: 288.0, echelle: 0.5885, ax: 0.45225, ay: 0.98958, corps: [-52.0, -223.0, 156.0, 203.0], vole: false, haut: -276.0, bas: 0.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 204, w: 402.0, h: 190.0, echelle: 0.5885, ax: 0.47264, ay: 0.97368, corps: [-113.0, -167.0, 206.0, 152.0], vole: false, haut: -182.0, bas: 1.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 203, w: 284.0, h: 240.0, echelle: 0.5885, ax: 0.51408, ay: 0.975, corps: [-95.0, -132.0, 173.0, 104.0], vole: false, haut: -169.0, bas: 2.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 197, w: 500.0, h: 514.0, echelle: 0.8, ax: 0.538, ay: 0.46498, corps: [-125.0, -170.0, 250.0, 340.0], vole: true, haut: -206.0, bas: 244.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] },
-    Creature { image: 187, w: 264.0, h: 234.0, echelle: 0.5885, ax: 0.44318, ay: 0.52137, corps: [-87.0, -84.0, 142.0, 170.0], vole: true, haut: -107.0, bas: 96.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 164, w: 214.0, h: 244.0, echelle: 0.5885, ax: 0.42991, ay: 0.95492, corps: [-45.0, -208.0, 104.0, 194.0], vole: false, haut: -230.0, bas: 0.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 171, w: 382.0, h: 276.0, echelle: 0.5885, ax: 0.34817, ay: 0.94203, corps: [-61.0, -160.0, 135.0, 152.0], vole: false, haut: -241.0, bas: 8.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 181, w: 396.0, h: 268.0, echelle: 0.5885, ax: 0.40657, ay: 0.91045, corps: [-60.0, -150.0, 145.0, 151.0], vole: false, haut: -213.0, bas: 19.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 174, w: 638.0, h: 508.0, echelle: 0.8, ax: 0.38401, ay: 0.58071, corps: [-120.0, -194.0, 240.0, 330.0], vole: true, haut: -237.0, bas: 209.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] },
-    Creature { image: 186, w: 278.0, h: 240.0, echelle: 0.5885, ax: 0.45324, ay: 0.98333, corps: [-39.0, -193.0, 97.0, 151.0], vole: false, haut: -226.0, bas: 0.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 207, w: 302.0, h: 282.0, echelle: 0.5885, ax: 0.44702, ay: 0.97872, corps: [-58.0, -160.0, 126.0, 119.0], vole: false, haut: -251.0, bas: 3.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 180, w: 306.0, h: 220.0, echelle: 0.5885, ax: 0.48366, ay: 0.98636, corps: [-61.0, -165.0, 116.0, 151.0], vole: false, haut: -190.0, bas: 0.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 206, w: 392.0, h: 244.0, echelle: 0.5885, ax: 0.49745, ay: 0.97951, corps: [-62.0, -187.0, 109.0, 152.0], vole: false, haut: -236.0, bas: 2.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 196, w: 494.0, h: 508.0, echelle: 0.8, ax: 0.50202, ay: 0.54134, corps: [-129.0, -165.0, 258.0, 330.0], vole: true, haut: -235.0, bas: 223.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] },
-    Creature { image: 191, w: 244.0, h: 233.0, echelle: 0.5885, ax: 0.5, ay: 0.5751, corps: [-47.0, -67.0, 105.0, 122.0], vole: true, haut: -100.0, bas: 85.0, anims: [[0, 12, 20, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 195, w: 366.0, h: 361.0, echelle: 0.5885, ax: 0.5, ay: 0.9751, corps: [-67.0, -218.0, 134.0, 212.0], vole: false, haut: -256.0, bas: 3.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 209, w: 374.0, h: 188.0, echelle: 0.5885, ax: 0.5, ay: 0.9681, corps: [-110.0, -140.0, 221.0, 137.0], vole: false, haut: -151.0, bas: 1.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 198, w: 434.0, h: 257.0, echelle: 0.5885, ax: 0.5, ay: 0.9767, corps: [-53.0, -172.0, 110.0, 172.0], vole: false, haut: -200.0, bas: 1.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
-    Creature { image: 179, w: 574.0, h: 582.0, echelle: 0.8, ax: 0.43554, ay: 0.53952, corps: [-125.0, -180.0, 250.0, 360.0], vole: true, haut: -243.0, bas: 238.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] }
+    Creature { image: 178, w: 260.0, h: 224.0, echelle: 0.5885, ax: 0.55769, ay: 0.58036, corps: [-49.0, -56.0, 99.0, 104.0], vole: true, haut: -106.0, bas: 91.0, anims: [[0, 12, 16, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 191, w: 270.0, h: 200.0, echelle: 0.5885, ax: 0.48519, ay: 0.975, corps: [-74.0, -158.0, 145.0, 110.0], vole: false, haut: -183.0, bas: -34.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 175, w: 334.0, h: 394.0, echelle: 0.5885, ax: 0.5, ay: 0.316, corps: [-71.0, -61.0, 143.0, 122.0], vole: true, haut: -114.0, bas: 258.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 172, w: 270.0, h: 312.0, echelle: 0.5885, ax: 0.47407, ay: 0.98077, corps: [-63.0, -276.0, 142.0, 152.0], vole: false, haut: -303.0, bas: 3.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 174, w: 568.0, h: 562.0, echelle: 0.8, ax: 0.42606, ay: 0.50712, corps: [-138.0, -165.0, 262.0, 330.0], vole: true, haut: -224.0, bas: 217.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] },
+    Creature { image: 184, w: 390.0, h: 230.0, echelle: 0.5885, ax: 0.37179, ay: 0.95652, corps: [-78.0, -137.0, 160.0, 126.0], vole: false, haut: -191.0, bas: 6.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 208, w: 318.0, h: 214.0, echelle: 0.5885, ax: 0.44654, ay: 0.85047, corps: [-107.0, -118.0, 194.0, 112.0], vole: false, haut: -157.0, bas: 29.0, anims: [[0, 12, 26, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 206, w: 326.0, h: 242.0, echelle: 0.5885, ax: 0.44172, ay: 0.94215, corps: [-74.0, -197.0, 152.0, 153.0], vole: false, haut: -225.0, bas: 10.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 179, w: 246.0, h: 214.0, echelle: 0.5885, ax: 0.56911, ay: 0.53271, corps: [-32.0, -65.0, 74.0, 113.0], vole: true, haut: -103.0, bas: 97.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 182, w: 520.0, h: 424.0, echelle: 0.8, ax: 0.44615, ay: 0.45755, corps: [-125.0, -165.0, 250.0, 330.0], vole: true, haut: -186.0, bas: 182.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] },
+    Creature { image: 194, w: 247.0, h: 241.0, echelle: 0.5885, ax: 0.4615, ay: 0.9004, corps: [-47.0, -134.0, 93.0, 128.0], vole: false, haut: -185.0, bas: 20.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 171, w: 263.0, h: 227.0, echelle: 0.5885, ax: 0.4183, ay: 0.5154, corps: [-65.0, -64.0, 130.0, 140.0], vole: true, haut: -102.0, bas: 97.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 205, w: 312.0, h: 232.0, echelle: 0.5885, ax: 0.3526, ay: 0.4784, corps: [-55.0, -57.0, 110.0, 121.0], vole: true, haut: -101.0, bas: 113.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 190, w: 340.0, h: 249.0, echelle: 0.5885, ax: 0.4471, ay: 0.3454, corps: [-61.0, -43.0, 122.0, 90.0], vole: true, haut: -63.0, bas: 159.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 196, w: 514.0, h: 542.0, echelle: 0.8, ax: 0.4844, ay: 0.4889, corps: [-128.0, -158.0, 256.0, 316.0], vole: true, haut: -207.0, bas: 265.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] },
+    Creature { image: 214, w: 270.0, h: 256.0, echelle: 0.5885, ax: 0.4, ay: 0.85547, corps: [-45.0, -177.0, 130.0, 167.0], vole: false, haut: -195.0, bas: 10.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 216, w: 320.0, h: 186.0, echelle: 0.5885, ax: 0.38438, ay: 0.97849, corps: [-102.0, -141.0, 177.0, 128.0], vole: false, haut: -163.0, bas: 1.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 169, w: 310.0, h: 214.0, echelle: 0.5885, ax: 0.40968, ay: 0.95327, corps: [-69.0, -112.0, 131.0, 85.0], vole: false, haut: -178.0, bas: 1.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 176, w: 412.0, h: 292.0, echelle: 0.5885, ax: 0.42233, ay: 0.95205, corps: [-94.0, -225.0, 192.0, 206.0], vole: false, haut: -264.0, bas: 11.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 207, w: 512.0, h: 494.0, echelle: 0.8, ax: 0.52148, ay: 0.51417, corps: [-112.0, -190.0, 224.0, 380.0], vole: true, haut: -232.0, bas: 236.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] },
+    Creature { image: 181, w: 340.0, h: 170.0, echelle: 0.5885, ax: 0.40294, ay: 0.97059, corps: [-47.0, -93.0, 92.0, 71.0], vole: false, haut: -160.0, bas: 2.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 200, w: 322.0, h: 270.0, echelle: 0.5885, ax: 0.43478, ay: 0.52222, corps: [-71.0, -69.0, 139.0, 136.0], vole: true, haut: -97.0, bas: 82.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 168, w: 390.0, h: 180.0, echelle: 0.5885, ax: 0.35385, ay: 0.47222, corps: [-110.0, -51.0, 214.0, 105.0], vole: true, haut: -74.0, bas: 91.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 189, w: 294.0, h: 234.0, echelle: 0.5885, ax: 0.42857, ay: 0.37179, corps: [-76.0, -53.0, 142.0, 86.0], vole: true, haut: -83.0, bas: 121.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 195, w: 540.0, h: 450.0, echelle: 0.8, ax: 0.42222, ay: 0.50222, corps: [-149.0, -138.0, 308.0, 298.0], vole: true, haut: -217.0, bas: 217.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] },
+    Creature { image: 173, w: 278.0, h: 274.0, echelle: 0.5885, ax: 0.3849, ay: 0.9781, corps: [-58.0, -174.0, 116.0, 169.0], vole: false, haut: -263.0, bas: 0.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 198, w: 312.0, h: 170.0, echelle: 0.5885, ax: 0.5, ay: 0.9059, corps: [-73.0, -102.0, 151.0, 97.0], vole: false, haut: -143.0, bas: 8.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 188, w: 288.0, h: 224.0, echelle: 0.5885, ax: 0.441, ay: 0.933, corps: [-64.0, -145.0, 140.0, 140.0], vole: false, haut: -170.0, bas: 4.0, anims: [[0, 12, 20, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 183, w: 268.0, h: 218.0, echelle: 0.5885, ax: 0.4179, ay: 0.5046, corps: [-67.0, -64.0, 134.0, 128.0], vole: true, haut: -105.0, bas: 94.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 217, w: 458.0, h: 512.0, echelle: 0.8, ax: 0.4214, ay: 0.4609, corps: [-111.0, -171.0, 222.0, 351.0], vole: true, haut: -193.0, bas: 224.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] },
+    Creature { image: 211, w: 258.0, h: 206.0, echelle: 0.5885, ax: 0.5155, ay: 0.98058, corps: [-39.0, -166.0, 92.0, 149.0], vole: false, haut: -199.0, bas: 0.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 199, w: 356.0, h: 288.0, echelle: 0.5885, ax: 0.45225, ay: 0.98958, corps: [-52.0, -223.0, 156.0, 203.0], vole: false, haut: -276.0, bas: 0.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 210, w: 402.0, h: 190.0, echelle: 0.5885, ax: 0.47264, ay: 0.97368, corps: [-113.0, -167.0, 206.0, 152.0], vole: false, haut: -182.0, bas: 1.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 209, w: 284.0, h: 240.0, echelle: 0.5885, ax: 0.51408, ay: 0.975, corps: [-95.0, -132.0, 173.0, 104.0], vole: false, haut: -169.0, bas: 2.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 203, w: 500.0, h: 514.0, echelle: 0.8, ax: 0.538, ay: 0.46498, corps: [-125.0, -170.0, 250.0, 340.0], vole: true, haut: -206.0, bas: 244.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] },
+    Creature { image: 193, w: 264.0, h: 234.0, echelle: 0.5885, ax: 0.44318, ay: 0.52137, corps: [-87.0, -84.0, 142.0, 170.0], vole: true, haut: -107.0, bas: 96.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 170, w: 214.0, h: 244.0, echelle: 0.5885, ax: 0.42991, ay: 0.95492, corps: [-45.0, -208.0, 104.0, 194.0], vole: false, haut: -230.0, bas: 0.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 177, w: 382.0, h: 276.0, echelle: 0.5885, ax: 0.34817, ay: 0.94203, corps: [-61.0, -160.0, 135.0, 152.0], vole: false, haut: -241.0, bas: 8.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 187, w: 396.0, h: 268.0, echelle: 0.5885, ax: 0.40657, ay: 0.91045, corps: [-60.0, -150.0, 145.0, 151.0], vole: false, haut: -213.0, bas: 19.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 180, w: 638.0, h: 508.0, echelle: 0.8, ax: 0.38401, ay: 0.58071, corps: [-120.0, -194.0, 240.0, 330.0], vole: true, haut: -237.0, bas: 209.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] },
+    Creature { image: 192, w: 278.0, h: 240.0, echelle: 0.5885, ax: 0.45324, ay: 0.98333, corps: [-39.0, -193.0, 97.0, 151.0], vole: false, haut: -226.0, bas: 0.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 213, w: 302.0, h: 282.0, echelle: 0.5885, ax: 0.44702, ay: 0.97872, corps: [-58.0, -160.0, 126.0, 119.0], vole: false, haut: -251.0, bas: 3.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 186, w: 306.0, h: 220.0, echelle: 0.5885, ax: 0.48366, ay: 0.98636, corps: [-61.0, -165.0, 116.0, 151.0], vole: false, haut: -190.0, bas: 0.0, anims: [[0, 12, 12, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 212, w: 392.0, h: 244.0, echelle: 0.5885, ax: 0.49745, ay: 0.97951, corps: [-62.0, -187.0, 109.0, 152.0], vole: false, haut: -236.0, bas: 2.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 202, w: 494.0, h: 508.0, echelle: 0.8, ax: 0.50202, ay: 0.54134, corps: [-129.0, -165.0, 258.0, 330.0], vole: true, haut: -235.0, bas: 223.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] },
+    Creature { image: 197, w: 244.0, h: 233.0, echelle: 0.5885, ax: 0.5, ay: 0.5751, corps: [-47.0, -67.0, 105.0, 122.0], vole: true, haut: -100.0, bas: 85.0, anims: [[0, 12, 20, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 201, w: 366.0, h: 361.0, echelle: 0.5885, ax: 0.5, ay: 0.9751, corps: [-67.0, -218.0, 134.0, 212.0], vole: false, haut: -256.0, bas: 3.0, anims: [[0, 12, 13, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 215, w: 374.0, h: 188.0, echelle: 0.5885, ax: 0.5, ay: 0.9681, corps: [-110.0, -140.0, 221.0, 137.0], vole: false, haut: -151.0, bas: 1.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 204, w: 434.0, h: 257.0, echelle: 0.5885, ax: 0.5, ay: 0.9767, corps: [-53.0, -172.0, 110.0, 172.0], vole: false, haut: -200.0, bas: 1.0, anims: [[0, 12, 14, 1], [12, 10, 18, 0], [22, 8, 12, 1], [0, 1, 1, 0], [0, 1, 1, 0]] },
+    Creature { image: 185, w: 574.0, h: 582.0, echelle: 0.8, ax: 0.43554, ay: 0.53952, corps: [-125.0, -180.0, 250.0, 360.0], vole: true, haut: -243.0, bas: 238.0, anims: [[0, 12, 10, 1], [12, 8, 8, 0], [20, 10, 14, 0], [30, 10, 10, 1], [40, 8, 10, 0]] }
 ]
 
 pub fn objets() -> Vec<Objet> {
@@ -503,96 +524,112 @@ pub fn objets() -> Vec<Objet> {
 
 pub fn pieces() -> Vec<Piece> {
     [
-        Piece { nom: "anneau_eau", image: 247, w: 176, h: 176, m: 31, bout_x: 0, bout_y: 0 }
-        Piece { nom: "auge_libre", image: 249, w: 850, h: 44, m: 17, bout_x: 40, bout_y: 0 }
-        Piece { nom: "bouclier", image: 251, w: 520, h: 520, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "boudin_eau", image: 252, w: 840, h: 34, m: 10, bout_x: 28, bout_y: 0 }
-        Piece { nom: "boudin_rouge", image: 253, w: 840, h: 34, m: 10, bout_x: 28, bout_y: 0 }
-        Piece { nom: "bouffee", image: 254, w: 80, h: 64, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "boule", image: 255, w: 112, h: 262, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "bouton_eau", image: 257, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
-        Piece { nom: "bouton_lilas", image: 259, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
-        Piece { nom: "bouton_or", image: 260, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
-        Piece { nom: "bouton_rose", image: 261, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
-        Piece { nom: "cartouche_eau", image: 263, w: 900, h: 300, m: 31, bout_x: 62, bout_y: 62 }
-        Piece { nom: "cartouche_or", image: 264, w: 900, h: 300, m: 31, bout_x: 62, bout_y: 62 }
-        Piece { nom: "cible", image: 269, w: 230, h: 64, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "coup", image: 270, w: 220, h: 260, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "eclair_1", image: 271, w: 190, h: 640, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "eclair_2", image: 272, w: 190, h: 640, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "eclat", image: 273, w: 34, h: 20, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "engrenage", image: 274, w: 108, h: 108, m: 25, bout_x: 0, bout_y: 0 }
-        Piece { nom: "etoile", image: 275, w: 60, h: 60, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "horloge", image: 278, w: 112, h: 112, m: 14, bout_x: 0, bout_y: 0 }
-        Piece { nom: "hud_boss", image: 279, w: 820, h: 92, m: 27, bout_x: 0, bout_y: 0 }
-        Piece { nom: "hud_centre", image: 280, w: 800, h: 112, m: 27, bout_x: 0, bout_y: 0 }
-        Piece { nom: "hud_fille", image: 281, w: 484, h: 144, m: 27, bout_x: 0, bout_y: 0 }
-        Piece { nom: "hud_garcon", image: 282, w: 484, h: 144, m: 27, bout_x: 0, bout_y: 0 }
-        Piece { nom: "panneau", image: 288, w: 1000, h: 760, m: 34, bout_x: 110, bout_y: 110 }
-        Piece { nom: "plaque_eau", image: 295, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "plaque_ferme", image: 296, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "plaque_fille", image: 297, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "plaque_garcon", image: 298, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "plaque_lilas", image: 299, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "plaque_or", image: 300, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "plaque_rose", image: 301, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "plaque_vert", image: 302, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "point_blanc", image: 303, w: 36, h: 36, m: 9, bout_x: 0, bout_y: 0 }
-        Piece { nom: "point_eau", image: 304, w: 36, h: 36, m: 9, bout_x: 0, bout_y: 0 }
-        Piece { nom: "point_encre", image: 305, w: 36, h: 36, m: 9, bout_x: 0, bout_y: 0 }
-        Piece { nom: "point_or", image: 306, w: 36, h: 36, m: 9, bout_x: 0, bout_y: 0 }
-        Piece { nom: "pv_rouge", image: 307, w: 270, h: 28, m: 9, bout_x: 24, bout_y: 0 }
-        Piece { nom: "pv_vert", image: 308, w: 270, h: 28, m: 9, bout_x: 24, bout_y: 0 }
-        Piece { nom: "rayons", image: 309, w: 364, h: 364, m: 25, bout_x: 0, bout_y: 0 }
-        Piece { nom: "touche", image: 310, w: 220, h: 62, m: 15, bout_x: 26, bout_y: 0 }
-        Piece { nom: "vague", image: 311, w: 230, h: 250, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "vie_ambre", image: 312, w: 720, h: 26, m: 9, bout_x: 22, bout_y: 0 }
-        Piece { nom: "vie_rose", image: 313, w: 720, h: 26, m: 9, bout_x: 22, bout_y: 0 }
-        Piece { nom: "xp_or", image: 314, w: 590, h: 14, m: 7, bout_x: 12, bout_y: 0 }
-        Piece { nom: "bouton_gris", image: 258, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
-        Piece { nom: "bouton_court_eau", image: 256, w: 220, h: 100, m: 27, bout_x: 66, bout_y: 0 }
-        Piece { nom: "plaque_courte_eau", image: 293, w: 220, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "plaque_courte_or", image: 294, w: 220, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "champ_eau", image: 266, w: 460, h: 76, m: 21, bout_x: 41, bout_y: 0 }
-        Piece { nom: "champ_garcon", image: 268, w: 460, h: 76, m: 21, bout_x: 41, bout_y: 0 }
-        Piece { nom: "champ_fille", image: 267, w: 460, h: 76, m: 21, bout_x: 41, bout_y: 0 }
-        Piece { nom: "fiche_roule", image: 277, w: 304, h: 236, m: 25, bout_x: 46, bout_y: 46 }
-        Piece { nom: "fiche_eau", image: 276, w: 304, h: 236, m: 25, bout_x: 46, bout_y: 46 }
-        Piece { nom: "joueur_ferme", image: 283, w: 640, h: 108, m: 25, bout_x: 46, bout_y: 46 }
-        Piece { nom: "joueur_garcon", image: 285, w: 640, h: 108, m: 25, bout_x: 46, bout_y: 46 }
-        Piece { nom: "joueur_fille", image: 284, w: 640, h: 108, m: 25, bout_x: 46, bout_y: 46 }
-        Piece { nom: "bandeau_or", image: 250, w: 1332, h: 132, m: 31, bout_x: 46, bout_y: 46 }
-        Piece { nom: "panneau_question", image: 292, w: 1000, h: 380, m: 34, bout_x: 0, bout_y: 0 }
-        Piece { nom: "panneau_garcon", image: 290, w: 860, h: 506, m: 34, bout_x: 0, bout_y: 0 }
-        Piece { nom: "panneau_fille", image: 289, w: 860, h: 506, m: 34, bout_x: 0, bout_y: 0 }
-        Piece { nom: "panneau_marche", image: 291, w: 1790, h: 1016, m: 34, bout_x: 0, bout_y: 0 }
-        Piece { nom: "bulle", image: 262, w: 300, h: 200, m: 25, bout_x: 40, bout_y: 50 }
-        Piece { nom: "ascenseur", image: 248, w: 88, h: 248, m: 0, bout_x: 30, bout_y: 45 }
-        Piece { nom: "case", image: 265, w: 70, h: 70, m: 0, bout_x: 0, bout_y: 0 }
-        Piece { nom: "medaillon", image: 287, w: 102, h: 102, m: 0, bout_x: 0, bout_y: 0 }
-        Piece { nom: "loupe", image: 286, w: 66, h: 66, m: 0, bout_x: 0, bout_y: 0 }
+        Piece { nom: "anneau_eau", image: 268, w: 176, h: 176, m: 31, bout_x: 0, bout_y: 0 }
+        Piece { nom: "auge_libre", image: 270, w: 850, h: 44, m: 17, bout_x: 40, bout_y: 0 }
+        Piece { nom: "bouclier", image: 272, w: 520, h: 520, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "boudin_eau", image: 273, w: 840, h: 34, m: 10, bout_x: 28, bout_y: 0 }
+        Piece { nom: "boudin_rouge", image: 274, w: 840, h: 34, m: 10, bout_x: 28, bout_y: 0 }
+        Piece { nom: "bouffee", image: 275, w: 80, h: 64, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "boule", image: 276, w: 112, h: 262, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "bouton_eau", image: 278, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
+        Piece { nom: "bouton_lilas", image: 280, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
+        Piece { nom: "bouton_or", image: 281, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
+        Piece { nom: "bouton_rose", image: 282, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
+        Piece { nom: "cartouche_eau", image: 284, w: 900, h: 300, m: 31, bout_x: 62, bout_y: 62 }
+        Piece { nom: "cartouche_or", image: 285, w: 900, h: 300, m: 31, bout_x: 62, bout_y: 62 }
+        Piece { nom: "cible", image: 290, w: 230, h: 64, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "coup", image: 291, w: 220, h: 260, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "eclair_1", image: 292, w: 190, h: 640, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "eclair_2", image: 293, w: 190, h: 640, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "eclat", image: 294, w: 34, h: 20, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "engrenage", image: 295, w: 108, h: 108, m: 25, bout_x: 0, bout_y: 0 }
+        Piece { nom: "etoile", image: 296, w: 60, h: 60, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "horloge", image: 299, w: 112, h: 112, m: 14, bout_x: 0, bout_y: 0 }
+        Piece { nom: "hud_boss", image: 300, w: 820, h: 92, m: 27, bout_x: 0, bout_y: 0 }
+        Piece { nom: "hud_centre", image: 301, w: 800, h: 112, m: 27, bout_x: 0, bout_y: 0 }
+        Piece { nom: "hud_fille", image: 302, w: 484, h: 144, m: 27, bout_x: 0, bout_y: 0 }
+        Piece { nom: "hud_garcon", image: 303, w: 484, h: 144, m: 27, bout_x: 0, bout_y: 0 }
+        Piece { nom: "panneau", image: 309, w: 1000, h: 760, m: 34, bout_x: 110, bout_y: 110 }
+        Piece { nom: "plaque_eau", image: 316, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "plaque_ferme", image: 317, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "plaque_fille", image: 318, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "plaque_garcon", image: 319, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "plaque_lilas", image: 320, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "plaque_or", image: 321, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "plaque_rose", image: 322, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "plaque_vert", image: 323, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "point_blanc", image: 324, w: 36, h: 36, m: 9, bout_x: 0, bout_y: 0 }
+        Piece { nom: "point_eau", image: 325, w: 36, h: 36, m: 9, bout_x: 0, bout_y: 0 }
+        Piece { nom: "point_encre", image: 326, w: 36, h: 36, m: 9, bout_x: 0, bout_y: 0 }
+        Piece { nom: "point_or", image: 327, w: 36, h: 36, m: 9, bout_x: 0, bout_y: 0 }
+        Piece { nom: "pv_rouge", image: 328, w: 270, h: 28, m: 9, bout_x: 24, bout_y: 0 }
+        Piece { nom: "pv_vert", image: 329, w: 270, h: 28, m: 9, bout_x: 24, bout_y: 0 }
+        Piece { nom: "rayons", image: 330, w: 364, h: 364, m: 25, bout_x: 0, bout_y: 0 }
+        Piece { nom: "touche", image: 331, w: 220, h: 62, m: 15, bout_x: 26, bout_y: 0 }
+        Piece { nom: "vague", image: 332, w: 230, h: 250, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "vie_ambre", image: 333, w: 720, h: 26, m: 9, bout_x: 22, bout_y: 0 }
+        Piece { nom: "vie_rose", image: 334, w: 720, h: 26, m: 9, bout_x: 22, bout_y: 0 }
+        Piece { nom: "xp_or", image: 335, w: 590, h: 14, m: 7, bout_x: 12, bout_y: 0 }
+        Piece { nom: "bouton_gris", image: 279, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
+        Piece { nom: "bouton_court_eau", image: 277, w: 220, h: 100, m: 27, bout_x: 66, bout_y: 0 }
+        Piece { nom: "plaque_courte_eau", image: 314, w: 220, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "plaque_courte_or", image: 315, w: 220, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "champ_eau", image: 287, w: 460, h: 76, m: 21, bout_x: 41, bout_y: 0 }
+        Piece { nom: "champ_garcon", image: 289, w: 460, h: 76, m: 21, bout_x: 41, bout_y: 0 }
+        Piece { nom: "champ_fille", image: 288, w: 460, h: 76, m: 21, bout_x: 41, bout_y: 0 }
+        Piece { nom: "fiche_roule", image: 298, w: 304, h: 236, m: 25, bout_x: 46, bout_y: 46 }
+        Piece { nom: "fiche_eau", image: 297, w: 304, h: 236, m: 25, bout_x: 46, bout_y: 46 }
+        Piece { nom: "joueur_ferme", image: 304, w: 640, h: 108, m: 25, bout_x: 46, bout_y: 46 }
+        Piece { nom: "joueur_garcon", image: 306, w: 640, h: 108, m: 25, bout_x: 46, bout_y: 46 }
+        Piece { nom: "joueur_fille", image: 305, w: 640, h: 108, m: 25, bout_x: 46, bout_y: 46 }
+        Piece { nom: "bandeau_or", image: 271, w: 1332, h: 132, m: 31, bout_x: 46, bout_y: 46 }
+        Piece { nom: "panneau_question", image: 313, w: 1000, h: 380, m: 34, bout_x: 0, bout_y: 0 }
+        Piece { nom: "panneau_garcon", image: 311, w: 860, h: 506, m: 34, bout_x: 0, bout_y: 0 }
+        Piece { nom: "panneau_fille", image: 310, w: 860, h: 506, m: 34, bout_x: 0, bout_y: 0 }
+        Piece { nom: "panneau_marche", image: 312, w: 1790, h: 1016, m: 34, bout_x: 0, bout_y: 0 }
+        Piece { nom: "bulle", image: 283, w: 300, h: 200, m: 25, bout_x: 40, bout_y: 50 }
+        Piece { nom: "ascenseur", image: 269, w: 88, h: 248, m: 0, bout_x: 30, bout_y: 45 }
+        Piece { nom: "case", image: 286, w: 70, h: 70, m: 0, bout_x: 0, bout_y: 0 }
+        Piece { nom: "medaillon", image: 308, w: 102, h: 102, m: 0, bout_x: 0, bout_y: 0 }
+        Piece { nom: "loupe", image: 307, w: 66, h: 66, m: 0, bout_x: 0, bout_y: 0 }
     ]
 }
 
 pub fn lieux() -> Vec<Lieu> {
     [
-        Lieu { id: "ciel", x: 13.0, y: 22.0, etiquette: 210.0, ile: 232, dessus: [724.0, 454.0, -1.0, 417.0], univers: 0, ouvert_par: [] }
-        Lieu { id: "volcans", x: 41.0, y: 26.0, etiquette: 250.0, ile: 241, dessus: [863.0, 453.0, 0.0, 416.0], univers: 1, ouvert_par: [0] }
-        Lieu { id: "espace", x: 63.0, y: 19.0, etiquette: 235.0, ile: 233, dessus: [816.0, 409.0, 0.0, 416.0], univers: 2, ouvert_par: [1] }
-        Lieu { id: "glace", x: 87.0, y: 26.0, etiquette: 225.0, ile: 234, dessus: [784.0, 376.0, 0.0, 416.0], univers: 5, ouvert_par: [2] }
-        Lieu { id: "sous_terre", x: 28.0, y: 43.0, etiquette: 235.0, ile: 238, dessus: [820.0, 408.0, 0.0, 418.0], univers: 3, ouvert_par: [0] }
-        Lieu { id: "atelier", x: 54.0, y: 41.0, etiquette: 230.0, ile: 229, dessus: [807.0, 447.0, 0.0, 418.0], univers: -1, ouvert_par: [], nom: "L'atelier", statut: "Fabriquer", verbe: "fabriquer", atelier: true }
-        Lieu { id: "mer", x: 11.0, y: 58.0, etiquette: 200.0, ile: 237, dessus: [693.0, 277.0, -1.0, 417.0], univers: 4, ouvert_par: [3] }
-        Lieu { id: "marche", x: 40.0, y: 59.0, etiquette: 220.0, ile: 236, dessus: [764.0, 399.0, -2.0, 416.0], univers: -1, ouvert_par: [], nom: "Le marché", statut: "Acheter", verbe: "acheter", atelier: false }
-        Lieu { id: "jungle", x: 72.0, y: 48.0, etiquette: 220.0, ile: 235, dessus: [765.0, 413.0, 1.0, 377.0], univers: 6, ouvert_par: [5] }
-        Lieu { id: "chateau", x: 89.0, y: 63.0, etiquette: 280.0, ile: 231, dessus: [984.0, 590.0, 1.0, 407.0], univers: 7, ouvert_par: [6] }
-        Lieu { id: "bonbons", x: 73.0, y: 81.0, etiquette: 250.0, ile: 230, dessus: [998.0, 528.0, 0.0, 414.0], univers: 8, ouvert_par: [7] }
-        Lieu { id: "ville", x: 27.0, y: 76.0, etiquette: 285.0, ile: 240, dessus: [996.0, 603.0, 0.0, 417.0], univers: 9, ouvert_par: [] }
+        Lieu { id: "ciel", x: 13.0, y: 22.0, etiquette: 210.0, ile: 238, dessus: [724.0, 454.0, -1.0, 417.0], univers: 0, ouvert_par: [] }
+        Lieu { id: "volcans", x: 41.0, y: 26.0, etiquette: 250.0, ile: 247, dessus: [863.0, 453.0, 0.0, 416.0], univers: 1, ouvert_par: [0] }
+        Lieu { id: "espace", x: 63.0, y: 19.0, etiquette: 235.0, ile: 239, dessus: [816.0, 409.0, 0.0, 416.0], univers: 2, ouvert_par: [1] }
+        Lieu { id: "glace", x: 87.0, y: 26.0, etiquette: 225.0, ile: 240, dessus: [784.0, 376.0, 0.0, 416.0], univers: 5, ouvert_par: [2] }
+        Lieu { id: "sous_terre", x: 28.0, y: 43.0, etiquette: 235.0, ile: 244, dessus: [820.0, 408.0, 0.0, 418.0], univers: 3, ouvert_par: [0] }
+        Lieu { id: "atelier", x: 54.0, y: 41.0, etiquette: 230.0, ile: 235, dessus: [807.0, 447.0, 0.0, 418.0], univers: -1, ouvert_par: [], nom: "L'atelier", statut: "Fabriquer", verbe: "fabriquer", atelier: true }
+        Lieu { id: "mer", x: 11.0, y: 58.0, etiquette: 200.0, ile: 243, dessus: [693.0, 277.0, -1.0, 417.0], univers: 4, ouvert_par: [3] }
+        Lieu { id: "marche", x: 40.0, y: 59.0, etiquette: 220.0, ile: 242, dessus: [764.0, 399.0, -2.0, 416.0], univers: -1, ouvert_par: [], nom: "Le marché", statut: "Acheter", verbe: "acheter", atelier: false }
+        Lieu { id: "jungle", x: 72.0, y: 48.0, etiquette: 220.0, ile: 241, dessus: [765.0, 413.0, 1.0, 377.0], univers: 6, ouvert_par: [5] }
+        Lieu { id: "chateau", x: 89.0, y: 63.0, etiquette: 280.0, ile: 237, dessus: [984.0, 590.0, 1.0, 407.0], univers: 7, ouvert_par: [6] }
+        Lieu { id: "bonbons", x: 73.0, y: 81.0, etiquette: 250.0, ile: 236, dessus: [998.0, 528.0, 0.0, 414.0], univers: 8, ouvert_par: [7] }
+        Lieu { id: "ville", x: 27.0, y: 76.0, etiquette: 285.0, ile: 246, dessus: [996.0, 603.0, 0.0, 417.0], univers: 9, ouvert_par: [] }
     ]
 }
 
 pub const DESSUS_VILLAGE: [f64; 4] = [749.0, 380.0, -2.0, 414.0]
-pub const PASSERELLES: [[i32; 2]; 15] = [[-1, 7], [-1, 5], [-1, 8], [-1, 10], [7, 4], [7, 11], [5, 1], [0, 4], [0, 1], [4, 6], [1, 2], [2, 3], [3, 8], [8, 9], [9, 10]]
+pub const PASSERELLES: [Passerelle; 15] = [
+    Passerelle { image: 259, a: 7, b: -1, x: 1815.0, y: 1455.0, derriere: false },
+    Passerelle { image: 250, a: 5, b: -1, x: 1900.0, y: 1208.0, derriere: true },
+    Passerelle { image: 258, a: 8, b: -1, x: 2449.0, y: 1330.0, derriere: false },
+    Passerelle { image: 263, a: -1, b: 10, x: 2408.0, y: 1694.0, derriere: false },
+    Passerelle { image: 261, a: 4, b: 7, x: 1268.0, y: 1155.0, derriere: false },
+    Passerelle { image: 260, a: 7, b: 11, x: 1320.0, y: 1565.0, derriere: false },
+    Passerelle { image: 264, a: 1, b: 5, x: 1818.0, y: 805.0, derriere: false },
+    Passerelle { image: 252, a: 0, b: 4, x: 738.0, y: 737.0, derriere: false },
+    Passerelle { image: 253, a: 0, b: 1, x: 1005.0, y: 543.0, derriere: false },
+    Passerelle { image: 262, a: 4, b: 6, x: 780.0, y: 1117.0, derriere: false },
+    Passerelle { image: 255, a: 2, b: 1, x: 2006.0, y: 511.0, derriere: false },
+    Passerelle { image: 254, a: 2, b: 3, x: 2870.0, y: 507.0, derriere: false },
+    Passerelle { image: 256, a: 3, b: 8, x: 3059.0, y: 842.0, derriere: false },
+    Passerelle { image: 257, a: 8, b: 9, x: 3052.0, y: 1290.0, derriere: false },
+    Passerelle { image: 251, a: 9, b: 10, x: 3156.0, y: 1661.0, derriere: false }
+]
 
 pub fn morceaux() -> Vec<Morceau> {
     [
