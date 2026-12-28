@@ -1,0 +1,207 @@
+// Les objets qu'on voit à l'écran, les mouvements, les minuteries : l'état commun à tous les écrans du jeu.
+// Rien ici ne parle à l'ordinateur : l'affichage, le son et le clavier sont dans le dossier pont, et lisent cet état.
+namespace jeu
+
+const LARGE: f64 = 1920.0
+const HAUTE: f64 = 1080.0
+const PAS: f64 = 1000.0 / 60.0          // durée d'une image, en millisecondes
+const RIEN: f64 = std.f64.NAN           // une propriété qu'un mouvement ne touche pas
+
+// Un objet : sa place dans g.o, et son numéro de série (la place resserre après sa disparition). La place 0 ne sert à personne.
+@derive(Copy, Eq, Hash) struct Id { i: u64 = 0, gen: u32 = 0 }
+
+// Ce qu'un objet montre. a : l'image, la pièce ou le titre ; w et h : la taille voulue, quand elle compte.
+@derive(Copy, Eq, Hash) enum Sorte { Rien, Image, Piece, BoutDroit, BoutGauche, Titre, Lueur, Colonne, Ombre, Blanc }
+@derive(Copy, Eq, Hash) struct Tex { s: Sorte = .Rien, a: i32 = 0, w: i32 = 0, h: i32 = 0 }
+
+// cle : quelle animation ; debut et nb : ses cases ; ips : images par seconde ; suite : celle à jouer après.
+@derive(Copy) struct Anim {
+    cle: i32 = -1
+    debut: i32 = 0
+    nb: i32 = 1
+    ips: f64 = 0.0
+    boucle: bool = false
+    t: f64 = 0.0
+    vit: f64 = 1.0
+    joue: bool = false
+    efface: bool = false      // l'objet disparaît à la fin
+    cligne: bool = false      // la boucle du marchand : une case de plus, les yeux fermés, une fois sur trois
+}
+
+@derive(Copy) struct Obj {
+    tex: Tex = Tex {}
+    cadre: i32 = 0
+    x: f64 = 0.0
+    y: f64 = 0.0
+    sx: f64 = 1.0
+    sy: f64 = 1.0
+    rot: f64 = 0.0
+    ox: f64 = 0.5
+    oy: f64 = 0.5
+    alpha: f64 = 1.0
+    prof: f64 = 0.0
+    parent: Id = Id {}
+    teinte: u32 = 0xffffff
+    plein: bool = false       // rempli de sa teinte (l'éclair blanc d'un coup reçu)
+    ajoute: bool = false      // lumière : s'ajoute à ce qu'il y a derrière
+    visible: bool = true
+    retourne: bool = false    // en miroir, gauche et droite
+    renverse: bool = false    // en miroir, haut et bas
+    fixe: bool = false        // ne suit pas la caméra
+    masque: bool = false      // caché hors de la liste du marché
+    coupe: bool = false       // seulement une partie de l'image : cx, cy, cw, ch
+    cx: f64 = 0.0
+    cy: f64 = 0.0
+    cw: f64 = 0.0
+    ch: f64 = 0.0
+    zoom: f64 = 0.0           // image répétée de gauche à droite (les fonds) : sa taille, et son défilement
+    defil: f64 = 0.0
+    anim: Anim = Anim {}
+    // remplis tout seuls
+    w: f64 = 0.0
+    h: f64 = 0.0
+    ecrit: bool = false
+    vivant: bool = false
+    gen: u32 = 0
+    ordre: u64 = 0
+}
+
+// Un style de texte. gras : 0 fin, 1 gras, 2 très gras. bord : épaisseur du contour. large : va à la ligne (0 : jamais).
+// page : les textes de l'accueil et du marché, espacés comme dans une page.
+@derive(Copy) struct Style {
+    gras: u8 = 1
+    taille: f64 = 32.0
+    couleur: u32 = 0xffffff
+    bord: f64 = 0.0
+    large: f64 = 0.0
+    inter: f64 = 0.0
+    cale: u8 = 1              // 0 à gauche, 1 au milieu, 2 à droite
+    page: bool = false
+}
+struct Ligne { s: str, w: f64 }
+struct Texte { s: str = "", st: Style = Style {}, lignes: Vec<Ligne> = [] }
+
+@derive(Copy, Eq) enum Courbe { Droite, SinIn, SinOut, SinInOut, QuadIn, QuadOut, CubicIn, DosOut, RebondOut }
+
+// Un mouvement : les propriétés données vont à leur valeur en « duree » ms. x0, y0… : d'où elles partent (sinon, de là où elles sont).
+// ech : sx et sy ensemble. angle : en degrés. val : un simple nombre, donné à « pendant » à chaque image dans g.val.
+@derive(Copy) struct Tw {
+    cible: Id = Id {}
+    x: f64 = RIEN
+    y: f64 = RIEN
+    sx: f64 = RIEN
+    sy: f64 = RIEN
+    ech: f64 = RIEN
+    angle: f64 = RIEN
+    alpha: f64 = RIEN
+    val: f64 = RIEN
+    y0: f64 = RIEN
+    sy0: f64 = RIEN
+    ech0: f64 = RIEN
+    angle0: f64 = RIEN
+    alpha0: f64 = RIEN
+    val0: f64 = 0.0
+    duree: f64 = 1000.0
+    delai: f64 = 0.0
+    courbe: Courbe = .Droite
+    retour: bool = false      // revient à son départ
+    encore: i32 = 0           // combien de fois en plus (-1 : toujours)
+    efface: bool = false      // l'objet disparaît à la fin
+    fin: Ev = .Rien
+    pendant: Ev = .Rien
+    hors_pause: bool = false  // bouge aussi pendant la pause (les boutons)
+    // remplis tout seuls
+    t: f64 = 0.0
+    lance: bool = false
+    mort: bool = false
+    de: [f64; 7] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+}
+
+@derive(Copy) struct Minuterie { a: f64, chaque: f64 = 0.0, reste: i32 = 0, ev: Ev = .Rien, num: u64 = 0 }
+
+@derive(Copy) struct Rect { x: f64 = 0.0, y: f64 = 0.0, w: f64 = 0.0, h: f64 = 0.0 }
+fn touche(a: Rect, b: Rect) -> bool {
+    a.w > 0.0 && a.h > 0.0 && b.w > 0.0 && b.h > 0.0 && !(a.x + a.w < b.x || a.y + a.h < b.y || a.x > b.x + b.w || a.y > b.y + b.h)
+}
+fn dedans(r: Rect, x: f64, y: f64) -> bool { x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h }
+
+struct Titre { texte: str, taille: f64, couleur: u32, double: bool = false }
+
+@derive(Copy) struct Camera {
+    x: f64 = 0.0
+    y: f64 = 0.0
+    suit: bool = false
+    cx: f64 = 0.0             // le point suivi
+    cy: f64 = 0.0
+    lerp: f64 = 1.0
+    bx: f64 = 0.0             // jusqu'où elle va
+    by: f64 = 0.0
+    bw: f64 = 0.0
+    bh: f64 = 0.0
+    secousse: f64 = 0.0       // ce qui reste, et sa force
+    force: f64 = 0.0
+    dx: f64 = 0.0
+    dy: f64 = 0.0
+    voile: u32 = 0x000000     // fondu ou éclair plein écran
+    va: f64 = 0.0
+    v0: f64 = 0.0
+    v1: f64 = 0.0
+    vt: f64 = 0.0
+    vd: f64 = 0.0
+}
+
+// ---------- les touches
+const T_A: u64 = 0
+const T_D: u64 = 1
+const T_W: u64 = 2
+const T_S: u64 = 3
+const T_TAB: u64 = 4
+const T_Q: u64 = 5
+const T_GAUCHE: u64 = 6
+const T_DROITE: u64 = 7
+const T_HAUT: u64 = 8
+const T_BAS: u64 = 9
+const T_ENTREE: u64 = 10
+const T_MAJ: u64 = 11
+const T_BARRE: u64 = 12
+const T_ECHAP: u64 = 13
+const T_ESPACE: u64 = 14
+const T_B: u64 = 15
+const T_C: u64 = 16
+const T_M: u64 = 17
+const T_EFFACE: u64 = 18
+const T_SUPPR: u64 = 19
+const TOUCHES: u64 = 20
+
+// Ce que l'ordinateur donne au jeu à chaque image.
+struct Entrees {
+    bas: [bool; 20] = [false; 20]        // enfoncée
+    vient: [bool; 20] = [false; 20]      // vient d'être enfoncée
+    repete: [bool; 20] = [false; 20]     // pareil, et encore tant qu'on reste appuyé (pour écrire)
+    x: f64 = -1.0
+    y: f64 = -1.0
+    clic: bool = false
+    tient: bool = false                  // le bouton de la souris est enfoncé
+    molette: f64 = 0.0
+    lettres: Vec<u32> = []
+    charge: f64 = 1.0                    // part des images demandées qui sont prêtes
+    plein_ecran: bool = false
+}
+
+// Ce que le jeu demande à l'ordinateur.
+@derive(Copy, Eq) enum Forme { Sinus, Carre, Triangle, Scie }
+@derive(Copy) enum Ordre {
+    Note { f: f64, d: f64, forme: Forme, vol: f64, gliss: f64, retard: f64 }
+    Musique { id: i32, fondu: f64 }
+    Silence(f64)
+    Danger(f64)
+    Etouffe(bool)
+    Fanfare(i32)
+    Prepare(i32)
+    Muet(bool)
+    PleinEcran
+    Sauve
+    Quitte
+}
+
+@derive(Copy, Eq) enum Ecran { Accueil, Prenoms, Charge, Histoire, Carte, Niveau, Fin }

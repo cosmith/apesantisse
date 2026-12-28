@@ -1,0 +1,128 @@
+// La forme des données du jeu (les valeurs sont dans donnees.blood).
+namespace jeu
+
+// Une image de web/assets : sa taille et celle de ses cases (la même quand ce n'est pas une planche).
+// groupe : quand la charger (0 toujours, 1 à 10 un univers, 20 l'histoire, 21 l'accueil).
+pub struct Fiche {
+    pub nom: str
+    pub fichier: str
+    pub w: i32
+    pub h: i32
+    pub cw: i32
+    pub ch: i32
+    pub groupe: i32
+}
+
+@derive(Copy, Eq) pub enum Attaque { Eclair, Pluie, Vague }
+
+pub struct Espece {
+    pub nom: str
+    pub pv: f64
+    pub degats: f64
+    pub vitesse: f64
+    pub vole: bool
+}
+
+pub struct Univers {
+    pub id: str
+    pub nom: str
+    pub cristal: i32
+    pub dernier: bool
+    pub route: str
+    pub especes: Vec<Espece>
+    pub boss: str
+    pub couleur: u32
+    pub attaques: Vec<Attaque>
+    pub pouvoir: str
+    pub pouvoir_nom: str
+    pub pouvoir_texte: str
+    pub lignes: [f64; 5]
+    pub decor: Vec<str>
+}
+
+// anims : [première case, nombre, images par seconde, répétition] ; monstre = marche, attaque, mort ;
+// boss = repos, appel, attaque, étourdi, mort.
+@derive(Copy) pub struct Creature {
+    pub image: i32
+    pub w: f64
+    pub h: f64
+    pub echelle: f64
+    pub ax: f64
+    pub ay: f64
+    pub corps: [f64; 4]
+    pub vole: bool
+    pub haut: f64
+    pub bas: f64
+    pub anims: [[i32; 4]; 5]
+}
+
+@derive(Copy, Eq) pub enum Place { Melee, Distance, Armure, Casque, Habit, Potion, Clous, Outil }
+@derive(Copy, Eq) pub enum Tir { Aucun, Fleche, Etoile, Boomerang, Caillou }
+@derive(Copy, Eq) pub enum Genre { Vente, Atelier }
+
+pub struct Objet {
+    pub id: str
+    pub nom: str
+    pub place: Place
+    pub prix: i32
+    pub icone: i32
+    pub mots: str
+    pub genre: Genre
+    pub degats: f64 = 0.0
+    pub portee: f64 = 0.0
+    pub tir: Tir = .Aucun
+    pub perce: bool = false
+    pub armure: f64 = 0.0
+    pub pv: f64 = 0.0
+    pub vitesse: f64 = 0.0
+    pub n: i32 = 0
+    pub bois: i32 = 0
+    pub clous: i32 = 0
+    pub cache: bool = false
+    pub texte: str = ""
+}
+
+pub struct Piece {
+    pub nom: str
+    pub image: i32
+    pub w: i32
+    pub h: i32
+    pub m: i32
+    pub bout_x: i32
+    pub bout_y: i32
+}
+
+pub struct Lieu {
+    pub id: str
+    pub x: f64
+    pub y: f64
+    pub etiquette: f64
+    pub ile: i32
+    pub dessus: [f64; 4]
+    pub univers: i32
+    pub ouvert_par: Vec<i32>
+    pub nom: str = ""
+    pub statut: str = ""
+    pub verbe: str = ""
+    pub atelier: bool = false
+}
+
+pub struct Morceau {
+    pub nom: str
+    pub secondes: f64
+    pub danger: bool
+}
+
+test "les données se tiennent" {
+    let im = images()
+    assert im.len() > 300
+    let us = univers()
+    assert us.len() == 10
+    for u in us {
+        assert u.especes.len() == 4
+    }
+    assert CREATURES[4].w > 100.0
+    assert lieux().len() == 12
+    assert LETTRES[2] == 32
+    assert MESURES[1][0] > 0.5
+}

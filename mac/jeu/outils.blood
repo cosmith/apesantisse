@@ -1,0 +1,161 @@
+// Petits outils : hasard, courbes, typographie française, personnages qui parlent.
+namespace jeu
+
+fn borne(v: f64, a: f64, b: f64) -> f64 { if v < a { a } else if v > b { b } else { v } }
+fn signe(v: f64) -> f64 { if v > 0.0 { 1.0 } else if v < 0.0 { -1.0 } else { 0.0 } }
+fn max2(a: f64, b: f64) -> f64 { if a > b { a } else { b } }
+fn min2(a: f64, b: f64) -> f64 { if a < b { a } else { b } }
+fn maxi(a: i32, b: i32) -> i32 { if a > b { a } else { b } }
+fn mini(a: i32, b: i32) -> i32 { if a < b { a } else { b } }
+fn dist(x: f64, y: f64) -> f64 { (x * x + y * y).sqrt() }
+fn arrondi(v: f64) -> f64 { (v + 0.5).floor() }
+fn rad(deg: f64) -> f64 { deg * std.f64.PI / 180.0 }
+fn entier(v: f64) -> i32 { v.to_i32() }
+
+// ---------- le hasard de Phaser : la même graine donne les mêmes niveaux que le jeu web
+@derive(Copy) struct Hasard { s0: f64 = 0.0, s1: f64 = 0.0, s2: f64 = 0.0, c: f64 = 1.0, n: f64 = 4022871197.0 }
+
+const P32: f64 = 4294967296.0
+const M32: f64 = 2.3283064365386963e-10
+fn non_signe(v: f64) -> f64 { v - (v / P32).floor() * P32 }   // v >>> 0
+
+fn Hasard.melange(mut h: Hasard, s: str) -> f64 {
+    let n = h.n
+    for ch in s.chars() {
+        n += ch.to_f64()
+        let e = 0.02519603282416938 * n
+        n = non_signe(e.floor())
+        e -= n
+        e *= n
+        n = non_signe(e.floor())
+        e -= n
+        n += P32 * e
+    }
+    h.n = n
+    non_signe(n.floor()) * M32
+}
+fn Hasard.graine(s: str) -> Hasard {
+    let h = Hasard {}
+    h.s0 = h.melange(" ")
+    h.s1 = h.melange(" ")
+    h.s2 = h.melange(" ")
+    h.s0 -= h.melange(s)
+    if h.s0 < 0.0 { h.s0 += 1.0 }
+    h.s1 -= h.melange(s)
+    if h.s1 < 0.0 { h.s1 += 1.0 }
+    h.s2 -= h.melange(s)
+    if h.s2 < 0.0 { h.s2 += 1.0 }
+    h
+}
+fn Hasard.tire(mut h: Hasard) -> f64 {
+    let t = 2091639.0 * h.s0 + h.c * M32
+    h.c = t.floor()
+    h.s0 = h.s1
+    h.s1 = h.s2
+    h.s2 = t - h.c
+    h.s2
+}
+fn Hasard.frac(mut h: Hasard) -> f64 {
+    let a = h.tire()
+    let b = (h.tire() * 2097152.0).floor()
+    a + b * 1.1102230246251565e-16
+}
+fn Hasard.reel(mut h: Hasard, a: f64, b: f64) -> f64 { h.frac() * (b - a) + a }
+fn Hasard.entre(mut h: Hasard, a: i32, b: i32) -> i32 { h.reel(0.0, (b - a + 1).to_f64()).floor().to_i32() + a }
+
+// ---------- les courbes des mouvements
+fn courbe(c: Courbe, t: f64) -> f64 {
+    match c {
+        .Droite => t
+        .SinIn => if t >= 1.0 { 1.0 } else { 1.0 - (t * std.f64.PI / 2.0).cos() }
+        .SinOut => if t >= 1.0 { 1.0 } else { (t * std.f64.PI / 2.0).sin() }
+        .SinInOut => 0.5 * (1.0 - (std.f64.PI * t).cos())
+        .QuadIn => t * t
+        .QuadOut => t * (2.0 - t)
+        .CubicIn => t * t * t
+        .DosOut => {
+            let u = t - 1.0
+            u * u * (2.70158 * u + 1.70158) + 1.0
+        }
+        .RebondOut => {
+            if t < 1.0 / 2.75 { 7.5625 * t * t }
+            else if t < 2.0 / 2.75 {
+                let u = t - 1.5 / 2.75
+                7.5625 * u * u + 0.75
+            } else if t < 2.5 / 2.75 {
+                let u = t - 2.25 / 2.75
+                7.5625 * u * u + 0.9375
+            } else {
+                let u = t - 2.625 / 2.75
+                7.5625 * u * u + 0.984375
+            }
+        }
+    }
+}
+
+// ---------- typographie
+const INSEC: u32 = 0xa0
+
+// Pas de « ! » seul en début de ligne, ni de nombre séparé de son unité (« 6 bois »).
+fn fr(s: str) -> str {
+    let c: Vec<u32> = []
+    for ch in s.chars() {
+        let z: u32 = ch
+        c.push(z)
+    }
+    let n = c.len()
+    for i in 0..n {
+        if c[i] != 32 { continue }
+        if i + 1 < n {
+            let d = c[i + 1]
+            if d == 33 || d == 63 || d == 58 || d == 59 || d == 0xbb { c[i] = INSEC }
+        }
+        if i > 0 {
+            let p = c[i - 1]
+            if p == 0xab { c[i] = INSEC }
+            if p >= 48 && p <= 57 && unite(c, i + 1) { c[i] = INSEC }
+        }
+    }
+    texte_de(c)
+}
+fn unites() -> Vec<str> { ["%", "PV", "XP", "bois", "clous", "clou", "pièces", "pièce", "min", "cristaux", "cristal"] }
+fn unite(c: Vec<u32>, i: u64) -> bool {
+    for u in unites() {
+        let j = i
+        let ok = true
+        for ch in u.chars() {
+            if j >= c.len() || c[j] != ch {
+                ok = false
+                break
+            }
+            j += 1
+        }
+        if ok && (j >= c.len() || !lettre(c[j])) { return true }
+    }
+    false
+}
+fn lettre(c: u32) -> bool { (c >= 97 && c <= 122) || (c >= 0xe0 && c <= 0xff) }
+fn texte_de(c: Vec<u32>) -> str {
+    let r = ""
+    for x in c { r.push(std.text.from_scalar(x)) }
+    r
+}
+
+test "le même hasard que Phaser" {
+    let h = Hasard.graine("volcans")
+    assert (h.frac() - 0.9374458590615667).abs() < 1e-15
+    assert (h.frac() - 0.06709184551596337).abs() < 1e-15
+    assert h.entre(3, 9) == 8
+}
+
+// Nom d'un monde au milieu d'une phrase : « Le Ciel » devient « le Ciel ».
+fn milieu(nom: str) -> str {
+    for a in ["Le ", "La ", "Les ", "L'"] {
+        if nom.starts_with(a) { return "l${nom[1..nom.len()]}" }
+    }
+    nom.clone()
+}
+// Une majuscule au début d'une phrase : « le Roi Taupe » devient « Le Roi Taupe ».
+fn majuscule(s: str) -> str {
+    if s.starts_with("l") { "L${s[1..s.len()]}" } else if s.starts_with("é") { "É${s[2..s.len()]}" } else { s.clone() }
+}

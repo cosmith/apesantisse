@@ -1,0 +1,2 @@
+namespace jeu
+@derive(Copy) enum Ev { Rien }
