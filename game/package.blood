@@ -1,0 +1,10 @@
+Package {
+    name: "apesantisse"
+    entry: "platform.main"
+    // in the browser there is no C: the host_* functions come from web/host.js
+    ffi: Ffi {
+        symbols: ["host_*", "game_*"]
+        linux: Link { c_sources: ["native/window.c", "native/input.c", "native/script.c", "native/textures.c", "native/glyphs.c", "native/draw.c", "native/files.c", "native/audio.c"], include_dirs: ["lib/include"], c_flags: ["-O2"], lib_dirs: ["lib"], libs: ["raylib", "webpdecoder", "GL", "m", "pthread", "dl", "rt", "X11"] }
+        macos: Link { c_sources: ["native/window.c", "native/input.c", "native/script.c", "native/textures.c", "native/glyphs.c", "native/draw.c", "native/files.c", "native/audio.c"], include_dirs: ["lib/include"], c_flags: ["-O2"], lib_dirs: ["lib"], libs: ["raylib", "webpdecoder"], frameworks: ["CoreVideo", "IOKit", "Cocoa", "OpenGL"] }
+    }
+}

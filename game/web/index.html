@@ -8,16 +8,16 @@
 <style>
   html, body { margin: 0; height: 100%; background: #1c0e3e; overflow: hidden; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
-  /* les prénoms s'écrivent dans ce champ invisible : le clavier du système y gère les accents */
-  #texte { position: fixed; left: 50%; top: 50%; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; }
-  #mot { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; color: #fff; font: 700 24px/1.4 system-ui, sans-serif; }
-  #mot[hidden] { display: none; }
+  /* names are typed in this invisible field: the keyboard of the system handles accents there */
+  #typing { position: fixed; left: 50%; top: 50%; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; }
+  #message { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; color: #fff; font: 700 24px/1.4 system-ui, sans-serif; }
+  #message[hidden] { display: none; }
 </style>
 </head>
 <body>
-<canvas id="jeu" tabindex="0" aria-label="Apesantisse, un jeu à deux sur le même clavier"></canvas>
-<input id="texte" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Ton prénom">
-<div id="mot" role="status">Chargement…</div>
-<script type="module" src="pont.js"></script>
+<canvas id="game" tabindex="0" aria-label="Apesantisse, un jeu à deux sur le même clavier"></canvas>
+<input id="typing" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Ton prénom">
+<div id="message" role="status">Chargement…</div>
+<script type="module" src="host.js"></script>
 </body>
 </html>

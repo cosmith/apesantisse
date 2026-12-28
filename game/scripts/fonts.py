@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the game's fonts from the variable font in art/fonts (Grandstander).
 
-The game wants plain fonts, one for each weight (game/assets/fonts/jeu_<weight>.ttf), and a table of letter widths
+The game wants plain fonts, one for each weight (game/fonts/game_<weight>.ttf), and a table of letter widths
 (game/engine/font_data.blood), so that the code places its texts without asking the screen anything.
 
     pip install fonttools brotli
@@ -18,7 +18,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = [ROOT / f"art/fonts/grandstander-{subset}.woff2" for subset in ("latin", "latin-ext")]
-FONTS = ROOT / "game/assets/fonts"
+FONTS = ROOT / "game/fonts"
 TABLE = ROOT / "game/engine/font_data.blood"
 
 ARROW_STROKES = {500: 60, 700: 90, 800: 105}   # half the thickness of an arrow, for each weight
@@ -131,7 +131,7 @@ def build_font(weight, folder):
         parts.append(str(path))
     font = Merger().merge(parts)
     add_arrows(font, weight)
-    output = FONTS / f"jeu_{weight}.ttf"
+    output = FONTS / f"game_{weight}.ttf"
     font.save(output)
     return TTFont(output), kerning
 
@@ -148,7 +148,7 @@ def main():
             for code, glyph in font.getBestCmap().items():
                 advances.setdefault(code, {})[weight] = round(per_thousand(font, font["hmtx"][glyph][0]))
             heights.append(measure_heights(font))
-            print(f"jeu_{weight}.ttf: {len(font.getBestCmap())} letters, {len(kernings[weight])} pairs")
+            print(f"game_{weight}.ttf: {len(font.getBestCmap())} letters, {len(kernings[weight])} pairs")
 
     codes = sorted(code for code, by_weight in advances.items() if len(by_weight) == len(WEIGHTS))
     lines = [
