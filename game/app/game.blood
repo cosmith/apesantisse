@@ -46,9 +46,10 @@ pub fn Game.go_to(mut game: Game, screen: events.Screen, argument: i32) {
     if !keeps_music { game.stage.commands.push(.StopMusic(0.6)) }
     game.stage.clear()
     game.stage.pointer.buttons = []
+    game.stage.pointer.click_areas = []
     game.shop.opened = false
     game.screen = .Loading
-    game.loading.open(mut game.stage, game.catalog, screen, argument)
+    game.loading.open(mut game.stage, screen, argument)
 }
 
 priv fn Game.open_loaded_screen(mut game: Game) {
@@ -56,12 +57,12 @@ priv fn Game.open_loaded_screen(mut game: Game) {
     game.stage.clear()
     game.screen = game.loading.next
     match game.loading.next {
-        .Title => game.title.open(mut game.stage, game.profile)
+        .Title => game.title.open(mut game.stage)
         .Names => game.names.open(mut game.stage, game.profile)
-        .Story => game.story.open(mut game.stage, mut game.profile)
+        .Story => game.story.open(mut game.stage)
         .Map => game.map.open(mut game.stage, game.profile, game.catalog, argument == 1)
         .Level => game.level.open_level(mut game.stage, game.profile, game.catalog, argument)
-        .Ending => game.ending.open(mut game.stage, game.profile, game.catalog)
+        .Ending => game.ending.open(mut game.stage)
         .Loading => {}
     }
 }
@@ -97,7 +98,15 @@ fn Game.frame(mut game: Game) {
 // Draws everything again from the state of the game.
 priv fn Game.draw(mut game: Game) {
     let canvas = engine.Canvas {}
-    if game.screen == .Level { game.level.draw(game.stage, mut canvas) }
+    match game.screen {
+        .Loading => game.loading.draw(game.stage, mut canvas, game.catalog)
+        .Title => game.title.draw(game.stage, mut canvas, game.profile)
+        .Names => {}
+        .Story => game.story.draw(game.stage, mut canvas, game.profile)
+        .Map => game.map.draw(game.stage, mut canvas, game.profile, game.catalog, game.shop)
+        .Level => game.level.draw(game.stage, mut canvas)
+        .Ending => game.ending.draw(game.stage, mut canvas, game.profile, game.catalog)
+    }
     game.stage.draw_particles(mut canvas)
     game.stage.adopt(mut canvas)
     game.canvas = move canvas
@@ -107,7 +116,7 @@ pub fn Game.draw_list(game: Game) -> Vec<engine.Quad> { game.stage.draw_list(gam
 
 priv fn Game.update_screen(mut game: Game) {
     match game.screen {
-        .Loading => if game.loading.update(mut game.stage) { game.open_loaded_screen() }
+        .Loading => if game.loading.update(game.stage) { game.open_loaded_screen() }
         .Title => game.title.update(mut game.stage, game.profile)
         .Names => game.names.update(mut game.stage, mut game.profile)
         .Story => game.story.update(mut game.stage, mut game.profile)

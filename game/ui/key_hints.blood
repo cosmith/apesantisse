@@ -39,18 +39,22 @@ pub fn engine.Stage.spawn_key_row(mut stage: engine.Stage, x: f64, y: f64, words
 
 // The same, on the canvas. Gives its width.
 pub fn engine.Canvas.draw_key_row(mut canvas: engine.Canvas, stage: engine.Stage, x: f64, y: f64, words: Vec<str>, row: KeyRow) -> f64 {
+    canvas.draw_key_row_in(engine.group(engine.Sprite { x, y, depth: row.depth, pinned: true, alpha: row.alpha }), stage, words, row)
+}
+// The row starts at the middle of `group`, or has its middle there when it is centered. The group gives the depth and the opacity.
+pub fn engine.Canvas.draw_key_row_in(mut canvas: engine.Canvas, group: engine.Group, stage: engine.Stage, words: Vec<str>, row: KeyRow) -> f64 {
     let width = key_row_width(words, row)
-    let next_x = if row.centered { x - width / 2.0 } else { x }
+    let next_x = if row.centered { -width / 2.0 } else { 0.0 }
     for word in words {
         if word == "=" || word == "+" || word == "ou" || word.starts_with("=") {
             if word != "=" {
                 let is_caption = word.starts_with("=")
-                let place = engine.Sprite { x: next_x + (if is_caption { 6.0 } else { 2.0 }), y: y + 6.0 * row.scale, origin_x: 0.0, depth: row.depth, pinned: true, alpha: row.alpha }
-                canvas.write(place, row_text(word), label_style(row.size, if is_caption { row.color } else { content.WHITE }))
+                let place = engine.Sprite { x: next_x + (if is_caption { 6.0 } else { 2.0 }), y: 6.0 * row.scale, origin_x: 0.0 }
+                canvas.write_in(group, place, row_text(word), label_style(row.size, if is_caption { row.color } else { content.WHITE }))
             }
         } else {
             let w = key_width(word)
-            let key = engine.group(engine.Sprite { x: next_x, y: y + 8.0 * row.scale, scale_x: row.scale, scale_y: row.scale, depth: row.depth, pinned: true, alpha: row.alpha })
+            let key = group.group(engine.Sprite { x: next_x, y: 8.0 * row.scale, scale_x: row.scale, scale_y: row.scale })
             canvas.draw_in(key, engine.Sprite { texture: stage.clay("touche", w, 62.0), x: w / 2.0 })
             canvas.write_in(key, engine.Sprite { x: w / 2.0, y: -4.0 }, word, ink_style(28.0))
         }

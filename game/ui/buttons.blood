@@ -1,8 +1,8 @@
 // Buttons, and what the mouse does to them.
 namespace ui
 
-// `w` is 0 for a button as wide as its words.
-@derive(Copy) pub struct ButtonLook { size: f64 = 34.0, h: f64 = 84.0, w: f64 = 0.0, depth: f64 = 0.0 }
+// `w` is 0 for a button as wide as its words. `scale` and `alpha` are for a button that breathes or fades in, on the canvas.
+@derive(Copy) pub struct ButtonLook { size: f64 = 34.0, h: f64 = 84.0, w: f64 = 0.0, depth: f64 = 0.0, scale: f64 = 1.0, alpha: f64 = 1.0 }
 
 // `color` is the end of the name of a clay piece: bouton_<color>.
 pub fn engine.Stage.spawn_button(mut stage: engine.Stage, x: f64, y: f64, text: str, color: str, look: ButtonLook, event: events.Event) -> events.Handle {
@@ -18,7 +18,7 @@ pub fn engine.Stage.spawn_button(mut stage: engine.Stage, x: f64, y: f64, text: 
 
 pub fn engine.Canvas.draw_button(mut canvas: engine.Canvas, stage: engine.Stage, x: f64, y: f64, text: str, color: str, look: ButtonLook, event: events.Event) {
     let w = if look.w > 0.0 { look.w } else { core.max2(220.0, core.round_half_up(core.letter_count(text) * look.size * 0.55 + 90.0)) }
-    let button = engine.group(stage.pressable(engine.Sprite { x, y, depth: look.depth, pinned: true }, event, HoverLook {}))
+    let button = engine.group(stage.pressable(engine.Sprite { x, y, scale_x: look.scale, scale_y: look.scale, alpha: look.alpha, depth: look.depth, pinned: true }, event, HoverLook {}))
     canvas.draw_in(button, engine.Sprite { texture: stage.clay("bouton_${color}", w, look.h) })
     canvas.write_in(button, engine.Sprite {}, text, ink_style(look.size))
     canvas.add_click_area(button, w, look.h, event)

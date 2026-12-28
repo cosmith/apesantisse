@@ -41,4 +41,4 @@ Vocabulary: `hero`, `monster`, `boss`, `world` (one of the ten), `level`, `groun
 - **A monster or a boss:** its sheet in `content/creatures.blood`, its world in `content/worlds.blood`. A new way of moving goes in `systems/monsters.blood` or `systems/boss_attacks.blood`.
 - **A mechanism in the levels:** its plan in `model/level_plan.blood`, its state in `model/gadgets.blood`, its behaviour in a new file of `systems/` called from `systems/gadgets.blood`, and a method of `LevelBuilder` in `levels/passages.blood` to place it. Then teach it to the robot in `app/robot/`, or the tests cannot finish the level.
 - **Something that happens later or on a click:** a case of `Event`. The compiler then asks `app/event_handler.blood` who handles it.
-- **A screen:** a struct with `open`, `update` and `handle` in `screens/`, a case of `Screen`, and its lines in `app/game.blood`.
+- **A screen:** a struct with `open`, `update`, `handle` and `draw` in `screens/`, a case of `Screen`, and its lines in `app/game.blood`.

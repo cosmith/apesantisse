@@ -1,0 +1,189 @@
+// What the map is made of: the islands, their signs, the bridges, and the prompt above the nearest place.
+namespace screens
+
+const ISLAND_SCALE: f64 = 0.68
+const ISLAND_ORIGIN_Y: f64 = 0.42
+// The pictures of the bridges have 1.5 pixels for each pixel of the map.
+const BRIDGE_SCALE: f64 = 1.0 / 1.5
+// Islands and bridges go up and down together, so that they stay attached.
+const FLOAT_MS: f64 = 3000.0
+// How far from the middle of a place its light, its veil and its sign can go.
+const PLACE_REACH: f64 = 450.0
+const PROMPT_RISE: f64 = 196.0
+// The prompt stays below the team banner.
+const PROMPT_TOP_LIMIT: f64 = 150.0
+const CLOSED_TINT: u32 = 0x7a72a8
+const CLOSED_GLOW: u32 = 0x3a2a6a
+
+// A closed place hides behind a veil of clouds, which takes `veil_ms` to drift to one side.
+@derive(Copy) enum PlaceState { Shop, Closed { veil_ms: f64 }, Open, Finished }
+
+// The flat top of an island: an ellipse.
+@derive(Copy) struct LandArea { x: f64, y: f64, radius_x: f64, radius_y: f64 }
+
+// What a place's sign says about its state, in which color, and on which piece of clay.
+struct PlaceStatus { text: str, color: u32, piece: str }
+
+fn place_position(place: content.Place) -> (f64, f64) { (place.x / 100.0 * MAP_W, place.y / 100.0 * MAP_H) }
+
+fn engine.Stage.place_state(mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog, place_index: u64) -> PlaceState {
+    let world = catalog.places[place_index].world
+    if world < 0 { .Shop }
+    else if !profile.is_place_open(catalog, place_index) { .Closed { veil_ms: 3000.0 + stage.random() * 1500.0 } }
+    else if profile.has_finished(world) { .Finished }
+    else { .Open }
+}
+
+priv fn PlaceState.is_open(state: PlaceState) -> bool { !(state is .Closed { .. }) }
+
+// ---------- the ground under the clouds
+
+// The village, and the islands that no veil hides.
+fn MapScreen.open_lands(map: MapScreen, catalog: content.Catalog) -> Vec<LandArea> {
+    let lands: Vec<LandArea> = [land_area(content.VILLAGE_TOP, (VILLAGE_X, VILLAGE_Y))]
+    for i in 0..map.places.len() { if map.places[i].is_open() { lands.push(land_area(catalog.places[i].top, place_position(catalog.places[i]))) } }
+    lands
+}
+
+// `top` is described in `content.Place.top`.
+priv fn land_area(top: [f64; 4], position: (f64, f64)) -> LandArea {
+    let (x, y) = position
+    let (picture_h, edge_y, middle_x, half_w) = (top[0], top[1], top[2], top[3])
+    let radius_x = half_w * ISLAND_SCALE * 0.94
+    LandArea { x: x + middle_x * ISLAND_SCALE, y: y + (edge_y - ISLAND_ORIGIN_Y * picture_h) * ISLAND_SCALE, radius_x, radius_y: radius_x * 0.4 }
+}
+
+fn is_over_land(lands: Vec<LandArea>, x: f64, y: f64) -> bool {
+    for land in lands {
+        let dx = (x - land.x) / land.radius_x
+        let dy = (y - land.y) / land.radius_y
+        if dx * dx + dy * dy < 1.0 { return true }
+    }
+    false
+}
+
+// ---------- islands and bridges
+
+fn MapScreen.draw_scenery(map: MapScreen, stage: engine.Stage, mut canvas: engine.Canvas, catalog: content.Catalog) {
+    let rise = map.rise(stage)
+    canvas.draw(engine.Sprite { texture: stage.picture("carte_fond"), x: MAP_W / 2.0, y: MAP_H / 2.0, depth: -1.0 })
+    canvas.draw(island(content.PICTURE_ILE_VILLAGE, VILLAGE_X, VILLAGE_Y - rise, 2.1))
+    for i in 0..map.places.len() { map.draw_place(stage, mut canvas, catalog, i) }
+    for bridge in content.MAP_BRIDGES {
+        // It is only there when both its islands are open. It has its own picture at its own size: it is never stretched or turned.
+        if !map.is_reachable(bridge.from) || !map.is_reachable(bridge.to) { continue }
+        canvas.draw(engine.Sprite { texture: engine.Texture { kind: .Picture, index: bridge.picture }, x: bridge.x, y: bridge.y - rise, scale_x: BRIDGE_SCALE, scale_y: BRIDGE_SCALE, depth: if bridge.behind_village { 2.05 } else { 2.2 } })
+    }
+}
+// How far up the islands and the bridges are now.
+priv fn MapScreen.rise(map: MapScreen, stage: engine.Stage) -> f64 { 10.0 * engine.sway(stage.now - map.opened_at, FLOAT_MS, .SinInOut) }
+
+// `place` is a rank, or -1 for the village.
+priv fn MapScreen.is_reachable(map: MapScreen, place: i32) -> bool { place < 0 || map.places[place.to_u64()].is_open() }
+
+priv fn island(picture: i32, x: f64, y: f64, depth: f64) -> engine.Sprite {
+    engine.Sprite { texture: engine.Texture { kind: .Picture, index: picture }, x, y, origin_y: ISLAND_ORIGIN_Y, scale_x: ISLAND_SCALE, scale_y: ISLAND_SCALE, depth }
+}
+
+priv fn MapScreen.draw_place(map: MapScreen, stage: engine.Stage, mut canvas: engine.Canvas, catalog: content.Catalog, place_index: u64) {
+    let place: view content.Place = catalog.places[place_index]
+    let (x, y) = place_position(place)
+    if (x - stage.camera.x - engine.CENTER_X).abs() > engine.CENTER_X + PLACE_REACH { return }
+    let state = map.places[place_index]
+    // The glow is brighter when a hero is near.
+    let is_near = map.near_place is .Some(near) && near == place_index
+    let light: f64 = if state.is_open() { if is_near { 0.6 } else { 0.28 } } else if is_near { 0.2 } else { 0.12 }
+    let glow_tint = match state {
+        .Finished => content.GREEN
+        .Closed { .. } => CLOSED_GLOW
+        .Open | .Shop => content.WATER
+    }
+    canvas.draw(engine.Sprite { texture: engine.Texture { kind: .Glow }, x, y, scale_x: 2.2, scale_y: 2.2, tint: glow_tint, additive: true, alpha: light, depth: 1.0 })
+    canvas.draw_place_sign(stage, catalog, place, state)
+    canvas.draw(engine.Sprite { tint: if state.is_open() { content.WHITE } else { CLOSED_TINT }, ..island(place.island, x, y - map.rise(stage), 2.0) })
+    let elapsed = stage.now - map.opened_at
+    match state {
+        .Finished => {
+            let angle = core.radians(3.0 * engine.sway(elapsed, 1200.0, .SinInOut))
+            canvas.draw(engine.Sprite { texture: stage.picture("drapeau_cristal"), x: x + 170.0, y: y + 40.0, origin_y: 1.0, scale_x: 0.55, scale_y: 0.55, rotation: angle, depth: 4.0 })
+        }
+        .Closed { veil_ms } => {
+            let drift = 18.0 * engine.sway(elapsed, veil_ms, .SinInOut)
+            canvas.draw(engine.Sprite { texture: stage.picture("nuages_voile"), x: x + drift, y: y + 40.0, scale_x: 0.62, scale_y: 0.62, alpha: 0.82, depth: 3.0 })
+        }
+        .Open | .Shop => {}
+    }
+}
+
+// A click on an island sends the heroes there.
+fn engine.Canvas.add_place_click_areas(mut canvas: engine.Canvas, catalog: content.Catalog) {
+    for place in catalog.places {
+        let (x, y) = place_position(place)
+        canvas.add_click_area(engine.group(engine.Sprite { x, y }), 420.0, 380.0, .TravelTo { x, y: y + 40.0 })
+    }
+}
+
+// ---------- signs
+
+// The name of a place and its state, above the heroes to stay readable.
+priv fn engine.Canvas.draw_place_sign(mut canvas: engine.Canvas, stage: engine.Stage, catalog: content.Catalog, place: content.Place, state: PlaceState) {
+    let (x, y) = place_position(place)
+    let name: view str = if place.world >= 0 { catalog.worlds[place.world.to_u64()].name } else { place.name }
+    let sign = engine.group(engine.Sprite { x, y: y + place.label_y, depth: 12.0 })
+    let (name_color, name_piece) = match state {
+        .Finished => (content.WHITE, "plaque_vert")
+        .Closed { .. } => (content.LILAC, "plaque_ferme")
+        .Open | .Shop => (content.WHITE, "plaque_or")
+    }
+    let name_style = ui.label_style(40.0, name_color)
+    let name_w = (core.max2(230.0, engine.text_width(name, .Bold, 40.0) + name_style.outline + 64.0) / 10.0).ceil() * 10.0
+    let status = place_status(catalog, place, state)
+    canvas.draw_in(sign, engine.Sprite { texture: stage.clay(status.piece, 236.0, 44.0), y: 56.0 })
+    canvas.write_in(sign, engine.Sprite { y: 56.0 }, status.text, ui.label_style(20.0, status.color))
+    canvas.draw_in(sign, engine.Sprite { texture: stage.clay(name_piece, name_w, 68.0) })
+    canvas.write_in(sign, engine.Sprite {}, name, name_style)
+    if !state.is_open() { canvas.draw_in(sign, engine.Sprite { x: -name_w / 2.0 - 2.0, y: -4.0, scale_x: 0.5, scale_y: 0.5, ..stage.icon("cadenas") }) }
+}
+
+priv fn place_status(catalog: content.Catalog, place: content.Place, state: PlaceState) -> PlaceStatus {
+    let is_last = place.world >= 0 && catalog.worlds[place.world.to_u64()].is_last
+    match state {
+        .Shop => PlaceStatus { text: place.status.clone(), color: content.LILAC, piece: "plaque_lilas" }
+        .Closed { .. } => PlaceStatus { text: if is_last { "Après les 9 autres" } else { "Fermé" }, color: content.LILAC, piece: "plaque_ferme" }
+        .Open => PlaceStatus { text: if is_last { "Gravélius !" } else { "À explorer" }, color: content.GOLD, piece: "plaque_or" }
+        .Finished => PlaceStatus { text: "Cristal trouvé !", color: content.GREEN, piece: "plaque_vert" }
+    }
+}
+
+// ---------- the prompt
+
+// Above the nearest place: the keys to enter it, or what to win first. It breathes to be noticed.
+fn MapScreen.draw_prompt(map: MapScreen, stage: engine.Stage, mut canvas: engine.Canvas, profile: save.Profile, catalog: content.Catalog) {
+    let .Some(place_index) = map.near_place else { return }
+    let place: view content.Place = catalog.places[place_index]
+    let (x, y) = place_position(place)
+    let scale = core.lerp(1.0, 1.06, engine.sway(stage.now - map.opened_at, 600.0, .SinInOut))
+    let prompt = engine.group(engine.Sprite { x, y: core.max2(y - PROMPT_RISE, stage.camera.y + PROMPT_TOP_LIMIT), scale_x: scale, scale_y: scale, depth: 30.0 })
+    match map.places[place_index] {
+        .Shop => canvas.draw_enter_prompt(prompt, stage, place.verb)
+        .Open => canvas.draw_enter_prompt(prompt, stage, "entrer")
+        .Finished => canvas.draw_enter_prompt(prompt, stage, "rejouer")
+        .Closed { .. } => if profile.next_world() is .Some(next) { canvas.draw_closed_prompt(prompt, stage, catalog.worlds[next.to_u64()].name) }
+    }
+}
+
+priv fn engine.Canvas.draw_enter_prompt(mut canvas: engine.Canvas, prompt: engine.Group, stage: engine.Stage, verb: str) {
+    let keys: Vec<str> = ["Tab", "ou", "Entrée", "=$verb"]
+    let row = ui.KeyRow { size: 28.0, color: content.WHITE, scale: 0.72, centered: true }
+    canvas.draw_in(prompt, engine.Sprite { texture: stage.clay("plaque_eau", round_up_to_20(ui.key_row_width(keys, row) + 74.0), 80.0) })
+    let _ = canvas.draw_key_row_in(prompt.group(engine.Sprite { y: -6.0 }), stage, keys, row)
+}
+
+priv fn engine.Canvas.draw_closed_prompt(mut canvas: engine.Canvas, prompt: engine.Group, stage: engine.Stage, next_world_name: str) {
+    let text = "Gagnez d'abord ${core.lowercase_first(next_world_name)}"
+    let style = ui.label_style(28.0, content.WHITE)
+    let (text_w, _) = engine.text_box(text, style)
+    canvas.draw_in(prompt, engine.Sprite { texture: stage.clay("plaque_lilas", round_up_to_20(text_w.ceil() + 134.0), 74.0) })
+    canvas.draw_in(prompt, engine.Sprite { x: -text_w.ceil() / 2.0 - 6.0, y: -4.0, scale_x: 0.36, scale_y: 0.36, ..stage.icon("cadenas") })
+    canvas.write_in(prompt, engine.Sprite { x: 24.0, y: -2.0 }, text, style)
+}

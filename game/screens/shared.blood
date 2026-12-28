@@ -22,19 +22,39 @@ fn engine.Stage.spawn_fullscreen_button(mut stage: engine.Stage) {
     let _ = stage.spawn_line_button(engine.SCREEN_W - 27.0, engine.SCREEN_H - 27.0 - 28.0, .Right, [ui.text_inline("Plein écran", .Bold, 23.4, content.INK)], 56.0, 28.0, "bouton_lilas", 5.0, .ToggleFullscreen)
 }
 
+// The same two, on the canvas. The logo is at `y` when `elapsed` is 0, and takes `period` to reach the other end.
+@derive(Copy) struct LogoLook { y: f64, scale: f64, rise: f64, period: f64 }
+fn engine.Canvas.draw_logo(mut canvas: engine.Canvas, stage: engine.Stage, look: LogoLook, elapsed: f64) {
+    let y = look.y + look.rise * engine.sway(elapsed, look.period, .SinInOut)
+    let logo = engine.group(engine.Sprite { x: engine.CENTER_X, y, scale_x: look.scale, scale_y: look.scale, depth: 2.0, pinned: true })
+    let texture = stage.picture("logo")
+    for shadow_y in [4.0f64, 9.0, 14.0] { canvas.draw_in(logo, engine.Sprite { texture, y: shadow_y, solid: true, tint: content.INK, alpha: 0.09 }) }
+    canvas.draw_in(logo, engine.Sprite { texture })
+}
+fn engine.Canvas.draw_fullscreen_button(mut canvas: engine.Canvas, stage: engine.Stage) {
+    let look = ui.LineButtonLook { h: 56.0, padding: 28.0, depth: 5.0, align: .Right }
+    let _ = canvas.draw_line_button(stage, engine.SCREEN_W - 27.0, engine.SCREEN_H - 27.0 - 28.0, [ui.text_inline("Plein écran", .Bold, 23.4, content.INK)], "bouton_lilas", look, .ToggleFullscreen)
+}
+// A picture that fills the screen, whatever its height.
+fn engine.Stage.full_picture(stage: engine.Stage, name: str) -> engine.Sprite {
+    engine.Sprite { texture: stage.picture(name), x: engine.CENTER_X, y: engine.SCREEN_H / 2.0, covers_screen: true, pinned: true }
+}
+
 // ---------- story and ending
 
 // Puts the heroes' names in the place of {p1} and {p2}.
 fn save.Profile.with_names(profile: save.Profile, text: str) -> str { text.replace("{p1}", profile.heroes[0].name).replace("{p2}", profile.heroes[1].name) }
 
-fn caption_style(size: f64) -> engine.TextStyle { engine.TextStyle { wrap_width: engine.SCREEN_W - 340.0, ..ui.label_style(size, content.WHITE) } }
-
-// A box as high as its text. Its bottom stays at `bottom`, and it grows upwards.
-fn engine.Stage.spawn_caption_box(mut stage: engine.Stage, caption: events.Handle, bottom: f64, depth: f64) -> events.Handle {
-    let h = core.max2(120.0, stage.sprite(caption).h.ceil() + 62.0)
-    let y = bottom - h / 2.0
-    stage.set_y(caption, y)
-    stage.spawn_panel(engine.CENTER_X, y, engine.SCREEN_W - 240.0, h, "cartouche_eau", depth)
+// What the storyteller says, at the bottom of the screen.
+@derive(Copy) struct CaptionLook { size: f64, bottom: f64, depth: f64, line_gap: f64 = 0.0, alpha: f64 = 1.0 }
+// The box is as high as its text. Its bottom stays at `bottom`, and it grows upwards.
+fn engine.Canvas.draw_caption(mut canvas: engine.Canvas, stage: engine.Stage, text: str, look: CaptionLook) {
+    let style = engine.TextStyle { wrap_width: engine.SCREEN_W - 340.0, line_gap: look.line_gap, ..ui.label_style(look.size, content.WHITE) }
+    let (_, text_h) = engine.text_box(text, style)
+    let h = core.max2(120.0, text_h.ceil() + 62.0)
+    let y = look.bottom - h / 2.0
+    canvas.draw(engine.Sprite { alpha: look.alpha, ..stage.panel(engine.CENTER_X, y, engine.SCREEN_W - 240.0, h, "cartouche_eau", look.depth) })
+    canvas.write(engine.Sprite { x: engine.CENTER_X, y, depth: look.depth + 1.0, pinned: true, alpha: look.alpha }, text, style)
 }
 
 // ---------- map and story

@@ -22,8 +22,7 @@ pub fn Game.handle(mut game: Game, event: events.Event) {
         // the screens
         .Start => game.title.handle(mut game.stage, game.profile, event)
         .FocusField(_) | .ContinueGame | .NewGame | .RestartGame | .CancelQuestion => game.names.handle(mut game.stage, mut game.profile, event)
-        .NextPage | .FinishStory => game.story.handle(mut game.stage, mut game.profile, event)
-        .GatherCrystals | .ShowGreatCrystal | .NextEndingLine | .ShowScore => game.ending.handle(mut game.stage, game.profile, event)
+        .FinishStory => game.story.handle(mut game.stage, mut game.profile, event)
         .TravelTo { .. } | .CloseSettings | .ToggleMusic => game.map.handle(mut game.stage, game.profile, game.shop, event)
         // It can come late, when the players have already left the map.
         .OpenSettings => if game.screen == .Map { game.map.handle(mut game.stage, game.profile, game.shop, event) }

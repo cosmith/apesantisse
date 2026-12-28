@@ -14,7 +14,8 @@ GAME = pathlib.Path(__file__).resolve().parent.parent
 
 
 def layer_of(namespace: str) -> str:
-    return namespace.split(".")[0]
+    # A folder inside a layer, such as screens/map, belongs to that layer.
+    return namespace.replace("/", ".").split(".")[0]
 
 
 def main() -> int:
