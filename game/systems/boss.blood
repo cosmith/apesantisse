@@ -157,10 +157,8 @@ priv fn model.Level.defeat_boss(mut level: model.Level, mut stage: engine.Stage,
 
 // The crystal of the world comes down from the boss to the ground.
 priv fn model.Level.drop_crystal(mut level: model.Level, mut stage: engine.Stage, x: f64, y: f64) {
-    let crystal = level.spawn_pickup(mut stage, .Crystal, x, y, 1200.0)
-    let rest_y = level.plan.arena.ground_y - 110.0
-    level.pickups[crystal].rest_y = rest_y
-    stage.tween(engine.Tween { target: level.pickups[crystal].id, y: rest_y, duration: 1200.0, easing: .SinOut })
+    let flight = model.Flight { from_x: x, from_y: y, to_x: x, to_y: level.plan.arena.ground_y - 110.0, duration: 1200.0, easing: .SinOut }
+    level.throw_pickup(mut stage, .Crystal, flight, 1200.0)
 }
 
 // ---------- what the boss does

@@ -1,70 +1,65 @@
 // What the heroes pick up: gold, wood, nails, potions, the crystal. Nothing falls: everything floats where it is.
 namespace systems
 
-priv const PICKUP_DEPTH: f64 = 12.0
-priv const COIN_SCALE: f64 = 0.32
 priv const COLLECT_REACH: f64 = 70.0
-// Further than this from both heroes, a pickup does not move: nobody sees it.
-priv const SLEEP_DISTANCE: f64 = 2600.0
+priv const SLEEP_DISTANCE: f64 = 2600.0 // further than this from both heroes, a pickup does not move: nobody sees it
 priv const UPWARD_ANGLE: f64 = -1.5707963
 
-// Its rank in `pickups`. Nobody can take it before `delay` milliseconds.
-pub fn model.Level.spawn_pickup(mut level: model.Level, mut stage: engine.Stage, kind: model.PickupKind, x: f64, y: f64, delay: f64) -> u64 {
-    let (icon, scale): (str, f64) = match kind {
-        .Coin => ("piece", COIN_SCALE)
-        .Wood => ("bois", 0.5)
-        .Nail => ("clou", 0.42)
-        .Life => ("vie", 0.5)
-        .Flight => ("vol", 0.62)
-        .Crystal => ("cristal", 0.8)
-    }
-    let id = stage.spawn(engine.Sprite { x, y, scale_x: scale, scale_y: scale, depth: PICKUP_DEPTH, ..stage.icon(icon) })
-    let phase = stage.random() * 6.0
-    level.pickups.push(model.Pickup { id, kind, rest_y: y, phase, ready_at: stage.now + delay })
-    level.pickups.len() - 1
+// Nobody can take it before `delay` milliseconds.
+pub fn model.Level.place_pickup(mut level: model.Level, mut stage: engine.Stage, kind: model.PickupKind, x: f64, y: f64, delay: f64) {
+    level.pickups.push(model.Pickup { kind, x, y, rest_y: y, phase: stage.random() * 6.0, ready_at: stage.now + delay })
 }
-
-// It flies to its place (x, y) from another one.
-pub fn model.Level.spawn_pickup_from(mut level: model.Level, mut stage: engine.Stage, kind: model.PickupKind, x: f64, y: f64, from_x: f64, from_y: f64, delay: f64) -> u64 {
-    let pickup_index = level.spawn_pickup(mut stage, kind, x, y, delay)
-    let id = level.pickups[pickup_index].id
-    stage.move_to(id, from_x, from_y)
-    stage.tween(engine.Tween { target: id, x, y, duration: 380.0, easing: .BackOut })
-    pickup_index
+// It appears in one place and flies to another.
+pub fn model.Level.throw_pickup(mut level: model.Level, mut stage: engine.Stage, kind: model.PickupKind, flight: model.Flight, delay: f64) {
+    let leaving = model.Flight { leaves_at: stage.now + engine.FRAME_MS, ..flight }
+    level.pickups.push(model.Pickup { kind, x: flight.from_x, y: flight.from_y, rest_y: flight.to_y, phase: stage.random() * 6.0, ready_at: stage.now + delay, flight: .Some(leaving) })
 }
-
 // Several pickups that fly out of the same place, in a fan.
 pub fn model.Level.scatter_pickups(mut level: model.Level, mut stage: engine.Stage, kind: model.PickupKind, x: f64, y: f64, count: i32, radius: f64) {
     for i in 0..count {
         let angle = UPWARD_ANGLE + (i.to_f64() - (count - 1).to_f64() / 2.0) * 0.55
         let to_x = x + angle.cos() * radius * (0.7 + stage.random() * 0.5)
-        let _ = level.spawn_pickup_from(mut stage, kind, to_x, y + angle.sin() * radius * 0.6, x, y, 350.0)
+        level.throw_pickup(mut stage, kind, model.Flight { from_x: x, from_y: y, to_x, to_y: y + angle.sin() * radius * 0.6 }, 350.0)
     }
 }
-
 // `spot` is the rank of the potion in the plan of the level.
-pub fn model.Level.spawn_flight_potion(mut level: model.Level, mut stage: engine.Stage, spot: i32) {
-    let place = level.plan.flight_potions[spot.to_u64()]
-    let pickup_index = level.spawn_pickup(mut stage, .Flight, place.x, place.y, 0.0)
-    level.pickups[pickup_index].potion_spot = spot
+pub fn model.Level.place_flight_potion(mut level: model.Level, mut stage: engine.Stage, spot: u64) {
+    let place = level.plan.flight_potions[spot]
+    level.place_pickup(mut stage, .Flight { spot }, place.x, place.y, 0.0)
+}
+fn model.Level.bring_flight_potions_back(mut level: model.Level, mut stage: engine.Stage) {
+    let now = stage.now
+    for spot in [potion.spot for potion in level.missing_potions if now >= potion.back_at] { level.place_flight_potion(mut stage, spot) }
+    level.missing_potions.retain { potion => now < potion.back_at }
 }
 
 pub fn model.Level.update_pickups(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog) {
-    for pickup_index in 0..level.pickups.len() {
-        let pickup = level.pickups[pickup_index]
-        if !pickup.active || stage.now < pickup.ready_at { continue }
-        let slot = stage.slot(pickup.id)
-        let (i, distance) = level.nearest_hero(stage.sprites[slot].x, stage.sprites[slot].y)
-        if distance > SLEEP_DISTANCE { continue }
-        level.move_pickup(mut stage, pickup_index, i, distance)
-        if distance < COLLECT_REACH && level.collect(mut stage, mut profile, catalog, pickup, i, stage.sprites[slot].x, stage.sprites[slot].y) {
-            stage.remove(pickup.id)
-            level.pickups[pickup_index].active = false
-        }
+    for pickup in std.mem.take(mut level.pickups) {
+        let moved = pickup
+        if !level.is_taken(mut stage, mut profile, catalog, mut moved) { level.pickups.push(moved) }
     }
-    level.pickups.retain { pickup => pickup.active }
 }
-
+// Moves it, and says whether a hero has just taken it.
+priv fn model.Level.is_taken(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog, mut pickup: model.Pickup) -> bool {
+    pickup.follow_flight(stage.now)
+    if stage.now < pickup.ready_at { return false }
+    let (i, distance) = level.nearest_hero(pickup.x, pickup.y)
+    if distance > SLEEP_DISTANCE { return false }
+    // gold and materials come to the hero who is close; everything else goes up and down on the spot
+    if (pickup.kind is .Coin | .Wood | .Nail) && distance < level.magnet_radius {
+        pickup.x += (level.heroes[i].x - pickup.x) * 0.15
+        pickup.y += (level.heroes[i].y - pickup.y) * 0.15
+        pickup.rest_y = pickup.y
+    } else if pickup.flight is .None { pickup.y = pickup.rest_y + (stage.now / 350.0 + pickup.phase).sin() * 8.0 }
+    distance < COLLECT_REACH && level.collect(mut stage, mut profile, catalog, pickup, i)
+}
+priv fn model.Pickup.follow_flight(mut pickup: model.Pickup, now: f64) {
+    let .Some(flight) = pickup.flight else { return }
+    let share = engine.progress(now - flight.leaves_at, flight.duration, flight.easing)
+    pickup.x = core.lerp(flight.from_x, flight.to_x, share)
+    pickup.y = core.lerp(flight.from_y, flight.to_y, share)
+    if now >= flight.leaves_at + flight.duration { pickup.flight = .None }
+}
 // Which hero is the nearest, and how far.
 priv fn model.Level.nearest_hero(level: model.Level, x: f64, y: f64) -> (u64, f64) {
     let first = core.hypotenuse(level.heroes[0].x - x, level.heroes[0].y - y)
@@ -72,20 +67,10 @@ priv fn model.Level.nearest_hero(level: model.Level, x: f64, y: f64) -> (u64, f6
     if second < first { (1, second) } else { (0, first) }
 }
 
-// Gold and materials come to the hero who is close; everything else goes up and down on the spot. Coins turn.
-priv fn model.Level.move_pickup(mut level: model.Level, mut stage: engine.Stage, pickup_index: u64, i: u64, distance: f64) {
-    let pickup = level.pickups[pickup_index]
-    let slot = stage.slot(pickup.id)
-    if (pickup.kind is .Coin | .Wood | .Nail) && distance < level.magnet_radius {
-        stage.sprites[slot].x += (level.heroes[i].x - stage.sprites[slot].x) * 0.15
-        stage.sprites[slot].y += (level.heroes[i].y - stage.sprites[slot].y) * 0.15
-        level.pickups[pickup_index].rest_y = stage.sprites[slot].y
-    } else if !stage.is_tweening(pickup.id) { stage.sprites[slot].y = pickup.rest_y + (stage.now / 350.0 + pickup.phase).sin() * 8.0 }
-    if pickup.kind == .Coin { stage.sprites[slot].scale_x = COIN_SCALE * (stage.now / 250.0 + pickup.phase).cos().abs() }
-}
-
 // Says whether the hero took it.
-priv fn model.Level.collect(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog, pickup: model.Pickup, i: u64, x: f64, y: f64) -> bool {
+priv fn model.Level.collect(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog, pickup: model.Pickup, i: u64) -> bool {
+    let x = pickup.x
+    let y = pickup.y
     match pickup.kind {
         .Coin => {
             profile.gold += 1
@@ -105,10 +90,11 @@ priv fn model.Level.collect(mut level: model.Level, mut stage: engine.Stage, mut
             stage.float_icon_text(x, y - 30.0, "+1", "clou", content.NAIL_STEEL)
             level.bump_counter(mut stage, model.NAIL_COUNTER)
         }
-        .Life => return level.drink_life_potion(mut stage, i)
-        .Flight => {
-            level.play_pose(mut stage, i, .Drink)
-            level.start_flight(mut stage, x, y, pickup.potion_spot)
+        .Life | .LifeFor(_) => return level.heroes[i].drink_life_potion(mut stage)
+        .Flight { spot } => {
+            level.heroes[i].play_pose(.Drink, stage.now)
+            level.start_flight(mut stage, x, y)
+            level.missing_potions.push(model.MissingPotion { spot, back_at: stage.now + (level.flight_ms + 500.0) })
         }
         .Crystal => {
             stage.play_effect(.Magic, x, y, 1.4)
@@ -119,23 +105,40 @@ priv fn model.Level.collect(mut level: model.Level, mut stage: engine.Stage, mut
 }
 
 // A hero whose life is full leaves the potion there.
-priv fn model.Level.drink_life_potion(mut level: model.Level, mut stage: engine.Stage, i: u64) -> bool {
-    let hp = level.heal(i, content.LIFE_POTION_HP)
+priv fn model.Hero.drink_life_potion(mut hero: model.Hero, mut stage: engine.Stage) -> bool {
+    let hp = hero.heal(content.LIFE_POTION_HP)
     if hp <= 0.0 { return false }
     stage.play_sound(.Potion)
-    stage.float_text(level.heroes[i].x, level.heroes[i].y - 100.0, "+${hp.to_i32()} PV", content.HEAL_GREEN, 34.0)
-    stage.play_effect(.Spark, level.heroes[i].x, level.heroes[i].y, 0.6)
-    level.play_pose(mut stage, i, .Drink)
+    stage.float_text(hero.x, hero.y - 100.0, "+${hp.to_i32()} PV", content.HEAL_GREEN, 34.0)
+    stage.play_effect(.Spark, hero.x, hero.y, 0.6)
+    hero.play_pose(.Drink, stage.now)
     true
 }
-
 // One flight potion makes both heroes fly. It comes back when the flight is over.
-priv fn model.Level.start_flight(mut level: model.Level, mut stage: engine.Stage, x: f64, y: f64, spot: i32) {
-    for i in 0..2u64 {
-        level.heroes[i].flying_until = stage.now + level.flight_ms
-        stage.play_effect(.Magic, level.heroes[i].x, level.heroes[i].y, 0.8)
+priv fn model.Level.start_flight(mut level: model.Level, mut stage: engine.Stage, x: f64, y: f64) {
+    for hero in mut level.heroes {
+        hero.flying_until = stage.now + level.flight_ms
+        stage.play_effect(.Magic, hero.x, hero.y, 0.8)
     }
     stage.play_sound(.Potion)
     stage.float_text(x, y - 60.0, "On vole !", content.MAGIC_TEAL, 34.0)
-    if spot >= 0 { stage.after(level.flight_ms + 500.0, .RespawnFlightPotion(spot)) }
+}
+
+// ---------- the picture
+
+fn model.Level.draw_pickups(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
+    for pickup in level.pickups {
+        if stage.is_far_off_screen(pickup.x) { continue }
+        let (icon, scale): (str, f64) = match pickup.kind {
+            .Coin => ("piece", 0.32)
+            .Wood => ("bois", 0.5)
+            .Nail => ("clou", 0.42)
+            .Life | .LifeFor(_) => ("vie", 0.5)
+            .Flight { .. } => ("vol", 0.62)
+            .Crystal => ("cristal", 0.8)
+        }
+        // coins turn once they are ready
+        let width = if pickup.kind == .Coin && stage.now >= pickup.ready_at { (stage.now / 250.0 + pickup.phase).cos().abs() } else { 1.0 }
+        canvas.draw(engine.Sprite { x: pickup.x, y: pickup.y, scale_x: scale * width, scale_y: scale, depth: 12.0, ..stage.icon(icon) })
+    }
 }

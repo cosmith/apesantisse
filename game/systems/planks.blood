@@ -21,7 +21,7 @@ fn model.Level.place_plank(mut level: model.Level, mut stage: engine.Stage, mut 
     stage.tween(engine.Tween { target: sprite, from_scale: 0.5, scale: 1.0, duration: 170.0, easing: .BackOut })
     stage.burst_chips(x, y, 5)
     stage.play_sound(.Plank)
-    level.play_pose(mut stage, hero_index, .Lever)
+    level.heroes[hero_index].play_pose(.Lever, stage.now)
     stage.float_icon_text(x, y - 50.0, "-${content.PLANK_WOOD}", "bois", content.WOOD_ORANGE)
     level.limit_planks(mut stage)
 }

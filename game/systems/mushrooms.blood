@@ -27,12 +27,7 @@ fn model.Level.update_mushroom(mut level: model.Level, mut stage: engine.Stage, 
         if !lands || level.is_flying(stage, i) || level.is_knocked_out(stage, i) { continue }
         level.heroes[i].body.y = cap_y - hero.body.h
         level.heroes[i].body.vy = if stage.input.down[HERO_KEYS[i].up] { -HIGH_BOUNCE_SPEED } else { -BOUNCE_SPEED }
-        level.heroes[i].launched_until = stage.now + 850.0
-        level.heroes[i].air_jumps = 0
-        level.heroes[i].jump_pressed_at = -9999.0
-        level.heroes[i].grounded_at = -9999.0
-        level.heroes[i].on_partner = false
-        level.heroes[i].fall_speed = 0.0
+        level.heroes[i].launch(stage.now + 850.0)
         stage.play_sound(.Springboard)
         stage.play_effect(.Puff, hero.x, cap_y, 0.5)
         stage.stop_tweens(mushroom.sprite)

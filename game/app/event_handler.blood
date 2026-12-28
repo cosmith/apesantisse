@@ -36,7 +36,6 @@ pub fn Game.handle(mut game: Game, event: events.Event) {
 
         // the level
         .RevealGround(_) | .Slash { .. } | .Bounce(_) => game.handle_level_event(event)
-        .RespawnFlightPotion(_) => game.handle_level_event(event)
         .PlaceSlice { .. } | .MastRaised(_) | .NextSpeech => game.handle_level_event(event)
         .Lightning(_) | .FlickerBolt { .. } | .Fireball { .. } | .Burst { .. } | .Waves | .RollWave(_) => game.handle_level_event(event)
         .TogglePause | .LeaveLevel | .ShowVictory | .CountCoins | .LeaveVictory => game.handle_level_event(event)

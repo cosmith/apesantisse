@@ -50,11 +50,9 @@ priv fn height_of_next_pickup(game: Game, i: u64, shore: model.GroundPlan) -> f6
     let next_x = shore.x
     let y = shore.y - 120.0
     for pickup in game.level.pickups {
-        if !pickup.active || !(pickup.kind == .Coin || pickup.kind == .Wood) { continue }
-        let sprite = game.stage.sprite(pickup.id)
-        if sprite.x <= game.level.heroes[i].x + 20.0 || sprite.x >= next_x { continue }
-        next_x = sprite.x
-        y = sprite.y
+        if !(pickup.kind is .Coin | .Wood) || pickup.x <= game.level.heroes[i].x + 20.0 || pickup.x >= next_x { continue }
+        next_x = pickup.x
+        y = pickup.y
     }
     y
 }

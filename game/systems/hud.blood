@@ -105,17 +105,17 @@ fn model.Level.update_hud(mut level: model.Level, mut stage: engine.Stage, profi
 priv fn model.Level.update_hero_panel(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, hero_index: u64) {
     let hero = level.heroes[hero_index]
     let panel = level.hud.heroes[hero_index]
-    let hp_part = hero.hp / hero.max_hp
+    let hp_part = hero.hp / hero.stats.max_hp
     let is_low = hp_part <= LOW_HP
     panel.hp_bar = stage.recolor_bar(panel.hp_bar, if is_low { "pv_rouge" } else { "pv_vert" })
     stage.set_bar(panel.hp_bar, hp_part, true)
     stage.set_bar_alpha(panel.hp_bar, if is_low && core.blinks(stage.now, 220.0) { 0.6 } else { 1.0 })
-    stage.set_text(panel.hp_text, "${hero.hp.to_i32()} / ${hero.max_hp.to_i32()}")
+    stage.set_text(panel.hp_text, "${hero.hp.to_i32()} / ${hero.stats.max_hp.to_i32()}")
     let potions = profile.heroes[hero_index].potions
     stage.set_text(panel.potion_count, "x $potions")
     for id in [panel.potion, panel.potion_count] { stage.set_alpha(id, if potions > 0 { 1.0 } else { 0.35 }) }
     let was_just_hurt = stage.now < hero.invincible_until
-    let is_striking = stage.now - hero.last_swing < 400.0
+    let is_striking = model.time_since(hero.hands.swung_at, stage.now) < 400.0
     let face = if was_just_hurt { FACE_SURPRISED } else if is_low { FACE_SAD } else if is_striking { FACE_ANGRY } else { FACE_HAPPY }
     let slot = stage.slot(panel.portrait)
     stage.sprites[slot].frame = face + first_portrait(hero_index)

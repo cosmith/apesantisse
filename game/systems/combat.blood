@@ -10,7 +10,7 @@ priv const PEBBLE_COLOR: u32 = 0xa09488
 // What the axe can reach. The "tourbillon" power hits on both sides.
 pub fn model.Level.axe_zone(level: model.Level, profile: save.Profile, i: u64) -> core.Rect {
     let hero = level.heroes[i]
-    let reach = hero.reach
+    let reach = hero.stats.reach
     let y = hero.y - 110.0
     if profile.has_power("tourbillon") { return core.Rect { x: hero.x - reach + 10.0, y, w: reach * 2.0 - 20.0, h: 190.0 } }
     core.Rect { x: if hero.facing > 0.0 { hero.x - 10.0 } else { hero.x - reach + 10.0 }, y, w: reach, h: 190.0 }
@@ -25,10 +25,10 @@ pub fn model.Level.swing_axe(mut level: model.Level, mut stage: engine.Stage, mu
         let monster = level.monsters[monster_index]
         if !monster.active || !core.overlaps(zone, monster.body.rect()) { continue }
         stage.play_effect(.Hit, monster.x, monster.y, 0.6)
-        level.hit_monster(mut stage, mut profile, monster_index, hero.damage, hero.x, 1.0)
+        level.hit_monster(mut stage, mut profile, monster_index, hero.stats.damage, hero.x, 1.0)
         stage.play_sound(.Hit)
     }
-    if level.is_boss_awake() && core.overlaps(zone, stage.bounds_of(level.boss.id)) && level.hit_boss(mut stage, mut profile, catalog, hero.damage) {
+    if level.is_boss_awake() && core.overlaps(zone, stage.bounds_of(level.boss.id)) && level.hit_boss(mut stage, mut profile, catalog, hero.stats.damage) {
         stage.play_sound(.Hit)
         stage.play_effect(.Hit, hero.x + hero.facing * 90.0, hero.y - 30.0, 0.8)
     }
@@ -44,9 +44,9 @@ pub fn model.Level.spawn_slash(level: model.Level, mut stage: engine.Stage, i: u
 
 // ---------- shots
 
-pub fn model.Level.shoot(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, i: u64, weapon: i32) {
+pub fn model.Level.shoot(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, i: u64, weapon: u64) {
     let hero = level.heroes[i]
-    let item: view content.Item = profile.items[weapon.to_u64()]
+    let item: view content.Item = profile.items[weapon]
     let boomerang = item.projectile == .Boomerang
     let id = stage.spawn_projectile(item.projectile, hero.x + hero.facing * 50.0, hero.y - 20.0, hero.facing)
     level.shots.push(model.Shot { id, hero: i, boomerang, damage: item.damage, pierces: item.pierces, vx: hero.facing * (if boomerang { 900.0 } else { 1150.0 }), born_at: stage.now, lifetime: if boomerang { 1100.0 } else { 700.0 } })

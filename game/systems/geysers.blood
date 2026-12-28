@@ -58,10 +58,7 @@ priv fn model.Level.lift_with_blast(mut level: model.Level, stage: engine.Stage,
     if (hero.x - plan.x).abs() > BLAST_REACH || feet > plan.y + 14.0 || height_left < -30.0 { return }
     let wanted_vy = -core.min2(780.0, height_left * 3.2)
     if hero.body.vy > wanted_vy { level.heroes[hero_index].body.vy = hero.body.vy + (wanted_vy - hero.body.vy) * 0.17 }
-    level.heroes[hero_index].launched_until = stage.now + 120.0
-    level.heroes[hero_index].air_jumps = 0
-    level.heroes[hero_index].on_partner = false
-    level.heroes[hero_index].fall_speed = 0.0
+    level.heroes[hero_index].launch(stage.now + 120.0)
 }
 priv fn engine.Stage.spawn_geyser_puff(mut stage: engine.Stage, plan: model.GeyserPlan, blows: bool) {
     let x = plan.x + stage.random_between(-34.0, 34.0)

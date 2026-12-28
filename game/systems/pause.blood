@@ -26,7 +26,7 @@ fn engine.Stage.freeze(mut stage: engine.Stage) {
 }
 pub fn model.Level.unfreeze(mut level: model.Level, mut stage: engine.Stage) {
     stage.paused = false
-    for i in 0..2u64 { level.forget_keys(i) }
+    for hero in mut level.heroes { hero.forget_keys() }
     stage.commands.push(.MuffleMusic(false))
 }
 // Goes back to the map before the end of the level.

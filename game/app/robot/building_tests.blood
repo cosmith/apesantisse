@@ -47,9 +47,8 @@ priv fn pickups_around(game: Game, radius: f64, with_coins: bool) -> Vec<(f64, f
     let bottom = core.max2(heroes[0].body.bottom(), heroes[1].body.bottom()) + 20.0
     let spots: Vec<(f64, f64)> = []
     for pickup in game.level.pickups {
-        if !pickup.active || !(pickup.kind == .Wood || pickup.kind == .Nail || with_coins && pickup.kind == .Coin) { continue }
-        let sprite = game.stage.sprite(pickup.id)
-        if (sprite.x - middle_x).abs() < radius && sprite.y > top && sprite.y < bottom { spots.push((sprite.x, sprite.y)) }
+        if !(pickup.kind == .Wood || pickup.kind == .Nail || with_coins && pickup.kind == .Coin) { continue }
+        if (pickup.x - middle_x).abs() < radius && pickup.y > top && pickup.y < bottom { spots.push((pickup.x, pickup.y)) }
     }
     spots
 }

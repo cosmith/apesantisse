@@ -60,7 +60,7 @@ priv fn model.Level.update_key_bubble(mut level: model.Level, mut stage: engine.
         level.lessons.key_bubbles[hero_index] = level.spawn_key_bubble(mut stage, hero_index, lesson)
     }
     let hero = level.heroes[hero_index]
-    stage.move_to(level.lessons.key_bubbles[hero_index], hero.x, hero.y - KEYS_ABOVE_HEAD - hero.name_plate_y)
+    stage.move_to(level.lessons.key_bubbles[hero_index], hero.x, hero.y - KEYS_ABOVE_HEAD - level.name_plates[hero_index].lift)
 }
 // The first lesson of this place that the hero has not learned yet.
 priv fn model.Level.wanted_lesson(level: model.Level, stage: engine.Stage, profile: save.Profile, hero_index: u64) -> Option<model.Lesson> {

@@ -33,7 +33,6 @@ fn model.Level.help_build(mut level: model.Level, mut stage: engine.Stage, site_
 }
 priv fn model.Level.start_working(mut level: model.Level, site_index: u64, hero_index: u64) {
     level.sites[site_index].helpers[hero_index] = true
-    level.heroes[hero_index].working_on = site_index.to_i32()
     level.heroes[hero_index].facing = if level.sites[site_index].center_x() < level.heroes[hero_index].x { -1.0 } else { 1.0 }
 }
 // The wood and the nails leave the backpack one after the other.

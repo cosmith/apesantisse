@@ -83,8 +83,7 @@ priv fn model.Level.carry_mast_log(mut level: model.Level, mut stage: engine.Sta
     let log = stage.sprite(boat.log)
     for i in 0..2u64 {
         level.heroes[i].slowdown = CARRY_SLOWDOWN
-        level.heroes[i].carries_log_until = stage.now + 120.0
-        level.heroes[i].log_h = log.h
+        level.heroes[i].load = .Log { h: log.h, until: stage.now + 120.0 }
     }
     if (log.x - (boat.sign_x + 150.0)).abs() >= 230.0 { return }
     level.boat.log_carried = false

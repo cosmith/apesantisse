@@ -26,7 +26,7 @@ fn model.Level.pull_lever(mut level: model.Level, mut stage: engine.Stage, prop_
     stage.sprites[glow_slot].tint = content.GREEN
     stage.sprites[glow_slot].alpha = 0.7
     stage.tween(engine.Tween { target: lever.glow, alpha: 0.0, scale: 1.4, duration: 700.0 })
-    level.play_pose(mut stage, hero_index, .Lever)
+    level.heroes[hero_index].play_pose(.Lever, stage.now)
     stage.play_sound(.Lever)
     let steps = level.lever_steps[lever.index]
     level.reveal_steps(mut stage, steps, LEVER_STEP_DELAY_MS)
