@@ -4,15 +4,15 @@ namespace app
 // ---------- wood and nails
 
 // Both heroes strike a tree or a crate, one on each side, until it breaks.
-fn Robot.smash(mut robot: Robot, mut game: Game, prop: u64, seconds: f64) {
+fn Robot.smash(mut robot: Robot, mut game: Game, index: u64, seconds: f64) {
     let end = game.stage.now + seconds * 1000.0
-    let x = game.stage.sprite(game.level.props[prop].id).x
-    while game.level.props[prop].active {
+    let x = game.level.breakables[index].x
+    while game.level.breakables[index].is_standing() {
         let keys = NO_KEYS
         for i in 0..2u64 { keys[i] = robot.smash_keys(game, i, x + side_of(i) * 75.0) }
         if !robot.play(mut game, keys, end) { break }
     }
-    robot.report(game, "break a tree or a crate", !game.level.props[prop].active)
+    robot.report(game, "break a tree or a crate", !game.level.breakables[index].is_standing())
     robot.release_keys(mut game)
 }
 priv fn Robot.smash_keys(mut robot: Robot, game: Game, i: u64, x: f64) -> RobotKeys {
@@ -64,8 +64,8 @@ fn Robot.find_material(mut robot: Robot, mut game: Game, site: u64) {
     for _ in 0..14 {
         let needs_wood = game.profile.wood < game.level.sites[site].wood
         if !needs_wood && game.profile.nails >= game.level.sites[site].nails { return }
-        if nearest_prop(game, if needs_wood { .Tree } else { .Crate }) is .Some(prop) {
-            robot.smash(mut game, prop, 40.0)
+        if nearest_breakable(game, if needs_wood { .Tree } else { .Crate }) is .Some(index) {
+            robot.smash(mut game, index, 40.0)
             robot.gather(mut game, 300.0, false)
         } else {
             // Nothing around: he waits for it to grow back.
@@ -74,12 +74,12 @@ fn Robot.find_material(mut robot: Robot, mut game: Game, site: u64) {
     }
     robot.report(game, "find wood or nails", false)
 }
-priv fn nearest_prop(game: Game, kind: model.PropKind) -> Option<u64> {
+priv fn nearest_breakable(game: Game, kind: model.BreakableKind) -> Option<u64> {
     let nearest: Option<u64> = .None
     let nearest_distance: f64 = 1600.0
-    for k in 0..game.level.props.len() {
-        if game.level.props[k].kind != kind || !game.level.props[k].active { continue }
-        let distance = (game.stage.sprite(game.level.props[k].id).x - game.level.heroes[0].x).abs()
+    for k in 0..game.level.breakables.len() {
+        if game.level.breakables[k].kind != kind || !game.level.breakables[k].is_standing() { continue }
+        let distance = (game.level.breakables[k].x - game.level.heroes[0].x).abs()
         if distance >= nearest_distance { continue }
         nearest_distance = distance
         nearest = .Some(k)

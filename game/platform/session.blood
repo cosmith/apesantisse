@@ -32,7 +32,7 @@ fn Session.play_frame(mut session: Session) -> bool needs { Host } {
     }
     if !obey_commands(mut session.game) { return false }
     session.update_cursor()
-    draw_stage(session.game.stage, mut session.textures, mut session.quads)
+    draw_quads(session.game.draw_list(), session.game.stage, mut session.textures, mut session.quads)
     session.input[INPUT_CLOSE] == 0.0
 }
 

@@ -27,10 +27,14 @@ namespace engine
     clipped: bool = false
 }
 
-pub fn Stage.draw_list(stage: Stage) -> Vec<Quad> {
+pub fn Stage.draw_list(stage: Stage, canvas: Canvas) -> Vec<Quad> {
     let quads: Vec<Quad> = []
-    for shown in stage.shown_sprites() {
-        if stage.sprites[shown.index].is_text { stage.push_text(shown.index, shown.transform, mut quads) } else { quads.push(stage.picture_quad(shown.index, shown.transform)) }
+    for shown in stage.shown_sprites(canvas) {
+        match shown.source {
+            .Canvas(i) => quads.push(stage.picture_quad(canvas.sprites[i], shown.transform))
+            .Stage(i) if stage.sprites[i].is_text => stage.push_text(i, shown.transform, mut quads)
+            .Stage(i) => quads.push(stage.picture_quad(stage.sprites[i], shown.transform))
+        }
     }
     if stage.camera.fade_alpha > 0.0 {
         let overscan = stage.input.overscan
@@ -42,17 +46,24 @@ pub fn Stage.draw_list(stage: Stage) -> Vec<Quad> {
 // ---------- which sprites, and in what order
 const INVISIBLE_ALPHA: f64 = 0.002
 
-@derive(Copy) struct ShownSprite { depth: f64, root_order: u64, order: u64, index: u64, transform: Transform }
+@derive(Copy) enum SpriteSource { Canvas(u64), Stage(u64) }
+@derive(Copy) struct ShownSprite { depth: f64, root_order: u64, order: u64, source: SpriteSource, transform: Transform }
 
 // The sprites to draw, from back to front.
-priv fn Stage.shown_sprites(stage: Stage) -> Vec<ShownSprite> {
+priv fn Stage.shown_sprites(stage: Stage, canvas: Canvas) -> Vec<ShownSprite> {
     let shown: Vec<ShownSprite> = []
+    for i in 0..canvas.sprites.len() {
+        let sprite = canvas.sprites[i]
+        let transform = stage.seen_by_camera(sprite, local_transform(sprite))
+        if transform.alpha <= INVISIBLE_ALPHA || stage.is_off_screen(sprite, transform) { continue }
+        shown.push(ShownSprite { depth: sprite.depth, root_order: 0, order: sprite.order, source: .Canvas(i), transform })
+    }
     for i in 1..stage.sprites.len() {
         if !stage.sprites[i].alive || (stage.sprites[i].texture.kind == .None && !stage.sprites[i].is_text) { continue }
         let .Some(placed) = stage.screen_transform(i) else { continue }
         let (transform, root) = placed
-        if transform.alpha <= INVISIBLE_ALPHA || stage.is_off_screen(i, transform) { continue }
-        shown.push(ShownSprite { depth: stage.sprites[root].depth, root_order: stage.sprites[root].order, order: stage.sprites[i].order, index: i, transform })
+        if transform.alpha <= INVISIBLE_ALPHA || stage.is_off_screen(stage.sprites[i], transform) { continue }
+        shown.push(ShownSprite { depth: stage.sprites[root].depth, root_order: stage.sprites[root].order, order: stage.sprites[i].order, source: .Stage(i), transform })
     }
     shown.sort_by { a, b => draw_order(a, b) }
     shown
@@ -65,17 +76,16 @@ priv fn draw_order(a: ShownSprite, b: ShownSprite) -> Ordering {
     else { a.order.cmp(b.order) }
 }
 // Quick and generous: keeps some sprites that are just outside. Backdrops always show.
-priv fn Stage.is_off_screen(stage: Stage, i: u64, transform: Transform) -> bool {
-    if stage.sprites[i].tile_scale != 0.0 { return false }
+priv fn Stage.is_off_screen(stage: Stage, sprite: Sprite, transform: Transform) -> bool {
+    if sprite.tile_scale != 0.0 { return false }
     let zoom = core.max2(core.max2(transform.a.abs(), transform.b.abs()), core.max2(transform.c.abs(), transform.d.abs()))
-    let radius = (stage.sprites[i].w + stage.sprites[i].h) * zoom * 1.5
+    let radius = (sprite.w + sprite.h) * zoom * 1.5
     let overscan = stage.input.overscan
     transform.e + radius < 0.0 || transform.e - radius > SCREEN_W || transform.f + radius < -overscan || transform.f - radius > SCREEN_H + overscan
 }
 
 // ---------- pictures
-priv fn Stage.picture_quad(stage: Stage, i: u64, transform: Transform) -> Quad {
-    let sprite = stage.sprites[i]
+priv fn Stage.picture_quad(stage: Stage, sprite: Sprite, transform: Transform) -> Quad {
     let quad = Quad {
         texture: sprite.texture, a: transform.a, b: transform.b, c: transform.c, d: transform.d, e: transform.e, f: transform.f
         x0: -sprite.origin_x * sprite.w, y0: -sprite.origin_y * sprite.h

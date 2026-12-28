@@ -14,17 +14,22 @@ pub fn Stage.screen_transform(stage: Stage, i: u64) -> Option<(Transform, u64)> 
         if !stage.sprites[root].visible { return .None }
         transform = compose(local_transform(stage.sprites[root]), transform)
     }
-    if !stage.sprites[root].pinned {
+    .Some((stage.seen_by_camera(stage.sprites[root], transform), root))
+}
+// `root` is the sprite, or its oldest parent.
+fn Stage.seen_by_camera(stage: Stage, root: Sprite, placed: Transform) -> Transform {
+    let transform = placed
+    if !root.pinned {
         transform.e -= stage.camera.x
         transform.f -= stage.camera.y
     }
-    if stage.sprites[root].covers_screen && stage.input.overscan > 0.0 { transform = compose(overscan_zoom(stage.input.overscan), transform) }
+    if root.covers_screen && stage.input.overscan > 0.0 { transform = compose(overscan_zoom(stage.input.overscan), transform) }
     transform.e += stage.camera.offset_x
     transform.f += stage.camera.offset_y
-    .Some((transform, root))
+    transform
 }
 
-priv fn local_transform(sprite: Sprite) -> Transform {
+fn local_transform(sprite: Sprite) -> Transform {
     let cosine = if sprite.rotation == 0.0 { 1.0 } else { sprite.rotation.cos() }
     let sine = if sprite.rotation == 0.0 { 0.0 } else { sprite.rotation.sin() }
     Transform { a: cosine * sprite.scale_x, b: sine * sprite.scale_x, c: -sine * sprite.scale_y, d: cosine * sprite.scale_y, e: sprite.x, f: sprite.y, alpha: sprite.alpha }

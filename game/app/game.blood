@@ -89,6 +89,13 @@ fn Game.frame(mut game: Game) {
     if game.screen == .Level { game.level.scroll_backdrops(mut game.stage) }
 }
 
+// What the players see now, from back to front.
+pub fn Game.draw_list(game: Game) -> Vec<engine.Quad> {
+    let canvas = engine.Canvas {}
+    if game.screen == .Level { game.level.draw(game.stage, mut canvas) }
+    game.stage.draw_list(canvas)
+}
+
 priv fn Game.update_screen(mut game: Game) {
     match game.screen {
         .Loading => if game.loading.update(mut game.stage) { game.open_loaded_screen() }

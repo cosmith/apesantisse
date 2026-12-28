@@ -184,6 +184,8 @@ priv fn model.Level.has_monster_in(level: model.Level, zone: core.Rect) -> bool 
     false
 }
 priv fn model.Level.has_prop_in(level: model.Level, stage: engine.Stage, zone: core.Rect) -> bool {
+    for breakable in level.breakables { if breakable.is_standing() && core.overlaps(zone, breakable.zone) { return true } }
+    for chest in level.chests { if chest.opened_at is .None && core.overlaps(zone, chest.zone) { return true } }
     for prop in level.props {
         if prop.kind != .BuildSite && level.is_prop_active(prop) && core.overlaps(zone, level.prop_zone(stage, prop)) { return true }
     }
@@ -196,5 +198,5 @@ priv fn model.Level.refuse_build(mut level: model.Level, mut stage: engine.Stage
     stage.play_sound(.Refused)
     if stage.now - site.warned_at < 1500.0 { return }
     level.sites[site_index].warned_at = stage.now
-    level.signal_props(mut stage, if profile.wood < site.wood { .Tree } else { .Crate }, site.sign_x)
+    level.call_breakables(stage, if profile.wood < site.wood { .Tree } else { .Crate }, site.sign_x)
 }

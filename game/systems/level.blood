@@ -8,6 +8,7 @@ pub fn model.Level.update_level(mut level: model.Level, mut stage: engine.Stage,
     if stage.paused { return }
     if level.victory_shown && stage.input.pressed[engine.KEY_ENTER] { level.leave_victory(mut stage) }
 
+    level.update_breakables(mut stage)
     level.update_physics(mut stage, profile)
     level.update_patrolling_rocks(stage)
     level.update_gadgets(mut stage)
@@ -34,6 +35,12 @@ pub fn model.Level.update_level(mut level: model.Level, mut stage: engine.Stage,
     level.update_hud(mut stage, profile, catalog)
     level.update_danger_music(mut stage)
     level.sync_sprites(mut stage)
+}
+
+// What is drawn from its state. The rest of the level still has its own sprites on the stage.
+pub fn model.Level.draw(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
+    level.draw_breakables(stage, mut canvas)
+    level.draw_chests(stage, mut canvas)
 }
 
 // The "regen" power: HP slowly come back on their own.

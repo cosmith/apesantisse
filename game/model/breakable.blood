@@ -1,0 +1,23 @@
+// Trees and crates: they take a few blows, give what they hold, and come back later.
+namespace model
+
+@derive(Copy, Eq) pub enum BreakableKind { Tree, Crate }
+
+// `since` is when it became so, on the game's clock. The picture is worked out from it.
+@derive(Copy) pub enum BreakableState {
+    Whole
+    Damaged { since: f64 }
+    Broken { since: f64 }
+    BackAgain { since: f64 }
+}
+
+@derive(Copy) pub struct Breakable {
+    kind: BreakableKind
+    x: f64
+    y: f64                                  // the ground under it
+    zone: core.Rect                         // where an axe reaches it
+    state: BreakableState = .Whole
+    broken_before: bool = false             // the next times, a crate holds less gold
+    called_at: Option<f64> = .None          // it last showed itself to heroes who lack wood or nails
+}
+pub fn Breakable.is_standing(breakable: Breakable) -> bool { !(breakable.state is .Broken { .. }) }

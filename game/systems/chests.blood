@@ -1,0 +1,48 @@
+// Chests: one blow opens them, and they hold much more than a crate.
+namespace systems
+
+const CHEST_NAILS: i32 = 3
+const CHEST_FADES_AFTER_MS: f64 = 900.0
+const CHEST_FADES_MS: f64 = 500.0
+
+fn model.Level.place_chest(mut level: model.Level, stage: engine.Stage, spot: model.Spot) {
+    level.chests.push(model.Chest { x: spot.x, y: spot.y, zone: stage.area_of(stage.chest_picture(spot.x, spot.y)), coins: spot.coin_count })
+}
+
+fn model.Level.hit_chests(mut level: model.Level, mut stage: engine.Stage, zone: core.Rect) {
+    for i in 0..level.chests.len() {
+        let chest = level.chests[i]
+        if chest.opened_at is .Some(_) || !core.overlaps(zone, chest.zone) { continue }
+        level.chests[i].opened_at = .Some(stage.now)
+        let y = chest.y + 10.0
+        stage.play_sound(.Built)
+        stage.play_effect(.Spark, chest.x, y - 60.0, 1.2)
+        level.scatter_pickups(mut stage, .Coin, chest.x, y - 70.0, chest.coins, 150.0)
+        level.scatter_pickups(mut stage, .Nail, chest.x, y - 120.0, CHEST_NAILS, 110.0)
+        let _ = level.spawn_pickup_from(mut stage, .Life, chest.x, y - 190.0, chest.x, y - 60.0, 500.0)
+    }
+}
+
+priv fn engine.Stage.chest_picture(stage: engine.Stage, x: f64, y: f64) -> engine.Sprite {
+    engine.Sprite { x, y: y + 10.0, origin_y: 0.9, scale_x: 0.95, scale_y: 0.95, depth: 6.0, ..stage.icon("coffre") }
+}
+fn model.Level.draw_chests(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
+    for chest in level.chests {
+        if stage.is_far_off_screen(chest.x) { continue }
+        let pulse = engine.sway(stage.now - level.started_at, 800.0, .SinInOut)
+        let light = glow(chest.x, chest.y - 50.0, content.GOLD, core.lerp(0.7, 0.85, pulse), core.lerp(0.35, 0.6, pulse), DEPTH_GLOW)
+        let closed = stage.chest_picture(chest.x, chest.y)
+        let .Some(at) = chest.opened_at else {
+            canvas.draw(stage, light)
+            canvas.draw(stage, closed)
+            continue
+        }
+        // it jumps once, then fades away with its light
+        let elapsed = stage.now - at
+        let jump = if elapsed < 320.0 { engine.sway(elapsed, 160.0, .QuadOut) } else { 0.0 }
+        let scale = core.lerp(0.95, 1.15, jump)
+        let alpha = 1.0 - engine.progress(elapsed - CHEST_FADES_AFTER_MS, CHEST_FADES_MS, .Linear)
+        canvas.draw(stage, engine.Sprite { alpha: light.alpha * alpha, ..light })
+        canvas.draw(stage, engine.Sprite { y: closed.y - 30.0 * jump, scale_x: scale, scale_y: scale, alpha, ..closed })
+    }
+}

@@ -74,7 +74,14 @@ pub fn Stage.sprite(stage: Stage, id: events.Handle) -> Sprite { stage.sprites[s
 pub fn Stage.handle_at(stage: Stage, i: u64) -> events.Handle { events.Handle { index: i, generation: stage.sprites[i].generation } }
 // The rectangle a sprite fills, as if it were not turned.
 pub fn Stage.bounds_of(stage: Stage, id: events.Handle) -> core.Rect {
-    let sprite = stage.sprite(id)
+    area(stage.sprite(id))
+}
+// The same for a picture that is not on the stage.
+pub fn Stage.area_of(stage: Stage, picture: Sprite) -> core.Rect {
+    let (w, h) = stage.texture_size(picture.texture)
+    area(Sprite { w, h, ..picture })
+}
+priv fn area(sprite: Sprite) -> core.Rect {
     let w = sprite.w * sprite.scale_x.abs()
     let h = sprite.h * sprite.scale_y.abs()
     core.Rect { x: sprite.x - sprite.origin_x * w, y: sprite.y - sprite.origin_y * h, w, h }

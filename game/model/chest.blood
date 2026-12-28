@@ -1,0 +1,4 @@
+// A chest opens once, gives its gold and fades away.
+namespace model
+
+@derive(Copy) pub struct Chest { x: f64, y: f64, zone: core.Rect, coins: i32, opened_at: Option<f64> = .None }

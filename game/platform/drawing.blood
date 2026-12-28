@@ -13,9 +13,9 @@ const QUAD_ADDITIVE: f32 = 4.0
 const NO_TEXTURE: i32 = -1
 
 // `numbers` only lives here to keep its memory from one frame to the next.
-fn draw_stage(stage: engine.Stage, mut textures: Textures, mut numbers: Vec<f32>) needs { Host } {
+fn draw_quads(quads: Vec<engine.Quad>, stage: engine.Stage, mut textures: Textures, mut numbers: Vec<f32>) needs { Host } {
     numbers.clear()
-    for quad in stage.draw_list() {
+    for quad in quads {
         if quad.texture.kind == .Glyph {
             push_quad(mut numbers, quad, NO_TEXTURE)
         } else if textures.number_of(stage, quad.texture) is .Some(number) {

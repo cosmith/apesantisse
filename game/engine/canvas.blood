@@ -1,0 +1,21 @@
+// The canvas: sprites that last one frame. The game keeps no picture of these things, only their state, and draws them
+// again from that state each time: nothing to move, to hide or to remove.
+namespace engine
+
+pub struct Canvas { sprites: Vec<Sprite> = [] }
+
+// At equal depth, what is drawn last is in front, and what stands on the stage is in front of the canvas.
+pub fn Canvas.draw(mut canvas: Canvas, stage: Stage, picture: Sprite) {
+    let (w, h) = stage.texture_size(picture.texture)
+    canvas.sprites.push(Sprite { w, h, order: canvas.sprites.len(), ..picture })
+}
+
+// ---------- movements worked out from the time spent since they started, in ms
+
+// The share of a movement that is done, from 0 to 1, once eased.
+pub fn progress(elapsed: f64, duration: f64, easing: core.Easing) -> f64 { core.ease(easing, core.clamp(elapsed / duration, 0.0, 1.0)) }
+// Goes from 0 to 1 and back, over and over. One way takes `duration`.
+pub fn sway(elapsed: f64, duration: f64, easing: core.Easing) -> f64 {
+    let way = (elapsed / duration) % 2.0
+    core.ease(easing, if way > 1.0 { 2.0 - way } else { way })
+}

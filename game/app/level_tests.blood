@@ -36,7 +36,7 @@ test "a tree falls in two blows and gives wood" {
     game.run_frames(40)
     game.tap(engine.KEY_TAB)
     game.run_frames(60)
-    assert !game.level.props[0].active
+    assert !game.level.breakables[0].is_standing()
     assert game.profile.wood > 50
 }
 

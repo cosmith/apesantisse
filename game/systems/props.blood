@@ -3,15 +3,14 @@
 namespace systems
 
 fn model.Level.hit_props(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, hero_index: u64, zone: core.Rect) {
+    level.hit_breakables(mut stage, profile, zone)
+    level.hit_chests(mut stage, zone)
     for prop_index in 0..level.props.len() {
         let prop = level.props[prop_index]
         if prop.kind == .BuildSite || !level.is_prop_active(prop) || !core.overlaps(zone, level.prop_zone(stage, prop)) { continue }
         match prop.kind {
-            .Tree => level.chop_tree(mut stage, profile, prop_index)
             .Lever => level.pull_lever(mut stage, prop_index, hero_index)
             .Stall => stage.open_stall()
-            .Crate => level.hit_crate(mut stage, profile, prop_index)
-            .Chest => level.open_chest(mut stage, prop_index)
             .Crystal => level.hit_crystal(mut stage, mut profile, prop.index)
             .Lantern => level.light_lantern(mut stage, prop.index)
             .BuildSite => {}
@@ -23,24 +22,13 @@ fn model.Level.prop_zone(level: model.Level, stage: engine.Stage, prop: model.Pr
         .Stall | .Lantern => prop.zone
         .Crystal => level.crystals[prop.index].zone
         .BuildSite => core.Rect {}
-        .Tree | .Lever | .Crate | .Chest => stage.bounds_of(prop.id)
+        .Lever => stage.bounds_of(prop.id)
     }
 }
 fn model.Level.is_prop_active(level: model.Level, prop: model.Prop) -> bool {
     match prop.kind {
         .Crystal => level.crystals[prop.index].active
         .BuildSite => !level.sites[prop.index].finished
-        .Tree | .Lever | .Stall | .Crate | .Chest | .Lantern => prop.active
-    }
-}
-// The closest trees or crates shake and shine: this is where to hit.
-fn model.Level.signal_props(level: model.Level, mut stage: engine.Stage, kind: model.PropKind, x: f64) {
-    for prop in level.props {
-        if prop.kind != kind || !prop.active { continue }
-        let sprite = stage.sprite(prop.id)
-        if (sprite.x - x).abs() > 1400.0 { continue }
-        stage.tween(engine.Tween { target: prop.id, from_angle: -5.0, angle: 5.0, duration: 110.0, yoyo: true, repeat: 3, easing: .SinInOut })
-        let glow = stage.spawn_glow(sprite.x, sprite.y - 110.0, content.GOLD, 1.3, 0.7, DEPTH_GLOW)
-        stage.tween(engine.Tween { target: glow, alpha: 0.0, duration: 1300.0, removes: true })
+        .Lever | .Stall | .Lantern => prop.active
     }
 }

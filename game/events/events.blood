@@ -19,9 +19,6 @@ namespace events
     RevealGround(u64)
     Slash { index: u64, side: f64 }
     RespawnFlightPotion(i32)
-    ShowStump(u64)
-    RegrowTree(u64)
-    RespawnCrate(u64)
     PlaceSlice { site: u64, slice: i32 }
     MastRaised(u64)
     NextSpeech

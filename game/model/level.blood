@@ -28,6 +28,8 @@ pub struct Level {
     pub shots: Vec<Shot> = []
     pub pickups: Vec<Pickup> = []
     pub props: Vec<Prop> = []
+    pub breakables: Vec<Breakable> = []
+    pub chests: Vec<Chest> = []
     pub crystals: Vec<Crystal> = []
 
     // What the heroes build.

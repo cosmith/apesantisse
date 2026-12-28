@@ -1,7 +1,7 @@
 // What the heroes hit with their axe, apart from monsters.
 namespace model
 
-@derive(Copy, Eq) pub enum PropKind { Tree, Lever, Stall, Crate, Chest, Crystal, BuildSite, Lantern }
+@derive(Copy, Eq) pub enum PropKind { Lever, Stall, Crystal, BuildSite, Lantern }
 
 @derive(Copy) pub struct Prop {
     kind: PropKind
@@ -9,11 +9,5 @@ namespace model
     id: events.Handle = events.Handle {}
     glow: events.Handle = events.Handle {}
     zone: core.Rect = core.Rect {} // where to hit a stall or a lantern; the others use their picture
-    texture: engine.Texture = engine.Texture {}
-    ground_line: f64 = 0.5         // tree: the height of its foot in the picture, from 0 to 1
-    scale: f64 = 1.0
-    hits: i32 = 0
-    coins: i32 = 0
-    fresh: bool = true             // crate: never broken yet, so it holds more gold
     active: bool = true
 }

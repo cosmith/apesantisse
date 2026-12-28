@@ -1,0 +1,130 @@
+// Trees and crates. Two axe blows break them, or one for a tree with the saw. Trees give wood, crates nails and a little gold.
+namespace systems
+
+const TREE_RETURNS_MS: f64 = 24000.0
+const CRATE_RETURNS_MS: f64 = 40000.0
+const CALL_DISTANCE: f64 = 1400.0
+
+fn model.Level.place_breakable(mut level: model.Level, stage: engine.Stage, kind: model.BreakableKind, spot: model.Spot) {
+    let breakable = model.Breakable { kind, x: spot.x, y: spot.y, zone: core.Rect {} }
+    let picture = match kind { .Tree => level.tree_picture(stage, breakable), .Crate => level.crate_picture(stage, breakable) }
+    level.breakables.push(model.Breakable { zone: stage.area_of(picture), ..breakable })
+}
+// What was broken long enough ago comes back.
+fn model.Level.update_breakables(mut level: model.Level, mut stage: engine.Stage) {
+    for breakable in mut level.breakables {
+        let .Broken { since } = breakable.state else { continue }
+        let absence = match breakable.kind { .Tree => TREE_RETURNS_MS, .Crate => CRATE_RETURNS_MS }
+        if stage.now < since + absence { continue }
+        breakable.state = .BackAgain { since: stage.now }
+        if breakable.kind == .Tree { stage.play_effect(.Spark, breakable.x, breakable.y - 110.0, 0.7) }
+    }
+}
+fn model.Level.hit_breakables(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, zone: core.Rect) {
+    for i in 0..level.breakables.len() {
+        let breakable = level.breakables[i]
+        if !breakable.is_standing() || !core.overlaps(zone, breakable.zone) { continue }
+        let breaks = breakable.state is .Damaged { .. } || (breakable.kind == .Tree && profile.has_tool("scie"))
+        level.breakables[i].state = if breaks { .Broken { since: stage.now } } else { .Damaged { since: stage.now } }
+        if breaks { level.breakables[i].broken_before = true }
+        match breakable.kind {
+            .Tree => level.chop_tree(mut stage, profile, breakable, breaks)
+            .Crate => level.smash_crate(mut stage, profile, breakable, breaks)
+        }
+    }
+}
+priv fn model.Level.chop_tree(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, tree: model.Breakable, falls: bool) {
+    let y = tree.y + 10.0
+    stage.play_sound(.Chop)
+    stage.play_effect(.Hit, tree.x, y - 100.0, 0.5)
+    stage.burst_chips(tree.x, y - 90.0, 4)
+    if falls { level.scatter_pickups(mut stage, .Wood, tree.x, y - 140.0, if profile.has_tool("scie") { 3 } else { 2 }, 80.0) }
+}
+priv fn model.Level.smash_crate(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, crate: model.Breakable, breaks: bool) {
+    let y = crate.y + 1.0
+    stage.play_sound(.Crate)
+    stage.burst_chips(crate.x, y - 50.0, 4)
+    if !breaks { return }
+    stage.burst_chips(crate.x, y - 50.0, 8)
+    stage.play_effect(.Puff, crate.x, y - 50.0, 0.7)
+    level.scatter_pickups(mut stage, .Nail, crate.x, y - 90.0, if profile.has_tool("sac") { 4 } else { 2 }, 100.0)
+    level.scatter_pickups(mut stage, .Coin, crate.x, y - 40.0, if crate.broken_before { 1 } else { 2 }, 60.0)
+}
+// The closest trees or crates shake and shine: this is where to hit.
+fn model.Level.call_breakables(mut level: model.Level, stage: engine.Stage, kind: model.BreakableKind, x: f64) {
+    for breakable in mut level.breakables {
+        if breakable.kind == kind && breakable.is_standing() && (breakable.x - x).abs() <= CALL_DISTANCE { breakable.called_at = .Some(stage.now) }
+    }
+}
+
+// ---------- the picture
+
+const TREE_MAX_H: f64 = 420.0
+const TREE_SCALE: f64 = 0.95
+const TREE_GROUND_LINE: f64 = 0.97
+const TREE_FALLS_MS: f64 = 400.0
+const STUMP_SCALE: f64 = 0.55
+const CRATE_SCALE: f64 = 0.52
+const CALL_GLOW_MS: f64 = 1300.0
+
+fn model.Level.draw_breakables(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
+    for breakable in level.breakables {
+        if stage.is_far_off_screen(breakable.x) { continue }
+        match breakable.kind {
+            .Tree => level.draw_tree(stage, mut canvas, breakable)
+            .Crate => level.draw_crate(stage, mut canvas, breakable)
+        }
+        if breakable.called_at is .Some(at) {
+            let light = 1.0 - engine.progress(stage.now - at, CALL_GLOW_MS, .Linear)
+            canvas.draw(stage, glow(breakable.x, breakable.y - 105.0, content.GOLD, 1.3, 0.7 * light, DEPTH_GLOW))
+        }
+    }
+}
+priv fn model.Level.tree_picture(level: model.Level, stage: engine.Stage, tree: model.Breakable) -> engine.Sprite {
+    let picture = level.decor_sprite(stage, "arbre", TREE_GROUND_LINE)
+    let (_, h) = stage.texture_size(picture.texture)
+    let scale = core.min2(TREE_SCALE, TREE_MAX_H / h)
+    engine.Sprite { x: tree.x, y: tree.y + 10.0, scale_x: scale, scale_y: scale, rotation: tree.call_tilt(stage.now), depth: 5.0, ..picture }
+}
+priv fn model.Level.crate_picture(level: model.Level, stage: engine.Stage, crate: model.Breakable) -> engine.Sprite {
+    engine.Sprite { x: crate.x, y: crate.y + 1.0, scale_x: CRATE_SCALE, scale_y: CRATE_SCALE, rotation: crate.call_tilt(stage.now), depth: 6.0, ..level.decor_sprite(stage, "caisse", 0.95) }
+}
+priv fn model.Level.draw_tree(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas, tree: model.Breakable) {
+    let standing = level.tree_picture(stage, tree)
+    canvas.draw(stage, match tree.state {
+        .Whole => standing
+        .Damaged { since } => engine.Sprite { rotation: standing.rotation + recoil(stage.now - since, -6.0, 160.0), ..standing }
+        .Broken { since } if stage.now - since < TREE_FALLS_MS => {
+            let share = (stage.now - since) / TREE_FALLS_MS
+            engine.Sprite { rotation: core.radians(80.0 * share), alpha: 1.0 - share, ..standing }
+        }
+        .Broken { .. } => engine.Sprite { x: standing.x, y: standing.y, scale_x: STUMP_SCALE, scale_y: STUMP_SCALE, depth: standing.depth, ..level.decor_sprite(stage, "souche", 1.0) }
+        .BackAgain { since } => {
+            let grown = standing.scale_x * core.lerp(0.2, 1.0, engine.progress(stage.now - since, 700.0, .BackOut))
+            engine.Sprite { scale_x: grown, scale_y: grown, ..standing }
+        }
+    })
+}
+priv fn model.Level.draw_crate(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas, crate: model.Breakable) {
+    let standing = level.crate_picture(stage, crate)
+    match crate.state {
+        .Whole => canvas.draw(stage, standing)
+        .Damaged { since } => {
+            let scale = CRATE_SCALE * core.lerp(1.08, 1.0, engine.progress(stage.now - since, 180.0, .SinOut))
+            canvas.draw(stage, engine.Sprite { rotation: standing.rotation + recoil(stage.now - since, -7.0, 180.0), scale_x: scale, scale_y: scale, ..standing })
+        }
+        .Broken { .. } => {}
+        .BackAgain { since } => {
+            let fallen = engine.progress(stage.now - since, 700.0, .BounceOut)
+            canvas.draw(stage, engine.Sprite { y: standing.y - 120.0 * (1.0 - fallen), alpha: core.min2(fallen, 1.0), ..standing })
+        }
+    }
+}
+// Leans at the moment of the blow, then stands up again. In radians.
+priv fn recoil(elapsed: f64, degrees: f64, duration: f64) -> f64 { core.radians(degrees * (1.0 - engine.progress(elapsed, duration, .SinOut))) }
+// Rocks four times when it calls the heroes.
+priv fn model.Breakable.call_tilt(breakable: model.Breakable, now: f64) -> f64 {
+    let .Some(at) = breakable.called_at else { return 0.0 }
+    let elapsed = now - at
+    if elapsed >= 880.0 { 0.0 } else { core.radians(core.lerp(-5.0, 5.0, engine.sway(elapsed, 110.0, .SinInOut))) }
+}
