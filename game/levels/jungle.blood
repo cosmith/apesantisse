@@ -1,0 +1,38 @@
+// The jungle, seventh world: mushrooms to bounce on. And near the end, the potion to fly.
+namespace levels
+
+fn build_jungle(mut level: LevelBuilder) {
+    level.plan.greeting = "Oh, de drôles de champignons !"
+
+    level.cloud(0.0, 820.0, 800.0)
+    level.mushroom_climb(gap: 160.0, w: 1000.0, top_w: 700.0)
+    let x = level.start_x
+    level.hint(x + 500.0, "Sautez sur le champignon ! En gardant la touche appuyée, on rebondit plus haut.")
+    level.monster_field(500.0, 820.0, 1600.0, [0, 0])
+    level.mushroom_row(count: 2, spacing: 620.0, y: 780.0, w: 600.0)
+    level.mushroom_climb(gap: 300.0, w: 1200.0, top_w: 600.0)
+    let x = level.start_x
+    level.walkers(x + 350.0, 350.0, [2])
+    level.cloud(560.0, 760.0, 600.0)
+    level.mushroom_row(count: 4, spacing: 640.0, y: 760.0, w: 600.0)
+    level.monster_field(280.0, 820.0, 1800.0, [1, 0, 2])
+    level.mushroom_climb(gap: 280.0, w: 1200.0, top_w: 600.0)
+    let x = level.start_x
+    level.walkers(x + 350.0, 350.0, [3])
+    level.crystal_pair(gap: 560.0, y: 700.0, spacing: 1000.0, lit_ms: 2000.0, steps: 5)
+    level.cloud(60.0, 800.0, 1900.0)
+    let x = level.start_x
+    level.walkers(x + 400.0, 1000.0, [0, 2, 0])
+    level.trees([x + 300.0, x + 900.0, x + 1450.0])
+    level.bridge()
+    level.cloud(100.0, 800.0, 500.0)
+    level.geyser_row(count: 3, spacing: 660.0, blow_ms: 2800.0, pause_ms: 1900.0, y: 760.0, w: 500.0)
+    level.mushroom_row(count: 3, spacing: 640.0, y: 780.0, w: 500.0)
+
+    // flying!
+    level.flight_stretch(300.0, 760.0)
+    level.monster_field(260.0, 820.0, 1900.0, [3, 1, 2, 0])
+
+    level.arena(world: JUNGLE, lives: 3)
+    level.raise_crystals_over_mushrooms()
+}

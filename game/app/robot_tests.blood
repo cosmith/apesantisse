@@ -595,7 +595,7 @@ fn Robot.on_mushroom(mut r: Robot, g: Game, i: u64, x: f64, y: f64) -> RobotKeys
 fn Robot.route(mut r: Robot, mut g: Game, k: u64) {
     let l = g.level.plan.routes[k].steps.clone()
     let biscuits = false
-    for e in l { if e.kind == 3 { biscuits = true } }
+    for e in l { if e.kind == .Biscuit { biscuits = true } }
     r.both_to(mut g, "vers un passage", l[0].x - 60.0, 90.0, 50.0, 45.0)
     let n: [u64; 2] = [0, 0]
     let is_last = l.len()
@@ -608,7 +608,7 @@ fn Robot.route(mut r: Robot, mut g: Game, k: u64) {
             // où en est-il ? (après une chute, Plume l'a reposé ailleurs)
             if p.body.grounded {
                 for q in 0..is_last {
-                    if (p.x - l[q].x).abs() < (if q == 0 { 260.0 } else { 130.0 }) && (bottom - l[q].y).abs() < 25.0 { n[i] = if l[q].kind == 1 { q } else if l[q].kind == 2 { q } else { q + 1 } }
+                    if (p.x - l[q].x).abs() < (if q == 0 { 260.0 } else { 130.0 }) && (bottom - l[q].y).abs() < 25.0 { n[i] = if l[q].kind == .Geyser { q } else if l[q].kind == .Mushroom { q } else { q + 1 } }
                 }
                 if p.x > l[is_last - 1].x - 60.0 && (bottom - l[is_last - 1].y).abs() < 25.0 { n[i] = is_last }
             }
@@ -622,14 +622,14 @@ fn Robot.route(mut r: Robot, mut g: Game, k: u64) {
             let free = if biscuits {
                 // l'un après l'autre, de rocher en rocher, sur des biscuits entiers
                 let integers = true
-                if n[i] > 0 && l[n[i] - 1].kind == 0 { for b in g.level.biscuits { if (b.x - p.x).abs() < 1600.0 && b.cracking_since > 0.0 { integers = false } } }
-                n[i] == 0 || l[n[i] - 1].kind != 0 || integers && (if i == 0 { other >= n[0] } else { other > n[1] })
+                if n[i] > 0 && l[n[i] - 1].kind == .Ground { for b in g.level.biscuits { if (b.x - p.x).abs() < 1600.0 && b.cracking_since > 0.0 { integers = false } } }
+                n[i] == 0 || l[n[i] - 1].kind != .Ground || integers && (if i == 0 { other >= n[0] } else { other > n[1] })
             } else { if i == 0 { n[0] <= other + 1 } else { other > n[1] } }
-            if e.kind == 0 || e.kind == 3 {
-                if free { w[i] = r.jump_toward(g, i, e.x + (if n[i] + 1 == is_last && i == 0 { 210.0 } else if !biscuits || e.kind == 3 { 0.0 } else if i == 0 { 50.0 } else { -40.0 }), e.y) } else if n[i] > 0 && l[n[i] - 1].kind == 2 { w[i] = r.on_mushroom(g, i, l[n[i] - 1].x, l[n[i] - 1].y) } else if n[i] > 0 && l[n[i] - 1].kind == 1 { w[i] = r.jump_toward(g, i, l[n[i] - 1].x, bottom) }
-                if g.level.is_grounded(g.stage, i) && e.kind == 0 { let _ = r.fight(g, i, mut w[i]) }
-            } else if e.kind == 1 {
-                let y = g.level.plan.geysers[e.index]
+            if e.kind == .Ground || e.kind == .Biscuit {
+                if free { w[i] = r.jump_toward(g, i, e.x + (if n[i] + 1 == is_last && i == 0 { 210.0 } else if !biscuits || e.kind == .Biscuit { 0.0 } else if i == 0 { 50.0 } else { -40.0 }), e.y) } else if n[i] > 0 && l[n[i] - 1].kind == .Mushroom { w[i] = r.on_mushroom(g, i, l[n[i] - 1].x, l[n[i] - 1].y) } else if n[i] > 0 && l[n[i] - 1].kind == .Geyser { w[i] = r.jump_toward(g, i, l[n[i] - 1].x, bottom) }
+                if g.level.is_grounded(g.stage, i) && e.kind == .Ground { let _ = r.fight(g, i, mut w[i]) }
+            } else if e.kind == .Geyser {
+                let y = g.level.plan.geysers[e.geyser]
                 let inside = (p.x - e.x).abs() < 80.0
                 let best = systems.is_blowing(y, g.stage.now + 700.0) && systems.is_blowing(y, g.stage.now + 1500.0)
                 if inside || p.body.vy.abs() > 1.0 && (n[i] == 0 || (p.x - l[n[i] - 1].x).abs() > 130.0) || free && best { w[i] = r.jump_toward(g, i, e.x, e.y) } else if n[i] > 0 && !g.level.is_grounded(g.stage, i) { w[i] = r.jump_toward(g, i, l[n[i] - 1].x, l[n[i] - 1].y) }

@@ -1,0 +1,45 @@
+// The ice, sixth world: the ground slips. Gain speed, and brake in time.
+namespace levels
+
+fn build_ice(mut level: LevelBuilder) {
+    level.plan.slippery = true
+    level.plan.greeting = "Brrr… Attention, ça glisse !"
+
+    level.cloud(0.0, 820.0, 1700.0)
+    level.coins(700.0, 740.0, 8)
+    level.coin_arc(1690.0, 2250.0, 820.0, 170.0, 6)
+    level.cloud(560.0, 820.0, 1000.0)
+
+    // this one needs a run-up
+    level.coin_arc(level.end_x, level.end_x + 800.0, 820.0, 260.0, 7)
+    level.cloud(800.0, 820.0, 1100.0)
+    level.cloud(400.0, 620.0, 420.0)
+    level.cloud(420.0, 480.0, 380.0)
+    level.monster_field(420.0, 820.0, 1700.0, [0, 1])
+    level.cloud(780.0, 780.0, 700.0)
+    level.merchant(260.0)
+    level.cliff(gap: 260.0, height: 590.0, approach_w: 1200.0)
+    let cliff_x = level.cliff_x()
+    level.walkers(cliff_x - 800.0, 300.0, [0])
+
+    // shorter and shorter grounds
+    level.cloud(700.0, 700.0, 700.0)
+    level.cloud(620.0, 760.0, 520.0)
+    level.cloud(620.0, 700.0, 460.0)
+    level.crystal_pair(gap: 560.0, y: 760.0, spacing: 1000.0, lit_ms: 2200.0, steps: 5)
+    level.monster_field(60.0, 820.0, 1800.0, [1, 2, 0])
+    level.geyser_climb(gap: 300.0, w: 1300.0, blow_ms: 3000.0, pause_ms: 1800.0, top_w: 700.0)
+    let x = level.start_x
+    level.walkers(x + 400.0, 300.0, [1])
+    level.cloud(600.0, 800.0, 1900.0)
+    let x = level.start_x
+    level.walkers(x + 400.0, 1000.0, [0, 3, 1])
+    level.trees([x + 300.0, x + 900.0, x + 1450.0])
+    level.bridge()
+    level.cloud(100.0, 800.0, 900.0)
+    level.cloud(900.0, 780.0, 900.0)
+    level.flyer(3, level.end_x - 1350.0, 420.0, 200.0)
+    level.monster_field(500.0, 820.0, 1900.0, [2, 1, 3, 1])
+
+    level.arena(world: ICE, lives: 3)
+}

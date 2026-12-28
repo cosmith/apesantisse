@@ -1,0 +1,266 @@
+// The stretches of a level with a mechanism to use, one builder method for each. Each one takes its measures in a struct
+// written just above it, and leaves the builder at the end of the ground on the far side.
+// Common to all: gap: the void before the first cloud. y, w: height and width of the last ground. See builder.blood for the units.
+//
+// Passages that are hard to cross also give the robot of the tests its route.
+namespace levels
+
+// ---------- for two heroes
+
+// Two crystals to hit together, on one cloud, then a bridge of small clouds that appears.
+// spacing: between the crystals. lit_ms: how long one waits for the other. steps: how many clouds in the bridge. y: height of the cloud.
+@derive(Copy) struct CrystalPairPart { gap: f64, y: f64, spacing: f64, lit_ms: f64, steps: i32 }
+const CRYSTAL_MARGIN: f64 = 170.0
+const PAIR_STEP_SPACING: f64 = 260.0
+fn LevelBuilder.crystal_pair(mut level: LevelBuilder, part: CrystalPairPart) {
+    let y = part.y
+    level.cloud(part.gap, y, part.spacing + 2.0 * CRYSTAL_MARGIN)
+    let x = level.start_x
+    let bridge_x = level.end_x + 60.0
+    let steps: Vec<model.GroundPlan> = []
+    for i in 0..part.steps {
+        let rise = if i % 2 == 1 { 40.0 } else { 0.0 }
+        steps.push(model.GroundPlan { kind: .Cloud, x: bridge_x + i.to_f64() * PAIR_STEP_SPACING, y: y - rise, w: 200.0 })
+    }
+    level.plan.crystal_pairs.push(model.CrystalPairPlan {
+        a: model.Spot { x: x + CRYSTAL_MARGIN, y }
+        b: model.Spot { x: x + CRYSTAL_MARGIN + part.spacing, y }
+        ms: part.lit_ms, steps: move steps
+    })
+    level.end_x = bridge_x + part.steps.to_f64() * PAIR_STEP_SPACING
+}
+
+// A cliff too high for one hero: he climbs on the head of the other, then pulls a lever that makes steps appear.
+// height: 500 with the double jump, up to 590. approach_w: width of the cloud at its foot.
+@derive(Copy) struct CliffPart { gap: f64, height: f64, approach_w: f64 }
+const CLIFF_FOOT_Y: f64 = 860.0
+const CLIFF_W: f64 = 700.0
+const CLIFF_BOTTOM_Y: f64 = 1100.0
+fn LevelBuilder.cliff(mut level: LevelBuilder, part: CliffPart) {
+    level.cloud(part.gap, CLIFF_FOOT_Y, part.approach_w)
+    let edge = level.end_x
+    let h = part.height
+    let top = CLIFF_FOOT_Y - h
+    level.plan.cliffs.push(core.Rect { x: edge, y: top, w: CLIFF_W, h: CLIFF_BOTTOM_Y - top })
+    level.plan.levers.push(model.LeverPlan {
+        x: edge + 300.0, y: top
+        steps: [
+            model.GroundPlan { kind: .Cloud, x: edge - 320.0, y: CLIFF_FOOT_Y - h / 3.0, w: 170.0 }
+            model.GroundPlan { kind: .Cloud, x: edge - 170.0, y: CLIFF_FOOT_Y - h * 2.0 / 3.0, w: 170.0 }
+        ]
+    })
+    level.coins(edge + 420.0, top - 90.0, 4)
+    level.end_x = edge + CLIFF_W
+    level.ground_y = top
+}
+// The x of the wall of the last cliff.
+fn LevelBuilder.cliff_x(level: LevelBuilder) -> f64 { level.plan.cliffs[level.plan.cliffs.len() - 1].x }
+
+// A lift to a ground that is too high or too far, with a button on each side: one hero holds the button, the other rides.
+// void_w: what the lift crosses; about 40 when it only goes up.
+@derive(Copy) struct LiftPart { void_w: f64, y: f64, w: f64 }
+const LIFT_BUTTON_MARGIN: f64 = 190.0
+fn LevelBuilder.lift(mut level: LevelBuilder, part: LiftPart) {
+    let from_x = level.end_x
+    let from_y = level.ground_y
+    level.cloud(part.void_w + 300.0, part.y, part.w)
+    level.plan.lifts.push(model.LiftPlan {
+        x: from_x + 20.0, y: from_y, dx: part.void_w, dy: part.y - from_y
+        button_a: model.Spot { x: from_x - LIFT_BUTTON_MARGIN, y: from_y }
+        button_b: model.Spot { x: level.start_x + LIFT_BUTTON_MARGIN, y: part.y }
+    })
+}
+
+// ---------- to build
+
+// A bridge to build at the end of the last ground. Too long to be jumped over, even twice; at this width its picture is not stretched.
+const BRIDGE_W: f64 = 920.0
+fn LevelBuilder.bridge(mut level: LevelBuilder) {
+    level.plan.bridges.push(model.BridgePlan { x: level.end_x, y: level.ground_y, w: BRIDGE_W, sign_x: level.end_x - 70.0 })
+    level.end_x += BRIDGE_W
+}
+
+// A cloud with the wood for a boat, its mast, and its dock, then the void it crosses. The next ground goes at gap 0.
+const BOAT_SHORE_W: f64 = 1000.0
+fn LevelBuilder.boat(mut level: LevelBuilder, gap: f64, y: f64) {
+    level.cloud(gap, y, BOAT_SHORE_W)
+    let x = level.start_x
+    level.trees([x + 110.0, x + 640.0, x + 790.0])
+    level.plan.boats.push(model.BoatPlan { sign_x: x + 930.0, y, dock_a: level.end_x, dock_b: level.end_x + 1320.0, w: 380.0, log_x: x + 370.0, log_y: y })
+    level.end_x += 1700.0
+}
+
+// A campfire to build on the last ground.
+const SMALL_SITE_SIGN_DISTANCE: f64 = 140.0
+fn LevelBuilder.campfire(mut level: LevelBuilder, x: f64) { level.plan.campfires.push(model.BridgePlan { x, y: level.ground_y, sign_x: x - SMALL_SITE_SIGN_DISTANCE }) }
+
+// A springboard to build on the last ground, and a chest on an islet too high to be reached without it.
+fn LevelBuilder.treasure(mut level: LevelBuilder, x: f64) {
+    let islet_y = level.ground_y - 490.0
+    level.plan.springboards.push(model.BridgePlan { x, y: level.ground_y, sign_x: x - SMALL_SITE_SIGN_DISTANCE })
+    level.islet(x - 115.0, islet_y, 230.0)
+    level.plan.chests.push(model.Spot { x, y: islet_y, n: 12 })
+}
+
+// ---------- geysers. They blow for blow_ms, then rest for pause_ms; without these two they never stop.
+
+// A cloud with a geyser at its end, that carries to a ground too high for a jump. w: width of the first cloud. top_w: of the high one.
+@derive(Copy) struct GeyserClimbPart { gap: f64, w: f64, blow_ms: f64 = 0.0, pause_ms: f64 = 0.0, top_w: f64 }
+const CLIMB_FOOT_Y: f64 = 860.0
+fn LevelBuilder.geyser_climb(mut level: LevelBuilder, part: GeyserClimbPart) {
+    level.cloud(part.gap, CLIMB_FOOT_Y, part.w)
+    let x = level.start_x
+    let geyser_x = level.end_x - 130.0
+    let top_y = 285.0
+    let geyser = level.plan.geysers.len()
+    level.plan.geysers.push(model.GeyserPlan { x: geyser_x, y: CLIMB_FOOT_Y, h: 720.0, on_ms: part.blow_ms, off_ms: part.pause_ms })
+    for y in [640.0f64, 480.0, 320.0] { level.coins(geyser_x, y, 1) }
+    level.cloud(60.0, top_y, part.top_w)
+    level.route(x + 150.0, [
+        model.RouteStep { x: x + 200.0, y: CLIMB_FOOT_Y }
+        model.RouteStep { x: geyser_x, y: CLIMB_FOOT_Y, kind: .Geyser, geyser }
+        model.RouteStep { x: x + part.w + 200.0, y: top_y }
+    ])
+    level.start_x = x
+}
+
+// Geysers on their rocks in the void, to cross from one to the next. They blow in turn. spacing: from one to the next.
+@derive(Copy) struct GeyserRowPart { count: i32, spacing: f64, blow_ms: f64 = 0.0, pause_ms: f64 = 0.0, y: f64, w: f64 }
+fn LevelBuilder.geyser_row(mut level: LevelBuilder, part: GeyserRowPart) {
+    let rock_y = 1010.0
+    let from_x = level.end_x
+    let highest_side = core.min2(level.ground_y, part.y)
+    let steps: Vec<model.RouteStep> = [level.last_ground_step()]
+    for i in 0..part.count {
+        let x = from_x + 280.0 + i.to_f64() * part.spacing
+        steps.push(model.RouteStep { x, y: rock_y, kind: .Geyser, geyser: level.plan.geysers.len() })
+        let phase = if i % 2 == 1 { (part.blow_ms + part.pause_ms) / 2.0 } else { 0.0 }
+        level.plan.geysers.push(model.GeyserPlan { x, y: rock_y, h: rock_y - highest_side + 200.0, on_ms: part.blow_ms, off_ms: part.pause_ms, phase })
+        level.islet(x - 110.0, rock_y, 220.0)
+        level.coins(x, highest_side - 120.0, 1)
+    }
+    level.end_x = from_x + 280.0 + (part.count - 1).to_f64() * part.spacing
+    level.cloud(300.0, part.y, part.w)
+    level.route_to_last_ground(from_x, move steps)
+}
+
+// ---------- mushrooms
+
+// A cloud with a mushroom at its end, that throws to a ground too high for a jump. w: width of the first cloud. top_w: of the high one.
+@derive(Copy) struct MushroomClimbPart { gap: f64, w: f64, top_w: f64 }
+fn LevelBuilder.mushroom_climb(mut level: LevelBuilder, part: MushroomClimbPart) {
+    level.cloud(part.gap, CLIMB_FOOT_Y, part.w)
+    let x = level.start_x
+    let mushroom_x = level.end_x - 170.0
+    let top_y = 270.0
+    level.plan.mushrooms.push(model.Spot { x: mushroom_x, y: CLIMB_FOOT_Y })
+    level.coin_arc(mushroom_x, x + part.w + 200.0, 420.0, 90.0, 4)
+    level.cloud(80.0, top_y, part.top_w)
+    level.route(x + 150.0, [
+        model.RouteStep { x: x + 220.0, y: CLIMB_FOOT_Y }
+        model.RouteStep { x: mushroom_x, y: CLIMB_FOOT_Y, kind: .Mushroom }
+        model.RouteStep { x: x + part.w + 230.0, y: top_y }
+    ])
+    level.start_x = x
+}
+
+// Mushrooms on their rocks in the void. spacing: from one to the next, about 640.
+@derive(Copy) struct MushroomRowPart { count: i32, spacing: f64, y: f64, w: f64 }
+fn LevelBuilder.mushroom_row(mut level: LevelBuilder, part: MushroomRowPart) {
+    let rock_y = 960.0
+    let from_x = level.end_x
+    let steps: Vec<model.RouteStep> = [level.last_ground_step()]
+    for i in 0..part.count {
+        let x = from_x + 330.0 + i.to_f64() * part.spacing
+        steps.push(model.RouteStep { x, y: rock_y, kind: .Mushroom })
+        level.plan.mushrooms.push(model.Spot { x, y: rock_y })
+        level.islet(x - 120.0, rock_y, 240.0)
+        if i > 0 { level.coin_arc(x - part.spacing, x, 620.0, 180.0, 4) }
+    }
+    level.end_x = from_x + 330.0 + (part.count - 1).to_f64() * part.spacing
+    level.cloud(420.0, part.y, part.w)
+    level.route_to_last_ground(from_x, move steps)
+}
+
+// ---------- grounds that do not last
+
+// A lantern whose light shows steps over the void. Another one on the far side lights the same steps.
+// lit_ms: how long the flame lasts. steps: how many. drop: how much lower the far side is; negative when it is higher.
+@derive(Copy) struct LanternPathPart { lit_ms: f64, steps: i32, drop: f64 = 0.0, w: f64 }
+const LANTERN_MARGIN: f64 = 190.0
+fn LevelBuilder.lantern_path(mut level: LevelBuilder, part: LanternPathPart) {
+    let from_x = level.end_x
+    let from_y = level.ground_y
+    let count = part.steps.to_f64()
+    let steps: Vec<model.GroundPlan> = []
+    for i in 0..part.steps {
+        let rise = if i % 2 == 1 { 30.0 } else { 0.0 }
+        steps.push(model.GroundPlan { kind: .Rock, x: from_x + 130.0 + i.to_f64() * 330.0, y: from_y + part.drop * (i.to_f64() + 1.0) / (count + 1.0) - rise, w: 210.0 })
+    }
+    level.cloud(count * 330.0 + 130.0, from_y + part.drop, part.w)
+    level.plan.lanterns.push(model.LanternPlan { x: from_x - LANTERN_MARGIN, y: from_y, ms: part.lit_ms, steps: move steps })
+    level.plan.lanterns.push(model.LanternPlan { x: level.start_x + LANTERN_MARGIN, y: level.ground_y, ms: part.lit_ms, steps: [] })
+}
+
+// Biscuits that break under the feet. In a long row, one ground in three is a rock, where the first hero can wait for the other.
+// spacing: from one to the next. drop: how much lower each one is than the one before; negative to go up. They stay between 480 and 880.
+@derive(Copy) struct BiscuitRowPart { count: i32, spacing: f64, drop: f64 = 0.0, y: f64, w: f64 }
+const LONGEST_ROW_WITHOUT_ROCK: i32 = 4
+fn LevelBuilder.biscuit_row(mut level: LevelBuilder, part: BiscuitRowPart) {
+    let from_x = level.end_x
+    let from_y = level.ground_y
+    let steps: Vec<model.RouteStep> = [level.last_ground_step()]
+    for i in 0..part.count {
+        let x = from_x + 90.0 + i.to_f64() * part.spacing
+        let rise = if i % 2 == 1 { 50.0 } else { 0.0 }
+        let y = core.clamp(from_y + part.drop * (i.to_f64() + 1.0), 480.0, 880.0) - rise
+        level.coins(x + 115.0, y - 90.0, 1)
+        if part.count > LONGEST_ROW_WITHOUT_ROCK && i % 3 == 2 {
+            level.islet(x + 10.0, y, 210.0)
+            steps.push(model.RouteStep { x: x + 115.0, y })
+        } else {
+            level.plan.biscuits.push(model.Spot { x, y })
+            steps.push(model.RouteStep { x: x + 115.0, y, kind: .Biscuit })
+        }
+    }
+    level.end_x = from_x + 90.0 + (part.count - 1).to_f64() * part.spacing + 230.0
+    level.cloud(130.0, part.y, part.w)
+    level.route_to_last_ground(from_x, move steps)
+}
+
+// A rock that goes back and forth by (dx, dy), in `ms` for the whole trip. The next part starts from its far end.
+@derive(Copy) struct MoverPart { gap: f64, y: f64, w: f64, dx: f64 = 0.0, dy: f64 = 0.0, ms: f64 }
+fn LevelBuilder.mover(mut level: LevelBuilder, part: MoverPart) {
+    let x = level.end_x + part.gap
+    level.plan.movers.push(model.MoverPlan { x, y: part.y, w: part.w, dx: part.dx, dy: part.dy, ms: part.ms })
+    level.end_x = x + part.w + part.dx
+    level.ground_y = part.y + part.dy
+}
+
+// ---------- flying
+
+// A cloud with a potion to fly, a void 2000 wide full of coins, and a cloud to land on.
+// In the middle, an islet with a treasure, to land on if the potion runs out.
+fn LevelBuilder.flight_stretch(mut level: LevelBuilder, gap: f64, y: f64) {
+    level.cloud(gap, y, 600.0)
+    let x = level.end_x
+    level.plan.flight_potions.push(model.Spot { x: x - 180.0, y: y - 80.0 })
+    for i in 0..9 { level.coins(x + 150.0 + i.to_f64() * 210.0, 420.0 + (i.to_f64() / 1.4).sin() * 180.0, 2) }
+    level.plan.decor.push(model.DecorPlan { picture: 0, x: x + 1000.0, y: 320.0, scale: 0.5, floats: true })
+    level.islet(x + 950.0, 760.0, 180.0)
+    level.plan.chests.push(model.Spot { x: x + 1040.0, y: 760.0, n: 8 })
+    level.cloud(2000.0, 760.0, 800.0)
+}
+
+// ---------- the way through a passage, for the robot
+
+// x: where the robot starts to follow the steps.
+priv fn LevelBuilder.route(mut level: LevelBuilder, x: f64, steps: Vec<model.RouteStep>) { level.plan.routes.push(model.Route { x, steps: steps.clone() }) }
+
+priv fn LevelBuilder.last_ground_step(level: LevelBuilder) -> model.RouteStep { model.RouteStep { x: level.end_x - 160.0, y: level.ground_y } }
+
+// Ends a row that began at from_x on the ground just placed.
+priv fn LevelBuilder.route_to_last_ground(mut level: LevelBuilder, from_x: f64, move steps: Vec<model.RouteStep>) {
+    steps.push(model.RouteStep { x: level.start_x + 160.0, y: level.ground_y })
+    level.route(from_x - 200.0, steps)
+}

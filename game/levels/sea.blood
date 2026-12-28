@@ -1,0 +1,42 @@
+// The sea, third world: building. Wood for a bridge, then a boat, and its mast that two heroes carry.
+namespace levels
+
+fn build_sea(mut level: LevelBuilder) {
+    level.plan.greeting = "Trop large pour sauter ! Il va falloir du bois."
+
+    level.cloud(0.0, 820.0, 1900.0)
+    level.trees([760.0, 1060.0, 1360.0])
+    level.hint(1500.0, "Coupez les arbres avec la hache, puis allez devant le panneau.")
+    level.bridge()
+    level.cloud(100.0, 820.0, 900.0)
+    let x = level.start_x
+    level.walkers(x + 450.0, 300.0, [0])
+    level.cloud(520.0, 640.0, 420.0)
+    level.rock(480.0, 560.0, 220.0)
+    level.cloud(500.0, 760.0, 1700.0)
+    let x = level.start_x
+    level.walkers(x + 500.0, 700.0, [0, 1])
+    level.trees([x + 260.0, x + 900.0, x + 1300.0])
+    level.bridge()
+    level.cloud(100.0, 760.0, 420.0)
+    level.merchant(260.0)
+    level.monster_field(260.0, 820.0, 1500.0, [0, 1])
+
+    // the boat
+    level.boat(260.0, 780.0)
+    let x = level.start_x
+    level.hint(x + 700.0, "Portez le grand tronc à deux, un à chaque bout, jusqu'au bateau.")
+    level.flyer(1, level.end_x - 900.0, 480.0, 200.0)
+    level.cloud(0.0, 780.0, 700.0)
+    level.chest(level.end_x - 300.0, 10)
+    level.monster_field(300.0, 820.0, 1800.0, [2, 0, 3])
+    level.crystal_pair(gap: 260.0, y: 740.0, spacing: 900.0, lit_ms: 2200.0, steps: 5)
+    level.cloud(60.0, 800.0, 1700.0)
+    let x = level.start_x
+    level.walkers(x + 400.0, 900.0, [0, 1, 0])
+    level.trees([x + 300.0, x + 800.0, x + 1300.0])
+    level.bridge()
+    level.cloud(100.0, 800.0, 500.0)
+
+    level.arena(world: SEA, lives: 3)
+}

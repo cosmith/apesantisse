@@ -1,0 +1,33 @@
+// The castle, eighth world: a lit lantern shows ghostly steps, as long as its flame lasts.
+namespace levels
+
+fn build_castle(mut level: LevelBuilder) {
+    level.plan.greeting = "Il fait bien noir, dans ce château…"
+
+    level.cloud(0.0, 820.0, 1300.0)
+    level.demo(.Lantern, 0, 1300.0 - 268.0, 820.0, .Axe, 1.0)
+    level.hint(1000.0, "Frappez la lanterne : sa lumière montre le chemin !")
+    level.lantern_path(lit_ms: 14000.0, steps: 4, w: 900.0)
+    level.monster_field(280.0, 820.0, 1600.0, [0, 1])
+    level.lantern_path(lit_ms: 12000.0, steps: 5, drop: -160.0, w: 900.0)
+    level.geyser_climb(gap: 320.0, w: 1100.0, blow_ms: 3000.0, pause_ms: 1800.0, top_w: 700.0)
+    level.cloud(600.0, 760.0, 700.0)
+    level.lantern_path(lit_ms: 11000.0, steps: 5, drop: 40.0, w: 800.0)
+    level.flyer(0, level.end_x - 1600.0, 420.0, 160.0)
+    level.monster_field(280.0, 820.0, 1800.0, [2, 1, 0])
+    level.cliff(gap: 260.0, height: 590.0, approach_w: 1000.0)
+    let cliff_x = level.cliff_x()
+    level.walkers(cliff_x - 700.0, 300.0, [2])
+    level.crystal_pair(gap: 620.0, y: 700.0, spacing: 1000.0, lit_ms: 1900.0, steps: 5)
+    level.cloud(60.0, 800.0, 1900.0)
+    let x = level.start_x
+    level.walkers(x + 400.0, 1000.0, [3, 1, 0])
+    level.trees([x + 300.0, x + 900.0, x + 1450.0])
+    level.bridge()
+    level.cloud(100.0, 800.0, 900.0)
+    level.lantern_path(lit_ms: 11000.0, steps: 6, drop: -200.0, w: 800.0)
+    level.mushroom_row(count: 3, spacing: 640.0, y: 760.0, w: 600.0)
+    level.monster_field(280.0, 820.0, 1900.0, [1, 3, 0, 2])
+
+    level.arena(world: CASTLE, lives: 3)
+}

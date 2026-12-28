@@ -1,0 +1,50 @@
+// The end of a level: a last rest, then the arena of the boss.
+namespace levels
+
+const ARENA_W: f64 = 2100.0
+const ARENA_Y: f64 = 860.0
+const REST_Y: f64 = 760.0
+// The two rocks with the crystals that stun the boss.
+const PEDESTAL_W: f64 = 250.0
+const PEDESTAL_Y: f64 = 650.0
+const HIGH_PEDESTAL_Y: f64 = 400.0
+
+// world: its number, for the strength of the boss. lives: life potions before the fight. campfire: one can be built there.
+@derive(Copy) struct ArenaPart { world: i32, lives: i32, campfire: bool = false }
+
+// Always the last ground of a level.
+fn LevelBuilder.arena(mut level: LevelBuilder, part: ArenaPart) {
+    level.cloud(180.0, REST_Y, 1000.0)
+    let rest_x = level.start_x
+    for i in 0..part.lives { level.life(rest_x + 200.0 + i.to_f64() * 100.0) }
+    if part.campfire { level.campfire(rest_x + 760.0) }
+
+    level.cloud(120.0, ARENA_Y, ARENA_W)
+    let x = level.start_x
+    level.islet(x + 350.0, PEDESTAL_Y, PEDESTAL_W)
+    level.islet(x + 1500.0, PEDESTAL_Y, PEDESTAL_W)
+    level.plan.arena = model.Arena {
+        left: x, right: x + ARENA_W, threshold: x + 280.0, ground_y: ARENA_Y
+        boss_x: x + 1050.0, boss_y: 420.0, boss_hp: 75.0 + world_rank(part.world).to_f64() * 18.0
+        crystal_a_x: x + 475.0, crystal_b_x: x + 1625.0, crystal_y: PEDESTAL_Y
+    }
+    level.plan.width = x + ARENA_W
+}
+
+// After `arena`: puts both crystals too high for a jump, with a geyser or a mushroom on each side to reach them.
+fn LevelBuilder.raise_crystals_over_geysers(mut level: LevelBuilder) {
+    level.raise_crystals()
+    for x in level.launch_spots() { level.plan.geysers.push(model.GeyserPlan { x, y: ARENA_Y, h: 620.0 }) }
+}
+fn LevelBuilder.raise_crystals_over_mushrooms(mut level: LevelBuilder) {
+    level.raise_crystals()
+    for x in level.launch_spots() { level.plan.mushrooms.push(model.Spot { x, y: ARENA_Y }) }
+}
+
+// The pedestals are the last two grounds that `arena` placed.
+priv fn LevelBuilder.raise_crystals(mut level: LevelBuilder) {
+    let count = level.plan.grounds.len()
+    for k in count - 2..count { level.plan.grounds[k].y = HIGH_PEDESTAL_Y }
+    level.plan.arena.crystal_y = HIGH_PEDESTAL_Y
+}
+priv fn LevelBuilder.launch_spots(level: LevelBuilder) -> [f64; 2] { [level.plan.arena.left + 190.0, level.plan.arena.left + 1910.0] }

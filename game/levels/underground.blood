@@ -1,0 +1,38 @@
+// Under the ground, second world: the double jump just won, then the leg-up over a cliff.
+namespace levels
+
+fn build_underground(mut level: LevelBuilder) {
+    level.plan.greeting = "Le cristal du ciel vous a donné un pouvoir. Essayez !"
+
+    level.cloud(0.0, 820.0, 1000.0)
+    level.lesson(.DoubleJump, 560.0, 1900.0)
+    level.coin_arc(960.0, 1150.0, 640.0, 60.0, 3)
+    level.cloud(130.0, 480.0, 620.0)
+    level.coin_arc(level.end_x, level.end_x + 600.0, 480.0, 140.0, 5)
+    level.cloud(600.0, 720.0, 600.0)
+    level.monster_field(260.0, 820.0, 1500.0, [1, 0])
+    level.cliff(gap: 180.0, height: 500.0, approach_w: 1100.0)
+    let cliff_x = level.cliff_x()
+    level.demo(.Boost, 1, cliff_x - 40.0, 860.0, .Carry, 1.0)
+    level.demo(.Boost, 0, cliff_x - 40.0, 860.0 - model.HERO_BODY_H, .Idle, 1.0)
+    level.hint(cliff_x - 500.0, "Montez sur la tête de votre ami, et sautez deux fois !")
+    level.cloud(420.0, 560.0, 420.0)
+    level.rock(560.0, 620.0, 240.0)
+    level.cloud(560.0, 700.0, 420.0)
+    level.monster_field(230.0, 820.0, 1600.0, [0, 1, 0])
+    level.cliff(gap: 200.0, height: 500.0, approach_w: 900.0)
+    let cliff_x = level.cliff_x()
+    level.walkers(cliff_x - 760.0, 400.0, [1])
+
+    // crystals after a long jump
+    level.cloud(560.0, 680.0, 360.0)
+    level.crystal_pair(gap: 380.0, y: 640.0, spacing: 760.0, lit_ms: 2600.0, steps: 4)
+    level.monster_field(60.0, 820.0, 1700.0, [2, 0, 1])
+    level.rock(330.0, 520.0, 220.0)
+    level.coins(level.end_x - 140.0, 450.0, 3)
+    level.cliff(gap: 500.0, height: 500.0, approach_w: 900.0)
+    level.cloud(500.0, 760.0, 500.0)
+    level.monster_field(300.0, 820.0, 1600.0, [3, 2])
+
+    level.arena(world: UNDERGROUND, lives: 2)
+}
