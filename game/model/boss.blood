@@ -1,8 +1,12 @@
+// The boss at the end of a level.
 namespace model
 
-@derive(Copy, Eq) enum BossState { Asleep, Shielded, Stunned, Dead }
+@derive(Copy, Eq) pub enum BossState { Asleep, Shielded, Stunned, Dead }
+@derive(Copy, Eq) pub enum BossPose { Idle, Summon, Attack, Stunned, Dead }
+
 @derive(Copy) pub struct Boss {
     id: events.Handle = events.Handle {}
+    // Its rank in CREATURES.
     creature: u64 = 0
     body: Body = Body {}
     x: f64 = 0.0
@@ -12,13 +16,15 @@ namespace model
     max_hp: f64 = 1.0
     state: BossState = .Asleep
     faces_left: bool = true
-    pose: u64 = 0                 // son geste (1 : appel, 2 : attaque), jusqu'à quand
+    // The gesture that goes with an attack, and when it ends.
+    pose: BossPose = .Idle
     pose_until: f64 = 0.0
     next_attack: f64 = 0.0
-    next_summon: f64 = 0.0
-    wakes_at: f64 = 0.0
-    shield_hit_at: f64 = -9999.0           // dernier coup reçu par le bouclier
+    // How many attacks so far: they come in turn.
     attack_index: u64 = 0
+    next_summon: f64 = 0.0
+    // Stunned until then.
+    wakes_at: f64 = 0.0
     shield: events.Handle = events.Handle {}
-    has_body: bool = true
+    shield_hit_at: f64 = NEVER
 }

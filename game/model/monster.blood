@@ -1,8 +1,10 @@
+// A monster of a level. What its species looks like is in content/creatures.blood.
 namespace model
 
 @derive(Copy) pub struct Monster {
     id: events.Handle = events.Handle {}
-    creature: u64 = 0                 // sa place dans CREATURES
+    // Its rank in CREATURES.
+    creature: u64 = 0
     body: Body = Body {}
     x: f64 = 0.0
     y: f64 = 0.0
@@ -10,21 +12,31 @@ namespace model
     max_hp: f64 = 0.0
     damage: f64 = 0.0
     speed: f64 = 0.0
-    direction: f64 = 1.0
-    home_x: f64 = 0.0              // sa place, et jusqu'où il va
+    active: bool = true
+    updated_at: f64 = 0.0
+
+    // Where it lives, and how far it goes on each side.
+    home_x: f64 = 0.0
     home_y: f64 = 0.0
     range: f64 = 0.0
+    direction: f64 = 1.0
+    faces_left: bool = false
+    // Shifts its flight in time, so that two flyers do not move together.
     phase: f64 = 0.0
-    recoil_until: f64 = 0.0          // il recule encore d'un coup, jusqu'à quand
+    // How far a flyer has come down towards a hero.
     dive: f64 = 0.0
-    lunge: f64 = 0.0
+
+    // It still moves back from a blow until then.
+    recoil_until: f64 = 0.0
     attack_at: f64 = 0.0
     attack_until: f64 = 0.0
     next_attack: f64 = 0.0
-    momentum: f64 = 0.0
-    attack_side: f64 = 0.0            // le côté gardé pendant toute l'attaque (0 : pas d'attaque)
-    faces_left: bool = false
+    // The side it keeps during the whole attack: -1, 1, or 0 when it does not attack.
+    attack_side: f64 = 0.0
+    // 0 until it leaps.
+    leap_speed: f64 = 0.0
+
+    // Its life, shown after the first blow.
     bar: ui.Bar = ui.Bar {}
     has_bar: bool = false
-    active: bool = true
 }

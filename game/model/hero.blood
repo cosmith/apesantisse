@@ -1,60 +1,98 @@
+// One of the two heroes: strength, timers of what is going on, and the sprites that follow the hero.
 namespace model
-pub const HERO_BODY_H: f64 = 110.4
-pub const HIP_H: f64 = 64.8        // hauteur de son point (x, y) au-dessus de ses pieds
 
-// Ses animations : [planche B, première case, nombre, images par seconde, en boucle] (web/src/heroAnims.js).
+pub const HERO_BODY_W: f64 = 57.6
+pub const HERO_BODY_H: f64 = 110.4
+// How high the hero's point (x, y) is above the feet.
+pub const HIP_H: f64 = 64.8
+
+// A time long before the level started: "it never happened".
+pub const NEVER: f64 = -9999.0
+
+// What the hero's picture shows. The frames of each pose are in systems/hero_poses.blood.
 @derive(Copy, Eq) pub enum Pose { Run, Jump, Axe, Fly, Idle, Hurt, Drink, Bow, Wand, Lever, KnockedOut, Carry, CarryRun, Hammer }
 
+// The fields named `*_until` and `*_at` are times, in milliseconds.
 @derive(Copy) pub struct Hero {
     id: events.Handle = events.Handle {}
     body: Body = Body {}
-    x: f64 = 0.0                 // son point à l'écran ; il suit le corps à la fin de chaque image
+    // The hero's point on the screen: it joins the body at the end of each frame.
+    x: f64 = 0.0
     y: f64 = 0.0
     hp: f64 = 0.0
+
+    // Strength, worked out from the saved game.
     max_hp: f64 = 0.0
     damage: f64 = 0.0
     reach: f64 = 0.0
     armor: f64 = 0.0
     speed: f64 = 0.0
     jump_speed: f64 = 0.0
-    ranged_weapon: i32 = -1               // son arme à distance
+    // The rank of the item, or -1.
+    ranged_weapon: i32 = -1
+
+    // Walking. `push` is the direction asked for: on ice, a hero slides without pushing.
     facing: f64 = 1.0
-    invincible_until: f64 = 0.0        // jusqu'à quand
-    knocked_out_until: f64 = 0.0
-    knockback_until: f64 = 0.0
-    flying_until: f64 = 0.0
-    launched_until: f64 = 0.0              // lancé par un tremplin
-    last_swing: f64 = -9999.0
-    last_shot: f64 = -9999.0
-    last_plank: f64 = -9999.0
-    safe_x: f64 = 0.0             // dernier endroit sûr
-    safe_y: f64 = 0.0
-    unsafe_until: f64 = 0.0           // debout sur quelque chose qui peut partir, jusqu'à quand
-    last_rescue: f64 = -99999.0
-    on_partner: bool = false            // debout sur la tête de l'autre
-    air_jumps: i32 = 0
-    pose_until: f64 = 0.0
-    tilt: f64 = 0.0
-    landed_at: f64 = -1.0          // quand il a touché le sol (-1 : il est en l'air)
-    on_mover_until: f64 = 0.0            // posé sur un rocher qui bouge ou un bateau
+    push: f64 = 0.0
     last_direction: f64 = 1.0
-    push: f64 = 0.0            // la direction demandée (sur la glace, il glisse encore sans pousser)
-    waits_until: f64 = 0.0            // reposé par Plume : il attend un peu avant de repartir
+    // Lowered for one frame by something heavy to carry.
+    slowdown: f64 = 1.0
+    // Put back by Plume: waits a little before walking again.
+    waits_until: f64 = 0.0
+    previous_x: f64 = 0.0
+
+    // Jumping and landing.
+    jump_pressed_at: f64 = NEVER
+    // The last time on the ground, forgotten as soon as it has been used to jump.
+    grounded_at: f64 = NEVER
     air_since: f64 = 0.0
     fall_speed: f64 = 0.0
-    jump_pressed_at: f64 = -9999.0
-    axe_pressed_at: f64 = -9999.0
-    grounded_at: f64 = -9999.0
-    slowdown: f64 = 1.0            // il porte quelque chose de lourd
+    air_jumps: i32 = 0
+    // Thrown up by a springboard, a geyser or a mushroom.
+    launched_until: f64 = 0.0
+    flying_until: f64 = 0.0
+    // Standing on a rock that moves or on a boat.
+    on_mover_until: f64 = 0.0
+    // Standing on the other hero's head.
+    on_partner: bool = false
+
+    // Fighting.
+    axe_pressed_at: f64 = NEVER
+    last_swing: f64 = NEVER
+    last_shot: f64 = NEVER
+    last_plank: f64 = NEVER
+    invincible_until: f64 = 0.0
+    knockback_until: f64 = 0.0
+    knocked_out_until: f64 = 0.0
+
+    // The last safe place, where Plume brings the hero back.
+    safe_x: f64 = 0.0
+    safe_y: f64 = 0.0
+    // Standing on something that may go away.
+    unsafe_until: f64 = 0.0
+    last_rescue: f64 = NEVER
+
+    // Working and carrying.
+    // The rank of the build site, or -1.
+    working_on: i32 = -1
     carries_partner_until: f64 = 0.0
     carries_log_until: f64 = 0.0
-    log_h: f64 = 0.0           // l'épaisseur du tronc qu'il porte
-    previous_x: f64 = 0.0
-    working_on: i32 = -1              // le chantier auquel il travaille
-    once_pose: i32 = -1           // le dernier geste joué une seule fois, et quand il a commencé
+    log_h: f64 = 0.0
+
+    // The picture.
+    tilt: f64 = 0.0
+    // A short gesture hides the others until then.
+    pose_until: f64 = 0.0
+    // The last gesture played only once (the key of its animation), and when it started.
+    once_pose: i32 = -1
     once_at: f64 = 0.0
+    // -1 in the air.
+    landed_at: f64 = -1.0
+
+    // What floats above the head.
     name_plate: events.Handle = events.Handle {}
     name_plate_w: f64 = 0.0
+    // How far it is lifted, to leave room for what is under it.
     name_plate_y: f64 = 0.0
     badge: events.Handle = events.Handle {}
     stars: [events.Handle; 3] = [events.Handle {}, events.Handle {}, events.Handle {}]

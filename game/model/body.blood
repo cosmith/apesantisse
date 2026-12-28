@@ -1,133 +1,127 @@
-// Les corps et les collisions, comme la physique « arcade » de Phaser : des rectangles, un pas de 1/60 s.
+// Bodies and how they bump into the ground: plain rectangles, moved in steps of 1/60 s.
 namespace model
 
 pub const DT: f64 = 1.0 / 60.0
+// How deep a body may be in the ground, on top of what both moved, and still be pushed out.
+priv const PUSH_MARGIN: f64 = 4.0
 
-// x, y : son coin en haut à gauche. dx, dy : de son coin au point (x, y) de l'objet qu'il porte.
+// (x, y) is its top left corner. The offset goes from this corner to the point of what it carries: a hero, a monster…
 @derive(Copy) pub struct Body {
     x: f64 = 0.0
     y: f64 = 0.0
     w: f64 = 0.0
     h: f64 = 0.0
-    previous_x: f64 = 0.0          // où il était à l'image d'avant
+    // Where it was one frame ago.
+    previous_x: f64 = 0.0
     previous_y: f64 = 0.0
     vx: f64 = 0.0
     vy: f64 = 0.0
     offset_x: f64 = 0.0
     offset_y: f64 = 0.0
     has_weight: bool = true
+    // How fast it can fall or rise.
     max_speed: f64 = 10000.0
-    grounded: bool = false     // posé sur un sol fixe
-    carried: bool = false    // posé sur quelque chose qui bouge
-}
-pub fn Body.bottom(c: Body) -> f64 { c.y + c.h }
-pub fn Body.right(c: Body) -> f64 { c.x + c.w }
-pub fn Body.rect(c: Body) -> core.Rect { core.Rect { x: c.x, y: c.y, w: c.w, h: c.h } }
-// Le point (x, y) de l'objet.
-pub fn Body.center_x(c: Body) -> f64 { c.x + c.offset_x }
-pub fn Body.center_y(c: Body) -> f64 { c.y + c.offset_y }
-pub fn Body.move_to(mut c: Body, x: f64, y: f64) {
-    c.x = x - c.offset_x
-    c.y = y - c.offset_y
-    c.previous_x = c.x
-    c.previous_y = c.y
-    c.vx = 0.0
-    c.vy = 0.0
-}
-pub fn Body.integrate(mut c: Body, gravity: f64) {
-    c.previous_x = c.x
-    c.previous_y = c.y
-    c.grounded = false
-    c.carried = false
-    if c.has_weight { c.vy += gravity * DT }
-    c.vy = core.clamp(c.vy, -c.max_speed, c.max_speed)
-    c.x += c.vx * DT
-    c.y += c.vy * DT
+    // Standing on a ground that never moves.
+    grounded: bool = false
+    // Standing on a mover.
+    carried: bool = false
 }
 
-// Ce sur quoi on marche. plein : on ne passe pas à travers ; sinon, on passe par dessous et on se pose dessus.
-@derive(Copy) pub struct Ground {
-    rect: core.Rect = core.Rect {}
-    active: bool = true
-    solid: bool = false
-    is_plank: bool = false
-    sprite: events.Handle = events.Handle {}
-    number: u64 = 0
-}
-// Un sol qui bouge : rocher, bateau, bastingage.
-@derive(Copy) pub struct Mover {
-    rect: core.Rect = core.Rect {}
-    previous_x: f64 = 0.0
-    previous_y: f64 = 0.0
-    vx: f64 = 0.0
-    vy: f64 = 0.0
-    active: bool = true
-    solid: bool = false
-    patrols: bool = false     // un rocher qui va et vient tout seul
-    sprite: events.Handle = events.Handle {}
-    sprite_dx: f64 = 0.0            // de son coin à son image
-    sprite_dy: f64 = 0.0
-    start_x: f64 = 0.0            // d'où il part, et jusqu'où il va
-    start_y: f64 = 0.0
-    travel_x: f64 = 0.0
-    travel_y: f64 = 0.0
-    ms: f64 = 1.0
-}
-pub fn body_overlaps(c: Body, r: core.Rect) -> bool { !(c.x + c.w <= r.x || c.y + c.h <= r.y || c.x >= r.x + r.w || c.y >= r.y + r.h) }
+pub fn Body.bottom(body: Body) -> f64 { body.y + body.h }
+pub fn Body.right(body: Body) -> f64 { body.x + body.w }
+pub fn Body.rect(body: Body) -> core.Rect { core.Rect { x: body.x, y: body.y, w: body.w, h: body.h } }
+// The point of what it carries. It is not always the middle of the body.
+pub fn Body.center_x(body: Body) -> f64 { body.x + body.offset_x }
+pub fn Body.center_y(body: Body) -> f64 { body.y + body.offset_y }
 
-// Repousse le corps hors d'un sol qui a bougé de (bdx, bdy) et va à la vitesse (bvx, bvy). Dit s'il est posé dessus.
-pub fn Body.push_out(mut c: Body, r: core.Rect, solid: bool, mover_dx: f64, mover_dy: f64, mover_vx: f64, mover_vy: f64) -> bool {
-    if !body_overlaps(c, r) { return false }
-    let on = false
-    let d = c.y - c.previous_y
-    let margin = d.abs() + mover_dy.abs() + 4.0
-    if d > mover_dy {
-        let o = c.y + c.h - r.y
-        if o <= margin {
-            on = true
-            c.y -= o
-            c.vy = mover_vy
-            c.x += mover_dx
+// Puts the point of what it carries in (x, y), and stops it.
+pub fn Body.move_to(mut body: Body, x: f64, y: f64) {
+    body.x = x - body.offset_x
+    body.y = y - body.offset_y
+    body.previous_x = body.x
+    body.previous_y = body.y
+    body.vx = 0.0
+    body.vy = 0.0
+}
+
+// Moves it by one frame.
+pub fn Body.integrate(mut body: Body, gravity: f64) {
+    body.previous_x = body.x
+    body.previous_y = body.y
+    body.grounded = false
+    body.carried = false
+    if body.has_weight { body.vy += gravity * DT }
+    body.vy = core.clamp(body.vy, -body.max_speed, body.max_speed)
+    body.x += body.vx * DT
+    body.y += body.vy * DT
+}
+
+// Unlike core.overlaps, two shapes that only touch do not overlap.
+pub fn body_overlaps(body: Body, r: core.Rect) -> bool {
+    !(body.x + body.w <= r.x || body.y + body.h <= r.y || body.x >= r.x + r.w || body.y >= r.y + r.h)
+}
+
+// Pushes the body out of a ground that has just moved by (mover_dx, mover_dy), at the speed (mover_vx, mover_vy).
+// Says whether the body stands on it.
+pub fn Body.push_out(mut body: Body, r: core.Rect, solid: bool, mover_dx: f64, mover_dy: f64, mover_vx: f64, mover_vy: f64) -> bool {
+    if !body_overlaps(body, r) { return false }
+    let stands_on = body.push_out_vertically(r, solid, mover_dx, mover_dy, mover_vy)
+    if solid && body_overlaps(body, r) { body.push_out_sideways(r, mover_dx, mover_vx) }
+    stands_on
+}
+
+priv fn Body.push_out_vertically(mut body: Body, r: core.Rect, solid: bool, mover_dx: f64, mover_dy: f64, mover_vy: f64) -> bool {
+    let dy = body.y - body.previous_y
+    let deepest = dy.abs() + mover_dy.abs() + PUSH_MARGIN
+    if dy > mover_dy {
+        let depth = body.y + body.h - r.y
+        if depth <= deepest {
+            body.y -= depth
+            body.vy = mover_vy
+            body.x += mover_dx
+            return true
         }
-    } else if d < mover_dy && solid {
-        let o = r.y + r.h - c.y
-        if o <= margin {
-            c.y += o
-            c.vy = mover_vy
+    } else if dy < mover_dy && solid {
+        let depth = r.y + r.h - body.y
+        if depth <= deepest {
+            body.y += depth
+            body.vy = mover_vy
         }
     }
-    if !solid || !body_overlaps(c, r) { return on }
-    let e = c.x - c.previous_x
-    let width = e.abs() + mover_dx.abs() + 4.0
-    if e > mover_dx {
-        let o = c.x + c.w - r.x
-        if o <= width {
-            c.x -= o
-            c.vx = mover_vx
-        }
-    } else if e < mover_dx {
-        let o = r.x + r.w - c.x
-        if o <= width {
-            c.x += o
-            c.vx = mover_vx
-        }
-    }
-    on
+    false
 }
 
-test "un corps se pose sur un nuage et saute à travers par dessous" {
-    let ground = core.Rect { x: 0.0, y: 500.0, w: 300.0, h: 30.0 }
-    let c = Body { x: 100.0, y: 300.0, w: 50.0, h: 100.0 }
+priv fn Body.push_out_sideways(mut body: Body, r: core.Rect, mover_dx: f64, mover_vx: f64) {
+    let dx = body.x - body.previous_x
+    let deepest = dx.abs() + mover_dx.abs() + PUSH_MARGIN
+    if dx > mover_dx {
+        let depth = body.x + body.w - r.x
+        if depth <= deepest {
+            body.x -= depth
+            body.vx = mover_vx
+        }
+    } else if dx < mover_dx {
+        let depth = r.x + r.w - body.x
+        if depth <= deepest {
+            body.x += depth
+            body.vx = mover_vx
+        }
+    }
+}
+
+test "a body lands on a cloud and jumps through it from below" {
+    let cloud = core.Rect { x: 0.0, y: 500.0, w: 300.0, h: 30.0 }
+    let body = Body { x: 100.0, y: 300.0, w: 50.0, h: 100.0 }
     for _ in 0..60 {
-        c.integrate(content.GRAVITY)
-        if c.push_out(ground, false, 0.0, 0.0, 0.0, 0.0) { c.grounded = true }
+        body.integrate(content.GRAVITY)
+        if body.push_out(cloud, false, 0.0, 0.0, 0.0, 0.0) { body.grounded = true }
     }
-    assert c.grounded && c.bottom() == 500.0
-    c.y = 520.0
-    c.vy = -1400.0
+    assert body.grounded && body.bottom() == 500.0
+    body.y = 520.0
+    body.vy = -1400.0
     for _ in 0..12 {
-        c.integrate(content.GRAVITY)
-        let _ = c.push_out(ground, false, 0.0, 0.0, 0.0, 0.0)
+        body.integrate(content.GRAVITY)
+        let _ = body.push_out(cloud, false, 0.0, 0.0, 0.0, 0.0)
     }
-    assert c.bottom() < 500.0
+    assert body.bottom() < 500.0
 }

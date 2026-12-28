@@ -1,0 +1,34 @@
+// What the heroes and the monsters walk on.
+namespace model
+
+// A ground that never moves. You cannot go through a solid one; otherwise you jump up through it and land on it.
+@derive(Copy) pub struct Ground {
+    rect: core.Rect = core.Rect {}
+    active: bool = true
+    solid: bool = false
+    is_plank: bool = false
+    sprite: events.Handle = events.Handle {}
+}
+
+// A ground that moves: a rock, a boat, the rail of a boat.
+@derive(Copy) pub struct Mover {
+    rect: core.Rect = core.Rect {}
+    previous_x: f64 = 0.0
+    previous_y: f64 = 0.0
+    vx: f64 = 0.0
+    vy: f64 = 0.0
+    active: bool = true
+    solid: bool = false
+    sprite: events.Handle = events.Handle {}
+    // From its corner to the point of its sprite.
+    sprite_dx: f64 = 0.0
+    sprite_dy: f64 = 0.0
+
+    // A rock that goes back and forth by itself: where it starts, how far it goes, and how long it takes.
+    patrols: bool = false
+    start_x: f64 = 0.0
+    start_y: f64 = 0.0
+    travel_x: f64 = 0.0
+    travel_y: f64 = 0.0
+    ms: f64 = 1.0
+}
