@@ -36,7 +36,7 @@ fn model.Level.draw_hud(level: model.Level, stage: engine.Stage, mut canvas: eng
     let flight_left = core.max2(level.heroes[0].flying_until, level.heroes[1].flying_until) - stage.now
     if flight_left > 0.0 { draw_flight_gauge(stage, mut canvas, flight_left, flight_left / level.flight_ms) }
     // right under the top band, so that it does not hide the boss; lower only while the flight gauge is there
-    if level.fight_started && level.boss.state != .Dead { level.draw_boss_panel(stage, mut canvas, catalog, if flight_left > 0.0 { 262.0 } else { 184.0 }) }
+    if level.boss.is_awake() { level.draw_boss_panel(stage, mut canvas, catalog, if flight_left > 0.0 { 262.0 } else { 184.0 }) }
 }
 // Where a picture or words of the HUD go. They stay there when the camera moves.
 priv fn hud_place(x: f64, y: f64, depth: f64) -> engine.Sprite { engine.Sprite { x, y, depth, pinned: true } }
@@ -108,7 +108,7 @@ priv fn draw_flight_gauge(stage: engine.Stage, mut canvas: engine.Canvas, ms_lef
     canvas.draw_bar(stage, core.Rect { x: engine.CENTER_X - 190.0, y: 190.0, w: 380.0, h: 18.0 }, ui.BarLook { clay, depth: HUD_BAR_DEPTH, has_groove: true }, share)
 }
 priv fn model.Level.draw_boss_panel(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas, catalog: content.Catalog, y: f64) {
-    let is_stunned = level.boss.state == .Stunned
+    let is_stunned = level.boss.state is .Stunned { .. }
     canvas.draw(hud_picture(stage.clay_model("hud_boss"), engine.CENTER_X, y, 1.0, HUD_DEPTH))
     canvas.write(hud_place(engine.CENTER_X, y - 21.0, HUD_FRONT_DEPTH), core.capitalized(level.boss_name(catalog)), ui.label_style(26.0, if is_stunned { content.PINK } else { content.WHITE }))
     canvas.draw_bar(stage, core.Rect { x: engine.CENTER_X - 360.0, y: y + 4.0, w: 720.0, h: 26.0 }, ui.BarLook { clay: if is_stunned { "vie_rose" } else { "vie_ambre" }, depth: HUD_BAR_DEPTH }, level.boss.hp / level.boss.max_hp)

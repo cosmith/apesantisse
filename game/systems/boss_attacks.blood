@@ -1,46 +1,63 @@
-// The attacks of a boss. Each one is shown on the ground before it strikes.
+// The attacks of a boss: lightning, a rain of fireballs, and waves. Each one is shown on the ground before it strikes.
 namespace systems
 
-priv const WARNING_YELLOW: u32 = 0xfff27a
-priv const BOSS_DAMAGE: f64 = 5.0
-priv const ATTACK_DEPTH: f64 = 26.0
-// The marks on the ground, behind the heroes.
-priv const MARK_DEPTH: f64 = 9.0
-priv const LIGHTNING_WARNING_MS: f64 = 1200.0
-priv const WAVE_WARNING_MS: f64 = 700.0
-priv const FIREBALL_COUNT: u64 = 5
-// Pixels per millisecond.
-priv const WAVE_SPEED: f64 = 0.55
-// The size of the picture of a column of light.
-priv const COLUMN_W: f64 = 128.0
-priv const COLUMN_H: f64 = 256.0
+const BOSS_DAMAGE: f64 = 5.0
+const LIGHTNING_WARNING_MS: f64 = 1200.0
+const BOLT_MS: f64 = 410.0
+const RAIN_WARNING_MS: f64 = 900.0
+const FIREBALL_COUNT: i32 = 5
+const FIREBALL_INTERVAL_MS: f64 = 120.0
+const FIREBALL_FALLS_MS: f64 = 430.0
+const WAVE_WARNING_MS: f64 = 700.0
+const WAVE_SPEED: f64 = 0.55             // pixels per millisecond
+const WAVE_DUST_MS: f64 = 90.0
 
-pub fn model.Level.launch_attack(mut level: model.Level, mut stage: engine.Stage, attack: content.BossAttack) {
+fn model.Level.announce_attack(mut level: model.Level, mut stage: engine.Stage, attack: content.BossAttack) {
     stage.play_sound(.Warning)
     match attack {
-        .Lightning => level.prepare_lightning(mut stage)
-        .Rain => level.prepare_rain(mut stage)
-        .Wave => level.prepare_waves(mut stage)
+        .Lightning => {
+            // where one of the heroes stands
+            let x = level.heroes[if stage.random() < 0.5 { 0 } else { 1 }].x
+            level.lightnings.push(model.Lightning { x, state: .Announced { since: stage.now } })
+        }
+        .Rain => level.announce_rain(mut stage)
+        .Wave => {
+            if !level.boss.has_shown_waves { level.lessons.jump_reminder_until = stage.now + 1800.0 }
+            level.boss.has_shown_waves = true
+            level.wave_warning = .Some(model.WaveWarning { x: level.boss.x, since: stage.now })
+        }
     }
 }
-
-// ---------- lightning, where one of the heroes stands
-
-priv fn model.Level.prepare_lightning(level: model.Level, mut stage: engine.Stage) {
-    let x = level.heroes[if stage.random() < 0.5 { 0 } else { 1 }].x
-    let ground_y = level.plan.arena.ground_y
-    stage.spawn_ground_warning(x, ground_y, 170.0, LIGHTNING_WARNING_MS)
-    stage.spawn_column_warning(x, ground_y, 170.0, LIGHTNING_WARNING_MS)
-    stage.after(LIGHTNING_WARNING_MS, .Lightning(x))
+// The order matters: each one draws random numbers.
+fn model.Level.update_boss_attacks(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
+    if level.is_finished() {
+        // the crystal is taken: what was only announced does not come
+        level.lightnings.retain { bolt => !(bolt.state is .Announced { .. }) }
+        level.fireballs.retain { ball => !(ball.state is .Announced { .. }) }
+        level.wave_warning = .None
+    }
+    level.update_lightnings(mut stage, profile)
+    level.update_waves(mut stage, profile)
+    level.update_fireballs(mut stage, profile)
 }
 
-pub fn model.Level.strike_lightning(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog, x: f64) {
-    if level.is_finished() { return }
+// ---------- lightning
+
+priv fn model.Level.update_lightnings(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
+    let now = stage.now
+    for i in 0..level.lightnings.len() {
+        if level.lightnings[i].state is .Announced { since } && now >= since + LIGHTNING_WARNING_MS {
+            level.lightnings[i].state = .Striking { since: now, from_x: level.boss.x, from_y: level.boss.y + 80.0 }
+            level.strike(mut stage, profile, level.lightnings[i].x)
+        }
+    }
+    level.lightnings.retain { bolt => !(bolt.state is .Striking { since, .. } && now >= since + BOLT_MS) }
+}
+priv fn model.Level.strike(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, x: f64) {
     let ground_y = level.plan.arena.ground_y
-    let color = level.boss_color(catalog)
-    level.spawn_bolt(mut stage, color, x)
-    let column = stage.spawn(engine.Sprite { x, y: ground_y, tint: color, scale_x: 240.0 / COLUMN_W, scale_y: column_scale_y(ground_y), alpha: 0.8, depth: 25.0, ..column_sprite() })
-    stage.tween(engine.Tween { target: column, alpha: 0.0, duration: 380.0, removes: true })
+    let color = level.boss.color
+    let light = engine.Sprite { tint: color, alpha: 0.8, depth: 25.0, ..light_column(x, ground_y, 240.0) }
+    stage.emit(engine.Particle { from: light, to: engine.Sprite { alpha: 0.0, ..light }, life: 380.0 })
     stage.play_effect(.Hit, x, ground_y - 40.0, 0.9)
     stage.burst_beads(x, ground_y - 20.0, color, 8)
     stage.shake(140.0, 0.006)
@@ -48,108 +65,136 @@ pub fn model.Level.strike_lightning(mut level: model.Level, mut stage: engine.St
     for i in 0..2u64 { if (level.heroes[i].x - x).abs() < 80.0 { level.hurt(mut stage, profile, i, BOSS_DAMAGE, x) } }
 }
 
-// A zigzag from the boss to the ground, which changes shape for a short while.
-priv fn model.Level.spawn_bolt(level: model.Level, mut stage: engine.Stage, color: u32, x: f64) {
-    let ground_y = level.plan.arena.ground_y
-    let from_x = level.boss.x
-    let from_y = level.boss.y + 80.0
-    let scale = core.hypotenuse(x - from_x, ground_y - from_y) / 640.0
-    let bolt = stage.spawn(engine.Sprite { x: (from_x + x) / 2.0, y: (from_y + ground_y) / 2.0, rotation: (from_x - x).atan2(ground_y - from_y), scale_x: scale, scale_y: scale, tint: color, depth: ATTACK_DEPTH, ..stage.clay_model("eclair_1") })
-    for count in 1..5i32 { stage.after(55.0 * count.to_f64(), .FlickerBolt { id: bolt, count }) }
-    stage.tween(engine.Tween { target: bolt, alpha: 0.0, delay: 210.0, duration: 200.0, removes: true })
-}
-
 // ---------- a rain of fireballs, on the heroes and elsewhere
 
-priv fn model.Level.prepare_rain(level: model.Level, mut stage: engine.Stage) {
+priv fn model.Level.announce_rain(mut level: model.Level, mut stage: engine.Stage) {
     let arena = level.plan.arena
-    let xs = [level.heroes[0].x, level.heroes[1].x, 0.0, 0.0, 0.0]
-    for i in 2..FIREBALL_COUNT { xs[i] = stage.random_between(arena.left + 150.0, arena.right - 150.0).floor() }
     for i in 0..FIREBALL_COUNT {
-        let y = level.arena_ground_y(xs[i])
-        let delay = 900.0 + i.to_f64() * 120.0
-        stage.spawn_ground_warning(xs[i], y, 130.0, delay)
-        stage.after(delay, .Fireball { x: xs[i], y })
+        let x = if i < 2 { level.heroes[i.to_u64()].x } else { stage.random_between(arena.left + 150.0, arena.right - 150.0).floor() }
+        let falls_at = stage.now + (RAIN_WARNING_MS + i.to_f64() * FIREBALL_INTERVAL_MS)
+        level.fireballs.push(model.Fireball { x, y: level.arena_ground_y(x), state: .Announced { since: stage.now, falls_at } })
     }
     stage.play_sound(.Lightning)
 }
-
-pub fn model.Level.drop_fireball(level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, x: f64, y: f64) {
-    if level.is_finished() { return }
-    let ball = stage.spawn(engine.Sprite { x, y: stage.camera.y - 60.0 - stage.input.overscan, tint: level.boss_color(catalog), depth: ATTACK_DEPTH, ..stage.clay_model("boule") })
-    stage.tween(engine.Tween { target: ball, scale_x: 0.94, duration: 90.0, yoyo: true, repeat: -1 })
-    stage.tween(engine.Tween { target: ball, y: y - 22.0, duration: 430.0, easing: .QuadIn, removes: true, on_end: .Burst { x, y } })
-}
-
-pub fn model.Level.burst_fireball(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog, x: f64, y: f64) {
-    let color = level.boss_color(catalog)
-    stage.play_sound(.Thud)
-    stage.burst_beads(x, y - 10.0, color, 8)
-    stage.play_effect(.Hit, x, y - 30.0, 0.7)
-    let ring = stage.spawn(engine.Sprite { x, y: y + 4.0, tint: color, scale_x: 0.4, scale_y: 0.4, depth: MARK_DEPTH, ..stage.clay_model("cible") })
-    stage.tween(engine.Tween { target: ring, scale: 1.3, alpha: 0.0, duration: 320.0, removes: true })
-    for i in 0..2u64 { if (level.heroes[i].x - x).abs() < 75.0 && (level.heroes[i].y - y).abs() < 160.0 { level.hurt(mut stage, profile, i, BOSS_DAMAGE, x) } }
-}
-
 // The top of the rock of the arena that is in x, or else the ground.
 priv fn model.Level.arena_ground_y(level: model.Level, x: f64) -> f64 {
     let arena = level.plan.arena
     for ground in level.plan.grounds { if ground.kind == .Rock && x >= ground.x && x <= ground.x + ground.w && ground.y < arena.ground_y && ground.x >= arena.left { return ground.y } }
     arena.ground_y
 }
+priv fn model.Level.update_fireballs(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
+    let now = stage.now
+    for i in 0..level.fireballs.len() {
+        match level.fireballs[i].state {
+            .Announced { falls_at, .. } if now >= falls_at => level.fireballs[i].state = .Falling { since: now, from_y: stage.camera.y - 60.0 - stage.input.overscan }
+            .Falling { since, .. } if now >= since + FIREBALL_FALLS_MS => level.burst_fireball(mut stage, profile, level.fireballs[i])
+            .Announced { .. } | .Falling { .. } => {}
+        }
+    }
+    level.fireballs.retain { ball => !(ball.state is .Falling { since, .. } && now >= since + FIREBALL_FALLS_MS) }
+}
+priv fn model.Level.burst_fireball(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, ball: model.Fireball) {
+    let model.Fireball { x, y, .. } = ball
+    stage.play_sound(.Thud)
+    stage.burst_beads(x, y - 10.0, level.boss.color, 8)
+    stage.play_effect(.Hit, x, y - 30.0, 0.7)
+    let ring = engine.Sprite { x, y: y + 4.0, tint: level.boss.color, scale_x: 0.4, scale_y: 0.4, depth: MARK_DEPTH, ..stage.clay_model("cible") }
+    stage.emit(engine.Particle { from: ring, to: engine.Sprite { scale_x: 1.3, scale_y: 1.3, alpha: 0.0, ..ring }, life: 320.0 })
+    for i in 0..2u64 { if (level.heroes[i].x - x).abs() < 75.0 && (level.heroes[i].y - y).abs() < 160.0 { level.hurt(mut stage, profile, i, BOSS_DAMAGE, x) } }
+}
 
 // ---------- two waves that roll on the ground, away from the boss
 
-priv fn model.Level.prepare_waves(mut level: model.Level, mut stage: engine.Stage) {
-    if !level.wave_seen {
-        level.wave_seen = true
-        level.lessons.jump_reminder_until = stage.now + 1800.0
+priv fn model.Level.update_waves(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
+    let now = stage.now
+    if level.wave_warning is .Some(warning) && now >= warning.since + WAVE_WARNING_MS {
+        level.wave_warning = .None
+        level.launch_waves(mut stage)
     }
-    stage.spawn_ground_warning(level.boss.x, level.plan.arena.ground_y, 260.0, WAVE_WARNING_MS)
-    stage.after(WAVE_WARNING_MS, .Waves)
+    for i in 0..level.waves.len() { level.roll_wave(mut stage, profile, i) }
+    level.waves.retain { wave => !wave.is_over(now) }
 }
-
-pub fn model.Level.launch_waves(level: model.Level, mut stage: engine.Stage, catalog: content.Catalog) {
-    if level.is_finished() { return }
-    let arena = level.plan.arena
+priv fn model.Level.launch_waves(mut level: model.Level, mut stage: engine.Stage) {
+    let from_x = level.boss.x
     for direction in [-1.0f64, 1.0] {
-        let wave = stage.spawn(engine.Sprite { x: level.boss.x, y: arena.ground_y + 14.0, origin_x: if direction > 0.0 { 0.74 } else { 0.26 }, origin_y: 1.0, flip_x: direction < 0.0, scale_x: 0.9, scale_y: 0.9, tint: level.boss_color(catalog), depth: ATTACK_DEPTH, ..stage.clay_model("vague") })
-        stage.tween(engine.Tween { target: wave, scale_y: 1.06, scale_x: 0.84, duration: 150.0, yoyo: true, repeat: -1, easing: .SinInOut })
-        let edge = if direction > 0.0 { arena.right } else { arena.left }
-        stage.tween(engine.Tween { target: wave, x: edge + direction * 60.0, duration: (edge - level.boss.x).abs() / WAVE_SPEED, on_step: .RollWave(direction), removes: true })
+        let edge = if direction > 0.0 { level.plan.arena.right } else { level.plan.arena.left }
+        level.waves.push(model.Wave { direction, from_x, to_x: edge + direction * 60.0, since: stage.now, duration: (edge - from_x).abs() / WAVE_SPEED })
     }
     stage.play_sound(.Lightning)
 }
-
-// Each frame of a wave: it hurts a hero who does not jump, and leaves dust behind.
-pub fn model.Level.roll_wave(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog, direction: f64) {
+// It hurts a hero who does not jump, and leaves dust behind.
+priv fn model.Level.roll_wave(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, wave_index: u64) {
+    let wave = level.waves[wave_index]
+    let direction = wave.direction
     let ground_y = level.plan.arena.ground_y
-    let x = stage.sprite(stage.tween_target).x
+    let x = wave.x(stage.now)
     for i in 0..2u64 { if (level.heroes[i].x - x).abs() < 60.0 && level.heroes[i].body.bottom() > ground_y - 60.0 { level.hurt(mut stage, profile, i, BOSS_DAMAGE, x - direction * 50.0) } }
-    let wave_index: u64 = if direction > 0.0 { 1 } else { 0 }
-    if stage.now - level.dust_at[wave_index] <= 90.0 { return }
-    level.dust_at[wave_index] = stage.now
+    if wave.dust_at is .Some(at) && stage.now - at <= WAVE_DUST_MS { return }
+    level.waves[wave_index].dust_at = .Some(stage.now)
     stage.play_effect(.Puff, x - direction * 70.0, ground_y - 22.0, 0.42)
     let y = ground_y - 30.0 - stage.random() * 120.0
-    let drop = stage.spawn(engine.Sprite { scale_x: 0.6, scale_y: 0.6, depth: 25.0, ..stage.bead(x - direction * 30.0, y, level.boss_color(catalog)) })
-    stage.tween(engine.Tween { target: drop, x: x - direction * 100.0, y: y - 30.0, alpha: 0.0, scale: 0.12, duration: 420.0, removes: true })
+    let drop = engine.Sprite { scale_x: 0.6, scale_y: 0.6, depth: 25.0, ..stage.bead(x - direction * 30.0, y, level.boss.color) }
+    stage.emit(engine.Particle { from: drop, to: engine.Sprite { x: x - direction * 100.0, y: y - 30.0, alpha: 0.0, scale_x: 0.12, scale_y: 0.12, ..drop }, life: 420.0 })
 }
 
-// ---------- warnings: they blink until the attack strikes
+// ---------- the picture
 
-priv fn engine.Stage.spawn_ground_warning(mut stage: engine.Stage, x: f64, y: f64, w: f64, ms: f64) {
+const WARNING_YELLOW: u32 = 0xfff27a
+const ATTACK_DEPTH: f64 = 26.0
+const MARK_DEPTH: f64 = 9.0              // the marks on the ground, behind the heroes
+const COLUMN_W: f64 = 128.0              // the size of the picture of a column of light
+const COLUMN_H: f64 = 256.0
+
+fn model.Level.draw_boss_attacks(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
+    let ground_y = level.plan.arena.ground_y
+    for bolt in level.lightnings {
+        match bolt.state {
+            .Announced { since } => {
+                let column = light_column(bolt.x, ground_y, 170.0)
+                canvas.draw(stage.ground_mark(bolt.x, ground_y, 170.0, since))
+                canvas.draw(engine.Sprite { tint: WARNING_YELLOW, alpha: 0.3 * warning_light(stage.now - since), depth: MARK_DEPTH, ..column })
+            }
+            .Striking { since, from_x, from_y } => canvas.draw(engine.Sprite { tint: level.boss.color, ..stage.bolt_picture((from_x, from_y), (bolt.x, ground_y), stage.now - since) })
+        }
+    }
+    for ball in level.fireballs {
+        match ball.state {
+            .Announced { since, .. } => canvas.draw(stage.ground_mark(ball.x, ball.y, 130.0, since))
+            .Falling { since, from_y } => {
+                let elapsed = stage.now - since
+                let y = core.lerp(from_y, ball.y - 22.0, engine.progress(elapsed, FIREBALL_FALLS_MS, .QuadIn))
+                canvas.draw(engine.Sprite { x: ball.x, y, scale_x: core.lerp(1.0, 0.94, engine.sway(elapsed, 90.0, .Linear)), tint: level.boss.color, depth: ATTACK_DEPTH, ..stage.clay_model("boule") })
+            }
+        }
+    }
+    if level.wave_warning is .Some(warning) { canvas.draw(stage.ground_mark(warning.x, ground_y, 260.0, warning.since)) }
+    for wave in level.waves {
+        let to_right = wave.direction > 0.0
+        let squash = engine.sway(stage.now - wave.since, 150.0, .SinInOut)
+        canvas.draw(engine.Sprite {
+            x: wave.x(stage.now), y: ground_y + 14.0, origin_x: if to_right { 0.74 } else { 0.26 }, origin_y: 1.0, flip_x: !to_right
+            scale_x: core.lerp(0.9, 0.84, squash), scale_y: core.lerp(0.9, 1.06, squash), tint: level.boss.color, depth: ATTACK_DEPTH, ..stage.clay_model("vague")
+        })
+    }
+}
+// Where an attack is about to strike. It blinks.
+priv fn engine.Stage.ground_mark(stage: engine.Stage, x: f64, y: f64, w: f64, since: f64) -> engine.Sprite {
     let scale = w * 1.25 / 220.0
-    let mark = stage.spawn(engine.Sprite { x, y: y + 4.0, tint: WARNING_YELLOW, scale_x: scale, scale_y: core.min2(1.0, scale), depth: MARK_DEPTH, ..stage.clay_model("cible") })
-    stage.tween(engine.Tween { target: mark, alpha: 0.45, duration: 190.0, yoyo: true, repeat: -1 })
-    stage.after(ms, .Remove(mark))
+    engine.Sprite { x, y: y + 4.0, tint: WARNING_YELLOW, scale_x: scale, scale_y: core.min2(1.0, scale), alpha: warning_light(stage.now - since), depth: MARK_DEPTH, ..stage.clay_model("cible") }
 }
-
-priv fn engine.Stage.spawn_column_warning(mut stage: engine.Stage, x: f64, y: f64, w: f64, ms: f64) {
-    let column = stage.spawn(engine.Sprite { x, y, tint: WARNING_YELLOW, scale_x: w / COLUMN_W, scale_y: column_scale_y(y), alpha: 0.3, depth: MARK_DEPTH, ..column_sprite() })
-    stage.tween(engine.Tween { target: column, alpha: 0.135, duration: 190.0, yoyo: true, repeat: -1 })
-    stage.after(ms, .Remove(column))
-}
-
-priv fn column_sprite() -> engine.Sprite { engine.Sprite { texture: engine.Texture { kind: .Column }, origin_y: 1.0, additive: true } }
+priv fn warning_light(elapsed: f64) -> f64 { core.lerp(1.0, 0.45, engine.sway(elapsed, 190.0, .Linear)) }
 // From the ground up to a little above the screen.
-priv fn column_scale_y(ground_y: f64) -> f64 { (ground_y + 40.0) / COLUMN_H }
+priv fn light_column(x: f64, ground_y: f64, w: f64) -> engine.Sprite {
+    engine.Sprite { texture: engine.Texture { kind: .Column }, x, y: ground_y, origin_y: 1.0, scale_x: w / COLUMN_W, scale_y: (ground_y + 40.0) / COLUMN_H, additive: true }
+}
+// A zigzag from the boss to the ground. It changes between two pictures, turns over every two changes, then fades away.
+priv fn engine.Stage.bolt_picture(stage: engine.Stage, from: (f64, f64), to: (f64, f64), elapsed: f64) -> engine.Sprite {
+    let (from_x, from_y) = from
+    let (x, y) = to
+    let change = core.min_i32((elapsed / 55.0).floor().to_i32(), 4)
+    let scale = core.hypotenuse(x - from_x, y - from_y) / 640.0
+    engine.Sprite {
+        x: (from_x + x) / 2.0, y: (from_y + y) / 2.0, rotation: (from_x - x).atan2(y - from_y), scale_x: scale, scale_y: scale, flip_x: change % 4 > 1
+        alpha: 1.0 - engine.progress(elapsed - 210.0, 200.0, .Linear), depth: ATTACK_DEPTH, ..stage.clay_model("eclair_${change % 2 + 1}")
+    }
+}

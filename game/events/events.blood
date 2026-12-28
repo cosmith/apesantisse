@@ -12,19 +12,9 @@ namespace events
 
     // ---------- sprites
     Remove(Handle)
-    EndFlash(Handle)
 
-    // ---------- a level. A u64 is a rank in one of the level's lists
-    Slash { index: u64, side: f64 }
+    // ---------- a level
     OpenStall
-
-    // ---------- the attacks of a boss
-    Lightning(f64)
-    FlickerBolt { id: Handle, count: i32 }
-    Fireball { x: f64, y: f64 }
-    Burst { x: f64, y: f64 }
-    Waves
-    RollWave(f64)
 
     // ---------- pausing, leaving and winning a level
     TogglePause

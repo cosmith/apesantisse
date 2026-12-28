@@ -141,14 +141,14 @@ test "two heroes beat the boss, who gives his crystal and a power" {
         game.level.heroes[i].teleport(beside_crystal(arena, i), arena.ground_y - 80.0, game.stage.now)
     }
     game.run_frames(30)
-    assert game.level.fight_started
+    assert game.level.has_fight_started()
 
     for _ in 0..20 {
-        if game.level.boss.state == .Dead { break }
+        if game.level.boss.state is .Dead { .. } { break }
         strike_both_crystals(mut game)
-        if game.level.boss.state == .Stunned { strike_stunned_boss(mut game) }
+        if game.level.boss.state is .Stunned { .. } { strike_stunned_boss(mut game) }
     }
-    assert game.level.boss.state == .Dead
+    assert game.level.boss.state is .Dead { .. }
 
     game.run_frames(200)
     game.level.heroes[0].teleport(game.level.boss.x, arena.ground_y - 80.0, game.stage.now)

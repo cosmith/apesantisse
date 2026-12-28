@@ -1,93 +1,82 @@
-// The monsters: how they appear, move, attack, take blows and die.
+// The monsters: how they appear, move, attack, take blows and leave.
 namespace systems
 
-priv const MONSTER_DEPTH: f64 = 15.0
-// The point of a plan is this high above the ground under a walker.
-priv const PLAN_POINT_H: f64 = 43.0
-// How much stronger they get with each world.
-priv const HP_GROWTH: f64 = 0.12
-
-// Rows of the animations of a monster.
-priv const MOVE_ROW: u64 = 0
-priv const ATTACK_ROW: u64 = 1
-priv const KNOCKED_OUT_ROW: u64 = 2
-
-priv const MONSTER_BAR_W: f64 = 84.0
-priv const MONSTER_BAR_H: f64 = 14.0
+const PLAN_POINT_H: f64 = 43.0           // the point of a plan is this high above the ground under a walker
+const HP_GROWTH: f64 = 0.12              // how much stronger they get with each world
 
 // A flyer comes down to the hero under it, so that the axe can reach it.
-priv const DIVE_REACH_X: f64 = 320.0
-priv const DIVE_REACH_Y: f64 = 330.0
-priv const DIVE_SLOWNESS_MS: f64 = 550.0
+const DIVE_REACH_X: f64 = 320.0
+const DIVE_REACH_Y: f64 = 330.0
+const DIVE_SLOWNESS_MS: f64 = 550.0
 
-priv const SIGHT_H: f64 = 170.0
-priv const ATTACK_REACH_X: f64 = 175.0
-priv const ATTACK_REACH_Y: f64 = 130.0
-priv const ATTACK_MIN_MS: f64 = 720.0
-priv const ATTACK_REST_MS: f64 = 1150.0
+const SIGHT_H: f64 = 170.0
+const ATTACK_REACH_X: f64 = 175.0
+const ATTACK_REACH_Y: f64 = 130.0
+const ATTACK_MIN_MS: f64 = 720.0
+const ATTACK_REST_MS: f64 = 1150.0
 // The parts of an attack: a step back, a pause, then the leap.
-priv const STEP_BACK_MS: f64 = 160.0
-priv const LEAP_START_MS: f64 = 350.0
-priv const LEAP_END_MS: f64 = 520.0
-priv const RECOIL_MS: f64 = 260.0
+const STEP_BACK_MS: f64 = 160.0
+const LEAP_START_MS: f64 = 350.0
+const LEAP_END_MS: f64 = 520.0
+const RECOIL_MS: f64 = 260.0
 
-// The hero a monster looks at.
-@derive(Copy) priv struct Target { distance: f64, x: f64, y: f64 }
+// A hero who is standing: monsters leave the others alone.
+@derive(Copy) struct Prey { x: f64, y: f64, flies: bool }
+// A blow that comes from `from_x`.
+@derive(Copy) struct Blow { damage: f64, from_x: f64, force: f64 }
 
-pub fn model.Level.spawn_monster(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, plan: model.MonsterPlan) -> u64 {
-    let creature_index = level.creature_index(plan.species)
-    let creature = content.CREATURES[creature_index]
+fn model.Level.spawn_monster(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, plan: model.MonsterPlan) -> model.Monster {
+    let creature = level.creature_index(plan.species)
+    let sheet = content.CREATURES[creature]
     let species: view content.Species = catalog.worlds[level.world.to_u64()].species[plan.species.to_u64()]
     let rank = level.rank.to_f64()
-    let monster = model.Monster { creature: creature_index, x: plan.x, y: plan.y, home_x: plan.x, range: plan.range, speed: species.speed, max_hp: core.round_half_up(species.hp * (1.0 + rank * HP_GROWTH)), damage: species.damage + (rank / 2.0).floor(), updated_at: stage.now }
-    monster.hp = monster.max_hp
-    monster.direction = if stage.random() < 0.5 { -1.0 } else { 1.0 }
-    monster.faces_left = monster.direction < 0.0
-    if !creature.flies { monster.y += PLAN_POINT_H - creature.body[3] / 2.0 * creature.scale }
-    monster.home_y = monster.y
-    monster.phase = stage.random() * 6.0
-    monster.id = stage.spawn_creature(creature_index, monster.x, monster.y, monster.faces_left, MONSTER_DEPTH)
-    monster.body = creature_body(creature_index, monster.faces_left, monster.x, monster.y, model.Body { has_weight: !creature.flies })
-    stage.play(monster.id, creature_animation(creature_index, MOVE_ROW))
-    // so that they do not all move in step
-    stage.sprites[stage.slot(monster.id)].animation.time = stage.random() * 1000.0
+    let max_hp = core.round_half_up(species.hp * (1.0 + rank * HP_GROWTH))
+    let direction = if stage.random() < 0.5 { -1.0 } else { 1.0 }
+    let faces_left = direction < 0.0
+    let y = if sheet.flies { plan.y } else { plan.y + (PLAN_POINT_H - sheet.body[3] / 2.0 * sheet.scale) }
+    let phase = stage.random() * 6.0
+    let monster = model.Monster {
+        creature, x: plan.x, y, home_x: plan.x, home_y: y, range: plan.range, direction, faces_left, phase
+        hp: max_hp, max_hp, damage: species.damage + (rank / 2.0).floor(), speed: species.speed
+        body: creature_body(creature, faces_left, plan.x, y, model.Body { has_weight: !sheet.flies })
+        state: .Roaming { since: stage.now - stage.random() * 1000.0 }      // so that they do not all move in step
+    }
     level.monsters.push(monster)
-    level.monsters.len() - 1
+    monster
 }
 
-pub fn model.Level.update_monster(mut level: model.Level, mut stage: engine.Stage, monster_index: u64) {
-    let monster = level.monsters[monster_index]
-    if !monster.active { return }
-    level.move_monster(stage, mut monster)
-    let target = level.nearest_target(stage, monster)
-    monster.start_or_end_attack(mut stage, target)
-    monster.turn(mut stage, target)
-    monster.leap(stage.now, target)
-    monster.update_bar(mut stage)
-    level.monsters[monster_index] = monster
+fn model.Level.update_monsters(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile) {
+    let preys = [Prey { x: level.heroes[i].x, y: level.heroes[i].y, flies: level.is_flying(stage, i) } for i in 0..2u64 if !level.is_knocked_out(stage, i)]
+    for monster in mut level.monsters { if monster.is_alive() { monster.update(stage.now, preys) } }
+    // one that fell under the world leaves without a sound
+    for i in 0..level.monsters.len() { if level.monsters[i].y > content.FALL_LIMIT + 200.0 { level.beat_monster(mut stage, mut profile, i, true) } }
+}
+priv fn model.Monster.update(mut monster: model.Monster, now: f64, preys: Vec<Prey>) {
+    let target = monster.nearest_target(preys)
+    monster.travel(now, preys)
+    monster.start_or_end_attack(now, target)
+    match monster.state {
+        .Attacking { since, leap_speed } => monster.leap(now, target, since, leap_speed)
+        .Roaming { .. } => monster.turn(now, target)
+        .Beaten { .. } => {}
+    }
 }
 
-// A blow that comes from `from_x`.
-pub fn model.Level.hit_monster(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, monster_index: u64, damage: f64, from_x: f64, force: f64) {
+fn model.Level.hit_monster(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, monster_index: u64, blow: Blow) {
     let monster = level.monsters[monster_index]
-    monster.hp -= damage
-    monster.recoil_until = stage.now + RECOIL_MS
-    monster.body.vx = (if monster.x < from_x { -1.0 } else { 1.0 }) * 380.0 * force
+    monster.hp -= blow.damage
+    monster.hit_at = .Some(stage.now)
+    monster.body.vx = (if monster.x < blow.from_x { -1.0 } else { 1.0 }) * 380.0 * blow.force
     monster.body.vy = if monster.flies() { -120.0 } else { -320.0 }
     level.monsters[monster_index] = monster
-    stage.flash_white(monster.id)
-    stage.float_text(monster.x, monster.y - 70.0, "-${damage.to_i32()}", content.XP_YELLOW, 26.0)
-    if monster.hp <= 0.0 { level.kill_monster(mut stage, mut profile, monster_index, false) }
+    stage.float_text(monster.x, monster.y - 70.0, "-${blow.damage.to_i32()}", content.XP_YELLOW, 26.0)
+    if monster.hp <= 0.0 { level.beat_monster(mut stage, mut profile, monster_index, false) }
 }
-
 // Silently: with no sound, no coins and no experience, when a monster falls or when its boss is beaten.
-pub fn model.Level.kill_monster(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, monster_index: u64, silently: bool) {
+fn model.Level.beat_monster(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, monster_index: u64, silently: bool) {
     let monster = level.monsters[monster_index]
-    if !monster.active { return }
-    level.monsters[monster_index].active = false
-    stage.spawn_knocked_out_monster(monster, silently)
-    stage.remove(monster.id)
-    if monster.has_bar { stage.remove_bar(monster.bar) }
+    if !monster.is_alive() { return }
+    level.monsters[monster_index].state = .Beaten { since: stage.now, silently }
     level.kills += 1
     profile.kills += 1
     if silently { return }
@@ -96,26 +85,18 @@ pub fn model.Level.kill_monster(mut level: model.Level, mut stage: engine.Stage,
     level.scatter_pickups(mut stage, .Coin, monster.x, monster.y, gold_for(monster.max_hp), 80.0)
     level.give_xp(mut stage, mut profile, monster.max_hp.to_i32(), monster.x, monster.y)
 }
-
 // How many coins a monster or a boss leaves.
-pub fn gold_for(max_hp: f64) -> i32 { (max_hp / 5.0).ceil().to_i32() }
+fn gold_for(max_hp: f64) -> i32 { (max_hp / 5.0).ceil().to_i32() }
 
 // ---------- moving
 
 priv fn model.Monster.flies(monster: model.Monster) -> bool { content.CREATURES[monster.creature].flies }
+// It still moves back from a blow.
+priv fn model.Monster.is_recoiling(monster: model.Monster, now: f64) -> bool { if monster.hit_at is .Some(at) { now < at + RECOIL_MS } else { false } }
 
-priv fn model.Level.move_monster(level: model.Level, stage: engine.Stage, mut monster: model.Monster) {
-    let dt = core.min2(100.0, stage.now - monster.updated_at)
-    monster.updated_at = stage.now
-    if stage.now < monster.recoil_until {
-        monster.slow_recoil()
-    } else if monster.flies() {
-        monster.fly(stage.now, dt, level.prey_y(stage, monster))
-    } else {
-        monster.patrol()
-    }
+priv fn model.Monster.travel(mut monster: model.Monster, now: f64, preys: Vec<Prey>) {
+    if monster.is_recoiling(now) { monster.slow_recoil() } else if monster.flies() { monster.fly(now, preys) } else { monster.patrol() }
 }
-
 priv fn model.Monster.slow_recoil(mut monster: model.Monster) {
     if monster.flies() {
         monster.body.vx *= 0.92
@@ -125,133 +106,134 @@ priv fn model.Monster.slow_recoil(mut monster: model.Monster) {
         monster.body.vx = 0.0
     }
 }
-
 priv fn model.Monster.patrol(mut monster: model.Monster) {
     if monster.x > monster.home_x + monster.range { monster.direction = -1.0 }
     if monster.x < monster.home_x - monster.range { monster.direction = 1.0 }
     monster.body.vx = monster.direction * monster.speed
 }
-
 // Swings around its home, and comes down when there is a hero under it.
-priv fn model.Monster.fly(mut monster: model.Monster, now: f64, dt: f64, prey_y: Option<f64>) {
-    let wanted_dive = if prey_y is .Some(y) { core.max2(0.0, y - 45.0 - monster.home_y) } else { 0.0 }
-    monster.dive += (wanted_dive - monster.dive) * (1.0 - (-dt / DIVE_SLOWNESS_MS).exp())
-    let bob = if prey_y is .Some(_) { 20.0 } else { 45.0 }
+priv fn model.Monster.fly(mut monster: model.Monster, now: f64, preys: Vec<Prey>) {
+    let prey_y: Option<f64> = .None
+    for prey in preys {
+        let is_under = (prey.x - monster.x).abs() < DIVE_REACH_X && prey.y > monster.y - 60.0 && prey.y - monster.home_y < DIVE_REACH_Y
+        if prey_y is .None && is_under && !prey.flies { prey_y = .Some(prey.y) }
+    }
+    let (wanted_dive, bob): (f64, f64) = if prey_y is .Some(y) { (core.max2(0.0, y - 45.0 - monster.home_y), 20.0) } else { (0.0, 45.0) }
+    monster.dive += (wanted_dive - monster.dive) * (1.0 - (-engine.FRAME_MS / DIVE_SLOWNESS_MS).exp())
     let target_x = monster.home_x + (now / 1000.0 * (monster.speed / 90.0) + monster.phase).sin() * monster.range
     let target_y = monster.home_y + monster.dive + (now / 380.0 + monster.phase).sin() * bob
     monster.body.vx = (target_x - monster.x) * 3.0
     monster.body.vy = (target_y - monster.y) * 3.0
 }
-
-// The height of the first hero that a flyer can come down to.
-priv fn model.Level.prey_y(level: model.Level, stage: engine.Stage, monster: model.Monster) -> Option<f64> {
-    for i in 0..2u64 {
-        let hero = level.heroes[i]
-        if level.is_knocked_out(stage, i) || level.is_flying(stage, i) { continue }
-        if (hero.x - monster.x).abs() < DIVE_REACH_X && hero.y > monster.y - 60.0 && hero.y - monster.home_y < DIVE_REACH_Y { return .Some(hero.y) }
+// Turns towards where it goes, or towards the hero it watches.
+priv fn model.Monster.turn(mut monster: model.Monster, now: f64, target: Option<Prey>) {
+    if monster.is_recoiling(now) { return }
+    if monster.flies() && target is .Some(hero) && (hero.x - monster.x).abs() < 450.0 {
+        monster.face(hero.x < monster.x)
+    } else if monster.body.vx.abs() > 5.0 {
+        monster.face(monster.body.vx < 0.0)
     }
-    .None
+}
+priv fn model.Monster.face(mut monster: model.Monster, to_left: bool) {
+    if to_left == monster.faces_left { return }
+    monster.faces_left = to_left
+    monster.body = creature_body(monster.creature, to_left, monster.x, monster.y, monster.body)
 }
 
 // ---------- attacking
 
-priv fn model.Level.nearest_target(level: model.Level, stage: engine.Stage, monster: model.Monster) -> Option<Target> {
-    let nearest: Option<Target> = .None
-    let nearest_distance: f64 = std.f64.INFINITY
-    for i in 0..2u64 {
-        let hero = level.heroes[i]
-        if level.is_knocked_out(stage, i) || (hero.y - monster.y).abs() >= SIGHT_H { continue }
-        let distance = (hero.x - monster.x).abs()
-        if distance < nearest_distance {
-            nearest_distance = distance
-            nearest = .Some(Target { distance, x: hero.x, y: hero.y })
-        }
+// The hero it looks at.
+priv fn model.Monster.nearest_target(monster: model.Monster, preys: Vec<Prey>) -> Option<Prey> {
+    let nearest: Option<Prey> = .None
+    let nearest_distance = std.f64.INFINITY
+    for prey in preys {
+        let distance = (prey.x - monster.x).abs()
+        if (prey.y - monster.y).abs() >= SIGHT_H || distance >= nearest_distance { continue }
+        nearest_distance = distance
+        nearest = .Some(prey)
     }
     nearest
 }
+priv fn model.Monster.attack_ms(monster: model.Monster) -> f64 { core.max2(creature_animation_ms(monster.creature, ATTACK_ROW), ATTACK_MIN_MS) }
 
-priv fn model.Monster.start_or_end_attack(mut monster: model.Monster, mut stage: engine.Stage, target: Option<Target>) {
-    let can_attack = stage.now > monster.next_attack && stage.now >= monster.recoil_until
-    if can_attack && target is .Some(hero) && hero.distance < ATTACK_REACH_X && (hero.y - monster.y).abs() < ATTACK_REACH_Y {
-        let animation = creature_animation(monster.creature, ATTACK_ROW)
-        let animation_ms = 1000.0 * animation.count.to_f64() / animation.fps
-        let attack_ms = core.max2(animation_ms, ATTACK_MIN_MS)
-        monster.attack_at = stage.now
-        monster.attack_until = stage.now + attack_ms
-        monster.next_attack = monster.attack_until + ATTACK_REST_MS
-        monster.leap_speed = 0.0
-        stage.play(monster.id, engine.Animation { speed: animation_ms / attack_ms, ..animation })
-    } else if stage.now >= monster.attack_until && stage.sprite(monster.id).animation.key != MOVE_ROW.to_i32() {
-        stage.play(monster.id, creature_animation(monster.creature, MOVE_ROW))
+// It faces the hero when the attack starts, and keeps this side until the end.
+priv fn model.Monster.start_or_end_attack(mut monster: model.Monster, now: f64, target: Option<Prey>) {
+    if monster.state is .Attacking { since, .. } {
+        if now >= since + monster.attack_ms() { monster.state = .Roaming { since: now } }
+        return
     }
+    let .Some(hero) = target else { return }
+    let is_in_reach = (hero.x - monster.x).abs() < ATTACK_REACH_X && (hero.y - monster.y).abs() < ATTACK_REACH_Y
+    if now <= monster.next_attack || monster.is_recoiling(now) || !is_in_reach { return }
+    monster.state = .Attacking { since: now, leap_speed: .None }
+    monster.next_attack = now + monster.attack_ms() + ATTACK_REST_MS
+    monster.face(hero.x < monster.x)
 }
-
-// Turns towards where it goes, or towards the hero it watches or attacks.
-priv fn model.Monster.turn(mut monster: model.Monster, mut stage: engine.Stage, target: Option<Target>) {
-    let to_left = if monster.body.vx.abs() > 5.0 { monster.body.vx < 0.0 } else { monster.faces_left }
-    if stage.now < monster.attack_until {
-        if monster.attack_side == 0.0 {
-            let attacks_left = if target is .Some(hero) { hero.x < monster.x } else { monster.faces_left }
-            monster.attack_side = if attacks_left { -1.0 } else { 1.0 }
-        }
-        to_left = monster.attack_side < 0.0
-    } else {
-        monster.attack_side = 0.0
-        if monster.flies() && target is .Some(hero) && hero.distance < 450.0 { to_left = hero.x < monster.x }
-    }
-    if stage.now < monster.recoil_until || to_left == monster.faces_left { return }
-    monster.faces_left = to_left
-    stage.face_creature(monster.id, monster.creature, to_left)
-    monster.body = creature_body(monster.creature, to_left, monster.x, monster.y, monster.body)
-}
-
 // During an attack: a step back, then a leap that goes as far as the hero.
-priv fn model.Monster.leap(mut monster: model.Monster, now: f64, target: Option<Target>) {
-    if now >= monster.attack_until || now < monster.recoil_until { return }
+priv fn model.Monster.leap(mut monster: model.Monster, now: f64, target: Option<Prey>, since: f64, leap_speed: Option<f64>) {
+    if monster.is_recoiling(now) { return }
     let flies = monster.flies()
-    let elapsed = now - monster.attack_at
-    let side = if monster.faces_left { -1.0 } else { 1.0 }
-    if elapsed >= LEAP_START_MS && monster.leap_speed == 0.0 {
-        let distance = if target is .Some(hero) { hero.distance } else { 100.0 }
-        let (slowest, fastest): (f64, f64) = if flies { (250.0, 1000.0) } else { (120.0, 520.0) }
-        monster.leap_speed = core.clamp((distance - 35.0) / (LEAP_END_MS - LEAP_START_MS) * 1000.0, slowest, fastest)
-    }
+    let elapsed = now - since
     let speed: f64 = 0.0
     if elapsed <= STEP_BACK_MS {
         speed = if flies { -170.0 } else { -70.0 }
-    } else if elapsed >= LEAP_START_MS && elapsed < LEAP_END_MS {
-        speed = monster.leap_speed
+    } else if elapsed >= LEAP_START_MS {
+        let chosen = leap_speed ?? monster.speed_to_reach(target)
+        monster.state = .Attacking { since, leap_speed: .Some(chosen) }
+        if elapsed < LEAP_END_MS { speed = chosen }
     }
+    let side = if monster.faces_left { -1.0 } else { 1.0 }
     // a walker must not leap off its ground
     if !flies && (monster.x + side * speed * 0.05 - monster.home_x).abs() > monster.range + 40.0 { speed = 0.0 }
     monster.body.vx = side * speed
 }
-
-// ---------- what we see
-
-priv fn model.Monster.update_bar(mut monster: model.Monster, mut stage: engine.Stage) {
-    if monster.hp >= monster.max_hp { return }
-    let creature = content.CREATURES[monster.creature]
-    let x = monster.x - MONSTER_BAR_W / 2.0
-    let y = monster.y + (creature.top - body_center_y(creature)) * creature.scale - 24.0
-    if !monster.has_bar {
-        monster.has_bar = true
-        monster.bar = stage.spawn_bar(core.Rect { x, y, w: MONSTER_BAR_W, h: MONSTER_BAR_H }, ui.BarLook { clay: "boudin_rouge", depth: 16.0, has_groove: true, pinned: false })
-    }
-    monster.bar.x = x
-    monster.bar.y = y
-    stage.set_bar(monster.bar, monster.hp / monster.max_hp, true)
+priv fn model.Monster.speed_to_reach(monster: model.Monster, target: Option<Prey>) -> f64 {
+    let distance = if target is .Some(hero) { (hero.x - monster.x).abs() } else { 100.0 }
+    let (slowest, fastest): (f64, f64) = if monster.flies() { (250.0, 1000.0) } else { (120.0, 520.0) }
+    core.clamp((distance - 35.0) / (LEAP_END_MS - LEAP_START_MS) * 1000.0, slowest, fastest)
 }
 
-// It rises slowly and fades away.
-priv fn engine.Stage.spawn_knocked_out_monster(mut stage: engine.Stage, monster: model.Monster, silently: bool) {
-    let scale = content.CREATURES[monster.creature].scale
-    let id = stage.spawn_creature(monster.creature, monster.x, monster.y, monster.faces_left, MONSTER_DEPTH)
-    stage.play(id, creature_animation(monster.creature, KNOCKED_OUT_ROW))
-    if !silently {
-        stage.flash_white(id)
-        stage.tween(engine.Tween { target: id, from_scale: scale * 1.25, scale, duration: 260.0, easing: .BackOut })
+// ---------- the picture
+
+const MONSTER_DEPTH: f64 = 15.0
+const MONSTER_BAR_W: f64 = 84.0
+const MONSTER_BAR_H: f64 = 14.0
+// Rows of the animations of a monster.
+const MOVE_ROW: u64 = 0
+const ATTACK_ROW: u64 = 1
+const BEATEN_ROW: u64 = 2
+const BEATEN_MS: f64 = 1500.0
+
+fn model.Level.draw_monsters(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
+    for monster in level.monsters { if !stage.is_far_off_screen(monster.x) { monster.draw(stage, mut canvas) } }
+}
+priv fn model.Monster.draw(monster: model.Monster, stage: engine.Stage, mut canvas: engine.Canvas) {
+    let now = stage.now
+    let standing = engine.Sprite { solid: is_flashing(monster.hit_at, now), ..creature_picture(monster.creature, monster.x, monster.y, monster.faces_left, MONSTER_DEPTH) }
+    match monster.state {
+        .Roaming { since } => canvas.draw(engine.Sprite { frame: creature_frame(monster.creature, MOVE_ROW, now - since), ..standing })
+        .Attacking { since, .. } => {
+            // the animation is stretched to last as long as the attack
+            let pace = creature_animation_ms(monster.creature, ATTACK_ROW) / monster.attack_ms()
+            canvas.draw(engine.Sprite { frame: creature_frame(monster.creature, ATTACK_ROW, (now - since) * pace), ..standing })
+        }
+        .Beaten { since, silently } => return canvas.draw(beaten_picture(standing, monster.creature, now - since, silently))
     }
-    stage.tween(engine.Tween { target: id, y: monster.y - 60.0, duration: 1500.0, easing: .SinOut })
-    stage.tween(engine.Tween { target: id, alpha: 0.0, delay: 1000.0, duration: 500.0, removes: true })
+    if monster.hp < monster.max_hp { monster.draw_life(stage, mut canvas) }
+}
+// It rises slowly and fades away.
+priv fn beaten_picture(standing: engine.Sprite, creature: u64, elapsed: f64, silently: bool) -> engine.Sprite {
+    let scale = standing.scale_x * (if silently { 1.0 } else { core.lerp(1.25, 1.0, engine.progress(elapsed, 260.0, .BackOut)) })
+    engine.Sprite {
+        y: standing.y - 60.0 * engine.progress(elapsed, BEATEN_MS, .SinOut), scale_x: scale, scale_y: scale
+        alpha: 1.0 - engine.progress(elapsed - 1000.0, BEATEN_MS - 1000.0, .Linear), frame: creature_frame(creature, BEATEN_ROW, elapsed)
+        ..standing
+    }
+}
+// Shown after the first blow.
+priv fn model.Monster.draw_life(monster: model.Monster, stage: engine.Stage, mut canvas: engine.Canvas) {
+    let creature = content.CREATURES[monster.creature]
+    let y = monster.y + (creature.top - body_center_y(creature)) * creature.scale - 24.0
+    let area = core.Rect { x: monster.x - MONSTER_BAR_W / 2.0, y, w: MONSTER_BAR_W, h: MONSTER_BAR_H }
+    canvas.draw_bar(stage, area, ui.BarLook { clay: "boudin_rouge", depth: 16.0, has_groove: true, pinned: false }, monster.hp / monster.max_hp)
 }

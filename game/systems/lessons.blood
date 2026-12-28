@@ -162,7 +162,7 @@ priv fn model.Level.help_if_stuck(mut level: model.Level, stage: engine.Stage, p
         level.lessons.farthest_x = rear_x
         level.lessons.progress_at = stage.now
     }
-    if level.fight_started || stage.now - level.lessons.progress_at < STUCK_MS { return }
+    if level.has_fight_started() || stage.now - level.lessons.progress_at < STUCK_MS { return }
     let .Some(k) = level.nearest_untold_hint() else { return }
     level.lessons.hints_told[k] = true
     level.say(stage, profile, level.plan.hints[k].text.clone(), 0.0)

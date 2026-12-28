@@ -9,6 +9,8 @@ pub fn model.Level.update_level(mut level: model.Level, mut stage: engine.Stage,
     level.update_victory(mut stage, profile)
     level.dialogue.update(stage.now)
 
+    level.update_boss_attacks(mut stage, profile)
+    level.update_slashes(mut stage)
     level.update_breakables(mut stage)
     level.update_revealed_grounds(stage.now)
     level.bring_flight_potions_back(mut stage)
@@ -20,11 +22,7 @@ pub fn model.Level.update_level(mut level: model.Level, mut stage: engine.Stage,
     if level.activity != .Playing { return level.sync_sprites(mut stage) }
 
     level.update_build_sites(mut stage, mut profile)
-    for i in 0..level.monsters.len() {
-        level.update_monster(mut stage, i)
-        // one that fell under the world leaves without a sound
-        if level.monsters[i].active && level.monsters[i].y > content.FALL_LIMIT + 200.0 { level.kill_monster(mut stage, mut profile, i, true) }
-    }
+    level.update_monsters(mut stage, mut profile)
     level.update_boss(mut stage, profile, catalog)
     level.update_pickups(mut stage, mut profile, catalog)
     level.update_shots(mut stage, mut profile, catalog)
@@ -52,8 +50,12 @@ pub fn model.Level.draw(level: model.Level, stage: engine.Stage, mut canvas: eng
     level.draw_crystals(stage, mut canvas)
     level.draw_planks(stage, mut canvas)
     level.draw_decor(stage, catalog, mut canvas)
+    level.draw_monsters(stage, mut canvas)
+    level.draw_boss(stage, mut canvas)
+    level.draw_boss_attacks(stage, mut canvas)
     level.draw_pickups(stage, mut canvas)
     level.draw_heroes(stage, mut canvas)
+    level.draw_shots(stage, mut canvas)
     level.draw_name_plates(stage, mut canvas)
     level.draw_lessons(stage, mut canvas)
     level.draw_hud(stage, mut canvas, profile, catalog)
@@ -80,15 +82,13 @@ priv fn model.Level.sync_sprites(mut level: model.Level, mut stage: engine.Stage
         hero.y = hero.body.center_y()
     }
     for monster in mut level.monsters {
-        if !monster.active { continue }
+        if !monster.is_alive() { continue }
         monster.x = monster.body.center_x()
         monster.y = monster.body.center_y()
-        stage.move_to(monster.id, monster.x, monster.y)
     }
-    if level.boss.state != .Dead {
+    if !(level.boss.state is .Dead { .. }) {
         level.boss.x = level.boss.body.center_x()
         level.boss.y = level.boss.body.center_y()
-        stage.move_to(level.boss.id, level.boss.x, level.boss.y)
     }
     level.hold_mast_logs(stage)
     level.update_name_plates(stage.now)

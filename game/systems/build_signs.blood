@@ -40,7 +40,7 @@ priv fn model.Level.is_near_sign(level: model.Level, stage: engine.Stage, site: 
 }
 priv fn model.BuildSite.is_affordable(site: model.BuildSite, profile: save.Profile) -> bool { profile.wood >= site.wood && profile.nails >= site.nails }
 priv fn model.Level.has_monster_in(level: model.Level, zone: core.Rect) -> bool {
-    for monster in level.monsters { if monster.active && core.overlaps(zone, monster.body.rect()) { return true } }
+    for monster in level.monsters { if monster.is_alive() && core.overlaps(zone, monster.body.rect()) { return true } }
     false
 }
 // Not enough wood or nails: the sign shakes, and the trees or crates that give them call the heroes.

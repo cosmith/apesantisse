@@ -1,19 +1,21 @@
-// An arrow, a star, a pebble or a boomerang on its way.
+// What the heroes send: arrows, stars, pebbles and boomerangs on their way, and the blade of the axe.
 namespace model
 
 pub struct Shot {
-    pub id: events.Handle
-    // Who shot it.
-    pub hero: u64
-    pub boomerang: bool
-    pub damage: f64
-    // It goes on after a hit.
-    pub pierces: bool
-    pub vx: f64
-    pub born_at: f64
-    pub lifetime: f64
-    // What it has already hit: each thing is hit only once.
-    pub hit_monsters: Vec<events.Handle> = []
-    pub hit_boss: bool = false
-    pub hit_crystals: Vec<u64> = []
+    projectile: content.Projectile
+    hero: u64                               // who shot it
+    x: f64
+    y: f64
+    angle: f64                              // in radians
+    vx: f64                                 // when it leaves; a boomerang then slows down
+    damage: f64
+    pierces: bool                           // it goes on after a hit
+    born_at: f64
+    // What it has already hit, by rank: each thing is hit only once.
+    hit_monsters: Vec<u64> = []
+    hit_boss: bool = false
+    hit_crystals: Vec<u64> = []
 }
+
+// The trail of the blade, which will appear beside the hero at the time `at`. `side` is -1 or 1.
+@derive(Copy) pub struct Slash { hero: u64, side: f64, at: f64 }

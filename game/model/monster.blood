@@ -1,42 +1,36 @@
 // A monster of a level. What its species looks like is in content/creatures.blood.
 namespace model
 
+// `since` is when it became so, on the game's clock. The picture is worked out from it.
+@derive(Copy) pub enum MonsterState {
+    Roaming { since: f64 }
+    // The speed of the leap is chosen when it leaps, from how far the hero is.
+    Attacking { since: f64, leap_speed: Option<f64> }
+    // It stays in the list, so that the rank of a monster always means the same one.
+    Beaten { since: f64, silently: bool }
+}
+
 @derive(Copy) pub struct Monster {
-    pub id: events.Handle = events.Handle {}
-    // Its rank in CREATURES.
-    pub creature: u64 = 0
-    pub body: Body = Body {}
-    pub x: f64 = 0.0
-    pub y: f64 = 0.0
-    pub hp: f64 = 0.0
-    pub max_hp: f64 = 0.0
-    pub damage: f64 = 0.0
-    pub speed: f64 = 0.0
-    pub active: bool = true
-    pub updated_at: f64 = 0.0
+    creature: u64                           // its rank in CREATURES
+    state: MonsterState
+    body: Body = Body {}
+    x: f64
+    y: f64
+    hp: f64
+    max_hp: f64
+    damage: f64
+    speed: f64
 
     // Where it lives, and how far it goes on each side.
-    pub home_x: f64 = 0.0
-    pub home_y: f64 = 0.0
-    pub range: f64 = 0.0
-    pub direction: f64 = 1.0
-    pub faces_left: bool = false
-    // Shifts its flight in time, so that two flyers do not move together.
-    pub phase: f64 = 0.0
-    // How far a flyer has come down towards a hero.
-    pub dive: f64 = 0.0
+    home_x: f64
+    home_y: f64
+    range: f64
+    direction: f64                          // which way it walks: -1 or 1
+    faces_left: bool
+    phase: f64                              // shifts its flight in time, so that two flyers do not move together
+    dive: f64 = 0.0                         // how far a flyer has come down towards a hero
 
-    // It still moves back from a blow until then.
-    pub recoil_until: f64 = 0.0
-    pub attack_at: f64 = 0.0
-    pub attack_until: f64 = 0.0
-    pub next_attack: f64 = 0.0
-    // The side it keeps during the whole attack: -1, 1, or 0 when it does not attack.
-    pub attack_side: f64 = 0.0
-    // 0 until it leaps.
-    pub leap_speed: f64 = 0.0
-
-    // Its life, shown after the first blow.
-    pub bar: ui.Bar = ui.Bar {}
-    pub has_bar: bool = false
+    hit_at: Option<f64> = .None             // the last blow it took
+    next_attack: f64 = 0.0                  // it rests until then
 }
+pub fn Monster.is_alive(monster: Monster) -> bool { !(monster.state is .Beaten { .. }) }

@@ -4,19 +4,19 @@ namespace systems
 const DANGER_LASTS_MS: f64 = 2500.0
 
 fn model.Level.update_danger_music(mut level: model.Level, mut stage: engine.Stage) {
-    let is_fighting = level.fight_started && level.boss.state != .Dead
+    let is_fighting = level.boss.is_awake()
     let danger = if is_fighting { level.boss_danger() } else { level.monster_danger(stage) }
     if level.danger_sent is .Some(sent) && sent == danger { return }
     level.danger_sent = .Some(danger)
     stage.commands.push(.SetDanger(danger))
 }
 priv fn model.Level.boss_danger(level: model.Level) -> f64 {
-    if level.boss.state == .Stunned { 1.0 } else if level.boss_parts_left() == 1.0 { 0.6 } else { 0.0 }
+    if level.boss.state is .Stunned { .. } { 1.0 } else if level.boss_parts_left() == 1.0 { 0.6 } else { 0.0 }
 }
 // It lasts a little after the monster is gone.
 priv fn model.Level.monster_danger(mut level: model.Level, stage: engine.Stage) -> f64 {
     for monster in level.monsters {
-        if !monster.active { continue }
+        if !monster.is_alive() { continue }
         for hero in level.heroes {
             if (hero.x - monster.x).abs() < 620.0 && (hero.y - monster.y).abs() < 420.0 { level.danger_until = stage.now + DANGER_LASTS_MS }
         }

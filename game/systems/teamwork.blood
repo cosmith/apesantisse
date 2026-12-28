@@ -120,6 +120,6 @@ priv fn model.Level.rescue(mut level: model.Level, mut stage: engine.Stage, i: u
 // After two falls in a row, the last safe place is not safe any more: the nearest large cloud replaces it.
 priv fn model.Level.renew_refuge(mut level: model.Level, now: f64, i: u64) {
     let refuge = level.heroes[i].refuge
-    let (x, y) = if model.time_since(refuge.used_at, now) < SECOND_FALL_MS { level.nearest_cloud(refuge.x, level.fight_started) } else { (refuge.x, refuge.y) }
+    let (x, y) = if model.time_since(refuge.used_at, now) < SECOND_FALL_MS { level.nearest_cloud(refuge.x, level.has_fight_started()) } else { (refuge.x, refuge.y) }
     level.heroes[i].refuge = model.Refuge { x, y, used_at: .Some(now) }
 }
