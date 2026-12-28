@@ -9,9 +9,9 @@ for d in app content core engine events levels model save screens systems ui; do
 rm -f "$W"/*/*_tests.blood
 cp .replay/replay.blood "$W/app/replay.blood"
 echo 'Package { name: "apesantisse", entry: "app.main", toolchain: "0.0.25" }' > "$W/package.blood"
-mkdir "$W/traces"; ln -s $R/bandes "$W/bandes"
 cd "$W"
 blood build app.main --release -o r 2>&1 | grep -v dbg_in_release | grep -v '^ok' || true
+mkdir traces; ln -s $R/bandes bandes
 ls bandes/ | sed 's/.txt//' | xargs -P 3 -n 1 ./r
 ok=1
 for f in $R/t1/*; do

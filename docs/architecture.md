@@ -34,4 +34,4 @@ Each layer is a folder of `game/` and a namespace of the same name. A layer may 
 ## Naming
 
 `snake_case` functions and fields, `UpperCamel` types, no abbreviations except `x`, `y`, `w`, `h`, `dt`, `hp`, `xp`. Say what a function does, not how. A comment explains why, never what.
-Vocabulary: `hero`, `monster`, `boss`, `world` (one of the ten), `level`, `platform` (cloud or rock you stand on), `bridge`, `plank`, `boat`, `springboard`, `campfire`, `build_site`, `pickup`, `crate`, `chest`, `lever`, `tree`, `stump`, `crystal`, `merchant`, `stall`, `Plume` (the guide cloud, a proper noun), `banner`, `title`, `clay` (the modelled UI look), `sheet` (sprite sheet), `sprite`, `tween`, `timer`, `depth`, `tint`.
+Vocabulary: `hero`, `monster`, `boss`, `world` (one of the ten), `level`, `ground` (cloud or rock you stand on), `bridge`, `plank`, `boat`, `springboard`, `campfire`, `build_site`, `pickup`, `crate`, `chest`, `lever`, `tree`, `stump`, `crystal`, `merchant`, `stall`, `Plume` (the guide cloud, a proper noun), `banner`, `title`, `clay` (the modelled UI look), `sheet` (sprite sheet), `sprite`, `tween`, `timer`, `depth`, `tint`.
