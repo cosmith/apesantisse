@@ -63,6 +63,7 @@ fn rang_geste(q: Geste) -> u64 {
     atterri: f64 = -1.0          // quand il a touché le sol (-1 : il est en l'air)
     mobile: f64 = 0.0            // posé sur un rocher qui bouge ou un bateau
     der_dir: f64 = 1.0
+    pousse: f64 = 0.0            // la direction demandée (sur la glace, il glisse encore sans pousser)
     attend: f64 = 0.0            // reposé par Plume : il attend un peu avant de repartir
     en_l_air: f64 = 0.0
     chute: f64 = 0.0
@@ -161,7 +162,10 @@ fn Jeu.joueur_vit(mut g: Jeu, i: u64) {
         if libre {
             // la dernière touche appuyée gagne si les deux directions sont tenues
             let dir = if t < g.n.j[i].attend { 0.0 } else if gauche && droite { g.n.j[i].der_dir } else if gauche { -1.0 } else if droite { 1.0 } else { 0.0 }
-            g.n.j[i].c.vx = dir * g.n.j[i].vitesse * g.n.j[i].freine
+            let vx = dir * g.n.j[i].vitesse * g.n.j[i].freine
+            // sur la glace, on prend de l'élan : on part et on freine lentement, mais on va plus vite
+            g.n.j[i].c.vx = if g.n.plan.glisse && !g.vole(i) { g.n.j[i].c.vx + (vx * GLISSE_VITE - g.n.j[i].c.vx) * (if sol { GLISSE_SOL } else { GLISSE_AIR }) } else { vx }
+            g.n.j[i].pousse = dir
             if dir != 0.0 { g.n.j[i].face = dir }
         }
         if g.vole(i) {
@@ -179,9 +183,11 @@ fn Jeu.joueur_vit(mut g: Jeu, i: u64) {
                 g.n.j[i].der_sol = -9999.0
                 g.n.j[i].c.vy = -g.n.j[i].saut
                 g.n.j[i].ami = false
+                g.sait_faire(i, 1)
                 g.son(.Saut)
             } else if vient_haut && g.n.j[i].sauts_en_l_air < 1 && g.p.peut("doubleSaut") {
                 g.n.j[i].sauts_en_l_air += 1
+                g.sait_faire(i, 2)
                 g.n.j[i].veut_saut = -9999.0
                 g.n.j[i].c.vy = -g.n.j[i].saut * 0.85
                 g.effet(.Pouf, g.n.j[i].x, g.n.j[i].y + 60.0, 0.4)
@@ -200,6 +206,7 @@ fn Jeu.joueur_vit(mut g: Jeu, i: u64) {
             g.n.j[i].veut_hache = -9999.0
             if !g.agit_au_panneau(i) {
                 g.n.j[i].dernier_coup = t
+                g.sait_faire(i, 3)
                 g.son(.Hache)
                 g.frappe(i)
             }
@@ -239,7 +246,7 @@ fn Jeu.allure(mut g: Jeu, i: u64) {
     let t = g.t
     let p = g.n.j[i]
     let o = g.ix(p.id)
-    let marche = p.c.vx.abs() > 10.0 && g.au_sol(i)
+    let marche = p.c.vx.abs() > 10.0 && g.au_sol(i) && (!g.n.plan.glisse || p.pousse != 0.0)
     let vise = if g.vole(i) { p.face * p.c.vy / VITESSE_VOL * 12.0 } else { 0.0 }
     let pench = p.pench + (vise - p.pench) * 0.14
     g.n.j[i].pench = pench

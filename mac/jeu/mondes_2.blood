@@ -1,0 +1,157 @@
+// Les cinq derniers mondes. Les nouveautés d'avant y reviennent, en plus dur et mélangées.
+namespace jeu
+
+// 6. La Glace : le sol glisse. On prend de l'élan, et on freine à temps.
+fn monde_glace(mut f: Fabrique) {
+    f.l.glisse = true
+    f.l.debut = "Brrr… Attention, ça glisse !"
+    let _ = f.sol(0.0, 820.0, 1700.0)
+    f.pieces(700.0, 740.0, 8)
+    f.arc(1690.0, 2250.0, 820.0, 170.0, 6)
+    let _ = f.sol(560.0, 820.0, 1000.0)
+    // il faut de l'élan
+    f.arc(f.x, f.x + 800.0, 820.0, 260.0, 7)
+    let _ = f.sol(800.0, 820.0, 1100.0)
+    let _ = f.sol(400.0, 620.0, 420.0)
+    let _ = f.sol(420.0, 480.0, 380.0)
+    let _ = f.champ(420.0, 820.0, 1700.0, [0, 1])
+    let _ = f.sol(780.0, 780.0, 700.0)
+    f.marchand(260.0)
+    let cx = f.falaise(260.0, 590.0, 1200.0)
+    f.monstres(cx - 800.0, 300.0, [0])
+    // des sols de plus en plus courts
+    let _ = f.sol(700.0, 700.0, 700.0)
+    let _ = f.sol(620.0, 760.0, 520.0)
+    let _ = f.sol(620.0, 700.0, 460.0)
+    let _ = f.duo(560.0, 760.0, 1000.0, 2200.0, 5)
+    let _ = f.champ(60.0, 820.0, 1800.0, [1, 2, 0])
+    let x = f.geyser_haut(300.0, 1300.0, 3000.0, 1800.0, 700.0)
+    f.monstres(x + 400.0, 300.0, [1])
+    let x = f.sol(600.0, 800.0, 1900.0)
+    f.monstres(x + 400.0, 1000.0, [0, 3, 1])
+    f.arbres([x + 300.0, x + 900.0, x + 1450.0])
+    f.pont()
+    let _ = f.sol(100.0, 800.0, 900.0)
+    let _ = f.sol(900.0, 780.0, 900.0)
+    f.air(3, f.x - 1350.0, 420.0, 200.0)
+    let _ = f.champ(500.0, 820.0, 1900.0, [2, 1, 3, 1])
+    f.fin(5, 3, false)
+}
+
+// 7. La Jungle : les champignons font rebondir. Et, tout à la fin, la potion de vol.
+fn monde_jungle(mut f: Fabrique) {
+    f.l.debut = "Oh, de drôles de champignons !"
+    let _ = f.sol(0.0, 820.0, 800.0)
+    let x = f.champi_haut(160.0, 1000.0, 700.0)
+    f.aide(x + 500.0, "Sautez sur le champignon ! En gardant la touche appuyée, on rebondit plus haut.")
+    let _ = f.champ(500.0, 820.0, 1600.0, [0, 0])
+    let _ = f.champis(2, 620.0, 780.0, 600.0)
+    let x = f.champi_haut(300.0, 1200.0, 600.0)
+    f.monstres(x + 350.0, 350.0, [2])
+    let _ = f.sol(560.0, 760.0, 600.0)
+    let _ = f.champis(4, 640.0, 760.0, 600.0)
+    let _ = f.champ(280.0, 820.0, 1800.0, [1, 0, 2])
+    let x = f.champi_haut(280.0, 1200.0, 600.0)
+    f.monstres(x + 350.0, 350.0, [3])
+    let _ = f.duo(560.0, 700.0, 1000.0, 2000.0, 5)
+    let x = f.sol(60.0, 800.0, 1900.0)
+    f.monstres(x + 400.0, 1000.0, [0, 2, 0])
+    f.arbres([x + 300.0, x + 900.0, x + 1450.0])
+    f.pont()
+    let _ = f.sol(100.0, 800.0, 500.0)
+    let _ = f.geysers(3, 660.0, 2800.0, 1900.0, 760.0, 500.0)
+    let _ = f.champis(3, 640.0, 780.0, 500.0)
+    // on vole !
+    let _ = f.vol(300.0, 760.0, [])
+    let _ = f.champ(260.0, 820.0, 1900.0, [3, 1, 2, 0])
+    f.fin(6, 3, false)
+    f.arene_haute(true)
+}
+
+// 8. Le Château : une lanterne allumée montre des marches fantômes, le temps que la flamme tient.
+fn monde_chateau(mut f: Fabrique) {
+    f.l.debut = "Il fait bien noir, dans ce château…"
+    let _ = f.sol(0.0, 820.0, 1300.0)
+    f.montre(.Lanterne, 0, 1300.0 - 268.0, 820.0, .Hache, 1.0)
+    f.aide(1000.0, "Frappez la lanterne : sa lumière montre le chemin !")
+    let _ = f.lanterne(12000.0, 4, 0.0, 900.0)
+    let _ = f.champ(280.0, 820.0, 1600.0, [0, 1])
+    let _ = f.lanterne(8500.0, 5, -160.0, 900.0)
+    let _ = f.geyser_haut(320.0, 1100.0, 3000.0, 1800.0, 700.0)
+    let _ = f.sol(600.0, 760.0, 700.0)
+    let _ = f.lanterne(7500.0, 5, 40.0, 800.0)
+    f.air(0, f.x - 1600.0, 420.0, 160.0)
+    let _ = f.champ(280.0, 820.0, 1800.0, [2, 1, 0])
+    let cx = f.falaise(260.0, 590.0, 1000.0)
+    f.monstres(cx - 700.0, 300.0, [2])
+    let _ = f.duo(620.0, 700.0, 1000.0, 1900.0, 5)
+    let x = f.sol(60.0, 800.0, 1900.0)
+    f.monstres(x + 400.0, 1000.0, [3, 1, 0])
+    f.arbres([x + 300.0, x + 900.0, x + 1450.0])
+    f.pont()
+    let _ = f.sol(100.0, 800.0, 900.0)
+    let _ = f.lanterne(7500.0, 6, -200.0, 800.0)
+    let _ = f.champis(3, 640.0, 760.0, 600.0)
+    let _ = f.champ(280.0, 820.0, 1900.0, [1, 3, 0, 2])
+    f.fin(7, 3, false)
+}
+
+// 9. Les Bonbons : les biscuits cassent sous les pieds. Il ne faut pas s'arrêter.
+fn monde_bonbons(mut f: Fabrique) {
+    f.l.debut = "Mmm, ça sent le biscuit !"
+    let _ = f.sol(0.0, 820.0, 1000.0)
+    let _ = f.biscuits(4, 330.0, 0.0, 800.0, 700.0)
+    let _ = f.champ(280.0, 820.0, 1600.0, [0, 1])
+    let _ = f.biscuits(6, 420.0, -60.0, 700.0, 700.0)
+    f.marchand(260.0)
+    let x = f.sol(280.0, 800.0, 1700.0)
+    f.monstres(x + 300.0, 500.0, [0])
+    f.arbres([x + 260.0, x + 800.0])
+    f.caisse(x + 1000.0)
+    f.tresor(x + 1400.0)
+    let _ = f.lanterne(7500.0, 5, 0.0, 800.0)
+    let _ = f.biscuits(7, 470.0, 0.0, 740.0, 700.0)
+    let _ = f.champ(280.0, 820.0, 1900.0, [2, 1, 3])
+    let _ = f.lanterne(7200.0, 6, -120.0, 900.0)
+    let _ = f.geysers(3, 680.0, 2700.0, 1900.0, 760.0, 600.0)
+    let _ = f.biscuits(6, 480.0, 40.0, 760.0, 500.0)
+    let _ = f.duo(280.0, 760.0, 1000.0, 1800.0, 5)
+    let _ = f.sol(60.0, 800.0, 600.0)
+    let _ = f.champis(3, 660.0, 760.0, 600.0)
+    let _ = f.vol(280.0, 760.0, [])
+    let _ = f.biscuits(8, 480.0, -30.0, 760.0, 600.0)
+    let _ = f.champ(280.0, 820.0, 2000.0, [3, 2, 1, 0])
+    f.fin(8, 3, false)
+}
+
+// 10. La Ville : l'un tient le bouton, l'autre monte. Puis tout ce qu'on a appris, à la suite.
+fn monde_ville(mut f: Fabrique) {
+    f.l.debut = "La tour de Gravélius ! Un dernier effort, {p1} et {p2} !"
+    let _ = f.sol(0.0, 860.0, 1400.0)
+    f.montre(.Bouton, 0, 1400.0 - 190.0, 860.0, .Attente, 1.0)
+    f.aide(1100.0, "Un héros reste sur le bouton, l'autre prend le monte-charge.")
+    let _ = f.monte(40.0, 230.0, 900.0)
+    let _ = f.champ(500.0, 820.0, 1700.0, [1, 0])
+    let _ = f.monte(780.0, 620.0, 900.0)
+    let _ = f.biscuits(6, 460.0, 0.0, 740.0, 800.0)
+    let _ = f.champ(280.0, 820.0, 1900.0, [2, 3, 0])
+    let _ = f.lanterne(7000.0, 6, 40.0, 900.0)
+    let _ = f.monte(40.0, 230.0, 700.0)
+    let _ = f.sol(560.0, 740.0, 600.0)
+    let _ = f.geysers(3, 680.0, 2600.0, 2000.0, 760.0, 600.0)
+    f.air(0, f.x - 1900.0, 380.0, 160.0)
+    let _ = f.falaise(280.0, 590.0, 1000.0)
+    let x = f.sol(620.0, 800.0, 1900.0)
+    f.monstres(x + 400.0, 1000.0, [1, 3, 2])
+    f.arbres([x + 300.0, x + 900.0, x + 1450.0])
+    f.pont()
+    let _ = f.sol(100.0, 800.0, 600.0)
+    let _ = f.champis(4, 660.0, 760.0, 600.0)
+    let _ = f.duo(280.0, 760.0, 1000.0, 1700.0, 5)
+    let _ = f.sol(60.0, 800.0, 700.0)
+    let _ = f.biscuits(8, 490.0, -30.0, 760.0, 900.0)
+    let _ = f.monte(780.0, 560.0, 800.0)
+    let _ = f.vol(420.0, 760.0, [])
+    let _ = f.champ(280.0, 820.0, 2100.0, [3, 1, 2, 0])
+    f.fin(9, 4, false)
+}

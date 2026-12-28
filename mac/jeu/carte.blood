@@ -55,13 +55,15 @@ struct Carte {
 }
 
 fn lieu_xy(l: Lieu) -> (f64, f64) { (l.x / 100.0 * CARTE_W, l.y / 100.0 * CARTE_H) }
-// Ce lieu est-il ouvert ? Le Ciel tout de suite, la Ville avec les neuf autres cristaux.
+// Le premier monde qui reste à gagner, dans l'ordre (-1 : tous sont gagnés).
+fn Jeu.monde_suivant(g: Jeu) -> i32 {
+    for u in ORDRE { if !g.p.fini(u) { return u } }
+    -1
+}
+// Ce lieu est-il ouvert ? Un monde s'ouvre quand tous ceux d'avant sont gagnés : on y a appris ce qu'il demande.
 fn Jeu.lieu_ouvert(g: Jeu, k: u64) -> bool {
     let l: view Lieu = g.lieux[k]
-    if l.univers <= 0 || g.p.fini(l.univers) { return true }
-    if g.us[l.univers.to_u64()].dernier { return g.p.finis.len() >= 9 }
-    for u in l.ouvert_par { if g.p.fini(u) { return true } }
-    false
+    l.univers < 0 || g.p.fini(l.univers) || l.univers == g.monde_suivant()
 }
 fn terre_de(d: [f64; 4], x: f64, y: f64) -> Terre {
     let rx = d[3] * ILE_ECH * 0.94
@@ -220,15 +222,7 @@ fn Jeu.montre_invite(mut g: Jeu, k: i32) {
         let (l, _) = g.touches(0.0, -6.0, ["Tab", "ou", "Entrée", "=$verbe"], st)
         for id in l { g.o[g.ix(id)].parent = b }
     } else {
-        let s = "Il faut d'abord les 9 autres cristaux"
-        if !g.us[u.to_u64()].dernier {
-            let n = ""
-            for v in g.lieux[q].ouvert_par {
-                if n != "" { n.push(" ou ") }
-                n.push(milieu(g.us[v.to_u64()].nom))
-            }
-            s = "Gagnez d'abord $n"
-        }
+        let s = "Gagnez d'abord ${milieu(g.us[g.monde_suivant().to_u64()].nom)}"
         let st = etiquette(28.0, C_BLANC)
         let w = (largeur(fr(s), 1, 28.0) + st.bord).ceil()
         g.pose(Obj { tex: g.pate("plaque_lilas", vingt(w + 134.0), 74.0), parent: b })

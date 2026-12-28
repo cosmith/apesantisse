@@ -105,15 +105,7 @@ fn Jeu.secoue_panneau(mut g: Jeu, q: u64) {
     g.o[o].x = c.px
     g.bouge(Tw { cible: c.pan, x: c.px + 9.0, duree: 50.0, retour: true, encore: 3 })
 }
-fn combien(n: i32, quoi: str) -> str { if quoi == "bois" { "$n bois" } else { "$n ${if n > 1 { "clous" } else { "clou" }}" } }
-// Ce qui manque encore, en toutes lettres (« 3 bois et 1 clou »).
-fn Jeu.manque(g: Jeu, q: u64) -> str {
-    let c = g.n.ch[q]
-    let b = c.bois - g.p.bois
-    let n = c.clous - g.p.clous
-    if b > 0 && n > 0 { "${combien(b, "bois")} et ${combien(n, "clou")}" } else if b > 0 { combien(b, "bois") } else { combien(n, "clou") }
-}
-// Au-dessus du panneau quand un héros s'approche : sa touche et « Construire ! », ou ce qui manque.
+// Au-dessus du panneau quand un héros s'approche : sa touche et un marteau, ou ce qui manque.
 fn Jeu.invite(mut g: Jeu, q: u64) {
     let c = g.n.ch[q]
     let la: [bool; 2] = [false, false]
@@ -129,11 +121,12 @@ fn Jeu.invite(mut g: Jeu, q: u64) {
     g.n.ch[q].invite_no = no
     g.efface(c.invite)
     if sorte == 0 { return }
-    let mots = if sorte == 1 { "Construire !" } else if sorte == 3 { "Aider !" } else { "Il manque ${g.manque(q)}" }
-    let st = etiquette(32.0, if sorte == 2 { C_MANQUE } else { C_BLANC })
     let b = g.pose(Obj { x: c.px, y: c.y - 278.0, prof: 26.0 })
-    let l = largeur(mots, 1, 32.0)
-    let total = l
+    // un marteau quand on peut bâtir ; sinon, ce qui manque encore
+    let manque: Vec<(i32, str)> = []
+    if sorte == 2 && c.bois > g.p.bois { manque.push((c.bois - g.p.bois, "bois")) }
+    if sorte == 2 && c.clous > g.p.clous { manque.push((c.clous - g.p.clous, "clou")) }
+    let total = if sorte == 2 { manque.len().to_f64() * 120.0 } else { 62.0 }
     let noms = ["Tab", "Entrée"]
     let ws = [84.0f64, 134.0]
     for i in 0..2u64 { if sorte != 2 && la[i] { total += ws[i] + 14.0 } }
@@ -146,7 +139,15 @@ fn Jeu.invite(mut g: Jeu, q: u64) {
         g.bouge(Tw { cible: t, y: 5.0, duree: 320.0, retour: true, encore: -1, courbe: .SinInOut })
         x += ws[i] + 14.0
     }
-    g.ecris(Obj { x, ox: 0.0, parent: b }, mots, st)
+    if sorte != 2 {
+        let m = g.pose(Obj { x: x + 31.0, sx: 0.5, sy: 0.5, parent: b, ..g.icone("marteau") })
+        g.bouge(Tw { cible: m, angle0: -16.0, angle: 22.0, duree: 320.0, retour: true, encore: -1, courbe: .SinInOut })
+    }
+    for (n, nom) in manque {
+        g.ecris(Obj { x: x + 34.0, parent: b }, "$n", etiquette(38.0, C_MANQUE))
+        g.pose(Obj { x: x + 80.0, sx: 0.42, sy: 0.42, parent: b, ..g.icone(nom) })
+        x += 120.0
+    }
     g.bouge(Tw { cible: b, ech0: 0.6, ech: 1.0, duree: 190.0, courbe: .DosOut })
     g.n.ch[q].invite = b
 }
@@ -174,10 +175,9 @@ fn Jeu.il_manque(mut g: Jeu, q: u64) {
     let bois = g.p.bois < c.bois
     g.secoue_panneau(q)
     g.son(.Non)
-    if g.t - c.averti < 9000.0 { return }
+    if g.t - c.averti < 1500.0 { return }
     g.n.ch[q].averti = g.t
-    g.plume(if bois { "Il faut encore ${combien(c.bois - g.p.bois, "bois")}. Coupez des arbres avec la hache : ils repoussent !" }
-        else { "Il faut encore ${combien(c.clous - g.p.clous, "clou")}. Cassez des caisses avec la hache : il y en a dedans." }, 0.0)
+    g.fait_signe(if bois { .Arbre } else { .Caisse }, c.px)
 }
 fn Jeu.finit_chantier(mut g: Jeu, q: u64) {
     let c = g.n.ch[q]
@@ -195,26 +195,16 @@ fn Jeu.finit_chantier(mut g: Jeu, q: u64) {
         _ => 70.0
     })
     g.effet(.Etincelle, x, y, 1.3)
-    g.mot(x, y - 130.0, match c.k {
-        .Passerelle => "Passerelle construite !"
-        .Bateau => "Bateau volant construit !"
-        .Tremplin => "Tremplin construit !"
-        .Feu => "Feu de camp allumé !"
-    }, C_OR, 44.0)
     g.donne_xp(if c.k == .Bateau { 10 } else { 5 }, c.px, c.y - 150.0)
     g.tout_montrer(q)
     match c.k {
-        .Passerelle => {
-            for r in 0..c.sn { g.n.sols[c.s0 + r].actif = true }
-            g.plume("Bravo ! Une belle passerelle toute neuve. Vous pouvez passer !", 0.0)
-        }
+        .Passerelle => { for r in 0..c.sn { g.n.sols[c.s0 + r].actif = true } }
         .Bateau => g.bateau_pret()
-        .Tremplin => g.plume("Un tremplin ! Marchez dessus pour sauter très haut.", 3500.0)
+        .Tremplin => {}
         .Feu => {
             g.son(.Feu)
             g.bouge(Tw { cible: c.lueur, alpha0: 0.3, alpha: 0.55, ech0: 1.05, ech: 1.25, duree: 520.0, retour: true, encore: -1, courbe: .SinInOut })
             g.bouge(Tw { cible: c.img[0], sx: 1.14, sy: 1.06, delai: 440.0, duree: 260.0, retour: true, encore: -1, courbe: .SinInOut })
-            g.plume("Un bon feu de camp ! Restez à côté : il vous rend des PV.", 3800.0)
         }
     }
 }
@@ -327,7 +317,6 @@ fn Jeu.feu_vit(mut g: Jeu, q: u64) {
     lache: f64 = 0.0
     bloque: f64 = 0.0
     loin: bool = false
-    dit: bool = false
     phase: f64 = 0.0
     plaque: Id = Id {}
     points: [Id; 2] = [Id {}, Id {}]
@@ -367,9 +356,8 @@ fn Jeu.pose_bateau(mut g: Jeu, p: PlanBateau) {
     b.phase = g.alea() * 6.0
     b.tronc = g.pose(Obj { tex: g.img("tronc"), x: b.hx, y: b.hy, prof: 19.0 })
     b.plaque = g.pose(Obj { x: b.hx, y: b.hy - 62.0, prof: 19.0 })
-    g.pose(Obj { tex: g.pate("plaque_eau", 236.0, 54.0), parent: b.plaque })
-    g.ecris(Obj { parent: b.plaque }, "À deux !", etiquette(24.0, C_BLANC))
-    for i in 0..2u64 { b.points[i] = g.pose(Obj { sx: 0.75, sy: 0.75, parent: b.plaque, ..g.bille(if i == 1 { 88.0 } else { -88.0 }, 0.0, PAS_LA) }) }
+    g.pose(Obj { tex: g.pate("plaque_eau", 140.0, 54.0), parent: b.plaque })
+    for i in 0..2u64 { b.points[i] = g.pose(Obj { sx: 0.75, sy: 0.75, parent: b.plaque, ..g.bille(if i == 1 { 28.0 } else { -28.0 }, 0.0, PAS_LA) }) }
     if g.n.bats.len() > 0 { g.range_bateau() }
     g.n.bats.push(b)
     g.n.bat = b
@@ -389,7 +377,8 @@ fn Jeu.attend_mat(mut g: Jeu, q: u64) {
     if g.t - g.n.ch[q].averti < 7000.0 { return }
     g.n.ch[q].averti = g.t
     g.secoue_panneau(q)
-    g.plume("La coque est prête ! Il manque le mât : c'est le grand tronc. Mettez-vous tous les deux à côté de lui pour le porter jusqu'ici.", 0.0)
+    // le tronc remue : c'est lui qui manque
+    g.bouge(Tw { cible: g.n.bat.tronc, angle0: -5.0, angle: 5.0, duree: 130.0, retour: true, encore: 3, courbe: .SinInOut })
 }
 // Le tronc est arrivé : il se dresse à sa place.
 fn Jeu.dresse_mat(mut g: Jeu) {
@@ -406,7 +395,7 @@ fn Jeu.mat_dresse(mut g: Jeu, q: u64) {
     g.fantome_part(f)
     g.effet(.Pouf, g.ob(b.mat).x, b.y - 20.0, 0.7)
     g.son(.Pose)
-    if g.n.ch[q].bati { g.finit_chantier(q) } else if !g.n.ch[q].en_cours { g.plume("Le mât est en place ! Il reste la coque à construire, devant le panneau.", 0.0) }
+    if g.n.ch[q].bati { g.finit_chantier(q) } else if !g.n.ch[q].en_cours { g.secoue_panneau(q) }
 }
 fn Jeu.bateau_pret(mut g: Jeu) {
     let b = g.n.bat
@@ -416,7 +405,6 @@ fn Jeu.bateau_pret(mut g: Jeu) {
     g.bouge(Tw { cible: b.lueur, alpha: 0.32, duree: 600.0 })
     g.n.bat.etat = .AQuai
     g.son(.Corne)
-    g.plume("Un bateau volant ! Montez à bord tous les deux : il part quand tout le monde est là.", 0.0)
 }
 // Le milieu de la coque, comme on la voit à cette image.
 fn Jeu.coque_x(g: Jeu) -> f64 {
@@ -477,7 +465,7 @@ fn Jeu.a_quai(mut g: Jeu, nb: i32, pres: u64) -> f64 {
         g.n.bat.a_bord = 0.0
         if nb == 1 && g.t - g.n.bat.conseil > 6000.0 {
             g.n.bat.conseil = g.t
-            g.mot(x, haut, "Il part quand vous êtes deux à bord", C_BLANC, 30.0)
+            g.attend_ami(if g.est_a_bord(0) { 1 } else { 0 }, x, haut)
         }
     }
     if g.vide_depuis(nb == 0 && pres != g.n.bat.quai) { g.leve_l_ancre(pres) }
@@ -574,10 +562,6 @@ fn Jeu.tronc_vit(mut g: Jeu) {
         g.voir(b.plaque, false)
         g.son(.Leve)
         g.mot(x, y - 80.0, "Ho hisse !", C_OR, 36.0)
-        if !b.dit {
-            g.n.bat.dit = true
-            g.plume("Bravo ! Restez bien côte à côte pour porter le tronc jusqu'au bateau.", 3800.0)
-        }
     } else if b.loin && t - b.lache > 7000.0 {
         g.n.bat.loin = false
         g.effet(.Pouf, x, y, 0.7)
@@ -597,7 +581,6 @@ fn Jeu.porte_tronc(mut g: Jeu) {
         g.n.bat.loin = true
         g.n.bat.bloque = g.t + 500.0
         g.voir(b.plaque, true)
-        g.mot(g.o[o].x, g.o[o].y - 70.0, "Oups ! Restez ensemble", C_BLANC, 30.0)
         g.son(.Non)
         return
     }

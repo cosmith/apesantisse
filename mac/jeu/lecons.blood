@@ -1,0 +1,161 @@
+// Apprendre sans lire : les touches au-dessus de la tête au moment où elles servent, des héros bleutés qui montrent un geste à deux,
+// et une phrase de Plume seulement quand les enfants n'avancent plus.
+namespace jeu
+
+struct Ecole {
+    faites: [[bool; 4]; 2] = [[false; 4]; 2]      // marcher, sauter, sauter deux fois, frapper : chaque héros apprend pour lui
+    sues: Vec<Lecon> = []                         // ce qu'on apprend à deux
+    vue: [i32; 2] = [-1, -1]                      // ce qui est montré au-dessus de chacun
+    depuis: [f64; 2] = [0.0, 0.0]
+    bulle: [Id; 2] = [Id {}, Id {}]
+    demos: Vec<Id> = []
+    geste: f64 = 0.0
+    rappel: f64 = 0.0                             // montre la touche de saut, jusqu'à quand (la vague d'un boss)
+    loin: f64 = 0.0                               // jusqu'où ils sont allés, et quand
+    avance: f64 = 0.0
+    dites: Vec<bool> = []
+    ami: f64 = -99999.0
+}
+const LECON_ATTEND: f64 = 600.0
+const BLOQUES: f64 = 28000.0
+
+fn rang_lecon(k: Lecon) -> i32 {
+    match k {
+        .Marche => 0
+        .Saut => 1
+        .Double => 2
+        .Hache => 3
+        _ => -1
+    }
+}
+fn Jeu.pose_ecole(mut g: Jeu) {
+    g.n.ecole.avance = g.t
+    for _ in g.n.plan.aides { g.n.ecole.dites.push(false) }
+    // un monde déjà gagné ne se réapprend pas
+    if g.p.fini(g.n.u) { return }
+    for d in g.n.plan.demos.clone() {
+        let a = GESTES[rang_geste(d.geste)]
+        let tex = g.img("${if a[0] == 1 { "heroB_" } else { "hero_" }}${heros_id(d.i)}")
+        let id = g.pose(Obj { tex, cadre: a[1], x: d.x, y: d.y, sx: TAILLE_HEROS, sy: TAILLE_HEROS, oy: (262.5 - HANCHE / TAILLE_HEROS) / 280.0, retourne: d.face < 0.0, teinte: PLAN_BLEU, alpha: 0.62, prof: 18.0 })
+        g.bouge(Tw { cible: id, alpha: 0.42, duree: 900.0, retour: true, encore: -1, courbe: .SinInOut })
+        g.n.ecole.demos.push(id)
+    }
+}
+fn Jeu.sait_faire(mut g: Jeu, i: u64, k: u64) { g.n.ecole.faites[i][k] = true }
+fn Jeu.apprend(mut g: Jeu, k: Lecon) {
+    for x in g.n.ecole.sues { if x == k { return } }
+    g.n.ecole.sues.push(k)
+}
+
+fn Jeu.ecole_vit(mut g: Jeu) {
+    for i in 0..2u64 { g.touches_sur_la_tete(i) }
+    g.demos_vivent()
+    g.aide_si_bloques()
+}
+fn Jeu.touches_sur_la_tete(mut g: Jeu, i: u64) {
+    let p = g.n.j[i]
+    if (p.x - DEPART[i]).abs() > 180.0 { g.sait_faire(i, 0) }
+    let voulue: i32 = -1
+    if !g.p.fini(g.n.u) {
+        for l in g.n.plan.lecons {
+            let k = rang_lecon(l.k)
+            if voulue < 0 && k >= 0 && p.x >= l.x0 && p.x <= l.x1 && !g.n.ecole.faites[i][k.to_u64()] { voulue = k }
+        }
+    }
+    if g.t < g.n.ecole.rappel { voulue = 1 }
+    if g.dort(i) || g.vole(i) { voulue = -1 }
+    if voulue != g.n.ecole.vue[i] {
+        g.n.ecole.vue[i] = voulue
+        g.n.ecole.depuis[i] = g.t
+        let b = g.n.ecole.bulle[i]
+        if g.vit(b) { g.bouge(Tw { cible: b, ech: 0.0, duree: 140.0, courbe: .QuadIn, efface: true }) }
+        g.n.ecole.bulle[i] = Id {}
+    }
+    if voulue < 0 { return }
+    if !g.vit(g.n.ecole.bulle[i]) {
+        if g.t - g.n.ecole.depuis[i] < LECON_ATTEND && g.t >= g.n.ecole.rappel { return }
+        g.n.ecole.bulle[i] = g.pose_touches(i, voulue)
+    }
+    let e = g.n.j[i]
+    g.place(g.n.ecole.bulle[i], e.x, e.y - 172.0 - e.plaque_haut)
+}
+fn Jeu.pose_touches(mut g: Jeu, i: u64, k: i32) -> Id {
+    let l: Vec<str> = match k {
+        0 => if i == 0 { ["A", "D"] } else { ["←", "→"] }
+        1 => if i == 0 { ["W"] } else { ["↑"] }
+        2 => if i == 0 { ["W", "W"] } else { ["↑", "↑"] }
+        _ => if i == 0 { ["Tab"] } else { ["Entrée"] }
+    }
+    let w = if k == 3 { if i == 0 { 88.0 } else { 136.0 } } else { 66.0 }
+    let b = g.pose(Obj { x: g.n.j[i].x, y: g.n.j[i].y - 172.0, prof: 27.0 })
+    for r in 0..l.len() {
+        let t = g.pose(Obj { x: (r.to_f64() - (l.len().to_f64() - 1.0) / 2.0) * (w + 12.0), parent: b })
+        g.pose(Obj { tex: g.pate("touche", w, 62.0), parent: t })
+        g.ecris(Obj { y: -4.0, parent: t }, l[r], encre(30.0))
+        // elles s'enfoncent l'une après l'autre
+        g.bouge(Tw { cible: t, y: 9.0, delai: r.to_f64() * 230.0, duree: 260.0, retour: true, encore: -1, courbe: .SinInOut })
+    }
+    g.bouge(Tw { cible: b, ech0: 0.4, ech: 1.0, duree: 220.0, courbe: .DosOut })
+    b
+}
+fn Jeu.demos_vivent(mut g: Jeu) {
+    let bat = g.t > g.n.ecole.geste
+    if bat { g.n.ecole.geste = g.t + 1250.0 }
+    let derriere = min2(g.n.j[0].x, g.n.j[1].x)
+    for r in 0..g.n.ecole.demos.len() {
+        let id = g.n.ecole.demos[r]
+        if !g.vit(id) { continue }
+        let d = g.n.plan.demos[r]
+        let su = derriere > d.x + 900.0
+        for k in g.n.ecole.sues { if k == d.k { su = true } }
+        if su {
+            g.n.ecole.demos[r] = Id {}
+            g.fantome_part(id)
+            continue
+        }
+        let q = rang_geste(d.geste)
+        let a = GESTES[q]
+        if a[4] == 1 {
+            if g.ob(id).anim.cle != q.to_i32() { g.joue(id, Anim { cle: q.to_i32(), debut: a[1], nb: a[2], ips: a[3].to_f64(), boucle: true }) }
+        } else if bat { g.joue(id, Anim { cle: q.to_i32(), debut: a[1], nb: a[2], ips: a[3].to_f64() * 0.7 }) }
+    }
+}
+fn Jeu.aide_si_bloques(mut g: Jeu) {
+    let devant = min2(g.n.j[0].x, g.n.j[1].x)
+    if devant > g.n.ecole.loin + 80.0 {
+        g.n.ecole.loin = devant
+        g.n.ecole.avance = g.t
+    }
+    if g.n.combat || g.t - g.n.ecole.avance < BLOQUES { return }
+    let mieux: i32 = -1
+    let d: f64 = 1300.0
+    let mi = (g.n.j[0].x + g.n.j[1].x) / 2.0
+    for k in 0..g.n.ecole.dites.len() {
+        let e = (g.n.plan.aides[k].x - mi).abs()
+        if !g.n.ecole.dites[k] && e < d {
+            d = e
+            mieux = k.to_i32()
+        }
+    }
+    if mieux < 0 { return }
+    g.n.ecole.dites[mieux.to_u64()] = true
+    let s = g.n.plan.aides[mieux.to_u64()].s.clone()
+    g.plume(s, 0.0)
+}
+
+// Le portrait de celui qu'on attend, au-dessus de l'autre.
+fn Jeu.attend_ami(mut g: Jeu, qui: u64, x: f64, y: f64) {
+    if g.t - g.n.ecole.ami < 3500.0 { return }
+    g.n.ecole.ami = g.t
+    let c = g.pose(Obj { x, y, prof: 27.0 })
+    g.pose(Obj { tex: g.img("portraits"), cadre: if qui == 1 { 4 } else { 0 }, sx: 0.55, sy: 0.55, parent: c })
+    g.bouge(Tw { cible: c, ech0: 0.3, ech: 1.0, duree: 220.0, courbe: .DosOut })
+    g.bouge(Tw { cible: c, alpha: 0.0, y: y - 30.0, delai: 1700.0, duree: 350.0, efface: true })
+}
+// Un nombre et son icône qui s'envolent : « +1 » et une bûche.
+fn Jeu.mot_icone(mut g: Jeu, x: f64, y: f64, s: str, nom: str, couleur: u32) {
+    let c = g.pose(Obj { x, y, prof: 60.0 })
+    g.ecris(Obj { x: -26.0, parent: c }, s, etiquette(30.0, couleur))
+    g.pose(Obj { x: 24.0, sx: 0.34, sy: 0.34, parent: c, ..g.icone(nom) })
+    g.bouge(Tw { cible: c, y: y - 70.0, alpha: 0.0, duree: 1200.0, courbe: .SinOut, efface: true })
+}

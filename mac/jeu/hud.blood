@@ -115,7 +115,7 @@ fn Jeu.hud_vit(mut g: Jeu) {
         g.met_y(a.boss, y)
         g.met_y(a.boss_mot, y - 21.0)
         let nom = majuscule(g.nom_boss())
-        g.dit(a.boss_mot, if nu { "$nom : bouclier cassé, frappez !" } else { nom })
+        g.dit(a.boss_mot, nom)
         g.colore(a.boss_mot, if nu { C_ROSE } else { C_BLANC })
     }
     g.n.a = a

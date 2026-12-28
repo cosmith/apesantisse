@@ -4,6 +4,9 @@ namespace jeu
 const TAILLE_HEROS: f64 = 134.0 / 227.7
 const PESANTEUR: f64 = 1500.0
 const VITESSE_MARCHE: f64 = 430.0
+const GLISSE_VITE: f64 = 1.35
+const GLISSE_SOL: f64 = 0.045
+const GLISSE_AIR: f64 = 0.06
 const VITESSE_SAUT: f64 = 880.0
 const SAUT_COURT: f64 = 520.0
 const COYOTE: f64 = 120.0
@@ -29,7 +32,6 @@ const PAUSE_RATTRAPE: f64 = 450.0
 const RATTRAPE_LOIN: f64 = 700.0
 const RELEVE: f64 = 110.0
 const FENETRE_CRISTAL: f64 = 4000.0
-const FENETRE_DUO: f64 = 1200.0
 const PARTS_BOSS: f64 = 3.0
 const BOSS_ETOURDI: f64 = 9000.0
 
