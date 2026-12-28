@@ -10,7 +10,6 @@ fn Game.handle_level_event(mut game: Game, event: events.Event) {
         .RespawnFlightPotion(spot) => game.respawn_flight_potion(spot)
         .PlaceSlice { site, slice } => game.level.place_slice(mut game.stage, site, slice)
         .MastRaised(site) => game.level.mast_raised(mut game.stage, mut game.profile, site)
-        .NextSpeech => game.level.next_speech(mut game.stage)
 
         // the boss
         .Lightning(x) => game.level.strike_lightning(mut game.stage, game.profile, game.catalog, x)
@@ -21,11 +20,9 @@ fn Game.handle_level_event(mut game: Game, event: events.Event) {
         .RollWave(direction) => game.level.roll_wave(mut game.stage, game.profile, game.catalog, direction)
 
         // pause and victory
-        .TogglePause => game.level.toggle_pause(mut game.stage, game.profile)
+        .TogglePause => game.level.toggle_pause(mut game.stage)
         .LeaveLevel => systems.leave_level(mut game.stage)
-        .ShowVictory => game.level.show_victory(mut game.stage, game.profile, game.catalog)
-        .CountCoins => game.level.count_coins(mut game.stage)
-        .LeaveVictory => game.level.leave_victory(mut game.stage)
+        .LeaveVictory => game.level.leave_victory(mut game.stage, game.profile)
         _ => {}
     }
 }

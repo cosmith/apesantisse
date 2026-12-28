@@ -6,8 +6,8 @@ const DANGER_LASTS_MS: f64 = 2500.0
 fn model.Level.update_danger_music(mut level: model.Level, mut stage: engine.Stage) {
     let is_fighting = level.fight_started && level.boss.state != .Dead
     let danger = if is_fighting { level.boss_danger() } else { level.monster_danger(stage) }
-    if danger == level.danger_sent { return }
-    level.danger_sent = danger
+    if level.danger_sent is .Some(sent) && sent == danger { return }
+    level.danger_sent = .Some(danger)
     stage.commands.push(.SetDanger(danger))
 }
 priv fn model.Level.boss_danger(level: model.Level) -> f64 {
@@ -21,5 +21,5 @@ priv fn model.Level.monster_danger(mut level: model.Level, stage: engine.Stage) 
             if (hero.x - monster.x).abs() < 620.0 && (hero.y - monster.y).abs() < 420.0 { level.danger_until = stage.now + DANGER_LASTS_MS }
         }
     }
-    if !level.finished && stage.now < level.danger_until { 1.0 } else { 0.0 }
+    if !level.is_finished() && stage.now < level.danger_until { 1.0 } else { 0.0 }
 }

@@ -1,26 +1,31 @@
 // What the heroes have learned in a level, and the help on screen.
 namespace model
 
-struct Lessons {
-    // each hero learns alone to walk, jump, double jump and swing the axe
-    learned: [[bool; 4]; 2] = [[false; 4]; 2]
-    // the other lessons are learned together
+// The keys above a head. They wait a little before they open, in case the hero finds out alone. `since` is when it became so.
+@derive(Copy) pub enum KeyBubble {
+    Hidden
+    Waiting { lesson: Lesson, since: f64 }
+    Open { lesson: Lesson, since: f64 }
+    Closing { lesson: Lesson, since: f64, x: f64, y: f64 }     // it stays where it was
+}
+
+// A bluish hero who shows a move, until the lesson is learned.
+@derive(Copy) pub struct Demo { plan: DemoPlan, leaves_at: Option<f64> = .None }
+
+// The portrait of the hero we wait for, above the other one.
+@derive(Copy) pub struct PartnerCall { hero_index: u64, x: f64, y: f64, since: f64 }
+
+pub struct Lessons {
+    learned: [Vec<Lesson>; 2] = [[], []]    // what each hero learned alone
     learned_together: Vec<Lesson> = []
-
-    // the keys above each head, and since when that lesson is wanted
-    shown: [Option<Lesson>; 2] = [.None, .None]
-    shown_since: [f64; 2] = [0.0, 0.0]
-    key_bubbles: [events.Handle; 2] = [events.Handle {}, events.Handle {}]
-    jump_reminder_until: f64 = 0.0 // the first wave of a boss shows the jump key again
-
-    // the bluish heroes who show a move (no handle: already understood)
-    demos: Vec<events.Handle> = []
-    next_demo_pose_at: f64 = 0.0
+    key_bubbles: [KeyBubble; 2] = [.Hidden, .Hidden]
+    jump_reminder_until: f64 = 0.0          // the first wave of a boss shows the jump key again
+    demos: Vec<Demo> = []
 
     // how far both heroes have been, and when they last went further
     farthest_x: f64 = 0.0
     progress_at: f64 = 0.0
-    hints_told: Vec<bool> = []     // one for each hint of the plan
+    hints_told: Vec<bool> = []              // one for each hint of the plan
 
-    partner_asked_at: f64 = -99999.0
+    partner_call: Option<PartnerCall> = .None
 }

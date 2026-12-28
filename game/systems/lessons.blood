@@ -3,64 +3,73 @@
 namespace systems
 
 const LESSON_WAIT_MS: f64 = 600.0
+const KEYS_CLOSE_MS: f64 = 140.0
+const KEYS_ABOVE_HEAD: f64 = 172.0
 const DEMO_POSE_EVERY_MS: f64 = 1250.0
 const DEMO_POSE_SPEED: f64 = 0.7
+const DEMO_LEAVES_MS: f64 = 300.0
 const STUCK_MS: f64 = 28000.0
 const HINT_REACH: f64 = 1300.0
-const KEYS_ABOVE_HEAD: f64 = 172.0
+const PARTNER_CALL_EVERY_MS: f64 = 3500.0
 
 // ---------- what the heroes have learned
 
-// The lessons that each hero learns alone have a place in Lessons.learned.
-priv fn solo_lesson_index(lesson: model.Lesson) -> Option<u64> {
+// Each hero learns these alone, with keys above the head. The other lessons are learned together, and shown by bluish heroes.
+priv fn is_learned_alone(lesson: model.Lesson) -> bool {
     match lesson {
-        .Walk => .Some(0)
-        .Jump => .Some(1)
-        .DoubleJump => .Some(2)
-        .Axe => .Some(3)
-        .CrystalPair | .Boost | .Lantern | .LiftButton => .None
+        .Walk | .Jump | .DoubleJump | .Axe => true
+        .CrystalPair | .Boost | .Lantern | .LiftButton => false
     }
 }
 fn model.Level.mark_learned(mut level: model.Level, hero_index: u64, lesson: model.Lesson) {
-    if solo_lesson_index(lesson) is .Some(k) { level.lessons.learned[hero_index][k] = true }
+    if !level.lessons.learned[hero_index].contains(lesson) { level.lessons.learned[hero_index].push(lesson) }
 }
 fn model.Level.learn_together(mut level: model.Level, lesson: model.Lesson) {
     if !level.lessons.learned_together.contains(lesson) { level.lessons.learned_together.push(lesson) }
 }
 
-fn model.Level.spawn_lessons(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
+fn model.Level.prepare_lessons(mut level: model.Level, stage: engine.Stage, profile: save.Profile) {
     level.lessons.progress_at = stage.now
     level.lessons.hints_told = [false for _ in level.plan.hints]
     // a world already won is not taught again
-    if profile.has_finished(level.world) { return }
-    for plan in level.plan.demos.clone() { level.lessons.demos.push(stage.spawn_demo(plan)) }
+    if !profile.has_finished(level.world) { level.lessons.demos = [model.Demo { plan } for plan in level.plan.demos] }
 }
-fn model.Level.update_lessons(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
-    for i in 0..2u64 { level.update_key_bubble(mut stage, profile, i) }
-    level.update_demos(mut stage)
-    level.help_if_stuck(mut stage, profile)
+fn model.Level.update_lessons(mut level: model.Level, stage: engine.Stage, profile: save.Profile) {
+    for i in 0..2u64 {
+        if (level.heroes[i].x - levels.START_POSITIONS[i]).abs() > 180.0 { level.mark_learned(i, .Walk) }
+        level.lessons.key_bubbles[i] = level.next_key_bubble(stage, profile, i)
+    }
+    level.update_demos(stage.now)
+    level.help_if_stuck(stage, profile)
+}
+fn model.Level.draw_lessons(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
+    for demo in level.lessons.demos { demo.draw(stage, mut canvas, stage.now - level.started_at) }
+    for i in 0..2u64 { level.draw_key_bubble(stage, mut canvas, i) }
+    if level.lessons.partner_call is .Some(call) { call.draw(stage, mut canvas) }
 }
 
 // ---------- the keys above a head
 
-priv fn model.Level.update_key_bubble(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, hero_index: u64) {
-    if (level.heroes[hero_index].x - levels.START_POSITIONS[hero_index]).abs() > 180.0 { level.mark_learned(hero_index, .Walk) }
-    let is_reminder = stage.now < level.lessons.jump_reminder_until
+priv fn model.Level.next_key_bubble(level: model.Level, stage: engine.Stage, profile: save.Profile, hero_index: u64) -> model.KeyBubble {
+    let now = stage.now
+    let bubble = level.lessons.key_bubbles[hero_index]
     let wanted = level.wanted_lesson(stage, profile, hero_index)
-    if wanted != level.lessons.shown[hero_index] {
-        level.lessons.shown[hero_index] = wanted
-        level.lessons.shown_since[hero_index] = stage.now
-        let old = level.lessons.key_bubbles[hero_index]
-        if stage.is_alive(old) { stage.tween(engine.Tween { target: old, scale: 0.0, duration: 140.0, easing: .QuadIn, removes: true }) }
-        level.lessons.key_bubbles[hero_index] = events.Handle {}
+    let waiting_since = match bubble {
+        .Open { lesson, .. } => {
+            if wanted == .Some(lesson) { return bubble }
+            let (x, y) = level.above_head(hero_index)
+            return .Closing { lesson, since: now, x, y }
+        }
+        .Closing { since, .. } => {
+            if now < since + KEYS_CLOSE_MS { return bubble }
+            since
+        }
+        .Waiting { lesson, since } if wanted == .Some(lesson) => since
+        .Waiting { .. } | .Hidden => now
     }
-    let .Some(lesson) = wanted else { return }
-    if !stage.is_alive(level.lessons.key_bubbles[hero_index]) {
-        if stage.now - level.lessons.shown_since[hero_index] < LESSON_WAIT_MS && !is_reminder { return }
-        level.lessons.key_bubbles[hero_index] = level.spawn_key_bubble(mut stage, hero_index, lesson)
-    }
-    let hero = level.heroes[hero_index]
-    stage.move_to(level.lessons.key_bubbles[hero_index], hero.x, hero.y - KEYS_ABOVE_HEAD - hero.name_plate_y)
+    let .Some(lesson) = wanted else { return .Hidden }
+    let is_reminder = now < level.lessons.jump_reminder_until
+    if is_reminder || now - waiting_since >= LESSON_WAIT_MS { .Open { lesson, since: now } } else { .Waiting { lesson, since: waiting_since } }
 }
 // The first lesson of this place that the hero has not learned yet.
 priv fn model.Level.wanted_lesson(level: model.Level, stage: engine.Stage, profile: save.Profile, hero_index: u64) -> Option<model.Lesson> {
@@ -69,8 +78,7 @@ priv fn model.Level.wanted_lesson(level: model.Level, stage: engine.Stage, profi
     if profile.has_finished(level.world) { return .None }
     let x = level.heroes[hero_index].x
     for plan in level.plan.lessons {
-        let .Some(k) = solo_lesson_index(plan.lesson) else { continue }
-        if x >= plan.from_x && x <= plan.to_x && !level.lessons.learned[hero_index][k] { return .Some(plan.lesson) }
+        if is_learned_alone(plan.lesson) && x >= plan.from_x && x <= plan.to_x && !level.lessons.learned[hero_index].contains(plan.lesson) { return .Some(plan.lesson) }
     }
     .None
 }
@@ -83,73 +91,73 @@ priv fn lesson_keys(lesson: model.Lesson, hero_index: u64) -> Vec<str> {
         _ => if is_first { ["Tab"] } else { ["Entrée"] }
     }
 }
-priv fn model.Level.spawn_key_bubble(level: model.Level, mut stage: engine.Stage, hero_index: u64, lesson: model.Lesson) -> events.Handle {
+priv fn model.Level.above_head(level: model.Level, hero_index: u64) -> (f64, f64) {
+    let hero = level.heroes[hero_index]
+    (hero.x, hero.y - KEYS_ABOVE_HEAD - hero.name_plate_y)
+}
+priv fn model.Level.draw_key_bubble(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas, hero_index: u64) {
+    match level.lessons.key_bubbles[hero_index] {
+        .Hidden | .Waiting { .. } => {}
+        .Open { lesson, since } => {
+            let (x, y) = level.above_head(hero_index)
+            let elapsed = stage.now - since
+            let scale = core.lerp(0.4, 1.0, engine.progress(elapsed, 220.0, .BackOut))
+            draw_lesson_keys(stage, mut canvas, engine.Sprite { x, y, scale_x: scale, scale_y: scale }, lesson, hero_index, elapsed)
+        }
+        .Closing { lesson, since, x, y } => {
+            let scale = 1.0 - engine.progress(stage.now - since, KEYS_CLOSE_MS, .QuadIn)
+            draw_lesson_keys(stage, mut canvas, engine.Sprite { x, y, scale_x: scale, scale_y: scale }, lesson, hero_index, 0.0)
+        }
+    }
+}
+// The keys go down one after the other.
+priv fn draw_lesson_keys(stage: engine.Stage, mut canvas: engine.Canvas, frame: engine.Sprite, lesson: model.Lesson, hero_index: u64, elapsed: f64) {
     let keys = lesson_keys(lesson, hero_index)
     let key_w = if lesson != .Axe { 66.0 } else if hero_index == 0 { 88.0 } else { 136.0 }
-    let hero = level.heroes[hero_index]
-    let group = stage.spawn(engine.Sprite { x: hero.x, y: hero.y - KEYS_ABOVE_HEAD, depth: 27.0 })
+    let bubble = engine.group(engine.Sprite { depth: 27.0, ..frame })
     for i in 0..keys.len() {
-        let key = stage.spawn(engine.Sprite { x: (i.to_f64() - (keys.len().to_f64() - 1.0) / 2.0) * (key_w + 12.0), parent: group })
-        stage.spawn(engine.Sprite { texture: stage.clay("touche", key_w, 62.0), parent: key })
-        stage.spawn_text(engine.Sprite { y: -4.0, parent: key }, keys[i], ui.ink_style(30.0))
-        // they go down one after the other
-        stage.tween(engine.Tween { target: key, y: 9.0, delay: i.to_f64() * 230.0, duration: 260.0, yoyo: true, repeat: -1, easing: .SinInOut })
+        let x = (i.to_f64() - (keys.len().to_f64() - 1.0) / 2.0) * (key_w + 12.0)
+        let y = 9.0 * engine.sway(core.max2(0.0, elapsed - i.to_f64() * 230.0), 260.0, .SinInOut)
+        canvas.draw_in(bubble, engine.Sprite { texture: stage.clay("touche", key_w, 62.0), x, y })
+        canvas.write_in(bubble, engine.Sprite { x, y: y - 4.0 }, keys[i], ui.ink_style(30.0))
     }
-    stage.tween(engine.Tween { target: group, from_scale: 0.4, scale: 1.0, duration: 220.0, easing: .BackOut })
-    group
 }
 
 // ---------- the bluish heroes who show a move
 
-priv fn engine.Stage.spawn_demo(mut stage: engine.Stage, plan: model.DemoPlan) -> events.Handle {
-    let id = stage.spawn(engine.Sprite {
-        texture: stage.picture(hero_sheet(plan.hero, plan.pose)),
-        frame: pose_animation(plan.pose).first,
-        x: plan.x,
-        y: plan.y,
-        scale_x: content.HERO_SCALE,
-        scale_y: content.HERO_SCALE,
-        origin_y: HERO_ORIGIN_Y,
-        flip_x: plan.facing < 0.0,
-        tint: BLUEPRINT_BLUE,
-        alpha: 0.62,
-        depth: 18.0,
-    })
-    stage.tween(engine.Tween { target: id, alpha: 0.42, duration: 900.0, yoyo: true, repeat: -1, easing: .SinInOut })
-    id
-}
 // A demo leaves once its lesson is learned, or once both heroes are far past it.
-priv fn model.Level.update_demos(mut level: model.Level, mut stage: engine.Stage) {
-    let pose_is_due = stage.now > level.lessons.next_demo_pose_at
-    if pose_is_due { level.lessons.next_demo_pose_at = stage.now + DEMO_POSE_EVERY_MS }
-    let rear_x = core.min2(level.heroes[0].x, level.heroes[1].x)
-    for i in 0..level.lessons.demos.len() {
-        let id = level.lessons.demos[i]
-        if !stage.is_alive(id) { continue }
-        let plan = level.plan.demos[i]
-        if rear_x > plan.x + 900.0 || level.lessons.learned_together.contains(plan.lesson) {
-            level.lessons.demos[i] = events.Handle {}
-            stage.remove_ghost(id)
-            continue
-        }
-        stage.play_demo(id, pose_animation(plan.pose), pose_is_due)
+priv fn model.Level.update_demos(mut level: model.Level, now: f64) {
+    let rear_x = level.rear_x()
+    for demo in mut level.lessons.demos {
+        if demo.leaves_at is .None && (rear_x > demo.plan.x + 900.0 || level.lessons.learned_together.contains(demo.plan.lesson)) { demo.leaves_at = .Some(now) }
     }
 }
-// A looping pose starts once; the others are played again each time one is due.
-priv fn engine.Stage.play_demo(mut stage: engine.Stage, id: events.Handle, pose: engine.Animation, pose_is_due: bool) {
-    if pose.loops {
-        if stage.sprite(id).animation.key == pose.key { return }
-        stage.play(id, pose)
-    } else if pose_is_due {
-        stage.play(id, engine.Animation { fps: pose.fps * DEMO_POSE_SPEED, ..pose })
-    }
+// `elapsed` is the time since the level started. A pose that does not loop is played again each time one is due.
+priv fn model.Demo.draw(demo: model.Demo, stage: engine.Stage, mut canvas: engine.Canvas, elapsed: f64) {
+    let plan = demo.plan
+    let presence = if demo.leaves_at is .Some(at) { 1.0 - engine.progress(stage.now - at, DEMO_LEAVES_MS, .Linear) } else { 1.0 }
+    if presence <= 0.0 || stage.is_far_off_screen(plan.x) { return }
+    let pose = pose_animation(plan.pose)
+    canvas.draw(engine.Sprite {
+        texture: stage.picture(hero_sheet(plan.hero, plan.pose))
+        frame: if pose.loops { pose.frame_at(elapsed) } else { pose.frame_at(elapsed % DEMO_POSE_EVERY_MS * DEMO_POSE_SPEED) }
+        x: plan.x
+        y: plan.y
+        scale_x: content.HERO_SCALE
+        scale_y: content.HERO_SCALE
+        origin_y: HERO_ORIGIN_Y
+        flip_x: plan.facing < 0.0
+        tint: BLUEPRINT_BLUE
+        alpha: presence * core.lerp(0.62, 0.42, engine.sway(elapsed, 900.0, .SinInOut))
+        depth: 18.0
+    })
 }
 
 // ---------- the hints of Plume
 
 // When the heroes have not moved forward for a while, Plume says the hint of the closest difficulty.
-priv fn model.Level.help_if_stuck(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
-    let rear_x = core.min2(level.heroes[0].x, level.heroes[1].x)
+priv fn model.Level.help_if_stuck(mut level: model.Level, stage: engine.Stage, profile: save.Profile) {
+    let rear_x = level.rear_x()
     if rear_x > level.lessons.farthest_x + 80.0 {
         level.lessons.farthest_x = rear_x
         level.lessons.progress_at = stage.now
@@ -157,8 +165,7 @@ priv fn model.Level.help_if_stuck(mut level: model.Level, mut stage: engine.Stag
     if level.fight_started || stage.now - level.lessons.progress_at < STUCK_MS { return }
     let .Some(k) = level.nearest_untold_hint() else { return }
     level.lessons.hints_told[k] = true
-    let text = level.plan.hints[k].text.clone()
-    level.say(mut stage, profile, text, 0.0)
+    level.say(stage, profile, level.plan.hints[k].text.clone(), 0.0)
 }
 priv fn model.Level.nearest_untold_hint(level: model.Level) -> Option<u64> {
     let heroes_x = (level.heroes[0].x + level.heroes[1].x) / 2.0
@@ -172,15 +179,20 @@ priv fn model.Level.nearest_untold_hint(level: model.Level) -> Option<u64> {
     }
     nearest
 }
+// Where the hero who is behind is.
+priv fn model.Level.rear_x(level: model.Level) -> f64 { core.min2(level.heroes[0].x, level.heroes[1].x) }
 
 // ---------- calling the partner
 
-// The portrait of the hero we wait for, above the other one.
-fn model.Level.ask_partner(mut level: model.Level, mut stage: engine.Stage, hero_index: u64, x: f64, y: f64) {
-    if stage.now - level.lessons.partner_asked_at < 3500.0 { return }
-    level.lessons.partner_asked_at = stage.now
-    let group = stage.spawn(engine.Sprite { x, y, depth: 27.0 })
-    stage.spawn(engine.Sprite { texture: stage.picture("portraits"), frame: first_portrait(hero_index), scale_x: 0.55, scale_y: 0.55, parent: group })
-    stage.tween(engine.Tween { target: group, from_scale: 0.3, scale: 1.0, duration: 220.0, easing: .BackOut })
-    stage.tween(engine.Tween { target: group, alpha: 0.0, y: y - 30.0, delay: 1700.0, duration: 350.0, removes: true })
+// `hero_index` is the hero we wait for, and (x, y) is above the other one.
+fn model.Level.ask_partner(mut level: model.Level, stage: engine.Stage, hero_index: u64, x: f64, y: f64) {
+    if level.lessons.partner_call is .Some(call) && stage.now - call.since < PARTNER_CALL_EVERY_MS { return }
+    level.lessons.partner_call = .Some(model.PartnerCall { hero_index, x, y, since: stage.now })
+}
+priv fn model.PartnerCall.draw(call: model.PartnerCall, stage: engine.Stage, mut canvas: engine.Canvas) {
+    let elapsed = stage.now - call.since
+    let gone = engine.progress(elapsed - 1700.0, 350.0, .Linear)
+    if gone >= 1.0 { return }
+    let scale = 0.55 * core.lerp(0.3, 1.0, engine.progress(elapsed, 220.0, .BackOut))
+    canvas.draw(engine.Sprite { texture: stage.picture("portraits"), frame: first_portrait(call.hero_index), x: call.x, y: call.y - 30.0 * gone, scale_x: scale, scale_y: scale, alpha: 1.0 - gone, depth: 27.0 })
 }

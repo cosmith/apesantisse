@@ -91,19 +91,19 @@ priv fn model.Level.collect(mut level: model.Level, mut stage: engine.Stage, mut
             profile.gold += 1
             level.coins_earned += 1
             stage.play_sound(.Coin)
-            level.bump_counter(mut stage, model.GOLD_COUNTER)
+            level.bump_counter(stage, model.GOLD_COUNTER)
         }
         .Wood => {
             profile.wood += 1
             stage.play_sound(.Wood)
             stage.float_icon_text(x, y - 30.0, "+1", "bois", content.WOOD_ORANGE)
-            level.bump_counter(mut stage, model.WOOD_COUNTER)
+            level.bump_counter(stage, model.WOOD_COUNTER)
         }
         .Nail => {
             profile.nails += 1
             stage.play_sound(.Nail)
             stage.float_icon_text(x, y - 30.0, "+1", "clou", content.NAIL_STEEL)
-            level.bump_counter(mut stage, model.NAIL_COUNTER)
+            level.bump_counter(stage, model.NAIL_COUNTER)
         }
         .Life => return level.drink_life_potion(mut stage, i)
         .Flight => {

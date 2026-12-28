@@ -1,0 +1,25 @@
+// The end of a level, once the boss is beaten.
+namespace model
+
+// `since` is when the phase began.
+@derive(Copy) pub enum VictoryPhase {
+    NotYet
+    CrystalTaken { since: f64 }
+    Shown { since: f64 }
+    Leaving { shown_at: f64 }       // the screen turns black over the panel
+}
+pub struct Victory {
+    phase: VictoryPhase = .NotYet
+    counting_ms: f64 = 0.0          // for how long the coins have been counted
+    twinkles: Vec<ui.Twinkle> = []
+}
+// Since when the panel is on screen.
+pub fn Victory.shown_at(victory: Victory) -> Option<f64> {
+    match victory.phase {
+        .NotYet | .CrystalTaken { .. } => .None
+        .Shown { since } => .Some(since)
+        .Leaving { shown_at } => .Some(shown_at)
+    }
+}
+// The crystal is taken: the boss and its monsters do nothing more.
+pub fn Level.is_finished(level: Level) -> bool { !(level.victory.phase is .NotYet) }

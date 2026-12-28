@@ -100,7 +100,7 @@ priv fn Game.draw(mut game: Game) {
     match game.screen {
         .Names => game.names.draw(game.stage, mut canvas, game.profile)
         .Map => game.map.settings.draw(game.stage, mut canvas, game.profile)
-        .Level => game.level.draw(game.stage, mut canvas)
+        .Level => game.level.draw(game.stage, mut canvas, game.profile, game.catalog)
         _ => {}
     }
     game.stage.draw_particles(mut canvas)

@@ -1,20 +1,14 @@
 // What Plume says, in the speech bubble at the bottom of the screen.
 namespace model
 
+// `ms` is how long it stays.
 pub struct Message { text: str, ms: f64 }
 
-pub struct Dialogue {
-    queue: Vec<Message> = []
-    current: str = ""              // empty: the bubble is closed
-    speech_timer: u64 = 0          // the timer that ends the current message
-    mood: i32 = 0
-    since: f64 = 0.0
-    talk_seconds: f64 = 0.0        // how long her mouth moves
-    plume_y: f64 = 0.0
-    bubble: events.Handle = events.Handle {}
-    ring: events.Handle = events.Handle {}
-    plume: events.Handle = events.Handle {}
-    plate: events.Handle = events.Handle {}
-    name: events.Handle = events.Handle {}
-    text: events.Handle = events.Handle {}
-}
+// What she is saying since `since`. Her mouth moves for `talk_seconds`.
+pub struct CurrentSpeech { text: str = "", ms: f64 = 0.0, since: f64 = 0.0, mood: i32 = 0, talk_seconds: f64 = 0.0 }
+
+// The bubble stays open from one speech to the next. Once closed, it fades away with the last one.
+@derive(Copy) pub enum Bubble { Open { since: f64 }, Closed { since: f64 } }
+
+pub struct Dialogue { queue: Vec<Message> = [], speech: CurrentSpeech = CurrentSpeech {}, bubble: Bubble = .Closed { since: 0.0 } }
+pub fn Dialogue.is_open(dialogue: Dialogue) -> bool { dialogue.bubble is .Open { .. } }

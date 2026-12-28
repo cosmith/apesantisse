@@ -35,7 +35,7 @@ priv fn model.Level.prepare_lightning(level: model.Level, mut stage: engine.Stag
 }
 
 pub fn model.Level.strike_lightning(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog, x: f64) {
-    if level.finished { return }
+    if level.is_finished() { return }
     let ground_y = level.plan.arena.ground_y
     let color = level.boss_color(catalog)
     level.spawn_bolt(mut stage, color, x)
@@ -75,7 +75,7 @@ priv fn model.Level.prepare_rain(level: model.Level, mut stage: engine.Stage) {
 }
 
 pub fn model.Level.drop_fireball(level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, x: f64, y: f64) {
-    if level.finished { return }
+    if level.is_finished() { return }
     let ball = stage.spawn(engine.Sprite { x, y: stage.camera.y - 60.0 - stage.input.overscan, tint: level.boss_color(catalog), depth: ATTACK_DEPTH, ..stage.clay_model("boule") })
     stage.tween(engine.Tween { target: ball, scale_x: 0.94, duration: 90.0, yoyo: true, repeat: -1 })
     stage.tween(engine.Tween { target: ball, y: y - 22.0, duration: 430.0, easing: .QuadIn, removes: true, on_end: .Burst { x, y } })
@@ -110,7 +110,7 @@ priv fn model.Level.prepare_waves(mut level: model.Level, mut stage: engine.Stag
 }
 
 pub fn model.Level.launch_waves(level: model.Level, mut stage: engine.Stage, catalog: content.Catalog) {
-    if level.finished { return }
+    if level.is_finished() { return }
     let arena = level.plan.arena
     for direction in [-1.0f64, 1.0] {
         let wave = stage.spawn(engine.Sprite { x: level.boss.x, y: arena.ground_y + 14.0, origin_x: if direction > 0.0 { 0.74 } else { 0.26 }, origin_y: 1.0, flip_x: direction < 0.0, scale_x: 0.9, scale_y: 0.9, tint: level.boss_color(catalog), depth: ATTACK_DEPTH, ..stage.clay_model("vague") })

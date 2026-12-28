@@ -75,7 +75,7 @@ priv fn model.Level.keep_together(mut level: model.Level, mut stage: engine.Stag
     }
     // the one who is held back sees the face of the one to wait for
     let leader = level.heroes[right]
-    if leader.push > 0.0 { level.ask_partner(mut stage, left, leader.x, leader.y - 190.0) }
+    if leader.push > 0.0 { level.ask_partner(stage, left, leader.x, leader.y - 190.0) }
 }
 
 priv fn model.Level.hold_right_hero(mut level: model.Level, stage: engine.Stage, i: u64, excess: f64) {
