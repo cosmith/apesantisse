@@ -1,0 +1,140 @@
+// What we see of a hero: which animation plays, which way the picture turns, how it blinks.
+namespace systems
+
+// The height of the hero's point in a frame of the sheets, from 0 to 1. The feet are 262.5 pixels down a frame of 280.
+const HERO_ORIGIN_Y: f64 = (262.5 - model.HIP_H / content.HERO_SCALE) / 280.0
+// How long the hurt picture stays once the knockback is over.
+const HURT_POSE_MS: f64 = 150.0
+priv const AXE_POSE_MS: f64 = 333.0
+priv const FLIGHT_TILT: f64 = 12.0
+priv const BLINK_MS: f64 = 170.0
+
+// The frames of a jump: the speed chooses the ones in the air, the time chooses the ones of the landing.
+priv const LAST_AIR_FRAME: f64 = 15.0
+priv const FIRST_LANDING_FRAME: f64 = 16.0
+priv const LAST_JUMP_FRAME: f64 = 19.0
+priv const AIR_FRAME_SPEED: f64 = 110.5
+priv const LANDING_FRAME_MS: f64 = 73.7
+priv const LANDING_POSE_MS: f64 = 295.0
+
+fn model.Level.update_hero_look(mut level: model.Level, mut stage: engine.Stage, i: u64) {
+    let hero = level.heroes[i]
+    let slot = stage.slot(hero.id)
+    let flies = level.is_flying(stage, i)
+    let is_knocked_out = level.is_knocked_out(stage, i)
+    let wanted_tilt = if flies { hero.facing * hero.body.vy / content.FLIGHT_SPEED * FLIGHT_TILT } else { 0.0 }
+    let tilt = hero.tilt + (wanted_tilt - hero.tilt) * 0.14
+    level.heroes[i].tilt = tilt
+    stage.sprites[slot].flip_x = hero.facing < 0.0
+    stage.sprites[slot].rotation = if !is_knocked_out && (flies || tilt.abs() > 0.5) { core.radians(tilt) } else { 0.0 }
+    level.animate_hero(mut stage, i)
+    let is_faded = stage.now < hero.invincible_until && !is_knocked_out && core.blinks(stage.now, BLINK_MS)
+    stage.sprites[slot].alpha = if is_faded { 0.65 } else { 1.0 }
+}
+
+// A short gesture, played over the others: a potion, a lever, a bow, a wand.
+fn model.Level.play_pose(mut level: model.Level, mut stage: engine.Stage, i: u64, pose: model.Pose) {
+    let animation = pose_animation(pose)
+    level.heroes[i].pose_until = stage.now + 1000.0 * animation.count.to_f64() / animation.fps
+    level.start_pose(mut stage, i, pose)
+}
+
+// The frames of each pose on its sheet.
+fn pose_animation(pose: model.Pose) -> engine.Animation {
+    match pose {
+        .Run => engine.Animation { key: 0, first: 0, count: 12, fps: 30.0, loops: true }
+        .Jump => engine.Animation { key: 1, first: 12, count: 20 }
+        .Axe => engine.Animation { key: 2, first: 32, count: 10, fps: 30.0 }
+        .Fly => engine.Animation { key: 3, first: 42, count: 12, fps: 15.0, loops: true }
+        .Idle => engine.Animation { key: 4, first: 54, count: 12, fps: 5.0, loops: true }
+        .Hurt => engine.Animation { key: 5, first: 0, count: 8, fps: 20.0 }
+        .Drink => engine.Animation { key: 6, first: 8, count: 11, fps: 20.0 }
+        .Bow => engine.Animation { key: 7, first: 19, count: 12, fps: 30.0 }
+        .Wand => engine.Animation { key: 8, first: 31, count: 12, fps: 30.0 }
+        .Lever => engine.Animation { key: 9, first: 43, count: 12, fps: 27.0 }
+        .KnockedOut => engine.Animation { key: 10, first: 55, count: 12, fps: 10.0, loops: true }
+        .Carry => engine.Animation { key: 11, first: 67, count: 8, fps: 5.0, loops: true }
+        .CarryRun => engine.Animation { key: 12, first: 75, count: 12, fps: 23.0, loops: true }
+        .Hammer => engine.Animation { key: 13, first: 87, count: 12, fps: 24.0, loops: true }
+    }
+}
+
+// The picture that holds a pose: each hero has two sheets.
+fn hero_sheet(i: u64, pose: model.Pose) -> str {
+    let prefix = match pose {
+        .Run | .Jump | .Axe | .Fly | .Idle => "hero"
+        .Hurt | .Drink | .Bow | .Wand | .Lever | .KnockedOut | .Carry | .CarryRun | .Hammer => "heroB"
+    }
+    "${prefix}_${ui.hero_picture_id(i)}"
+}
+
+// ---------- choosing the animation
+
+priv fn model.Level.animate_hero(mut level: model.Level, mut stage: engine.Stage, i: u64) {
+    let now = stage.now
+    let hero = level.heroes[i]
+    if level.is_knocked_out(stage, i) { return level.loop_pose(mut stage, i, .KnockedOut) }
+    if now < hero.knockback_until + HURT_POSE_MS { return level.play_pose_once(mut stage, i, .Hurt, hero.knockback_until) }
+    if now - hero.last_swing < AXE_POSE_MS { return level.play_pose_once(mut stage, i, .Axe, hero.last_swing) }
+    if now < hero.pose_until { return }
+    let is_grounded = level.is_grounded(stage, i)
+    let flies = level.is_flying(stage, i)
+    // on ice, a hero who only slides does not run
+    let runs = is_grounded && hero.body.vx.abs() > 10.0 && (!level.plan.slippery || hero.push != 0.0)
+    if flies || !is_grounded { level.heroes[i].landed_at = -1.0 }
+    if flies { return level.loop_pose(mut stage, i, .Fly) }
+    // the arms stay up as long as the hero carries something, even in a jump
+    if now < core.max2(hero.carries_partner_until, hero.carries_log_until) { return level.loop_pose(mut stage, i, if runs { .CarryRun } else { .Carry }) }
+    if !is_grounded { return level.set_jump_frame(mut stage, i, core.min2(LAST_AIR_FRAME, (hero.body.vy + content.JUMP_SPEED) / AIR_FRAME_SPEED + 0.5)) }
+    if level.heroes[i].landed_at < 0.0 { level.heroes[i].landed_at = now }
+    if runs { return level.loop_pose(mut stage, i, .Run) }
+    level.animate_standing_hero(mut stage, i)
+}
+
+// Hammers, bends the knees after a jump, or breathes.
+priv fn model.Level.animate_standing_hero(mut level: model.Level, mut stage: engine.Stage, i: u64) {
+    let site = level.heroes[i].working_on
+    if site >= 0 {
+        if level.sites[site.to_u64()].building { return level.loop_pose(mut stage, i, .Hammer) }
+        level.heroes[i].working_on = -1
+    }
+    let since_landing = stage.now - level.heroes[i].landed_at
+    if since_landing < LANDING_POSE_MS { return level.set_jump_frame(mut stage, i, FIRST_LANDING_FRAME + since_landing / LANDING_FRAME_MS) }
+    level.loop_pose(mut stage, i, .Idle)
+}
+
+// ---------- playing it
+
+priv fn model.Level.start_pose(level: model.Level, mut stage: engine.Stage, i: u64, pose: model.Pose) {
+    let id = level.heroes[i].id
+    let animation = pose_animation(pose)
+    stage.set_texture(id, stage.picture(hero_sheet(i, pose)), animation.first)
+    stage.play(id, animation)
+}
+
+priv fn model.Level.loop_pose(level: model.Level, mut stage: engine.Stage, i: u64, pose: model.Pose) {
+    let slot = stage.slot(level.heroes[i].id)
+    if stage.sprites[slot].animation.key == pose_animation(pose).key && stage.sprites[slot].animation.playing { return }
+    level.start_pose(mut stage, i, pose)
+    // so that the two heroes do not breathe together
+    if i == 1 && (pose == .Idle || pose == .Fly || pose == .KnockedOut) { stage.sprites[slot].animation.time = 0.45 * 1000.0 * stage.sprites[slot].animation.count.to_f64() / stage.sprites[slot].animation.fps }
+}
+
+// Plays a gesture only once for each time it starts.
+priv fn model.Level.play_pose_once(mut level: model.Level, mut stage: engine.Stage, i: u64, pose: model.Pose, started_at: f64) {
+    let key = pose_animation(pose).key
+    if level.heroes[i].once_pose == key && level.heroes[i].once_at == started_at { return }
+    level.heroes[i].once_pose = key
+    level.heroes[i].once_at = started_at
+    level.heroes[i].pose_until = 0.0
+    level.start_pose(mut stage, i, pose)
+}
+
+// Stops the animation on one frame of the jump, from 0.
+priv fn model.Level.set_jump_frame(level: model.Level, mut stage: engine.Stage, i: u64, frame: f64) {
+    let id = level.heroes[i].id
+    let slot = stage.slot(id)
+    stage.sprites[slot].animation.playing = false
+    stage.sprites[slot].animation.key = -1
+    stage.set_texture(id, stage.picture(hero_sheet(i, .Jump)), pose_animation(.Jump).first + core.clamp(frame.floor(), 0.0, LAST_JUMP_FRAME).to_i32())
+}

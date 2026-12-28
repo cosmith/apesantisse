@@ -1,50 +1,49 @@
-// Un héros : le premier joueur est le garçon, le second la fille (web/src/entities/Player.js).
+// The heroes: the first player is the boy, the second one the girl.
+// Each frame, a hero reads the keys, then runs, jumps or flies, and fights.
 namespace systems
 
-const HERO_BODY_W: f64 = 57.6
-const POSES: [[i32; 5]; 14] = [
-    [0, 0, 12, 30, 1], [0, 12, 20, 0, 0], [0, 32, 10, 30, 0], [0, 42, 12, 15, 1], [0, 54, 12, 5, 1], [1, 0, 8, 20, 0], [1, 8, 11, 20, 0]
-    [1, 19, 12, 30, 0], [1, 31, 12, 30, 0], [1, 43, 12, 27, 0], [1, 55, 12, 10, 1], [1, 67, 8, 5, 1], [1, 75, 12, 23, 1], [1, 87, 12, 24, 1]
-]
-fn pose_index(q: model.Pose) -> u64 {
-    match q {
-        .Run => 0
-        .Jump => 1
-        .Axe => 2
-        .Fly => 3
-        .Idle => 4
-        .Hurt => 5
-        .Drink => 6
-        .Bow => 7
-        .Wand => 8
-        .Lever => 9
-        .KnockedOut => 10
-        .Carry => 11
-        .CarryRun => 12
-        .Hammer => 13
-    }
-}
-// gauche, droite, haut, bas, hache
-const HERO_KEYS: [[u64; 5]; 2] = [[0, 1, 2, 3, 4], [6, 7, 8, 9, 10]]
+priv const HERO_DEPTH: f64 = 20.0
+priv const LANDING_NOISE_SPEED: f64 = 500.0
+priv const AIR_JUMP_FORCE: f64 = 0.85
+priv const PLANK_COOLDOWN_MS: f64 = 320.0
+priv const SHOT_COOLDOWN_MS: f64 = 450.0
+priv const NO_WEAPON_HINT_MS: f64 = 3000.0
+// A place is safe when there is ground this far on both sides.
+priv const SAFE_MARGIN: f64 = 60.0
 
-fn model.Level.spawn_hero(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, i: u64) {
+@derive(Copy) struct HeroKeys { left: u64, right: u64, up: u64, down: u64, axe: u64, shoot: [u64; 2] }
+const HERO_KEYS: [HeroKeys; 2] = [
+    HeroKeys { left: engine.KEY_A, right: engine.KEY_D, up: engine.KEY_W, down: engine.KEY_S, axe: engine.KEY_TAB, shoot: [engine.KEY_Q, engine.KEY_Q] }
+    HeroKeys { left: engine.KEY_LEFT, right: engine.KEY_RIGHT, up: engine.KEY_UP, down: engine.KEY_DOWN, axe: engine.KEY_ENTER, shoot: [engine.KEY_SHIFT, engine.KEY_SLASH] }
+]
+
+// What a player asks for in this frame. `*_pressed`: the key has just gone down.
+@derive(Copy) priv struct Controls {
+    left: bool
+    right: bool
+    up: bool
+    down: bool
+    left_pressed: bool
+    right_pressed: bool
+    up_pressed: bool
+    axe_pressed: bool
+    shoot_pressed: bool
+}
+
+pub fn model.Level.spawn_hero(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, i: u64) {
     let x = levels.START_POSITIONS[i]
     let y = levels.START_POSITIONS[2]
-    let c = model.Body { w: HERO_BODY_W, h: model.HERO_BODY_H, offset_x: HERO_BODY_W / 2.0, offset_y: model.HERO_BODY_H - model.HIP_H, max_speed: 1300.0 }
-    c.move_to(x, y)
-    let id = stage.spawn(engine.Sprite { texture: stage.picture("hero_${ui.hero_picture_id(i)}"), x, y, scale_x: content.HERO_SCALE, scale_y: content.HERO_SCALE, origin_y: (262.5 - model.HIP_H / content.HERO_SCALE) / 280.0, depth: 20.0 })
-    let name = profile.heroes[i].name.clone()
-    let (plate, w) = stage.spawn_name_plate(name, i, 22.0)
-    let p = model.Hero { id, body: c, x, y, safe_x: x, safe_y: y, name_plate: plate, name_plate_w: w }
-    for k in 0..3u64 { p.stars[k] = stage.spawn(engine.Sprite { tint: content.GOLD, depth: 23.0, visible: false, ..stage.clay_model("etoile") }) }
-    let outfit = profile.heroes[i].outfit
-    if outfit >= 0 { p.badge = stage.spawn(engine.Sprite { scale_x: 0.34, scale_y: 0.34, depth: 22.0, ..stage.icon_at(profile.items[outfit.to_u64()].icon) }) }
-    level.heroes[i] = p
+    let body = model.Body { w: model.HERO_BODY_W, h: model.HERO_BODY_H, offset_x: model.HERO_BODY_W / 2.0, offset_y: model.HERO_BODY_H - model.HIP_H, max_speed: 1300.0 }
+    body.move_to(x, y)
+    let id = stage.spawn(engine.Sprite { texture: stage.picture(hero_sheet(i, .Idle)), x, y, scale_x: content.HERO_SCALE, scale_y: content.HERO_SCALE, origin_y: HERO_ORIGIN_Y, depth: HERO_DEPTH })
+    let hero = model.Hero { id, body, x, y, safe_x: x, safe_y: y }
+    hero.spawn_name_plate(mut stage, profile, i)
+    level.heroes[i] = hero
     level.refresh_stats(profile, i)
     level.heroes[i].hp = level.heroes[i].max_hp
 }
 
-// Recalcule ses forces depuis la partie (après un niveau gagné, un achat…).
+// Works out the strength of a hero again, after a purchase or a new level of experience.
 pub fn model.Level.refresh_stats(mut level: model.Level, profile: save.Profile, i: u64) {
     level.heroes[i].max_hp = profile.max_hp(i)
     level.heroes[i].damage = profile.damage(i)
@@ -55,265 +54,186 @@ pub fn model.Level.refresh_stats(mut level: model.Level, profile: save.Profile, 
     level.heroes[i].ranged_weapon = profile.heroes[i].ranged
     level.heroes[i].hp = core.min2(level.heroes[i].hp, level.heroes[i].max_hp)
 }
-pub fn model.Level.is_flying(level: model.Level, stage: engine.Stage, i: u64) -> bool { stage.now < level.heroes[i].flying_until }
-fn model.Level.is_knocked_out(level: model.Level, stage: engine.Stage, i: u64) -> bool { stage.now < level.heroes[i].knocked_out_until }
-pub fn model.Level.is_grounded(level: model.Level, stage: engine.Stage, i: u64) -> bool {
-    let p = level.heroes[i]
-    p.body.grounded || (p.body.carried && stage.now < p.on_mover_until) || p.on_partner
-}
-// Oublie les appuis gardés en mémoire, et le bord qu'il vient de quitter.
-fn model.Level.forget_keys(mut level: model.Level, i: u64) {
-    level.heroes[i].jump_pressed_at = -9999.0
-    level.heroes[i].axe_pressed_at = -9999.0
-    level.heroes[i].grounded_at = -9999.0
-}
 
-fn model.Level.update_hero(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog, i: u64) {
-    let t = stage.now
-    let k = HERO_KEYS[i]
-    let left = stage.input.down[k[0]]
-    let right = stage.input.down[k[1]]
-    let top = stage.input.down[k[2]]
-    let bottom = stage.input.down[k[3]]
-    let wants_up = stage.input.pressed[k[2]]
-    let blow = stage.input.pressed[k[4]]
-    let projectile = if i == 0 { stage.input.pressed[engine.KEY_Q] } else { stage.input.pressed[engine.KEY_SHIFT] || stage.input.pressed[engine.KEY_SLASH] }
-    let ground = level.is_grounded(stage, i)
-    // le bruit et la poussière d'un vrai atterrissage
-    if ground {
-        if level.heroes[i].fall_speed > 500.0 && t - level.heroes[i].air_since > content.LANDING_MS {
-            stage.play_sound(.Land)
-            stage.play_effect(.Puff, level.heroes[i].x, level.heroes[i].body.bottom() - 8.0, 0.35)
-        }
-        level.heroes[i].air_since = t
-        level.heroes[i].fall_speed = 0.0
-        level.heroes[i].air_jumps = 0
-        level.heroes[i].grounded_at = t
-    } else { level.heroes[i].fall_speed = if level.is_flying(stage, i) { 0.0 } else { level.heroes[i].body.vy } }
-    if wants_up { level.heroes[i].jump_pressed_at = t }
+pub fn model.Level.update_hero(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog, i: u64) {
+    let controls = read_controls(stage.input, HERO_KEYS[i])
+    level.track_ground_contact(mut stage, i)
+    if controls.up_pressed { level.heroes[i].jump_pressed_at = stage.now }
     if level.is_knocked_out(stage, i) {
         level.forget_keys(i)
         level.heroes[i].body.vx *= 0.9
     } else {
-        let free = t > level.heroes[i].knockback_until
-        if stage.input.pressed[k[0]] { level.heroes[i].last_direction = -1.0 }
-        if stage.input.pressed[k[1]] { level.heroes[i].last_direction = 1.0 }
-        if stage.input.pressed[k[0]] || stage.input.pressed[k[1]] { level.heroes[i].waits_until = 0.0 }
-        if free {
-            // la dernière touche appuyée gagne si les deux directions sont tenues
-            let direction = if t < level.heroes[i].waits_until { 0.0 } else if left && right { level.heroes[i].last_direction } else if left { -1.0 } else if right { 1.0 } else { 0.0 }
-            let vx = direction * level.heroes[i].speed * level.heroes[i].slowdown
-            // sur la glace, on prend de l'élan : on part et on freine lentement, mais on va plus vite
-            level.heroes[i].body.vx = if level.plan.slippery && !level.is_flying(stage, i) { level.heroes[i].body.vx + (vx * content.ICE_SPEED_FACTOR - level.heroes[i].body.vx) * (if ground { content.ICE_GROUND_GRIP } else { content.ICE_AIR_GRIP }) } else { vx }
-            level.heroes[i].push = direction
-            if direction != 0.0 { level.heroes[i].facing = direction }
-        }
-        if level.is_flying(stage, i) {
-            level.heroes[i].body.has_weight = false
-            let vy = (if top { -content.FLIGHT_SPEED } else { 0.0 }) + (if bottom { content.FLIGHT_SPEED } else { 0.0 })
-            if level.heroes[i].y < content.FLIGHT_TOP { vy = core.max2(0.0, vy) }
-            level.forget_keys(i)
-            if free { level.heroes[i].body.vy = vy }
-        } else {
-            level.heroes[i].body.has_weight = true
-            let launch = t < level.heroes[i].launched_until
-            let late = t - level.heroes[i].grounded_at < content.COYOTE_MS && free && !launch
-            if t - level.heroes[i].jump_pressed_at < content.JUMP_BUFFER_MS && (ground || late) {
-                level.heroes[i].jump_pressed_at = -9999.0
-                level.heroes[i].grounded_at = -9999.0
-                level.heroes[i].body.vy = -level.heroes[i].jump_speed
-                level.heroes[i].on_partner = false
-                level.has_learned(i, 1)
-                stage.play_sound(.Jump)
-            } else if wants_up && level.heroes[i].air_jumps < 1 && profile.has_power("doubleSaut") {
-                level.heroes[i].air_jumps += 1
-                level.has_learned(i, 2)
-                level.heroes[i].jump_pressed_at = -9999.0
-                level.heroes[i].body.vy = -level.heroes[i].jump_speed * 0.85
-                stage.play_effect(.Puff, level.heroes[i].x, level.heroes[i].y + 60.0, 0.4)
-                stage.play_sound(.Jump)
-            }
-            if !top && level.heroes[i].body.vy < -content.SHORT_JUMP_SPEED && free && !launch { level.heroes[i].body.vy = -content.SHORT_JUMP_SPEED }
-        }
-        let plank = blow && bottom && !level.is_flying(stage, i)
-        if blow { level.heroes[i].axe_pressed_at = if plank { -9999.0 } else { t } }
-        if plank {
-            if t - level.heroes[i].last_plank > 320.0 {
-                level.heroes[i].last_plank = t
-                level.place_plank(mut stage, mut profile, i)
-            }
-        } else if t - level.heroes[i].axe_pressed_at < content.AXE_BUFFER_MS && t - level.heroes[i].last_swing > content.AXE_COOLDOWN_MS {
-            level.heroes[i].axe_pressed_at = -9999.0
-            if !level.use_sign(mut stage, mut profile, i) {
-                level.heroes[i].last_swing = t
-                level.has_learned(i, 3)
-                stage.play_sound(.Axe)
-                level.swing_axe(mut stage, mut profile, catalog, i)
-            }
-        }
-        let weapon = level.heroes[i].ranged_weapon
-        if projectile && weapon >= 0 && t - level.heroes[i].last_shot > 450.0 {
-            level.heroes[i].last_shot = t
-            level.play_pose(mut stage, i, if profile.items[weapon.to_u64()].projectile == .Star { .Wand } else { .Bow })
-            level.shoot(mut stage, profile, i, weapon)
-        } else if projectile && weapon < 0 && t - level.heroes[i].last_shot > 3000.0 {
-            level.heroes[i].last_shot = t
-            stage.play_sound(.Refused)
-            stage.float_text(level.heroes[i].x, level.heroes[i].y - 130.0, "Pas d'arme à distance (voir le marché)", content.WHITE, 24.0)
-        }
+        level.run_hero(stage, controls, i)
+        if level.is_flying(stage, i) { level.fly_hero(stage, controls, i) } else { level.jump_hero(mut stage, profile, controls, i) }
+        level.use_axe(mut stage, mut profile, catalog, controls, i)
+        level.use_ranged_weapon(mut stage, profile, controls, i)
     }
-    // potion achetée au marché : bue toute seule quand il reste peu de PV
-    let p = level.heroes[i]
-    if profile.heroes[i].potions > 0 && p.hp > 0.0 && p.hp <= p.max_hp * 0.3 && !level.is_knocked_out(stage, i) && t > p.knockback_until + 150.0 {
-        profile.heroes[i].potions -= 1
-        let _ = level.heal(i, content.BAG_POTION_HP)
-        stage.play_sound(.Potion)
-        level.play_pose(mut stage, i, .Drink)
-        stage.float_text(p.x, p.y - 120.0, "+${content.BAG_POTION_HP.to_i32()} PV (potion)", content.HEAL_GREEN, 34.0)
-    }
+    level.drink_bag_potion(mut stage, mut profile, i)
     level.heroes[i].slowdown = 1.0
-    // dernier endroit sûr (jamais tout au bord, ni sur ce qui peut partir)
-    let q = level.heroes[i]
-    if q.body.grounded && !level.is_flying(stage, i) && t > q.unsafe_until && level.is_ground_at(q.x - 60.0, q.body.bottom()) && level.is_ground_at(q.x + 60.0, q.body.bottom()) {
-        level.heroes[i].safe_x = q.x
-        level.heroes[i].safe_y = q.y - 10.0
-    }
+    level.remember_safe_place(stage, i)
     level.update_hero_look(mut stage, i)
 }
 
-// Ce qu'on voit : l'animation, l'inclinaison, le prénom, les étoiles.
-fn model.Level.update_hero_look(mut level: model.Level, mut stage: engine.Stage, i: u64) {
-    let t = stage.now
-    let p = level.heroes[i]
-    let o = stage.slot(p.id)
-    let walks = p.body.vx.abs() > 10.0 && level.is_grounded(stage, i) && (!level.plan.slippery || p.push != 0.0)
-    let aim = if level.is_flying(stage, i) { p.facing * p.body.vy / content.FLIGHT_SPEED * 12.0 } else { 0.0 }
-    let tilt = p.tilt + (aim - p.tilt) * 0.14
-    level.heroes[i].tilt = tilt
-    stage.sprites[o].flip_x = p.facing < 0.0
-    stage.sprites[o].rotation = if !level.is_knocked_out(stage, i) && (level.is_flying(stage, i) || tilt.abs() > 0.5) { core.radians(tilt) } else { 0.0 }
-    level.animate_hero(mut stage, i, walks)
-    stage.sprites[o].alpha = if t < p.invincible_until && !level.is_knocked_out(stage, i) && (t / 170.0).floor().to_i64() % 2 == 1 { 0.65 } else { 1.0 }
-}
-// Sa plaque et ses étoiles, une fois tout le monde à sa place.
-fn model.Level.update_name_plates(mut level: model.Level, mut stage: engine.Stage) {
-    for i in 0..2u64 {
-        let p = level.heroes[i]
-        let y = p.y - 82.0
-        // les deux étiquettes ne se recouvrent jamais : la seconde monte d'un cran
-        let a = level.heroes[0]
-        let padding = i == 1 && (a.x - p.x).abs() < (a.name_plate_w + p.name_plate_w) / 2.0 + 8.0 && (a.y - p.y).abs() < 60.0
-        // au-dessus de ce qu'il porte : le tronc, ou l'ami et son étiquette
-        let loaded = if stage.now < p.carries_partner_until { model.HERO_BODY_H + 40.0 } else if stage.now < p.carries_log_until { p.log_h - 26.0 } else { 0.0 }
-        let top = p.name_plate_y + ((if padding { 44.0 } else { 0.0 }) + loaded - p.name_plate_y) * 0.25
-        level.heroes[i].name_plate_y = top
-        stage.move_to(p.name_plate, p.x, y - 20.0 - top)
-        stage.move_to(p.badge, p.x + p.name_plate_w / 2.0 + 22.0, y - 22.0 - top)
-        for k in 0..3u64 {
-            let r = stage.now / 260.0 + k.to_f64() * 2.0943951
-            let o = stage.slot(p.stars[k])
-            let e = 0.6 + r.sin() * 0.12
-            stage.sprites[o].visible = level.is_knocked_out(stage, i)
-            stage.sprites[o].x = p.x + r.cos() * 38.0
-            stage.sprites[o].y = y - 56.0 + r.sin() * 11.0
-            stage.sprites[o].scale_x = e
-            stage.sprites[o].scale_y = e
-        }
-    }
+pub fn model.Level.is_flying(level: model.Level, stage: engine.Stage, i: u64) -> bool { stage.now < level.heroes[i].flying_until }
+pub fn model.Level.is_knocked_out(level: model.Level, stage: engine.Stage, i: u64) -> bool { stage.now < level.heroes[i].knocked_out_until }
+pub fn model.Level.is_grounded(level: model.Level, stage: engine.Stage, i: u64) -> bool {
+    let hero = level.heroes[i]
+    hero.body.grounded || (hero.body.carried && stage.now < hero.on_mover_until) || hero.on_partner
 }
 
-fn model.Level.start_pose(level: model.Level, mut stage: engine.Stage, i: u64, q: model.Pose) {
-    let r = pose_index(q)
-    let a = POSES[r]
-    let id = level.heroes[i].id
-    stage.set_texture(id, stage.picture("${if a[0] == 1 { "heroB_" } else { "hero_" }}${ui.hero_picture_id(i)}"), a[1])
-    stage.play(id, engine.Animation { key: r.to_i32(), first: a[1], count: a[2], fps: a[3].to_f64(), loops: a[4] == 1 })
-}
-// Un geste court : potion, levier, arc, baguette.
-fn model.Level.play_pose(mut level: model.Level, mut stage: engine.Stage, i: u64, q: model.Pose) {
-    let a = POSES[pose_index(q)]
-    level.heroes[i].pose_until = stage.now + 1000.0 * a[2].to_f64() / a[3].to_f64()
-    level.start_pose(mut stage, i, q)
-}
-fn model.Level.loop_pose(level: model.Level, mut stage: engine.Stage, i: u64, q: model.Pose) {
-    let o = stage.slot(level.heroes[i].id)
-    if stage.sprites[o].animation.key == pose_index(q).to_i32() && stage.sprites[o].animation.playing { return }
-    level.start_pose(mut stage, i, q)
-    // les deux héros ne respirent pas ensemble
-    if i == 1 && (q == .Idle || q == .Fly || q == .KnockedOut) { stage.sprites[o].animation.time = 0.45 * 1000.0 * stage.sprites[o].animation.count.to_f64() / stage.sprites[o].animation.fps }
-}
-// Un geste joué une seule fois, qui commence à l'instant a.
-fn model.Level.play_pose_once(mut level: model.Level, mut stage: engine.Stage, i: u64, q: model.Pose, a: f64) {
-    let r = pose_index(q).to_i32()
-    if level.heroes[i].once_pose == r && level.heroes[i].once_at == a { return }
-    level.heroes[i].once_pose = r
-    level.heroes[i].once_at = a
-    level.heroes[i].pose_until = 0.0
-    level.start_pose(mut stage, i, q)
-}
-fn model.Level.set_jump_frame(level: model.Level, mut stage: engine.Stage, i: u64, n: f64) {
-    let id = level.heroes[i].id
-    let o = stage.slot(id)
-    stage.sprites[o].animation.playing = false
-    stage.sprites[o].animation.key = -1
-    stage.set_texture(id, stage.picture("hero_${ui.hero_picture_id(i)}"), 12 + core.clamp(n.floor(), 0.0, 19.0).to_i32())
-}
-fn model.Level.animate_hero(mut level: model.Level, mut stage: engine.Stage, i: u64, walks: bool) {
-    let t = stage.now
-    let p = level.heroes[i]
-    if level.is_knocked_out(stage, i) { return level.loop_pose(mut stage, i, .KnockedOut) }
-    if t < p.knockback_until + 150.0 { return level.play_pose_once(mut stage, i, .Hurt, p.knockback_until) }
-    if t - p.last_swing < 333.0 { return level.play_pose_once(mut stage, i, .Axe, p.last_swing) }
-    if t < p.pose_until { return }
-    let ground = level.is_grounded(stage, i)
-    if level.is_flying(stage, i) || !ground { level.heroes[i].landed_at = -1.0 }
-    if level.is_flying(stage, i) { return level.loop_pose(mut stage, i, .Fly) }
-    // il garde les bras levés tant qu'il porte, même s'il saute
-    if t < core.max2(p.carries_partner_until, p.carries_log_until) { return level.loop_pose(mut stage, i, if walks && ground { .CarryRun } else { .Carry }) }
-    // en l'air, la vitesse choisit l'image ; à l'arrivée, il plie les genoux s'il ne court pas
-    if !ground { return level.set_jump_frame(mut stage, i, core.min2(15.0, (p.body.vy + content.JUMP_SPEED) / 110.5 + 0.5)) }
-    if level.heroes[i].landed_at < 0.0 { level.heroes[i].landed_at = t }
-    if walks { return level.loop_pose(mut stage, i, .Run) }
-    if p.working_on >= 0 {
-        if level.sites[p.working_on.to_u64()].building { return level.loop_pose(mut stage, i, .Hammer) }
-        level.heroes[i].working_on = -1
-    }
-    let d = t - level.heroes[i].landed_at
-    if d < 295.0 { return level.set_jump_frame(mut stage, i, 16.0 + d / 73.7) }
-    level.loop_pose(mut stage, i, .Idle)
+// Forgets the keys pressed a moment ago, and the edge just left.
+pub fn model.Level.forget_keys(mut level: model.Level, i: u64) {
+    level.heroes[i].jump_pressed_at = model.NEVER
+    level.heroes[i].axe_pressed_at = model.NEVER
+    level.heroes[i].grounded_at = model.NEVER
 }
 
-// Il prend un coup, venu de x.
-fn model.Level.hurt(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, i: u64, blow: f64, x: f64) {
-    let t = stage.now
-    if t < level.heroes[i].invincible_until { return }
-    level.heroes[i].invincible_until = t + content.INVINCIBLE_MS * (if profile.has_power("peau") { 1.3 } else { 1.0 })
-    level.heroes[i].knockback_until = t + 220.0
-    let p = level.heroes[i]
-    let direction = if p.x == x { -p.facing } else { core.sign(p.x - x) }
-    level.heroes[i].body.vx = direction * 380.0
-    level.heroes[i].body.vy = if level.is_flying(stage, i) { -150.0 } else { -420.0 }
-    stage.play_sound(.Hurt)
-    if p.hp <= 0.0 { return }
-    let d = core.max2(1.0, core.round_half_up(blow * (1.0 - p.armor)))
-    level.heroes[i].hp = core.max2(0.0, p.hp - d)
-    stage.float_text(p.x, p.y - 100.0, "-${d.to_i32()}", content.HURT_RED, 34.0)
-    stage.shake(120.0, 0.004)
-    if level.heroes[i].hp == 0.0 {
-        level.heroes[i].knocked_out_until = t + content.KNOCKED_OUT_MS
-        level.heroes[i].invincible_until = t + content.KNOCKED_OUT_MS + 1500.0
-        level.knock_out(mut stage, i)
-    }
-}
-fn model.Level.heal(mut level: model.Level, i: u64, n: f64) -> f64 {
-    let before = level.heroes[i].hp
-    level.heroes[i].hp = core.min2(level.heroes[i].max_hp, before + n)
-    level.heroes[i].hp - before
-}
 pub fn model.Level.teleport(mut level: model.Level, stage: engine.Stage, i: u64, x: f64, y: f64) {
     level.heroes[i].body.move_to(x, y)
     level.heroes[i].x = x
     level.heroes[i].y = y
     level.forget_keys(i)
     level.heroes[i].invincible_until = stage.now + 1200.0
+}
+
+// ---------- the steps of a frame
+
+priv fn read_controls(input: engine.Input, keys: HeroKeys) -> Controls {
+    Controls {
+        left: input.down[keys.left]
+        right: input.down[keys.right]
+        up: input.down[keys.up]
+        down: input.down[keys.down]
+        left_pressed: input.pressed[keys.left]
+        right_pressed: input.pressed[keys.right]
+        up_pressed: input.pressed[keys.up]
+        axe_pressed: input.pressed[keys.axe]
+        shoot_pressed: input.pressed[keys.shoot[0]] || input.pressed[keys.shoot[1]]
+    }
+}
+
+// A blow throws the hero back: for a moment, the keys do not move it.
+priv fn model.Level.obeys_keys(level: model.Level, stage: engine.Stage, i: u64) -> bool { stage.now > level.heroes[i].knockback_until }
+
+// On the ground: remembers it, with noise and dust after a real fall. In the air: remembers how fast the hero falls.
+priv fn model.Level.track_ground_contact(mut level: model.Level, mut stage: engine.Stage, i: u64) {
+    if !level.is_grounded(stage, i) {
+        level.heroes[i].fall_speed = if level.is_flying(stage, i) { 0.0 } else { level.heroes[i].body.vy }
+        return
+    }
+    if level.heroes[i].fall_speed > LANDING_NOISE_SPEED && stage.now - level.heroes[i].air_since > content.LANDING_MS {
+        stage.play_sound(.Land)
+        stage.play_effect(.Puff, level.heroes[i].x, level.heroes[i].body.bottom() - 8.0, 0.35)
+    }
+    level.heroes[i].air_since = stage.now
+    level.heroes[i].fall_speed = 0.0
+    level.heroes[i].air_jumps = 0
+    level.heroes[i].grounded_at = stage.now
+}
+
+priv fn model.Level.run_hero(mut level: model.Level, stage: engine.Stage, controls: Controls, i: u64) {
+    if controls.left_pressed { level.heroes[i].last_direction = -1.0 }
+    if controls.right_pressed { level.heroes[i].last_direction = 1.0 }
+    if controls.left_pressed || controls.right_pressed { level.heroes[i].waits_until = 0.0 }
+    if !level.obeys_keys(stage, i) { return }
+    let hero = level.heroes[i]
+    let direction = if stage.now < hero.waits_until { 0.0 } else { controls.direction(hero.last_direction) }
+    let wanted_vx = direction * hero.speed * hero.slowdown
+    level.heroes[i].body.vx = if level.plan.slippery && !level.is_flying(stage, i) {
+        // on ice, a hero starts and stops slowly, but goes faster
+        let grip = if level.is_grounded(stage, i) { content.ICE_GROUND_GRIP } else { content.ICE_AIR_GRIP }
+        hero.body.vx + (wanted_vx * content.ICE_SPEED_FACTOR - hero.body.vx) * grip
+    } else { wanted_vx }
+    level.heroes[i].push = direction
+    if direction != 0.0 { level.heroes[i].facing = direction }
+}
+
+// -1, 0 or 1. When both keys are held, the last one pressed wins.
+priv fn Controls.direction(controls: Controls, last_direction: f64) -> f64 {
+    if controls.left && controls.right { last_direction } else if controls.left { -1.0 } else if controls.right { 1.0 } else { 0.0 }
+}
+
+priv fn model.Level.fly_hero(mut level: model.Level, stage: engine.Stage, controls: Controls, i: u64) {
+    level.heroes[i].body.has_weight = false
+    level.forget_keys(i)
+    let vy = (if controls.up { -content.FLIGHT_SPEED } else { 0.0 }) + (if controls.down { content.FLIGHT_SPEED } else { 0.0 })
+    if level.heroes[i].y < content.FLIGHT_TOP { vy = core.max2(0.0, vy) }
+    if level.obeys_keys(stage, i) { level.heroes[i].body.vy = vy }
+}
+
+// A jump asked for just before landing, or just after leaving an edge, still counts. A short press makes a short jump.
+priv fn model.Level.jump_hero(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, controls: Controls, i: u64) {
+    let hero = level.heroes[i]
+    level.heroes[i].body.has_weight = true
+    let steers = level.obeys_keys(stage, i) && stage.now >= hero.launched_until
+    let has_just_left_edge = steers && stage.now - hero.grounded_at < content.COYOTE_MS
+    if stage.now - hero.jump_pressed_at < content.JUMP_BUFFER_MS && (level.is_grounded(stage, i) || has_just_left_edge) {
+        level.jump_from_ground(mut stage, i)
+    } else if controls.up_pressed && hero.air_jumps < 1 && profile.has_power("doubleSaut") {
+        level.jump_in_air(mut stage, i)
+    }
+    if !controls.up && steers && level.heroes[i].body.vy < -content.SHORT_JUMP_SPEED { level.heroes[i].body.vy = -content.SHORT_JUMP_SPEED }
+}
+
+priv fn model.Level.jump_from_ground(mut level: model.Level, mut stage: engine.Stage, i: u64) {
+    level.heroes[i].jump_pressed_at = model.NEVER
+    level.heroes[i].grounded_at = model.NEVER
+    level.heroes[i].body.vy = -level.heroes[i].jump_speed
+    level.heroes[i].on_partner = false
+    level.has_learned(i, 1)
+    stage.play_sound(.Jump)
+}
+
+priv fn model.Level.jump_in_air(mut level: model.Level, mut stage: engine.Stage, i: u64) {
+    level.heroes[i].air_jumps += 1
+    level.has_learned(i, 2)
+    level.heroes[i].jump_pressed_at = model.NEVER
+    level.heroes[i].body.vy = -level.heroes[i].jump_speed * AIR_JUMP_FORCE
+    stage.play_effect(.Puff, level.heroes[i].x, level.heroes[i].y + 60.0, 0.4)
+    stage.play_sound(.Jump)
+}
+
+// The axe key: with down, it lays a plank; in front of a sign, it builds; otherwise it swings the axe.
+// Pressed a little too early, it still counts.
+priv fn model.Level.use_axe(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog, controls: Controls, i: u64) {
+    if controls.axe_pressed && controls.down && !level.is_flying(stage, i) {
+        level.heroes[i].axe_pressed_at = model.NEVER
+        if stage.now - level.heroes[i].last_plank > PLANK_COOLDOWN_MS {
+            level.heroes[i].last_plank = stage.now
+            level.place_plank(mut stage, mut profile, i)
+        }
+        return
+    }
+    if controls.axe_pressed { level.heroes[i].axe_pressed_at = stage.now }
+    if stage.now - level.heroes[i].axe_pressed_at >= content.AXE_BUFFER_MS || stage.now - level.heroes[i].last_swing <= content.AXE_COOLDOWN_MS { return }
+    level.heroes[i].axe_pressed_at = model.NEVER
+    if level.use_sign(mut stage, mut profile, i) { return }
+    level.heroes[i].last_swing = stage.now
+    level.has_learned(i, 3)
+    stage.play_sound(.Axe)
+    level.swing_axe(mut stage, mut profile, catalog, i)
+}
+
+priv fn model.Level.use_ranged_weapon(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, controls: Controls, i: u64) {
+    let hero = level.heroes[i]
+    let has_weapon = hero.ranged_weapon >= 0
+    if !controls.shoot_pressed || stage.now - hero.last_shot <= (if has_weapon { SHOT_COOLDOWN_MS } else { NO_WEAPON_HINT_MS }) { return }
+    level.heroes[i].last_shot = stage.now
+    if has_weapon {
+        level.play_pose(mut stage, i, if profile.items[hero.ranged_weapon.to_u64()].projectile == .Star { .Wand } else { .Bow })
+        level.shoot(mut stage, profile, i, hero.ranged_weapon)
+    } else {
+        stage.play_sound(.Refused)
+        stage.float_text(hero.x, hero.y - 130.0, "Pas d'arme à distance (voir le marché)", content.WHITE, 24.0)
+    }
+}
+
+// Where Plume can bring the hero back: never near an edge, nor on something that may go away.
+priv fn model.Level.remember_safe_place(mut level: model.Level, stage: engine.Stage, i: u64) {
+    let hero = level.heroes[i]
+    let feet_y = hero.body.bottom()
+    if !hero.body.grounded || level.is_flying(stage, i) || stage.now <= hero.unsafe_until { return }
+    if !level.is_ground_at(hero.x - SAFE_MARGIN, feet_y) || !level.is_ground_at(hero.x + SAFE_MARGIN, feet_y) { return }
+    level.heroes[i].safe_x = hero.x
+    level.heroes[i].safe_y = hero.y - 10.0
 }

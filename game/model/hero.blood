@@ -9,7 +9,7 @@ pub const HIP_H: f64 = 64.8
 // A time long before the level started: "it never happened".
 pub const NEVER: f64 = -9999.0
 
-// What the hero's picture shows. The frames of each pose are in systems/hero_poses.blood.
+// What the hero's picture shows. The frames of each pose are in systems/hero_look.blood.
 @derive(Copy, Eq) pub enum Pose { Run, Jump, Axe, Fly, Idle, Hurt, Drink, Bow, Wand, Lever, KnockedOut, Carry, CarryRun, Hammer }
 
 // The fields named `*_until` and `*_at` are times, in milliseconds.

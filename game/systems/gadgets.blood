@@ -109,7 +109,7 @@ fn model.Level.update_mushroom(mut level: model.Level, mut stage: engine.Stage, 
         let bottom = p.body.bottom()
         if level.is_flying(stage, i) || level.is_knocked_out(stage, i) || (p.x - c.x).abs() > 112.0 || p.body.vy <= 0.0 || bottom < c.y - MUSHROOM_CAP_H || bottom > c.y - MUSHROOM_CAP_H + 46.0 { continue }
         level.heroes[i].body.y = c.y - MUSHROOM_CAP_H - p.body.h
-        level.heroes[i].body.vy = if stage.input.down[HERO_KEYS[i][2]] { -1330.0 } else { -1180.0 }
+        level.heroes[i].body.vy = if stage.input.down[HERO_KEYS[i].up] { -1330.0 } else { -1180.0 }
         level.heroes[i].launched_until = stage.now + 850.0
         level.heroes[i].air_jumps = 0
         level.heroes[i].jump_pressed_at = -9999.0
@@ -179,7 +179,7 @@ fn model.Level.update_biscuit(mut level: model.Level, mut stage: engine.Stage, q
     }
     for i in 0..2u64 {
         let p = level.heroes[i]
-        if !p.body.grounded || (p.body.bottom() - b.y).abs() > 3.0 || (p.x - b.x).abs() > BISCUIT_W / 2.0 + HERO_BODY_W / 2.0 { continue }
+        if !p.body.grounded || (p.body.bottom() - b.y).abs() > 3.0 || (p.x - b.x).abs() > BISCUIT_W / 2.0 + model.HERO_BODY_W / 2.0 { continue }
         level.heroes[i].unsafe_until = t + 250.0
         if b.cracking_since == 0.0 {
             b.cracking_since = t

@@ -115,22 +115,6 @@ fn model.Level.collect(mut level: model.Level, mut stage: engine.Stage, mut prof
     }
     true
 }
-// Un héros à 0 PV : des potions de vie apparaissent autour de lui.
-fn model.Level.knock_out(mut level: model.Level, mut stage: engine.Stage, i: u64) {
-    let p = level.heroes[i]
-    for q in 0..level.pickups.len() {
-        if level.pickups[q].for_hero == i.to_i32() {
-            let id = level.pickups[q].id
-            stage.remove(id)
-            level.pickups[q].active = false
-        }
-    }
-    for k in 0..content.KNOCK_OUT_POTIONS {
-        let a = std.f64.PI * (1.0 + k.to_f64() / (content.KNOCK_OUT_POTIONS - 1).to_f64())
-        let q = level.spawn_pickup_from(mut stage, .Life, p.x + a.cos() * 150.0, p.y - 20.0 + a.sin() * 110.0, p.x, p.y, content.KNOCKED_OUT_MS)
-        level.pickups[q].for_hero = i.to_i32()
-    }
-}
 // La potion de vol fait voler toute l'équipe.
 fn model.Level.start_flight(mut level: model.Level, mut stage: engine.Stage, x: f64, y: f64, slot: i32) {
     for i in 0..2u64 {
@@ -140,16 +124,4 @@ fn model.Level.start_flight(mut level: model.Level, mut stage: engine.Stage, x: 
     stage.play_sound(.Potion)
     stage.float_text(x, y - 60.0, "On vole !", content.MAGIC_TEAL, 34.0)
     if slot >= 0 { stage.after(level.flight_ms + 500.0, .RespawnFlightPotion(slot)) }
-}
-fn model.Level.give_xp(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, n: i32, x: f64, y: f64) {
-    let rising = profile.gain_xp(n)
-    stage.float_text(x, y - 110.0, "+$n XP", content.XP_YELLOW, 24.0)
-    if rising == 0 { return }
-    stage.play_sound(.Win)
-    for i in 0..2u64 {
-        level.refresh_stats(profile, i)
-        level.heroes[i].hp = level.heroes[i].max_hp
-        stage.play_effect(.Spark, level.heroes[i].x, level.heroes[i].y, 0.9)
-    }
-    stage.float_text((level.heroes[0].x + level.heroes[1].x) / 2.0, 300.0, "Niveau ${profile.level} ! +5 PV pour chacun", content.XP_YELLOW, 48.0)
 }

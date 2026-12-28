@@ -19,9 +19,8 @@ fn model.Level.spawn_lessons(mut level: model.Level, mut stage: engine.Stage, pr
     // un monde déjà gagné ne se réapprend pas
     if profile.has_finished(level.world) { return }
     for d in level.plan.demos.clone() {
-        let a = POSES[pose_index(d.pose)]
-        let texture = stage.picture("${if a[0] == 1 { "heroB_" } else { "hero_" }}${ui.hero_picture_id(d.hero)}")
-        let id = stage.spawn(engine.Sprite { texture, frame: a[1], x: d.x, y: d.y, scale_x: content.HERO_SCALE, scale_y: content.HERO_SCALE, origin_y: (262.5 - model.HIP_H / content.HERO_SCALE) / 280.0, flip_x: d.facing < 0.0, tint: BLUEPRINT_BLUE, alpha: 0.62, depth: 18.0 })
+        let texture = stage.picture(hero_sheet(d.hero, d.pose))
+        let id = stage.spawn(engine.Sprite { texture, frame: pose_animation(d.pose).first, x: d.x, y: d.y, scale_x: content.HERO_SCALE, scale_y: content.HERO_SCALE, origin_y: HERO_ORIGIN_Y, flip_x: d.facing < 0.0, tint: BLUEPRINT_BLUE, alpha: 0.62, depth: 18.0 })
         stage.tween(engine.Tween { target: id, alpha: 0.42, duration: 900.0, yoyo: true, repeat: -1, easing: .SinInOut })
         level.lessons.demos.push(id)
     }
@@ -98,11 +97,10 @@ fn model.Level.update_demos(mut level: model.Level, mut stage: engine.Stage) {
             stage.remove_ghost(id)
             continue
         }
-        let q = pose_index(d.pose)
-        let a = POSES[q]
-        if a[4] == 1 {
-            if stage.sprite(id).animation.key != q.to_i32() { stage.play(id, engine.Animation { key: q.to_i32(), first: a[1], count: a[2], fps: a[3].to_f64(), loops: true }) }
-        } else if boat { stage.play(id, engine.Animation { key: q.to_i32(), first: a[1], count: a[2], fps: a[3].to_f64() * 0.7 }) }
+        let animation = pose_animation(d.pose)
+        if animation.loops {
+            if stage.sprite(id).animation.key != animation.key { stage.play(id, animation) }
+        } else if boat { stage.play(id, engine.Animation { fps: animation.fps * 0.7, ..animation }) }
     }
 }
 fn model.Level.help_if_stuck(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {

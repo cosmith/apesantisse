@@ -1,0 +1,53 @@
+// What floats above each hero: the name, the badge of the outfit, and stars when the hero is knocked out.
+namespace systems
+
+priv const STAR_COUNT: u64 = 3
+// A third of a turn, between two stars.
+priv const STAR_ANGLE: f64 = 2.0943951
+
+fn model.Hero.spawn_name_plate(mut hero: model.Hero, mut stage: engine.Stage, profile: save.Profile, i: u64) {
+    let (name_plate, width) = stage.spawn_name_plate(profile.heroes[i].name, i, 22.0)
+    hero.name_plate = name_plate
+    hero.name_plate_w = width
+    for star in 0..STAR_COUNT { hero.stars[star] = stage.spawn(engine.Sprite { tint: content.GOLD, depth: 23.0, visible: false, ..stage.clay_model("etoile") }) }
+    let outfit = profile.heroes[i].outfit
+    if outfit >= 0 { hero.badge = stage.spawn(engine.Sprite { scale_x: 0.34, scale_y: 0.34, depth: 22.0, ..stage.icon_at(profile.items[outfit.to_u64()].icon) }) }
+}
+
+// Once everybody is in place.
+pub fn model.Level.update_name_plates(mut level: model.Level, mut stage: engine.Stage) {
+    for i in 0..2u64 {
+        let hero = level.heroes[i]
+        let wanted_lift = (if i == 1 && level.do_name_plates_touch() { 44.0 } else { 0.0 }) + hero.load_height(stage.now)
+        let lift = hero.name_plate_y + (wanted_lift - hero.name_plate_y) * 0.25
+        level.heroes[i].name_plate_y = lift
+        let y = hero.y - 82.0
+        stage.move_to(hero.name_plate, hero.x, y - 20.0 - lift)
+        stage.move_to(hero.badge, hero.x + hero.name_plate_w / 2.0 + 22.0, y - 22.0 - lift)
+        hero.turn_stars(mut stage, level.is_knocked_out(stage, i))
+    }
+}
+
+priv fn model.Level.do_name_plates_touch(level: model.Level) -> bool {
+    let first = level.heroes[0]
+    let second = level.heroes[1]
+    (first.x - second.x).abs() < (first.name_plate_w + second.name_plate_w) / 2.0 + 8.0 && (first.y - second.y).abs() < 60.0
+}
+
+// The height of what the hero carries: the other hero, or a log.
+priv fn model.Hero.load_height(hero: model.Hero, now: f64) -> f64 {
+    if now < hero.carries_partner_until { model.HERO_BODY_H + 40.0 } else if now < hero.carries_log_until { hero.log_h - 26.0 } else { 0.0 }
+}
+
+priv fn model.Hero.turn_stars(hero: model.Hero, mut stage: engine.Stage, visible: bool) {
+    for star in 0..STAR_COUNT {
+        let angle = stage.now / 260.0 + star.to_f64() * STAR_ANGLE
+        let scale = 0.6 + angle.sin() * 0.12
+        let slot = stage.slot(hero.stars[star])
+        stage.sprites[slot].visible = visible
+        stage.sprites[slot].x = hero.x + angle.cos() * 38.0
+        stage.sprites[slot].y = hero.y - 82.0 - 56.0 + angle.sin() * 11.0
+        stage.sprites[slot].scale_x = scale
+        stage.sprites[slot].scale_y = scale
+    }
+}
