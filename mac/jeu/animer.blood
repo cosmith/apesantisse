@@ -1,0 +1,192 @@
+// Ce qui bouge tout seul : minuteries, mouvements, animations, caméra.
+namespace jeu
+
+// ---------- minuteries : dans « ms » millisecondes, il se passe « ev »
+fn Jeu.apres(mut g: Jeu, ms: f64, ev: Ev) -> u64 {
+    g.numero += 1
+    g.min.push(Minuterie { a: g.t + ms, ev, num: g.numero })
+    g.numero
+}
+// Toutes les « ms » millisecondes, fois fois (-1 : toujours).
+fn Jeu.chaque(mut g: Jeu, ms: f64, fois: i32, ev: Ev) -> u64 {
+    g.numero += 1
+    g.min.push(Minuterie { a: g.t + ms, chaque: ms, reste: fois, ev, num: g.numero })
+    g.numero
+}
+fn Jeu.annule(mut g: Jeu, num: u64) { g.min.retain { m => m.num != num } }
+fn Jeu.minuteries(mut g: Jeu) {
+    let vont: Vec<Ev> = []
+    for m in mut g.min {
+        if g.t < m.a { continue }
+        vont.push(m.ev)
+        if m.chaque > 0.0 && (m.reste < 0 || m.reste > 1) {
+            m.a += m.chaque
+            if m.reste > 0 { m.reste -= 1 }
+        } else { m.num = 0 }
+    }
+    g.min.retain { m => m.num != 0 }
+    for ev in vont { g.fait(ev) }
+}
+
+// ---------- mouvements
+fn Jeu.bouge(mut g: Jeu, m: Tw) { g.tw.push(m) }
+fn Jeu.arrete(mut g: Jeu, id: Id) { for m in mut g.tw { if m.cible == id { m.mort = true } } }
+fn vers(a: f64, b: f64, k: f64) -> f64 { a + (b - a) * k }
+
+fn Jeu.mouvements(mut g: Jeu, dt: f64) {
+    let nb = g.tw.len()
+    let fins: Vec<Ev> = []
+    for k in 0..nb {
+        if k >= g.tw.len() { break }
+        let m = g.tw[k]
+        if m.mort || (g.pause && !m.hors_pause) { continue }
+        let libre = m.cible.i == 0
+        if !libre && !g.vit(m.cible) {
+            g.tw[k].mort = true
+            continue
+        }
+        let i = m.cible.i
+        if !m.lance {
+            // les valeurs de départ sont mises tout de suite, même s'il attend
+            if m.t == 0.0 {
+                if m.alpha0 == m.alpha0 { g.o[i].alpha = m.alpha0 }
+                if m.ech0 == m.ech0 {
+                    g.o[i].sx = m.ech0
+                    g.o[i].sy = m.ech0
+                }
+                if m.y0 == m.y0 { g.o[i].y = m.y0 }
+                if m.sy0 == m.sy0 { g.o[i].sy = m.sy0 }
+                if m.angle0 == m.angle0 { g.o[i].rot = rad(m.angle0) }
+            }
+            if m.t < m.delai {
+                m.t += dt
+                g.tw[k] = m
+                if m.t < m.delai { continue }
+            }
+            let ob = g.o[i]
+            m.de = [ob.x, ob.y, ob.sx, ob.sy, ob.rot, ob.alpha, m.val0]
+            m.lance = true
+            m.t = 0.0
+        } else { m.t += dt }
+        let tour = if m.retour { m.duree * 2.0 } else { m.duree }
+        let fini = false
+        while m.t >= tour && !fini {
+            if m.encore == 0 { fini = true } else {
+                m.t -= tour
+                if m.encore > 0 { m.encore -= 1 }
+            }
+        }
+        let part = if fini { if m.retour { 0.0 } else { 1.0 } } else {
+            let q = m.t / m.duree
+            courbe(m.courbe, if q > 1.0 { 2.0 - q } else { q })
+        }
+        if !libre {
+            if m.x == m.x { g.o[i].x = vers(m.de[0], m.x, part) }
+            if m.y == m.y { g.o[i].y = vers(m.de[1], m.y, part) }
+            if m.ech == m.ech {
+                g.o[i].sx = vers(m.de[2], m.ech, part)
+                g.o[i].sy = vers(m.de[3], m.ech, part)
+            }
+            if m.sx == m.sx { g.o[i].sx = vers(m.de[2], m.sx, part) }
+            if m.sy == m.sy { g.o[i].sy = vers(m.de[3], m.sy, part) }
+            if m.angle == m.angle { g.o[i].rot = vers(m.de[4], rad(m.angle), part) }
+            if m.alpha == m.alpha { g.o[i].alpha = vers(m.de[5], m.alpha, part) }
+        }
+        m.mort = fini
+        g.tw[k] = m
+        if m.pendant is .Rien {} else {
+            g.val = vers(m.de[6], m.val, part)
+            g.qui = m.cible
+            g.fait(m.pendant)
+        }
+        if fini {
+            if m.efface { g.efface(m.cible) }
+            fins.push(m.fin)
+        }
+    }
+    g.tw.retain { m => !m.mort }
+    for ev in fins { g.fait(ev) }
+}
+
+// ---------- animations des planches
+fn Jeu.joue(mut g: Jeu, id: Id, a: Anim) {
+    let i = g.ix(id)
+    g.o[i].anim = a
+    g.o[i].anim.joue = true
+    g.o[i].anim.t = 0.0
+    g.o[i].cadre = a.debut
+}
+fn Jeu.animations(mut g: Jeu, dt: f64) {
+    let finis: Vec<u64> = []
+    for i in 1..g.o.len() {
+        if !g.o[i].vivant || !g.o[i].anim.joue { continue }
+        let a = g.o[i].anim
+        a.t += dt * a.vit
+        let n = (a.t * a.ips / 1000.0).floor().to_i32()
+        if a.boucle {
+            let c = n % a.nb
+            g.o[i].cadre = if a.cligne && c == 0 && (n / a.nb) % 3 == 1 { a.debut + a.nb } else { a.debut + c }
+        } else if n >= a.nb {
+            a.joue = false
+            g.o[i].cadre = a.debut + a.nb - 1
+            if a.efface { finis.push(i) }
+        } else { g.o[i].cadre = a.debut + n }
+        g.o[i].anim = a
+    }
+    for i in finis {
+        let id = g.id_de(i)
+        g.efface(id)
+    }
+}
+
+// ---------- caméra
+fn Jeu.tremble(mut g: Jeu, ms: f64, force: f64) {
+    if g.cam.secousse > 0.0 { return }
+    g.cam.secousse = ms
+    g.cam.force = force
+}
+// Un voile de couleur sur tout l'écran, de v0 à v1.
+fn Jeu.voile(mut g: Jeu, couleur: u32, v0: f64, v1: f64, ms: f64) {
+    g.cam.voile = couleur
+    g.cam.v0 = v0
+    g.cam.v1 = v1
+    g.cam.va = v0
+    g.cam.vt = 0.0
+    g.cam.vd = ms
+}
+fn Jeu.eclair(mut g: Jeu, ms: f64, couleur: u32) { g.voile(couleur, 1.0, 0.0, ms) }
+fn Jeu.ouvre(mut g: Jeu, ms: f64) { g.voile(0x000000, 1.0, 0.0, ms) }
+fn Jeu.ferme(mut g: Jeu, ms: f64) { g.voile(0x000000, 0.0, 1.0, ms) }
+
+fn borne_camera(c: Camera, x: f64, y: f64) -> (f64, f64) {
+    if c.bw <= 0.0 { return (x, y) }
+    (max2(c.bx, min2(x, c.bx + c.bw - LARGE)), max2(c.by, min2(y, c.by + c.bh - HAUTE)))
+}
+fn Jeu.regarde(mut g: Jeu, x: f64, y: f64) {
+    let (a, b) = borne_camera(g.cam, x - LARGE / 2.0, y - HAUTE / 2.0)
+    g.cam.x = a
+    g.cam.y = b
+}
+fn Jeu.camera(mut g: Jeu, dt: f64) {
+    let c = g.cam
+    if c.suit {
+        let (a, b) = borne_camera(c, c.x + (c.cx - LARGE / 2.0 - c.x) * c.lerp, c.y + (c.cy - HAUTE / 2.0 - c.y) * c.lerp)
+        c.x = a
+        c.y = b
+    }
+    c.dx = 0.0
+    c.dy = 0.0
+    if c.secousse > 0.0 {
+        c.secousse -= dt
+        if c.secousse > 0.0 {
+            c.dx = (g.alea() * 2.0 - 1.0) * c.force * LARGE
+            c.dy = (g.alea() * 2.0 - 1.0) * c.force * HAUTE
+        }
+    }
+    if c.vd > 0.0 {
+        c.vt += dt
+        c.va = vers(c.v0, c.v1, borne(c.vt / c.vd, 0.0, 1.0))
+        if c.vt >= c.vd { c.vd = 0.0 }
+    }
+    g.cam = c
+}

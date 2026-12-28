@@ -1,0 +1,320 @@
+// La pâte à modeler, pixel par pixel : recoudre une pièce à une autre taille, modeler les lettres d'un titre, peindre les lueurs.
+// Les images sont en RVBA, déjà multipliées par leur transparence (comme il faut pour les ajouter entre elles).
+namespace jeu
+
+struct Dessin { w: i32 = 0, h: i32 = 0, x: f64 = 0.0, y: f64 = 0.0, px: Vec<u8> = [] }
+
+const FONDU: f64 = 40.0
+
+// Un morceau le long d'un côté : « at », où commence la copie de l'image ; de a à b, ce qu'on en voit ; son fondu avec le voisin.
+@derive(Copy) struct Bande { at: f64, a: f64, b: f64, fondu: f64 }
+
+fn bandes(taille: f64, de: f64, bout: f64, fondu: f64) -> Vec<Bande> {
+    if taille == de { return [Bande { at: 0.0, a: 0.0, b: taille, fondu }] }
+    let gauche = Bande { at: 0.0, a: 0.0, b: de - bout, fondu }
+    let droite = Bande { at: taille - de, a: taille - de + bout, b: taille, fondu }
+    let trou = taille - 2.0 * (de - bout)
+    if trou <= -fondu {
+        let f = max2(2.0, min2(fondu, taille - 2.0 * bout))
+        return [Bande { b: (taille + f) / 2.0, fondu: f, ..gauche }, Bande { a: (taille - f) / 2.0, fondu: f, ..droite }]
+    }
+    let place = de - 2.0 * bout - fondu
+    let n = ((trou + fondu) / place).ceil()
+    let pas = (trou + fondu) / n
+    let r: Vec<Bande> = [gauche]
+    for i in 0..n.to_i32() {
+        let k = i.to_f64()
+        let a = gauche.b - fondu + k * pas
+        let q = k * 0.618
+        r.push(Bande { at: arrondi(a - bout - (place - pas) * (q - q.floor())), a, b: a + pas + fondu, fondu })
+    }
+    r.push(droite)
+    r
+}
+
+@derive(Copy) struct Prise { p: i32, s: i32, poids: f32 }
+// Pour chaque pixel d'arrivée, les pixels de départ et leur part.
+fn prises(l: Vec<Bande>, taille: i32, de: i32) -> Vec<Prise> {
+    let r: Vec<Prise> = []
+    let n = l.len()
+    for i in 0..n {
+        let b = l[i]
+        for p in maxi(0, b.a.floor().to_i32())..mini(taille, b.b.ceil().to_i32()) {
+            let c = p.to_f64() + 0.5
+            let w: f64 = 1.0
+            if i > 0 { w = min2(w, borne((c - b.a) / b.fondu, 0.0, 1.0)) }
+            if i + 1 < n { w = min2(w, borne((b.b - c) / b.fondu, 0.0, 1.0)) }
+            let s = p - b.at.to_i32()
+            if w > 0.0 && s >= 0 && s < de { r.push(Prise { p, s, poids: w.to_f32() }) }
+        }
+    }
+    r
+}
+
+fn octet(v: f32) -> u8 { if v <= 0.0 { 0 } else if v >= 254.5 { 255 } else { (v + 0.5).to_u8() } }
+fn vide(n: i32) -> Vec<f32> {
+    let v: Vec<f32> = []
+    for _ in 0..n { v.push(0.0) }
+    v
+}
+fn serre(v: Vec<f32>) -> Vec<u8> {
+    let r: Vec<u8> = []
+    for x in v { r.push(octet(x)) }
+    r
+}
+
+fn coud(d: Dessin, l: Vec<Prise>, taille: i32, en_x: bool) -> Dessin {
+    let w = if en_x { taille } else { d.w }
+    let h = if en_x { d.h } else { taille }
+    let r = vide(w * h * 4)
+    for q in l {
+        let nb = if en_x { h } else { w }
+        for j in 0..nb {
+            let a = ((if en_x { j * d.w + q.s } else { q.s * d.w + j }) * 4).to_u64()
+            let b = ((if en_x { j * w + q.p } else { q.p * w + j }) * 4).to_u64()
+            for k in 0..4u64 { r[b + k] += d.px[a + k].to_f32() * q.poids }
+        }
+    }
+    Dessin { w, h, px: serre(r) }
+}
+
+// Les pixels de départ qui font chaque pixel d'arrivée quand une image change de taille (la moyenne de ce qu'il recouvre).
+fn reduit(de: i32, vers_: i32) -> Vec<Prise> {
+    let r: Vec<Prise> = []
+    let k = de.to_f64() / vers_.to_f64()
+    let demi = max2(1.0, k)
+    for p in 0..vers_ {
+        let c = (p.to_f64() + 0.5) * k
+        let total: f64 = 0.0
+        for s in (c - demi).floor().to_i32()..(c + demi).ceil().to_i32() + 1 {
+            total += max2(0.0, 1.0 - ((s.to_f64() + 0.5 - c) / demi).abs())
+        }
+        for s in (c - demi).floor().to_i32()..(c + demi).ceil().to_i32() + 1 {
+            let w = max2(0.0, 1.0 - ((s.to_f64() + 0.5 - c) / demi).abs()) / total
+            if w > 0.0 { r.push(Prise { p, s: mini(de - 1, maxi(0, s)), poids: w.to_f32() }) }
+        }
+    }
+    r
+}
+fn retaille(d: Dessin, w: i32, h: i32) -> Dessin { coud(coud(d, reduit(d.w, w), w, true), reduit(d.h, h), h, false) }
+
+// Une pièce à la taille voulue. Les capsules (sans bout_y) sont mises à la bonne hauteur, puis à la bonne longueur.
+fn fait_piece(p: Piece, source: Dessin, w: i32, h: i32) -> Dessin {
+    let m = marge(p, h)
+    let gw = w + 2 * m
+    let gh = h + 2 * m
+    if p.bout_x == 0 { return if gw == source.w && gh == source.h { Dessin { w: gw, h: gh, px: source.px.clone() } } else { retaille(source, gw, gh) } }
+    if p.bout_y > 0 {
+        let l = prises(bandes(gw.to_f64(), source.w.to_f64(), (p.bout_x + p.m).to_f64(), FONDU), gw, source.w)
+        let rang = coud(source, l, gw, true)
+        return coud(rang, prises(bandes(gh.to_f64(), source.h.to_f64(), (p.bout_y + p.m).to_f64(), FONDU), gh, source.h), gh, false)
+    }
+    let k = h.to_f64() / p.h.to_f64()
+    let sw = arrondi(source.w.to_f64() * k).to_i32()
+    let l = prises(bandes(gw.to_f64(), sw.to_f64(), arrondi((p.bout_x + p.m).to_f64() * k), max2(1.0, arrondi(FONDU * k))), gw, sw)
+    if sw == source.w && gh == source.h { return coud(source, l, gw, true) }
+    coud(retaille(source, sw, gh), l, gw, true)
+}
+
+// Le bout arrondi d'un boudin, dont le bord intérieur s'efface.
+fn fait_bout(p: Piece, source: Dessin, w: i32, h: i32, a_droite: bool) -> Dessin {
+    let tout = fait_piece(p, source, w, h)
+    let gw = h + marge(p, h)
+    let r: Vec<u8> = []
+    for y in 0..tout.h {
+        for x in 0..gw {
+            let s = if a_droite { x + tout.w - gw } else { x }
+            let c = if a_droite { x.to_f64() + 0.5 } else { (gw - x).to_f64() - 0.5 }
+            let k = borne(c / (h.to_f64() * 0.4), 0.0, 1.0).to_f32()
+            for i in 0..4i32 { r.push(if s < 0 { 0 } else { octet(tout.px[((y * tout.w + s) * 4 + i).to_u64()].to_f32() * k) }) }
+        }
+    }
+    Dessin { w: gw, h: tout.h, px: move r }
+}
+
+// ---------- les lumières et les ombres douces
+fn fait_lueur(s: Sorte) -> Dessin {
+    let w: i32 = if s == .Lueur { 360 } else if s == .Colonne { 128 } else { 160 }
+    let h: i32 = if s == .Lueur { 360 } else if s == .Colonne { 256 } else { 60 }
+    let r: Vec<u8> = []
+    for y in 0..h {
+        for x in 0..w {
+            let u = x.to_f64() + 0.5
+            let v = y.to_f64() + 0.5
+            let a: f64 = 0.0
+            let c: [f64; 3] = [255.0, 255.0, 255.0]
+            if s == .Lueur {
+                let t = borne((dist(u - 180.0, v - 180.0) - 60.0) / 120.0, 0.0, 1.0)
+                a = if t < 0.55 { vers(0.9, 0.35, t / 0.55) } else { vers(0.35, 0.0, (t - 0.55) / 0.45) }
+            } else if s == .Colonne {
+                a = 0.9 * (1.0 - ((u - 64.0) / 64.0).abs())
+                let t = v / 256.0
+                a *= if t < 0.35 { 0.55 * t / 0.35 } else { vers(0.55, 1.0, (t - 0.35) / 0.65) }
+            } else {
+                a = 0.55 * (1.0 - borne((dist(u - 80.0, v / 0.38 - 78.0) - 4.0) / 72.0, 0.0, 1.0))
+                c = [20.0, 10.0, 42.0]
+            }
+            for k in 0..3u64 { r.push(octet((c[k] * a).to_f32())) }
+            r.push(octet((255.0 * a).to_f32()))
+        }
+    }
+    Dessin { w, h, px: move r }
+}
+
+// ---------- les lettres en pâte des titres
+fn flou_passe(de: Vec<f32>, n: i32, m: i32, dedans_: i32, dehors: i32, r: i32) -> Vec<f32> {
+    let a = vide(n * m)
+    let d = (2 * r + 1).to_f32()
+    for j in 0..m {
+        let base = j * dehors
+        let somme: f32 = 0.0
+        for i in -r..r + 1 { somme += de[(base + mini(n - 1, maxi(0, i)) * dedans_).to_u64()] }
+        for i in 0..n {
+            a[(base + i * dedans_).to_u64()] = somme / d
+            somme += de[(base + mini(n - 1, i + r + 1) * dedans_).to_u64()] - de[(base + maxi(0, i - r) * dedans_).to_u64()]
+        }
+    }
+    a
+}
+fn flou(de: Vec<f32>, w: i32, h: i32, r: i32) -> Vec<f32> {
+    let v = de.clone()
+    for _ in 0..3 {
+        v = flou_passe(v, w, h, 1, w, r)
+        v = flou_passe(v, h, w, w, 1, r)
+    }
+    v
+}
+// À combien de pixels du bord se trouve chaque point (0 en dehors des lettres).
+fn fonds(a: Vec<f32>, w: i32, h: i32) -> Vec<f32> {
+    let d: Vec<f32> = []
+    for x in a { d.push(if x > 127.0 { 1000000.0 } else { 0.0 }) }
+    let l = w.to_u64()
+    let dg: f32 = 1.4142135
+    for y in 1..h.to_u64() - 1 {
+        for x in 1..l - 1 {
+            let i = y * l + x
+            if d[i] > 0.0 { d[i] = moindre(d[i], moindre(moindre(d[i - 1] + 1.0, d[i - l] + 1.0), moindre(d[i - l - 1], d[i - l + 1]) + dg)) }
+        }
+    }
+    for yy in 1..h.to_u64() - 1 {
+        for xx in 1..l - 1 {
+            let i = (h.to_u64() - 1 - yy) * l + (l - 1 - xx)
+            if d[i] > 0.0 { d[i] = moindre(d[i], moindre(moindre(d[i + 1] + 1.0, d[i + l] + 1.0), moindre(d[i + l + 1], d[i + l - 1]) + dg)) }
+        }
+    }
+    d
+}
+fn moindre(a: f32, b: f32) -> f32 { if a < b { a } else { b } }
+
+// lettres : le dessin de chaque lettre à la taille « taille », en niveaux de gris, déjà épaissie ; (x, y) : son coin, compté depuis sa ligne.
+fn fait_titre(s: str, taille: f64, couleur: u32, lettres: Vec<Dessin>) -> Dessin {
+    let b = bord_titre(taille)
+    let larg: Vec<f64> = []
+    let total: f64 = 0.0
+    for c in s.chars() {
+        let l = chasse(2, c) * taille + taille * 0.055
+        larg.push(l)
+        total += l
+    }
+    let nb = larg.len()
+    let w = (total.ceil() + 2.0 * b).to_i32()
+    let h = ((taille * 1.25).ceil() + 2.0 * b).to_i32()
+    let a = vide(w * h)
+    let x0 = b
+    for i in 0..nb {
+        let f = i.to_f64()
+        let cx = x0 + larg[i] / 2.0
+        let cy = h.to_f64() / 2.0 + taille * 0.016 * (f * 2.4 + 1.0).sin()
+        let r = 0.034 * (f * 1.7 + nb.to_f64()).sin()
+        let co = r.cos()
+        let si = r.sin()
+        let l: view Dessin = lettres[i]
+        let gx = l.x - (larg[i] - taille * 0.055) / 2.0       // coin de la lettre, compté depuis son centre
+        let gy = l.y + (MESURES[2][2] - MESURES[2][3]) / 2.0 * taille
+        let rayon = dist(max2(gx.abs(), (gx + l.w.to_f64()).abs()), max2(gy.abs(), (gy + l.h.to_f64()).abs())) + 1.0
+        for y in maxi(0, (cy - rayon).to_i32())..mini(h, (cy + rayon).to_i32() + 1) {
+            for x in maxi(0, (cx - rayon).to_i32())..mini(w, (cx + rayon).to_i32() + 1) {
+                let dx = x.to_f64() + 0.5 - cx
+                let dy = y.to_f64() + 0.5 - cy
+                let v = grain(l, dx * co + dy * si - gx - 0.5, dy * co - dx * si - gy - 0.5)
+                if v > 0.0 {
+                    let k = (y * w + x).to_u64()
+                    a[k] = a[k] + v - a[k] * v / 255.0
+                }
+            }
+        }
+        x0 += larg[i]
+    }
+    // l'épaisseur de la pâte : un profil rond, puis un peu de lissage et de bosses
+    let gros = (taille * 0.095).to_f32()
+    let d = fonds(a, w, h)
+    for v in mut d {
+        let t = 1.0 - moindre(1.0, v / gros)
+        v = gros * (1.0 - t * t).sqrt()
+    }
+    let e = flou(d, w, h, maxi(1, arrondi(taille * 0.02).to_i32()))
+    for y in 0..h {
+        let v = y.to_f64() / taille
+        for x in 0..w {
+            let u = x.to_f64() / taille
+            e[(y * w + x).to_u64()] += (taille * 0.012 * (u * 7.1 + 1.3 * (v * 6.3).sin()).sin() * (v * 8.7 + 0.8 + 1.1 * (u * 4.9).sin()).sin()).to_f32()
+        }
+    }
+    let ombre = flou(a, w, h, maxi(1, arrondi(taille * 0.045).to_i32()))
+    let baisse = arrondi(taille * 0.07).to_i32()
+    let base: [f64; 3] = [((couleur >> 16) & 255).to_f64(), ((couleur >> 8) & 255).to_f64(), (couleur & 255).to_f64()]
+    let chaud: [f64; 3] = [0.05, 0.35, 0.4]
+    let nuit: [f64; 3] = [28.0, 12.0, 62.0]
+    let px: Vec<u8> = []
+    for y in 0..h {
+        for x in 0..w {
+            let i = (y * w + x).to_u64()
+            let al = a[i].to_f64() / 255.0
+            let om = if y >= baisse { ombre[((y - baisse) * w + x).to_u64()].to_f64() / 255.0 * 0.5 * (1.0 - al) } else { 0.0 }
+            let c: [f64; 3] = [0.0, 0.0, 0.0]
+            if al > 0.0 && x > 0 && y > 0 && x < w - 1 && y < h - 1 {
+                let l = w.to_u64()
+                let nx = (e[i - 1] - e[i + 1]).to_f64() / 2.0
+                let ny = (e[i - l] - e[i + l]).to_f64() / 2.0
+                let n = 1.0 / (nx * nx + ny * ny + 1.0).sqrt()
+                let lum = max2(0.0, (nx * -0.4 + ny * -0.6 + 0.69) * n)
+                let q = max2(0.0, (nx * -0.23 + ny * -0.35 + 0.91) * n)
+                let q6 = q * q * q * q * q * q
+                let brille = 14.0 * q6 * q6 * q6 * q6
+                let s2 = 0.62 + 0.52 * lum
+                let creux = max2(0.0, 1.0 - s2)
+                for k in 0..3u64 { c[k] = borne(base[k] * s2 * (1.0 - creux * chaud[k]) + brille, 0.0, 255.0) }
+            }
+            for k in 0..3u64 { px.push(octet((c[k] * al + nuit[k] * om).to_f32())) }
+            px.push(octet((255.0 * (al + om)).to_f32()))
+        }
+    }
+    Dessin { w, h, px: move px }
+}
+// La valeur d'une lettre entre ses pixels.
+fn grain(l: Dessin, x: f64, y: f64) -> f32 {
+    let i = x.floor()
+    let j = y.floor()
+    if i < -1.0 || j < -1.0 || i >= l.w.to_f64() || j >= l.h.to_f64() { return 0.0 }
+    let u = (x - i).to_f32()
+    let v = (y - j).to_f32()
+    let a = i.to_i32()
+    let b = j.to_i32()
+    let h1 = pixel(l, a, b) * (1.0 - u) + pixel(l, a + 1, b) * u
+    let h2 = pixel(l, a, b + 1) * (1.0 - u) + pixel(l, a + 1, b + 1) * u
+    h1 * (1.0 - v) + h2 * v
+}
+fn pixel(l: Dessin, x: i32, y: i32) -> f32 {
+    if x < 0 || y < 0 || x >= l.w || y >= l.h { 0.0 } else { l.px[(y * l.w + x).to_u64()].to_f32() }
+}
+
+test "une pièce recousue garde son épaisseur" {
+    let l = prises(bandes(700.0, 300.0, 60.0, 40.0), 700, 300)
+    let total = vide(700)
+    for q in l { total[q.p.to_u64()] += q.poids }
+    for i in 0..700u64 { assert (total[i] - 1.0).abs() < 0.03 }
+    let r = reduit(100, 37)
+    let un = vide(37)
+    for q in r { un[q.p.to_u64()] += q.poids }
+    for i in 0..37u64 { assert (un[i] - 1.0).abs() < 0.001 }
+}

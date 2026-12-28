@@ -1,0 +1,88 @@
+// La mesure des lettres et le passage à la ligne.
+namespace jeu
+
+fn rang_lettre(c: u32) -> i32 {
+    let a: i32 = 0
+    let b: i32 = LETTRES.len().to_i32() - 1
+    while a <= b {
+        let m = (a + b) / 2
+        let v = LETTRES[m.to_u64()]
+        if v == c { return m }
+        if v < c { a = m + 1 } else { b = m - 1 }
+    }
+    -1
+}
+fn chasse_au(gras: u8, r: i32) -> f64 {
+    if r < 0 { return 0.5 }
+    let i = r.to_u64()
+    (if gras == 0 { LARGEURS_500[i] } else if gras == 1 { LARGEURS_700[i] } else { LARGEURS_800[i] }).to_f64() / 1000.0
+}
+// Largeur d'une lettre, pour une taille de 1.
+fn chasse(gras: u8, c: u32) -> f64 { chasse_au(gras, rang_lettre(c)) }
+
+fn cherche_paire(t: [u32], cle: u32) -> i32 {
+    let a: i32 = 0
+    let b: i32 = t.len().to_i32() - 1
+    while a <= b {
+        let m = (a + b) / 2
+        let v = t[m.to_u64()]
+        if v == cle { return m }
+        if v < cle { a = m + 1 } else { b = m - 1 }
+    }
+    -1
+}
+// Le rapprochement de deux lettres qui se suivent (« AV »).
+fn ecart(gras: u8, a: i32, b: i32) -> f64 {
+    if a < 0 || b < 0 { return 0.0 }
+    let cle = (a.to_u32() << 16) | b.to_u32()
+    let r = if gras == 0 { cherche_paire(PAIRES_500, cle) } else if gras == 1 { cherche_paire(PAIRES_700, cle) } else { cherche_paire(PAIRES_800, cle) }
+    if r < 0 { return 0.0 }
+    let i = r.to_u64()
+    (if gras == 0 { ECARTS_500[i] } else if gras == 1 { ECARTS_700[i] } else { ECARTS_800[i] }).to_f64() / 1000.0
+}
+fn largeur(s: str, gras: u8, taille: f64) -> f64 {
+    let w: f64 = 0.0
+    let avant: i32 = -1
+    for c in s.chars() {
+        let r = rang_lettre(c)
+        w += ecart(gras, avant, r) + chasse_au(gras, r)
+        avant = r
+    }
+    w * taille
+}
+
+// Coupe un texte en lignes, aux espaces ordinaires (pas aux insécables).
+fn lignes(s: str, st: Style) -> Vec<Ligne> {
+    let r: Vec<Ligne> = []
+    for par in s.split("\n") {
+        if st.large <= 0.0 {
+            r.push(Ligne { s: par.clone(), w: largeur(par, st.gras, st.taille) })
+            continue
+        }
+        let ligne = ""
+        for mot in par.split(" ") {
+            let essai = if ligne == "" { mot.clone() } else { "${ligne} ${mot}" }
+            if ligne != "" && largeur(essai, st.gras, st.taille) > st.large {
+                let w = largeur(ligne, st.gras, st.taille)
+                r.push(Ligne { s: move ligne, w })
+                ligne = mot.clone()
+            } else { ligne = move essai }
+        }
+        let w = largeur(ligne, st.gras, st.taille)
+        r.push(Ligne { s: move ligne, w })
+    }
+    r
+}
+fn montante(st: Style) -> f64 { (if st.page { MESURES[st.gras.to_u64()][2] } else { MESURES[st.gras.to_u64()][0] }) * st.taille }
+fn descendante(st: Style) -> f64 { (if st.page { MESURES[st.gras.to_u64()][3] } else { MESURES[st.gras.to_u64()][1] }) * st.taille }
+fn interligne(st: Style) -> f64 { montante(st) + descendante(st) + st.bord + st.inter }
+fn taille_lignes(l: Vec<Ligne>, st: Style) -> (f64, f64) {
+    let w: f64 = 0.0
+    for x in l { w = max2(w, x.w) }
+    ((w + st.bord).ceil(), (interligne(st) * l.len().to_f64() - st.inter).ceil())
+}
+
+// ---------- les styles (web/src/ui/theme.js)
+fn etiquette(taille: f64, couleur: u32) -> Style { Style { gras: 1, taille, couleur, bord: max2(4.0, arrondi(taille / 6.0)) } }
+fn corps(taille: f64, couleur: u32, large: f64) -> Style { Style { gras: 0, taille, couleur, inter: 4.0, large } }
+fn encre(taille: f64) -> Style { Style { gras: 1, taille, couleur: C_ENCRE } }

@@ -1,0 +1,176 @@
+// Ce qu'il y a à dessiner : une liste d'images à plat, du fond vers l'avant. Le dossier pont n'a plus qu'à les poser.
+namespace jeu
+
+// Une image à poser : le rectangle (x0, y0) à (x1, y1), passé par la matrice (a c e / b d f), montre la partie (u0, v0) à (u1, v1) de sa texture.
+// u et v vont de 0 à 1, plus pour une image qui se répète. Une lettre (Sorte.Lettre) n'a que sa matrice : son dessin commence à son pied.
+@derive(Copy) struct Trait {
+    tex: Tex = Tex {}
+    a: f64 = 1.0
+    b: f64 = 0.0
+    c: f64 = 0.0
+    d: f64 = 1.0
+    e: f64 = 0.0
+    f: f64 = 0.0
+    x0: f64 = 0.0
+    y0: f64 = 0.0
+    x1: f64 = 0.0
+    y1: f64 = 0.0
+    u0: f64 = 0.0
+    v0: f64 = 0.0
+    u1: f64 = 1.0
+    v1: f64 = 1.0
+    teinte: u32 = 0xffffff
+    alpha: f64 = 1.0
+    ajoute: bool = false
+    plein: bool = false
+    masque: bool = false
+}
+@derive(Copy) struct Rang { p: f64, r: u64, o: u64, i: u64, m: Mat }
+@derive(Copy) struct Mat { a: f64 = 1.0, b: f64 = 0.0, c: f64 = 0.0, d: f64 = 1.0, e: f64 = 0.0, f: f64 = 0.0, alpha: f64 = 1.0 }
+
+fn place_de(o: Obj) -> Mat {
+    let co = if o.rot == 0.0 { 1.0 } else { o.rot.cos() }
+    let si = if o.rot == 0.0 { 0.0 } else { o.rot.sin() }
+    Mat { a: co * o.sx, b: si * o.sx, c: -si * o.sy, d: co * o.sy, e: o.x, f: o.y, alpha: o.alpha }
+}
+fn compose(p: Mat, q: Mat) -> Mat {
+    Mat {
+        a: p.a * q.a + p.c * q.b, b: p.b * q.a + p.d * q.b, c: p.a * q.c + p.c * q.d, d: p.b * q.c + p.d * q.d
+        e: p.a * q.e + p.c * q.f + p.e, f: p.b * q.e + p.d * q.f + p.f, alpha: p.alpha * q.alpha
+    }
+}
+
+// La matrice d'un objet dans l'écran, avec celles de ses parents. Rien s'il est caché.
+fn Jeu.dans_ecran(g: Jeu, i: u64) -> Option<(Mat, u64)> {
+    let o = g.o[i]
+    if !o.visible { return .None }
+    let m = place_de(o)
+    let r = i
+    while g.o[r].parent.i != 0 {
+        r = g.o[r].parent.i
+        if !g.o[r].visible { return .None }
+        m = compose(place_de(g.o[r]), m)
+    }
+    if !g.o[r].fixe {
+        m.e -= g.cam.x
+        m.f -= g.cam.y
+    }
+    m.e += g.cam.dx
+    m.f += g.cam.dy
+    .Some((m, r))
+}
+
+fn Jeu.dessine(g: Jeu) -> Vec<Trait> {
+    let l: Vec<Rang> = []
+    for i in 1..g.o.len() {
+        if !g.o[i].vivant || (g.o[i].tex.s == .Rien && !g.o[i].ecrit) { continue }
+        let .Some(q) = g.dans_ecran(i) else { continue }
+        let (m, r) = q
+        if m.alpha <= 0.002 { continue }
+        let o = g.o[i]
+        // hors de l'écran : rien à faire
+        let loin = (o.w + o.h) * max2(max2(m.a.abs(), m.b.abs()), max2(m.c.abs(), m.d.abs())) * 1.5
+        if o.zoom == 0.0 && (m.e + loin < 0.0 || m.e - loin > LARGE || m.f + loin < 0.0 || m.f - loin > HAUTE) { continue }
+        l.push(Rang { p: g.o[r].prof, r: g.o[r].ordre, o: o.ordre, i, m })
+    }
+    l.sort_by { a, b => if a.p < b.p { Ordering.Less } else if a.p > b.p { Ordering.Greater } else if a.r != b.r { a.r.cmp(b.r) } else { a.o.cmp(b.o) } }
+    let t: Vec<Trait> = []
+    for q in l {
+        if g.o[q.i].ecrit { g.trace_texte(q.i, q.m, mut t) } else { g.trace_image(q.i, q.m, mut t) }
+    }
+    if g.cam.va > 0.0 { t.push(Trait { tex: Tex { s: .Blanc }, x1: LARGE, y1: HAUTE, teinte: g.cam.voile, alpha: g.cam.va }) }
+    t
+}
+
+fn Jeu.trace_image(g: Jeu, i: u64, m: Mat, mut t: Vec<Trait>) {
+    let o = g.o[i]
+    let q = Trait {
+        tex: o.tex, a: m.a, b: m.b, c: m.c, d: m.d, e: m.e, f: m.f, x0: -o.ox * o.w, y0: -o.oy * o.h
+        teinte: o.teinte, alpha: m.alpha, ajoute: o.ajoute, plein: o.plein, masque: o.masque
+    }
+    q.x1 = q.x0 + o.w
+    q.y1 = q.y0 + o.h
+    let tw = o.w                         // taille de la texture entière
+    let th = o.h
+    let px: f64 = 0.0                    // coin de la case
+    let py: f64 = 0.0
+    if o.tex.s == .Image {
+        let f: view Fiche = g.fiches[o.tex.a.to_u64()]
+        let nb = maxi(1, f.w / f.cw)
+        px = ((o.cadre % nb) * f.cw).to_f64()
+        py = ((o.cadre / nb) * f.ch).to_f64()
+        tw = f.w.to_f64()
+        th = f.h.to_f64()
+    }
+    if o.zoom > 0.0 {
+        // un fond qui se répète : un écran, un peu plus large que l'écran
+        q.x1 = q.x0 + o.cw
+        q.y1 = q.y0 + o.ch
+        q.u0 = o.defil / tw
+        q.u1 = q.u0 + o.cw / o.zoom / tw
+        t.push(q)
+        return
+    }
+    let cx: f64 = 0.0
+    let cy: f64 = 0.0
+    let cw = o.w
+    let ch = o.h
+    if o.coupe {
+        cx = o.cx
+        cy = o.cy
+        cw = o.cw
+        ch = o.ch
+        q.x0 += cx
+        q.y0 += cy
+        q.x1 = q.x0 + cw
+        q.y1 = q.y0 + ch
+    }
+    q.u0 = (px + cx) / tw
+    q.u1 = (px + cx + cw) / tw
+    q.v0 = (py + cy) / th
+    q.v1 = (py + cy + ch) / th
+    if o.retourne {
+        let z = q.u0
+        q.u0 = q.u1
+        q.u1 = z
+    }
+    if o.renverse {
+        let z = q.v0
+        q.v0 = q.v1
+        q.v1 = z
+    }
+    t.push(q)
+}
+
+// Le nom d'un dessin de lettre : a, la lettre ; w, sa graisse et son contour (en quarts de pixel) ; h, sa taille (en quarts).
+fn tex_lettre(c: u32, gras: u8, taille: f64, bord: f64) -> Tex {
+    Tex { s: .Lettre, a: c.to_i32(), w: gras.to_i32() + 4 * arrondi(bord * 4.0).to_i32(), h: arrondi(taille * 4.0).to_i32() }
+}
+fn Jeu.trace_texte(g: Jeu, i: u64, m: Mat, mut t: Vec<Trait>) {
+    let o = g.o[i]
+    let x: view Texte = g.txt[i]
+    let st = x.st
+    for passe in 0..2 {
+        if passe == 0 && st.bord <= 0.0 { continue }
+        let y = -o.oy * o.h + st.bord / 2.0 + montante(st)
+        for l in x.lignes {
+            let reste = o.w - st.bord - l.w
+            let px = -o.ox * o.w + st.bord / 2.0 + (if st.cale == 0 { 0.0 } else if st.cale == 1 { reste / 2.0 } else { reste })
+            let avant: i32 = -1
+            for c in l.s.chars() {
+                let r = rang_lettre(c)
+                px += ecart(st.gras, avant, r) * st.taille
+                if c != 32 && c != INSEC {
+                    t.push(Trait {
+                        tex: tex_lettre(c, st.gras, st.taille, if passe == 0 { st.bord } else { 0.0 }), a: m.a, b: m.b, c: m.c, d: m.d
+                        e: m.a * px + m.c * y + m.e, f: m.b * px + m.d * y + m.f, teinte: if passe == 0 { C_ENCRE } else { st.couleur }
+                        alpha: m.alpha, masque: o.masque
+                    })
+                }
+                px += chasse_au(st.gras, r) * st.taille
+                avant = r
+            }
+            y += interligne(st)
+        }
+    }
+}

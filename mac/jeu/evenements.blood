@@ -1,2 +1,7 @@
 namespace jeu
 @derive(Copy) enum Ev { Rien }
+fn Jeu.fait(mut g: Jeu, ev: Ev) { }
+struct Ui { a: i32 = 0 }
+struct Niveau { a: i32 = 0 }
+struct Carte { a: i32 = 0 }
+struct Scenes { a: i32 = 0 }

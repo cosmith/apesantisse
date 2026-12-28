@@ -1,0 +1,346 @@
+// Le plan d'un niveau : des nombres. Celui du Ciel est dans plan_ciel.blood ; les autres sont fabriqués ici, comme web/src/levels/generator.js,
+// avec le même hasard : les niveaux sont les mêmes que ceux du jeu web.
+// « y » d'un sol : son dessus. Coordonnées en pixels, pour un écran de 1920 sur 1080.
+namespace jeu
+
+@derive(Copy, Eq) enum SorteSol { Nuage, Rocher, Cache }
+@derive(Copy) struct PlanSol { t: SorteSol, x: f64, y: f64, w: f64 }
+@derive(Copy) struct PlanDecor { i: i32, x: f64, y: f64, e: f64 = 1.0, oy: f64 = 0.5, flotte: bool = false }
+@derive(Copy) struct PlanMobile { x: f64, y: f64, w: f64, dx: f64, dy: f64, ms: f64 }
+struct PlanLevier { x: f64, y: f64, marches: Vec<PlanSol> }
+@derive(Copy) struct PlanPont { x: f64, y: f64, w: f64 = 0.0, panneau: f64 }
+@derive(Copy) struct PlanBateau { panneau: f64, y: f64, x0: f64, x1: f64, w: f64, mat_x: f64, mat_y: f64 }
+@derive(Copy) struct Point { x: f64 = 0.0, y: f64 = 0.0, n: i32 = 0 }
+@derive(Copy) struct PlanMonstre { k: i32, x: f64, y: f64, champ: f64 }     // k : son rang dans son univers
+struct Parole { x: f64, s: str }
+struct PlanDuo { a: Point, b: Point, marches: Vec<PlanSol> }
+@derive(Copy) struct Arene {
+    x0: f64 = 0.0
+    x1: f64 = 0.0
+    seuil: f64 = 0.0          // le combat commence quand les deux héros l'ont passé
+    sol: f64 = 0.0
+    bx: f64 = 0.0
+    by: f64 = 0.0
+    pv: f64 = 0.0
+    c1: f64 = 0.0             // les deux cristaux
+    c2: f64 = 0.0
+    cy: f64 = 0.0
+}
+struct Plan {
+    large: f64 = 0.0
+    sols: Vec<PlanSol> = []
+    decor: Vec<PlanDecor> = []
+    mobiles: Vec<PlanMobile> = []
+    falaises: Vec<Rect> = []
+    leviers: Vec<PlanLevier> = []
+    ponts: Vec<PlanPont> = []
+    tremplins: Vec<PlanPont> = []
+    feux: Vec<PlanPont> = []
+    bateaux: Vec<PlanBateau> = []
+    marchands: Vec<Point> = []
+    coffres: Vec<Point> = []
+    caisses: Vec<Point> = []
+    arbres: Vec<Point> = []
+    bois: Vec<Point> = []
+    pieces: Vec<Point> = []
+    vies: Vec<Point> = []
+    vols: Vec<Point> = []
+    duos: Vec<PlanDuo> = []
+    monstres: Vec<PlanMonstre> = []
+    paroles: Vec<Parole> = []
+    arene: Arene = Arene {}
+}
+const DEPART: [f64; 3] = [160.0, 320.0, 700.0]     // x du premier héros, x du second, y
+
+// L'atelier où se fabrique un plan.
+struct Fabrique {
+    l: Plan = Plan {}
+    a: Hasard
+    b: Hasard                  // tirages à part pour les caisses
+    marcheurs: Vec<i32> = []
+    volants: Vec<i32> = []
+    x: f64 = 0.0
+    y: f64 = 820.0
+    rang: i32 = 0              // nombre d'univers déjà finis (difficulté)
+    en_plus: i32 = 0           // plus de monstres dans les derniers univers
+    double_saut: bool = false
+    super_saut: bool = false
+}
+
+fn Fabrique.entre(mut f: Fabrique, a: i32, b: i32) -> f64 { f.a.entre(a, b).to_f64() }
+fn Fabrique.sol(mut f: Fabrique, t: SorteSol, x: f64, y: f64, w: f64) { f.l.sols.push(PlanSol { t, x, y, w }) }
+fn Fabrique.pieces(mut f: Fabrique, x: f64, y: f64, n: i32) { f.l.pieces.push(Point { x, y, n }) }
+fn Fabrique.monstre(mut f: Fabrique, k: i32, x: f64, y: f64, champ: f64) { f.l.monstres.push(PlanMonstre { k, x, y, champ }) }
+fn Fabrique.pioche(mut f: Fabrique, volant: bool) -> i32 {
+    let v = if volant { if f.volants.len() > 0 { f.volants.clone() } else { f.marcheurs.clone() } } else if f.marcheurs.len() > 0 { f.marcheurs.clone() } else { f.volants.clone() }
+    v[f.a.entre(0, v.len().to_i32() - 1).to_u64()]
+}
+// Monstre volant ; s'il n'y en a pas dans cet univers, un monstre qui marche sur la plateforme (sol ; RIEN : il n'y en a pas).
+fn Fabrique.monstre_air(mut f: Fabrique, x: f64, y: f64, sol: f64, champ: f64) {
+    if f.volants.len() > 0 {
+        let k = f.pioche(true)
+        f.monstre(k, x, y, champ)
+    } else if sol == sol {
+        let k = f.pioche(false)
+        f.monstre(k, x, sol - 60.0, min2(champ, 120.0))
+    }
+}
+fn Fabrique.deco(mut f: Fabrique, x: f64, y: f64, taille: f64) {
+    let i = f.a.entre(0, 2)
+    let e = f.a.reel(0.45, 0.6)
+    f.l.decor.push(PlanDecor { i, x, y, e: if taille > 0.0 { taille } else { e }, oy: 0.95 })
+}
+fn Fabrique.dit(mut f: Fabrique, x: f64, s: str) { f.l.paroles.push(Parole { x, s: s.clone() }) }
+// Une explication complète dans le premier univers après le Ciel, puis quelques mots seulement.
+fn Fabrique.apprend(mut f: Fabrique, x: f64, long: str, court: str) { f.dit(x, if f.rang > 1 { court } else { long }) }
+fn Fabrique.borne_y(mut f: Fabrique) { f.y = borne(f.y, 560.0, 860.0) }
+
+fn Fabrique.debut(mut f: Fabrique, u: Univers) {
+    f.sol(.Nuage, 0.0, 820.0, 1500.0)
+    f.deco(450.0, 830.0, 0.6)
+    f.l.arbres.push(Point { x: 1150.0, y: 820.0 })
+    f.l.bois.push(Point { x: 700.0, y: 600.0 })
+    f.l.bois.push(Point { x: 1350.0, y: 700.0 })
+    f.pieces(560.0, 700.0, 4)
+    f.sol(.Rocher, 650.0, 640.0, 170.0)
+    f.pieces(670.0, 570.0, 3)
+    // « dans la Jungle », « dans l'Espace », mais « sous la Terre »
+    let ou = if u.nom.starts_with("Sous ") { "s${u.nom[1..u.nom.len()]}" } else { "dans ${milieu(u.nom)}" }
+    f.dit(0.0, "Bienvenue ${ou}, {p1} et {p2} ! Ici aussi, tout flotte. Le cristal de gravité est gardé par ${u.boss}.")
+    f.l.caisses.push(Point { x: 1390.0, y: 820.0 })
+    f.dit(700.0, "Coupez les arbres pour avoir du bois, et cassez les caisses : il y a des clous dedans. On en aura besoin pour construire !")
+    if f.double_saut {
+        f.pieces(1000.0, 300.0, 5)
+        if f.rang == 1 { f.dit(930.0, "Des pièces tout là-haut ! Sautez, puis sautez encore en l'air !") }
+    }
+    f.x = 1500.0
+    f.y = 820.0
+}
+
+fn Fabrique.sauts(mut f: Fabrique) {
+    let n = f.a.entre(3, 5)
+    for i in 0..n {
+        f.x += f.entre(170, 260)
+        f.y += f.entre(-150, 130)
+        f.borne_y()
+        let w = f.entre(220, 380)
+        let t: SorteSol = if f.a.frac() < 0.35 { .Rocher } else { .Nuage }
+        f.sol(t, f.x, f.y, w)
+        f.pieces(f.x + 40.0, f.y - 90.0, (w / 80.0).floor().to_i32())
+        if f.a.frac() < 0.3 { f.l.bois.push(Point { x: f.x + w / 2.0, y: f.y - 160.0 }) }
+        if i == 1 && f.a.frac() < 0.7 { f.monstre_air(f.x + w / 2.0, f.y - 220.0, if w > 260.0 { f.y } else { RIEN }, 160.0) }
+        f.x += w
+    }
+}
+
+// tresor : un tremplin à construire, et un coffre sur une île trop haute pour y sauter sans lui.
+fn Fabrique.champ(mut f: Fabrique, combat: bool, tresor: bool) {
+    f.x += f.entre(160, 240)
+    f.y += f.entre(-100, 100)
+    f.borne_y()
+    if tresor { f.y = max2(f.y, 790.0) }
+    let w = f.entre(1100, 1400)
+    let x = f.x
+    let y = f.y
+    f.sol(.Nuage, x, y, w)
+    if tresor {
+        let sx = x + w - 420.0
+        f.l.tremplins.push(PlanPont { x: sx, y, panneau: sx - 140.0 })
+        f.sol(.Rocher, sx - 115.0, y - 490.0, 230.0)
+        f.l.coffres.push(Point { x: sx, y: y - 490.0, n: 12 })
+        f.apprend(x + 150.0, "Regardez ce plan : un tremplin ! Avec ${BOIS_TREMPLIN} bois et ${CLOUS_TREMPLIN} clous, il vous enverra jusqu'au trésor, tout là-haut.", "Un tremplin à construire, et un trésor tout là-haut !")
+    }
+    if !combat && f.b.frac() < 0.8 { f.l.caisses.push(Point { x: if tresor { x + w - 180.0 } else { x + 430.0 }, y }) }
+    if combat && f.b.frac() < 0.5 { f.l.caisses.push(Point { x: x + w - 260.0, y }) }
+    let nm = (if combat { 3 } else { 1 }) + f.en_plus + (if combat { 0 } else { f.a.entre(0, 1) })
+    for i in 0..nm {
+        let mx = x + 250.0 + (i.to_f64() + 0.5) * (w - 400.0) / nm.to_f64()
+        if f.a.frac() < 0.7 {
+            let k = f.pioche(false)
+            f.monstre(k, mx, y - 60.0, 150.0)
+        } else { f.monstre_air(mx, y - 260.0, y, 150.0) }
+    }
+    if combat {
+        f.l.vies.push(Point { x: x + w - 120.0, y: y - 70.0 })
+        f.l.bois.push(Point { x: x + 300.0, y: y - 190.0 })
+        f.l.bois.push(Point { x: x + w - 400.0, y: y - 190.0 })
+    } else {
+        f.l.arbres.push(Point { x: x + 200.0, y })
+        f.l.arbres.push(Point { x: x + w - (if tresor { 720.0 } else { 220.0 }), y })
+        f.l.bois.push(Point { x: x + w / 2.0, y: y - 200.0 })
+    }
+    f.sol(.Rocher, x + w * 0.45, y - 200.0, 180.0)
+    f.pieces(x + w * 0.45 + 20.0, y - 270.0, 3)
+    f.pieces(x + 120.0, y - 90.0, 4)
+    if f.a.frac() < 0.6 { f.deco(x + w * 0.75, y + 10.0, 0.0) }
+    f.x += w
+}
+
+fn Fabrique.pont(mut f: Fabrique) {
+    // un dernier nuage avec un arbre, pour ne jamais devoir repartir loin chercher du bois
+    f.x += 150.0
+    let y = f.y
+    f.sol(.Nuage, f.x, y, 520.0)
+    f.l.arbres.push(Point { x: f.x + 170.0, y })
+    f.x += 520.0
+    f.l.ponts.push(PlanPont { x: f.x, y, w: 600.0, panneau: f.x - 70.0 })
+    f.apprend(f.x - 450.0, "Oh, il manque un bout de chemin ! Frappez le chantier avec la hache : chaque coup pose une planche. Il faut ${BOIS_PASSERELLE} bois.", "Oh, un bout de chemin à construire !")
+    f.x += 600.0
+    f.sol(.Nuage, f.x, y, 700.0)
+    f.pieces(f.x + 100.0, y - 90.0, 5)
+    let k = f.pioche(false)
+    f.monstre(k, f.x + 450.0, y - 60.0, 140.0)
+    f.x += 700.0
+}
+
+fn Fabrique.mobile(mut f: Fabrique) {
+    f.borne_y()
+    let x = f.x
+    let y = f.y
+    if f.a.frac() < 0.5 { f.l.mobiles.push(PlanMobile { x: x + 280.0, y: y + 40.0, w: 200.0, dx: 0.0, dy: -200.0, ms: 2800.0 }) }
+    else { f.l.mobiles.push(PlanMobile { x: x + 130.0, y, w: 200.0, dx: 300.0, dy: 0.0, ms: 3600.0 }) }
+    f.pieces(x + 300.0, y - 260.0, 4)
+    f.x += 760.0
+    f.sol(.Nuage, f.x, y, 500.0)
+    f.x += 500.0
+}
+
+// Trop haute pour un héros seul, même avec les pouvoirs qui font sauter plus haut.
+fn Fabrique.falaise(mut f: Fabrique) {
+    let h: f64 = if !f.double_saut { 340.0 } else if f.super_saut { 590.0 } else { 500.0 }
+    f.x += 150.0
+    if h > 340.0 { f.y = 860.0 }
+    let x = f.x
+    let y = f.y
+    f.sol(.Nuage, x, y, 900.0)
+    f.apprend(x + 100.0, "Ce gros bloc est trop haut pour sauter seul… Faites la courte échelle : l'un monte sur la tête de l'autre, puis saute ! Là-haut, un levier fera apparaître des marches.", "Trop haut pour sauter seul… Vite, la courte échelle !")
+    let cx = x + 900.0
+    let haut = y - h
+    f.l.falaises.push(Rect { x: cx, y: haut, w: 700.0, h: 1100.0 - haut })
+    f.l.leviers.push(PlanLevier {
+        x: cx + 300.0, y: haut
+        marches: [PlanSol { t: .Nuage, x: cx - 320.0, y: y - h / 3.0, w: 170.0 }, PlanSol { t: .Nuage, x: cx - 170.0, y: y - h * 2.0 / 3.0, w: 170.0 }]
+    })
+    let k = f.pioche(false)
+    f.monstre(k, x + 450.0, y - 60.0, 160.0)
+    f.pieces(cx + 120.0, haut - 90.0, 5)
+    f.l.coffres.push(Point { x: cx + 560.0, y: haut, n: 8 })
+    f.x = cx + 700.0
+    f.y = haut
+}
+
+fn Fabrique.vol(mut f: Fabrique) {
+    f.x += 160.0
+    f.borne_y()
+    f.sol(.Nuage, f.x, f.y, 600.0)
+    f.l.vols.push(Point { x: f.x + 420.0, y: f.y - 80.0 })
+    f.apprend(f.x, "Une potion de vol ! Touchez-la : vous volerez tous les deux un petit moment. Haut et bas pour monter et descendre.", "Une potion de vol ! Allez, on s'envole !")
+    f.x += 600.0
+    let x = f.x
+    for i in 0..9 { f.pieces(x + 150.0 + i.to_f64() * 210.0, 420.0 + (i.to_f64() / 1.4).sin() * 180.0, 2) }
+    for i in 0..2 + f.en_plus { f.monstre_air(x + 450.0 + i.to_f64() * 650.0, 380.0 + (i % 2).to_f64() * 260.0, RIEN, 200.0) }
+    f.l.decor.push(PlanDecor { i: 0, x: x + 1000.0, y: 320.0, e: 0.5, flotte: true })
+    f.l.decor.push(PlanDecor { i: 2, x: x + 1600.0, y: 700.0, e: 0.45, flotte: true })
+    f.sol(.Rocher, x + 950.0, 760.0, 180.0)       // petite île pour se poser si la potion s'arrête, et son trésor
+    f.l.coffres.push(Point { x: x + 1040.0, y: 760.0, n: 8 })
+    f.x += 2000.0
+    f.y = 760.0
+    f.sol(.Nuage, f.x, 760.0, 800.0)
+    f.x += 800.0
+}
+
+fn Fabrique.bateau(mut f: Fabrique) {
+    f.x += 120.0
+    f.borne_y()
+    let x = f.x
+    let y = f.y
+    f.sol(.Nuage, x, y, 900.0)
+    for d in [110.0f64, 590.0, 720.0] { f.l.arbres.push(Point { x: x + d, y }) }
+    f.l.caisses.push(Point { x: x + 480.0, y })
+    f.l.bateaux.push(PlanBateau { panneau: x + 830.0, y, x0: x + 900.0, x1: x + 900.0 + 1700.0 - 380.0, w: 380.0, mat_x: x + 330.0, mat_y: y })
+    f.apprend(x, "Un grand vide… Construisons un bateau volant ! Du bois pour la coque, et ce grand tronc pour le mât : il faut le porter à deux.", "Un grand vide… Au travail, on construit un bateau volant !")
+    for i in 0..3 { f.pieces(x + 1150.0 + i.to_f64() * 420.0, y - 130.0, 4) }
+    f.monstre_air(x + 900.0 + 850.0, y - 250.0, RIEN, 180.0)
+    f.x += 2600.0
+    f.sol(.Nuage, f.x, y, 600.0)
+    f.pieces(f.x + 100.0, y - 90.0, 5)
+    f.x += 600.0
+}
+
+// Deux cristaux à frapper ensemble : un pont de nuages apparaît au-dessus d'un trou trop large pour le double saut.
+fn Fabrique.duo(mut f: Fabrique) {
+    f.x += 150.0
+    f.borne_y()
+    let x = f.x
+    let y = f.y
+    f.sol(.Nuage, x, y, 1000.0)
+    let marches: Vec<PlanSol> = []
+    for i in 0..5 { marches.push(PlanSol { t: .Nuage, x: x + 1060.0 + i.to_f64() * 260.0, y: y - (if i % 2 == 1 { 40.0 } else { 0.0 }), w: 200.0 }) }
+    f.l.duos.push(PlanDuo { a: Point { x: x + 120.0, y }, b: Point { x: x + 880.0, y }, marches: move marches })
+    f.dit(x + 40.0, "Deux cristaux ! Chacun le sien, et frappez-les en même temps !")
+    f.x += 2400.0
+    f.sol(.Nuage, f.x, y, 600.0)
+    f.pieces(f.x + 100.0, y - 90.0, 5)
+    f.x += 600.0
+}
+
+fn Fabrique.marchand(mut f: Fabrique) {
+    f.x += 180.0
+    f.sol(.Nuage, f.x, f.y, 900.0)
+    f.l.marchands.push(Point { x: f.x + 450.0, y: f.y })
+    f.dit(f.x, "Un marchand ambulant ! Frappez son étal avec la hache pour acheter des choses.")
+    f.x += 900.0
+}
+
+fn Fabrique.repos(mut f: Fabrique, u: Univers) {
+    f.x += 180.0
+    f.y = 760.0
+    let x = f.x
+    f.sol(.Nuage, x, 760.0, 1000.0)
+    for d in [200.0f64, 300.0, 400.0] { f.l.vies.push(Point { x: x + d, y: 690.0 }) }
+    f.l.feux.push(PlanPont { x: x + 700.0, y: 760.0, panneau: x + 560.0 })
+    f.deco(x + 900.0, 770.0, 0.5)
+    f.dit(x, if u.dernier { "Attention… Gravélius le Flottant, le magicien qui a volé la pesanteur, nous attend ! C'est le dernier combat. Prenez les potions de vie !" }
+        else { "${majuscule(u.boss)} est juste là… Allumez le feu de camp pour vous soigner. Son bouclier tombe si vous frappez les DEUX cristaux presque en même temps !" })
+    f.x += 1000.0
+}
+
+fn Fabrique.fin(mut f: Fabrique, u: Univers) {
+    let x0 = f.x + 120.0
+    f.sol(.Nuage, x0, 860.0, 2100.0)
+    f.sol(.Rocher, x0 + 350.0, 650.0, 250.0)
+    f.sol(.Rocher, x0 + 1500.0, 650.0, 250.0)
+    f.l.arene = Arene {
+        x0, x1: x0 + 2100.0, seuil: x0 + 280.0, sol: 860.0, bx: x0 + 1050.0, by: 420.0, pv: if u.dernier { 240.0 } else { 100.0 + f.rang.to_f64() * 15.0 }
+        c1: x0 + 475.0, c2: x0 + 1625.0, cy: 650.0
+    }
+    f.l.large = x0 + 2100.0
+}
+
+// rang : nombre d'univers déjà finis. marchand : un marchand ambulant en chemin.
+fn plan_de(u: Univers, rang: i32, marchand: bool, double_saut: bool, super_saut: bool) -> Plan {
+    let f = Fabrique { a: Hasard.graine("${u.id}-apesantisse"), b: Hasard.graine("${u.id}-chantiers"), rang, en_plus: mini(3, rang / 3), double_saut, super_saut }
+    for i in 0..u.especes.len() { if u.especes[i].vole { f.volants.push(i.to_i32()) } else { f.marcheurs.push(i.to_i32()) } }
+    f.debut(u)
+    for m in u.route.split(" ") {
+        match m {
+            "hops" => f.sauts()
+            "bridge" => f.pont()
+            "mover" => f.mobile()
+            "cliff" => f.falaise()
+            "fly" => f.vol()
+            "boat" => f.bateau()
+            "duo" => f.duo()
+            "champ" => f.champ(false, false)
+            "tresor" => f.champ(false, true)
+            "combat" => f.champ(true, false)
+            _ => {}
+        }
+    }
+    if marchand { f.marchand() }
+    f.sauts()
+    f.champ(true, false)
+    f.repos(u)
+    f.fin(u)
+    move f.l
+}

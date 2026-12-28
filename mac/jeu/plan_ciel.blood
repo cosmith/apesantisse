@@ -1,0 +1,130 @@
+// Le niveau du Ciel, fait à la main (web/src/levels/sky1.js) : on y apprend tout.
+namespace jeu
+
+fn plan_du_ciel() -> Plan {
+    let l = Plan { large: 13400.0 }
+    l.sols = [
+        PlanSol { t: .Nuage, x: 0.0, y: 820.0, w: 1500.0 }
+        PlanSol { t: .Rocher, x: 600.0, y: 630.0, w: 170.0 }
+        PlanSol { t: .Rocher, x: 880.0, y: 480.0, w: 170.0 }
+        PlanSol { t: .Nuage, x: 1650.0, y: 760.0, w: 500.0 }
+        PlanSol { t: .Nuage, x: 2560.0, y: 640.0, w: 450.0 }
+        PlanSol { t: .Nuage, x: 3100.0, y: 820.0, w: 700.0 }
+        PlanSol { t: .Nuage, x: 4400.0, y: 820.0, w: 1200.0 }
+        PlanSol { t: .Rocher, x: 4760.0, y: 610.0, w: 170.0 }
+        PlanSol { t: .Rocher, x: 4480.0, y: 330.0, w: 230.0 }
+        PlanSol { t: .Nuage, x: 8000.0, y: 760.0, w: 900.0 }
+        PlanSol { t: .Nuage, x: 10400.0, y: 760.0, w: 900.0 }
+        PlanSol { t: .Nuage, x: 11300.0, y: 860.0, w: 2100.0 }
+        PlanSol { t: .Rocher, x: 11650.0, y: 650.0, w: 250.0 }
+        PlanSol { t: .Rocher, x: 12800.0, y: 650.0, w: 250.0 }
+    ]
+    l.decor = [
+        PlanDecor { i: 0, x: 420.0, y: 835.0, e: 0.85, oy: 0.95, flotte: false }
+        PlanDecor { i: 2, x: 6750.0, y: 330.0, e: 0.6, oy: 0.5, flotte: true }
+        PlanDecor { i: 1, x: 7250.0, y: 760.0, e: 0.55, oy: 0.5, flotte: true }
+        PlanDecor { i: 2, x: 7900.0, y: 520.0, e: 0.5, oy: 0.5, flotte: true }
+        PlanDecor { i: 0, x: 11140.0, y: 775.0, e: 0.7, oy: 0.95, flotte: false }
+    ]
+    l.mobiles = [
+        PlanMobile { x: 2230.0, y: 700.0, w: 190.0, dx: 0.0, dy: -160.0, ms: 2600.0 }
+    ]
+    l.falaises = [
+        Rect { x: 5600.0, y: 480.0, w: 700.0, h: 640.0 }
+    ]
+    l.leviers = [
+        PlanLevier { x: 5850.0, y: 480.0, marches: [PlanSol { t: .Nuage, x: 5280.0, y: 710.0, w: 170.0 }, PlanSol { t: .Nuage, x: 5430.0, y: 600.0, w: 170.0 }] }
+    ]
+    l.ponts = [
+        PlanPont { x: 3800.0, y: 820.0, w: 600.0, panneau: 3735.0 }
+    ]
+    l.tremplins = [
+        PlanPont { x: 4595.0, y: 820.0, panneau: 4460.0 }
+    ]
+    l.feux = [
+        PlanPont { x: 11010.0, y: 760.0, panneau: 10870.0 }
+    ]
+    l.bateaux = [
+        PlanBateau { panneau: 8830.0, y: 760.0, x0: 8900.0, x1: 10020.0, w: 380.0, mat_x: 8330.0, mat_y: 760.0 }
+    ]
+    l.coffres = [
+        Point { x: 4595.0, y: 330.0, n: 12 }
+    ]
+    l.caisses = [
+        Point { x: 1400.0, y: 820.0 }
+        Point { x: 3190.0, y: 820.0 }
+        Point { x: 5170.0, y: 820.0 }
+        Point { x: 8660.0, y: 760.0 }
+    ]
+    l.arbres = [
+        Point { x: 1150.0, y: 820.0 }
+        Point { x: 1950.0, y: 760.0 }
+        Point { x: 2800.0, y: 640.0 }
+        Point { x: 3560.0, y: 820.0 }
+        Point { x: 4990.0, y: 820.0 }
+        Point { x: 8110.0, y: 760.0 }
+        Point { x: 8560.0, y: 760.0 }
+        Point { x: 8730.0, y: 760.0 }
+    ]
+    l.bois = [
+        Point { x: 700.0, y: 570.0 }
+        Point { x: 1380.0, y: 740.0 }
+        Point { x: 2320.0, y: 430.0 }
+        Point { x: 3000.0, y: 540.0 }
+        Point { x: 3300.0, y: 740.0 }
+        Point { x: 7150.0, y: 520.0 }
+        Point { x: 7650.0, y: 400.0 }
+    ]
+    l.pieces = [
+        Point { x: 620.0, y: 560.0, n: 3 }
+        Point { x: 900.0, y: 410.0, n: 3 }
+        Point { x: 1750.0, y: 660.0, n: 5 }
+        Point { x: 2620.0, y: 560.0, n: 4 }
+        Point { x: 4780.0, y: 540.0, n: 3 }
+        Point { x: 5700.0, y: 400.0, n: 5 }
+        Point { x: 6500.0, y: 420.0, n: 6 }
+        Point { x: 6900.0, y: 600.0, n: 6 }
+        Point { x: 7300.0, y: 350.0, n: 6 }
+        Point { x: 7700.0, y: 560.0, n: 5 }
+        Point { x: 9200.0, y: 640.0, n: 5 }
+        Point { x: 9700.0, y: 610.0, n: 5 }
+    ]
+    l.vies = [
+        Point { x: 10540.0, y: 690.0 }
+        Point { x: 10640.0, y: 690.0 }
+        Point { x: 10740.0, y: 690.0 }
+    ]
+    l.vols = [
+        Point { x: 6190.0, y: 405.0 }
+    ]
+    l.monstres = [
+        PlanMonstre { k: 1, x: 1770.0, y: 700.0, champ: 90.0 }
+        PlanMonstre { k: 1, x: 2040.0, y: 700.0, champ: 90.0 }
+        PlanMonstre { k: 0, x: 2450.0, y: 420.0, champ: 150.0 }
+        PlanMonstre { k: 1, x: 2780.0, y: 580.0, champ: 150.0 }
+        PlanMonstre { k: 1, x: 3330.0, y: 760.0, champ: 170.0 }
+        PlanMonstre { k: 1, x: 4880.0, y: 760.0, champ: 120.0 }
+        PlanMonstre { k: 2, x: 5050.0, y: 520.0, champ: 180.0 }
+        PlanMonstre { k: 3, x: 5300.0, y: 720.0, champ: 200.0 }
+        PlanMonstre { k: 1, x: 6000.0, y: 420.0, champ: 170.0 }
+        PlanMonstre { k: 0, x: 6900.0, y: 420.0, champ: 220.0 }
+        PlanMonstre { k: 2, x: 7500.0, y: 640.0, champ: 220.0 }
+        PlanMonstre { k: 0, x: 9650.0, y: 520.0, champ: 200.0 }
+    ]
+    l.paroles = [
+        Parole { x: 0.0, s: "Bonjour {p1} et {p2} ! Je suis Plume, le petit nuage. Le méchant magicien a volé la pesanteur : tout flotte dans le ciel !" }
+        Parole { x: 300.0, s: "Pour marcher : A et D (ou les flèches). Pour sauter : W (ou flèche du haut). Pas de peur : si vous tombez, je vous rattrape !" }
+        Parole { x: 850.0, s: "Votre hache sert à tout ! Frappez avec Tab (ou Entrée). Coupez cet arbre pour ramasser du bois." }
+        Parole { x: 1230.0, s: "Une caisse ! Cassez-la avec la hache : il y a des clous dedans. Avec du bois et des clous, on construit plein de choses." }
+        Parole { x: 1560.0, s: "Les monstres-nuages piquent ! Chaque monstre vaincu lâche de l'or. Plus il est costaud, plus il donne d'or." }
+        Parole { x: 2600.0, s: "Une astuce : S + Tab (ou bas + Entrée) pose une planche là où vous êtes. Elle coûte 2 bois, et elle flotte !" }
+        Parole { x: 3350.0, s: "Oh non, il manque un bout de chemin ! Frappez le chantier avec la hache : chaque coup pose une planche. À deux, ça va plus vite !" }
+        Parole { x: 4420.0, s: "Regardez ce plan : un tremplin ! Avec 3 bois et 2 clous, il vous enverra jusqu'au trésor, tout là-haut." }
+        Parole { x: 5200.0, s: "Ce nuage est trop haut pour sauter seul… Faites la courte échelle : l'un monte sur la tête de l'autre, puis saute ! Là-haut, un levier fera apparaître des marches." }
+        Parole { x: 5950.0, s: "Une potion de vol ! Touchez-la : vous volerez tous les deux un petit moment. W et S (ou haut et bas) pour monter et descendre." }
+        Parole { x: 8050.0, s: "Un grand vide… Construisons un bateau volant ! Du bois pour la coque, et ce grand tronc pour le mât : il faut le porter à deux." }
+        Parole { x: 10450.0, s: "Le Géant des Tempêtes est juste là… Allumez un feu de camp pour vous soigner. Son bouclier tombe si vous frappez les DEUX cristaux presque en même temps !" }
+    ]
+    l.arene = Arene { x0: 11300.0, x1: 13400.0, seuil: 11580.0, sol: 860.0, bx: 12350.0, by: 420.0, pv: 100.0, c1: 11775.0, c2: 12925.0, cy: 650.0 }
+    l
+}

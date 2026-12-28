@@ -11,7 +11,7 @@ const RIEN: f64 = std.f64.NAN           // une propriété qu'un mouvement ne to
 @derive(Copy, Eq, Hash) struct Id { i: u64 = 0, gen: u32 = 0 }
 
 // Ce qu'un objet montre. a : l'image, la pièce ou le titre ; w et h : la taille voulue, quand elle compte.
-@derive(Copy, Eq, Hash) enum Sorte { Rien, Image, Piece, BoutDroit, BoutGauche, Titre, Lueur, Colonne, Ombre, Blanc }
+@derive(Copy, Eq, Hash) enum Sorte { Rien, Image, Piece, BoutDroit, BoutGauche, Titre, Lueur, Colonne, Ombre, Blanc, Lettre }
 @derive(Copy, Eq, Hash) struct Tex { s: Sorte = .Rien, a: i32 = 0, w: i32 = 0, h: i32 = 0 }
 
 // cle : quelle animation ; debut et nb : ses cases ; ips : images par seconde ; suite : celle à jouer après.
