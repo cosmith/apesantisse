@@ -70,7 +70,7 @@ fn Jeu.page_suivante(mut g: Jeu) {
     let i = g.r.k
     g.musique(if i == 0 { "village" } else if i < 4 { "magicien" } else { "carte" }, 1.2)
     g.annule(g.r.suite)
-    let im = g.pose(Obj { tex: g.img("intro_${i + 1}"), x: MILIEU, y: HAUTE / 2.0, alpha: 0.0, prof: i.to_f64(), fixe: true })
+    let im = g.pose(Obj { tex: g.img("intro_${i + 1}"), x: MILIEU, y: HAUTE / 2.0, couvre: true, alpha: 0.0, prof: i.to_f64(), fixe: true })
     g.bouge(Tw { cible: im, alpha: 1.0, duree: 700.0 })
     // léger zoom, comme une caméra qui avance
     g.bouge(Tw { cible: im, ech: 1.07, duree: 9000.0, courbe: .SinOut })
@@ -141,7 +141,7 @@ fn Jeu.finit_histoire(mut g: Jeu) {
 // ---------- la fin : les 10 cristaux rendent la pesanteur au monde
 fn Jeu.monte_fin(mut g: Jeu) {
     g.r = Recit {}
-    g.pose(Obj { tex: g.img("intro_1"), x: MILIEU, y: HAUTE / 2.0, alpha: 0.95, fixe: true })
+    g.pose(Obj { tex: g.img("intro_1"), x: MILIEU, y: HAUTE / 2.0, couvre: true, alpha: 0.95, fixe: true })
     for k in 0..10u64 { g.r.cristaux.push(g.pose(Obj { x: MILIEU, y: 160.0, sx: 0.8, sy: 0.8, fixe: true, ..g.icone_no(1000 + g.us[k].cristal) })) }
     g.bouge(Tw { val: 1.0, duree: 8000.0, pendant: .CristauxTournent, fin: .GrandCristal })
     g.r.texte = g.ecris(Obj { x: MILIEU, prof: 2.0, fixe: true }, " ", Style { large: LARGE - 340.0, ..etiquette(44.0, C_BLANC) })

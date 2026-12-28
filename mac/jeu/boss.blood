@@ -318,7 +318,7 @@ fn Jeu.foudre(mut g: Jeu, x: f64) {
 }
 fn Jeu.boule(mut g: Jeu, x: f64, y: f64) {
     if g.n.fini { return }
-    let b = g.pose(Obj { x, y: g.cam.y - 60.0, teinte: g.couleur_boss(), prof: 26.0, ..g.modele("boule") })
+    let b = g.pose(Obj { x, y: g.cam.y - 60.0 - g.e.bord, teinte: g.couleur_boss(), prof: 26.0, ..g.modele("boule") })
     g.bouge(Tw { cible: b, sx: 0.94, duree: 90.0, retour: true, encore: -1 })
     g.bouge(Tw { cible: b, y: y - 22.0, duree: 430.0, courbe: .QuadIn, efface: true, fin: .Eclate { x, y } })
 }

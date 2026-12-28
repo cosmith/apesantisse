@@ -55,6 +55,10 @@ fn Jeu.dans_ecran(g: Jeu, i: u64) -> Option<(Mat, u64)> {
         m.e -= g.cam.x
         m.f -= g.cam.y
     }
+    if g.o[r].couvre && g.e.bord > 0.0 {
+        let k = 1.0 + 2.0 * g.e.bord / HAUTE
+        m = compose(Mat { a: k, d: k, e: LARGE / 2.0 * (1.0 - k), f: HAUTE / 2.0 * (1.0 - k) }, m)
+    }
     m.e += g.cam.dx
     m.f += g.cam.dy
     .Some((m, r))
@@ -70,7 +74,7 @@ fn Jeu.dessine(g: Jeu) -> Vec<Trait> {
         let o = g.o[i]
         // hors de l'écran : rien à faire
         let loin = (o.w + o.h) * max2(max2(m.a.abs(), m.b.abs()), max2(m.c.abs(), m.d.abs())) * 1.5
-        if o.zoom == 0.0 && (m.e + loin < 0.0 || m.e - loin > LARGE || m.f + loin < 0.0 || m.f - loin > HAUTE) { continue }
+        if o.zoom == 0.0 && (m.e + loin < 0.0 || m.e - loin > LARGE || m.f + loin < -g.e.bord || m.f - loin > HAUTE + g.e.bord) { continue }
         l.push(Rang { p: g.o[r].prof, r: g.o[r].ordre, o: o.ordre, i, m })
     }
     l.sort_by { a, b => if a.p < b.p { Ordering.Less } else if a.p > b.p { Ordering.Greater } else if a.r != b.r { a.r.cmp(b.r) } else { a.o.cmp(b.o) } }
@@ -78,7 +82,7 @@ fn Jeu.dessine(g: Jeu) -> Vec<Trait> {
     for q in l {
         if g.o[q.i].ecrit { g.trace_texte(q.i, q.m, mut t) } else { g.trace_image(q.i, q.m, mut t) }
     }
-    if g.cam.va > 0.0 { t.push(Trait { tex: Tex { s: .Blanc }, x1: LARGE, y1: HAUTE, teinte: g.cam.voile, alpha: g.cam.va }) }
+    if g.cam.va > 0.0 { t.push(Trait { tex: Tex { s: .Blanc }, y0: -g.e.bord, x1: LARGE, y1: HAUTE + g.e.bord, teinte: g.cam.voile, alpha: g.cam.va }) }
     t
 }
 

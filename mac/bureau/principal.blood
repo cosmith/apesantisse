@@ -206,6 +206,7 @@ pub fn main() -> u8 {
                 if k == 0 { for i in 0..e[65].to_u64() { g.e.lettres.push(e[66 + i].to_u32()) } }
                 g.e.charge = e[82].to_f64()
                 g.e.plein_ecran = e[83] > 0.0
+                g.e.bord = e[88].to_f64()
                 if k == 0 && e[85] > 0.0 {
                     if !g.p.ouverte { g.p.nouvelle("Léo", "Mia") }
                     g.va(.Niveau, e[85].to_i32() - 1)

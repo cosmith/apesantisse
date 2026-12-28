@@ -49,7 +49,7 @@ fn Jeu.bille(g: Jeu, x: f64, y: f64, teinte: u32) -> Obj { Obj { x, y, teinte, .
 
 // ---------- panneaux et plaques
 fn Jeu.voile_nuit(mut g: Jeu, alpha: f64, prof: f64) -> Id {
-    g.pose(Obj { tex: Tex { s: .Blanc }, x: LARGE / 2.0, y: HAUTE / 2.0, sx: LARGE, sy: HAUTE, teinte: C_NUIT, alpha, prof, fixe: true })
+    g.pose(Obj { tex: Tex { s: .Blanc }, x: LARGE / 2.0, y: HAUTE / 2.0, couvre: true, sx: LARGE, sy: HAUTE, teinte: C_NUIT, alpha, prof, fixe: true })
 }
 fn Jeu.panneau(mut g: Jeu, x: f64, y: f64, w: f64, h: f64, piece: str, prof: f64) -> Id {
     g.pose(Obj { tex: g.pate(piece, w, h), x, y, prof, fixe: true })

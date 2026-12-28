@@ -216,7 +216,7 @@ fn Jeu.dessine_marche(mut g: Jeu) {
     g.m.ids = []
     g.m.liste = []
     let atelier = g.m.genre == .Atelier
-    let v = g.m_pose(Obj { tex: g.img("fond_chargement"), x: MILIEU, y: HAUTE / 2.0 })
+    let v = g.m_pose(Obj { tex: g.img("fond_chargement"), x: MILIEU, y: HAUTE / 2.0, couvre: true })
     g.barre_les_clics(v)
     g.m_piece(65.0, 32.0, 1790.0, 1016.0, "panneau_marche")
 

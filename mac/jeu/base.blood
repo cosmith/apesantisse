@@ -43,6 +43,7 @@ const RIEN: f64 = std.f64.NAN           // une propriété qu'un mouvement ne to
     parent: Id = Id {}
     teinte: u32 = 0xffffff
     plein: bool = false       // rempli de sa teinte (l'éclair blanc d'un coup reçu)
+    couvre: bool = false      // remplit l'écran, même quand il est plus haut que 1920 sur 1080 (voir Entrees.bord)
     ajoute: bool = false      // lumière : s'ajoute à ce qu'il y a derrière
     visible: bool = true
     retourne: bool = false    // en miroir, gauche et droite
@@ -186,6 +187,8 @@ struct Entrees {
     lettres: Vec<u32> = []
     charge: f64 = 1.0                    // part des images demandées qui sont prêtes
     plein_ecran: bool = false
+    // ce qu'on voit en plus, au-dessus et en dessous de l'image de 1920 sur 1080, sur un écran plus haut
+    bord: f64 = 0.0
 }
 
 // Ce que le jeu demande à l'ordinateur.
