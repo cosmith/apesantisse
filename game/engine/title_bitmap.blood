@@ -1,0 +1,188 @@
+// Titles in clay letters: places the letters, swells them, then lights them from the top left.
+// Sizes are shares of the size of the text, so that a title looks the same at any size.
+namespace engine
+
+const LETTER_GAP: f64 = 0.055
+const THICKNESS: f64 = 0.095
+const SHADOW_DROP: f64 = 0.07
+const TITLE_SHADOW: [f64; 3] = [28.0, 12.0, 62.0]
+// How much darker red, green and blue get in the shade: the clay stays warm.
+const SHADE_LOSS: [f64; 3] = [0.05, 0.35, 0.4]
+
+// The size of a title's picture, with the room around it.
+fn title_size(text: str, size: f64) -> (f64, f64) {
+    let width: f64 = 0.0
+    for letter in text.chars() { width += title_advance(letter, size) }
+    let margin = title_margin(size)
+    (width.ceil() + 2.0 * margin, (size * 1.25).ceil() + 2.0 * margin)
+}
+
+// `glyphs` has the picture of each letter at this size, already thickened, in the order of the text.
+pub fn make_title(text: str, size: f64, color: u32, glyphs: Vec<Bitmap>) -> Bitmap {
+    let (full_w, full_h) = title_size(text, size)
+    let w = full_w.to_i32()
+    let h = full_h.to_i32()
+    let ink = place_letters(text, size, glyphs, w, h)
+    let relief = swell(ink, w, h, size)
+    let shadow = blur(ink, w, h, blur_radius(size * 0.045))
+    paint(ink, relief, shadow, w, h, core.round_half_up(size * SHADOW_DROP).to_i32(), color)
+}
+
+priv fn title_margin(size: f64) -> f64 { (size * 0.32).ceil() }
+priv fn title_advance(letter: u32, size: f64) -> f64 { advance(2, letter) * size + size * LETTER_GAP }
+priv fn blur_radius(size: f64) -> i32 { core.max_i32(1, core.round_half_up(size).to_i32()) }
+
+// ---------- placing the letters
+// Puts the letters side by side, each a little turned and a little higher or lower than the others. Gives how much ink each pixel has, up to 255.
+priv fn place_letters(text: str, size: f64, glyphs: Vec<Bitmap>, w: i32, h: i32) -> Vec<f32> {
+    let ink = zeros(w * h)
+    let left = title_margin(size)
+    let count = glyphs.len().to_f64()
+    let i: u64 = 0
+    for letter in text.chars() {
+        let advance = title_advance(letter, size)
+        let rank = i.to_f64()
+        let place = LetterPlace {
+            x: left + advance / 2.0, y: h.to_f64() / 2.0 + size * 0.016 * (rank * 2.4 + 1.0).sin(), angle: 0.034 * (rank * 1.7 + count).sin()
+            corner_x: glyphs[i].x - (advance - size * LETTER_GAP) / 2.0
+            corner_y: glyphs[i].y + (FONT_METRICS[2][2] - FONT_METRICS[2][3]) / 2.0 * size
+        }
+        stamp_letter(mut ink, w, h, glyphs[i], place)
+        left += advance
+        i += 1
+    }
+    ink
+}
+// The middle of a letter, how it is turned, and the corner of its picture counted from its middle.
+@derive(Copy) struct LetterPlace { x: f64, y: f64, angle: f64, corner_x: f64, corner_y: f64 }
+
+priv fn stamp_letter(mut ink: Vec<f32>, w: i32, h: i32, glyph: Bitmap, place: LetterPlace) {
+    let cosine = place.angle.cos()
+    let sine = place.angle.sin()
+    let half_w = core.max2(place.corner_x.abs(), (place.corner_x + glyph.w.to_f64()).abs())
+    let half_h = core.max2(place.corner_y.abs(), (place.corner_y + glyph.h.to_f64()).abs())
+    let radius = core.hypotenuse(half_w, half_h) + 1.0
+    for y in core.max_i32(0, (place.y - radius).to_i32())..core.min_i32(h, (place.y + radius).to_i32() + 1) {
+        for x in core.max_i32(0, (place.x - radius).to_i32())..core.min_i32(w, (place.x + radius).to_i32() + 1) {
+            let dx = x.to_f64() + 0.5 - place.x
+            let dy = y.to_f64() + 0.5 - place.y
+            let added = ink_between_pixels(glyph, dx * cosine + dy * sine - place.corner_x - 0.5, dy * cosine - dx * sine - place.corner_y - 0.5)
+            if added > 0.0 {
+                let i = (y * w + x).to_u64()
+                ink[i] = ink[i] + added - ink[i] * added / 255.0
+            }
+        }
+    }
+}
+priv fn ink_between_pixels(glyph: Bitmap, x: f64, y: f64) -> f32 {
+    if x.floor() < -1.0 || y.floor() < -1.0 || x.floor() >= glyph.w.to_f64() || y.floor() >= glyph.h.to_f64() { return 0.0 }
+    let share_x = (x - x.floor()).to_f32()
+    let share_y = (y - y.floor()).to_f32()
+    let left = x.floor().to_i32()
+    let top = y.floor().to_i32()
+    let upper = ink_at(glyph, left, top) * (1.0 - share_x) + ink_at(glyph, left + 1, top) * share_x
+    let lower = ink_at(glyph, left, top + 1) * (1.0 - share_x) + ink_at(glyph, left + 1, top + 1) * share_x
+    upper * (1.0 - share_y) + lower * share_y
+}
+priv fn ink_at(glyph: Bitmap, x: i32, y: i32) -> f32 {
+    if x < 0 || y < 0 || x >= glyph.w || y >= glyph.h { 0.0 } else { glyph.pixels[(y * glyph.w + x).to_u64()].to_f32() }
+}
+
+// ---------- giving them a relief
+// How high the clay is at each pixel: round edges, a little smoothing, then small dents as if fingers had shaped it.
+priv fn swell(ink: Vec<f32>, w: i32, h: i32, size: f64) -> Vec<f32> {
+    let thickness = (size * THICKNESS).to_f32()
+    let heights = edge_distances(ink, w, h)
+    for height in mut heights {
+        let from_top = 1.0 - min_f32(1.0, height / thickness)
+        height = thickness * (1.0 - from_top * from_top).sqrt()
+    }
+    let relief = blur(heights, w, h, blur_radius(size * 0.02))
+    for row in 0..h {
+        let y = row.to_f64() / size
+        for column in 0..w {
+            let x = column.to_f64() / size
+            relief[(row * w + column).to_u64()] += (size * 0.012 * (x * 7.1 + 1.3 * (y * 6.3).sin()).sin() * (y * 8.7 + 0.8 + 1.1 * (x * 4.9).sin()).sin()).to_f32()
+        }
+    }
+    relief
+}
+
+// How far each pixel is from the edge of its letter, 0 outside. One pass from the top left, one from the bottom right.
+priv fn edge_distances(ink: Vec<f32>, w: i32, h: i32) -> Vec<f32> {
+    let distances: Vec<f32> = []
+    for v in ink { distances.push(if v > 127.0 { 1000000.0 } else { 0.0 }) }
+    let row = w.to_u64()
+    let diagonal: f32 = 1.4142135
+    for y in 1..h.to_u64() - 1 {
+        for x in 1..row - 1 {
+            let i = y * row + x
+            if distances[i] > 0.0 { distances[i] = min_f32(distances[i], min_f32(min_f32(distances[i - 1] + 1.0, distances[i - row] + 1.0), min_f32(distances[i - row - 1], distances[i - row + 1]) + diagonal)) }
+        }
+    }
+    for from_bottom in 1..h.to_u64() - 1 {
+        for from_right in 1..row - 1 {
+            let i = (h.to_u64() - 1 - from_bottom) * row + (row - 1 - from_right)
+            if distances[i] > 0.0 { distances[i] = min_f32(distances[i], min_f32(min_f32(distances[i + 1] + 1.0, distances[i + row] + 1.0), min_f32(distances[i + row + 1], distances[i + row - 1]) + diagonal)) }
+        }
+    }
+    distances
+}
+
+// Three averages in a row look like a true Gaussian blur, and cost the same whatever the radius.
+priv fn blur(source: Vec<f32>, w: i32, h: i32, radius: i32) -> Vec<f32> {
+    let values = source.clone()
+    for _ in 0..3 {
+        values = average_lines(values, w, h, 1, w, radius)
+        values = average_lines(values, h, w, w, 1, radius)
+    }
+    values
+}
+// Averages each value with its neighbours along `count` lines of `length` values. `step` goes from one value of a line to the next, `line_step` from one line to the next.
+priv fn average_lines(source: Vec<f32>, length: i32, count: i32, step: i32, line_step: i32, radius: i32) -> Vec<f32> {
+    let averages = zeros(length * count)
+    let width = (2 * radius + 1).to_f32()
+    for line in 0..count {
+        let start = line * line_step
+        let sum: f32 = 0.0
+        for i in -radius..radius + 1 { sum += source[(start + core.min_i32(length - 1, core.max_i32(0, i)) * step).to_u64()] }
+        for i in 0..length {
+            averages[(start + i * step).to_u64()] = sum / width
+            sum += source[(start + core.min_i32(length - 1, i + radius + 1) * step).to_u64()] - source[(start + core.max_i32(0, i - radius) * step).to_u64()]
+        }
+    }
+    averages
+}
+priv fn min_f32(a: f32, b: f32) -> f32 { if a < b { a } else { b } }
+
+// ---------- painting
+priv fn paint(ink: Vec<f32>, relief: Vec<f32>, shadow: Vec<f32>, w: i32, h: i32, shadow_drop: i32, color: u32) -> Bitmap {
+    let base: [f64; 3] = [((color >> 16) & 255).to_f64(), ((color >> 8) & 255).to_f64(), (color & 255).to_f64()]
+    let pixels: Vec<u8> = []
+    for y in 0..h {
+        for x in 0..w {
+            let i = (y * w + x).to_u64()
+            let opacity = ink[i].to_f64() / 255.0
+            let shade = if y >= shadow_drop { shadow[((y - shadow_drop) * w + x).to_u64()].to_f64() / 255.0 * 0.5 * (1.0 - opacity) } else { 0.0 }
+            let lit: [f64; 3] = [0.0, 0.0, 0.0]
+            if opacity > 0.0 && x > 0 && y > 0 && x < w - 1 && y < h - 1 { lit = lit_clay(base, relief, i, w.to_u64()) }
+            for channel in 0..3u64 { pixels.push(to_byte((lit[channel] * opacity + TITLE_SHADOW[channel] * shade).to_f32())) }
+            pixels.push(to_byte((255.0 * (opacity + shade)).to_f32()))
+        }
+    }
+    Bitmap { w, h, pixels: move pixels }
+}
+// The colour of the clay at one pixel: the more its surface faces the lamp, the lighter, with a small shine.
+priv fn lit_clay(base: [f64; 3], relief: Vec<f32>, i: u64, row: u64) -> [f64; 3] {
+    let slope_x = (relief[i - 1] - relief[i + 1]).to_f64() / 2.0
+    let slope_y = (relief[i - row] - relief[i + row]).to_f64() / 2.0
+    let n = 1.0 / (slope_x * slope_x + slope_y * slope_y + 1.0).sqrt()
+    let light = 0.62 + 0.52 * core.max2(0.0, (slope_x * -0.4 + slope_y * -0.6 + 0.69) * n)
+    let mirror = core.max2(0.0, (slope_x * -0.23 + slope_y * -0.35 + 0.91) * n)
+    let mirror_6 = mirror * mirror * mirror * mirror * mirror * mirror
+    let shine = 14.0 * mirror_6 * mirror_6 * mirror_6 * mirror_6
+    let shade = core.max2(0.0, 1.0 - light)
+    let lit: [f64; 3] = [0.0, 0.0, 0.0]
+    for channel in 0..3u64 { lit[channel] = core.clamp(base[channel] * light * (1.0 - shade * SHADE_LOSS[channel]) + shine, 0.0, 255.0) }
+    lit
+}

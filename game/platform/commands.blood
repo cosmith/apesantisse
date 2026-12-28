@@ -1,0 +1,38 @@
+// Does what the game asks for.
+namespace platform
+
+// Obeys and empties the list. Says whether the game goes on: false when it asks to quit.
+fn obey_commands(mut game: app.Game) -> bool needs { Host } {
+    let commands: Vec<engine.Command> = []
+    std.mem.swap(mut commands, mut game.stage.commands)
+    for command in commands {
+        match command {
+            .PlayNote { frequency, duration, wave, volume, slide, delay } =>
+                Host.play_note(frequency.to_f32(), duration.to_f32(), waveform_number(wave), volume.to_f32(), slide.to_f32(), delay.to_f32())
+            .PlayMusic { track, fade } => Host.play_music(track, fade.to_f32())
+            .StopMusic(fade) => Host.stop_music(fade.to_f32())
+            .PreloadMusic(track) => Host.preload_music(track)
+            .PlayJingle(track) => Host.play_jingle(track)
+            .SetDanger(level) => Host.set_danger(level.to_f32())
+            .MuffleMusic(on) => Host.muffle_music(flag(on))
+            .SetMuted(on) => {
+                Host.set_muted(flag(on))
+                save_muted(on)
+            }
+            .ToggleFullscreen => Host.toggle_fullscreen()
+            .Save => save_profile(game)
+            .Quit => return false
+        }
+    }
+    true
+}
+
+// As the hosts number them.
+priv fn waveform_number(wave: engine.Waveform) -> i32 {
+    match wave {
+        .Sine => 0
+        .Square => 1
+        .Triangle => 2
+        .Sawtooth => 3
+    }
+}

@@ -1,0 +1,30 @@
+// Panels, titles and the veil that darkens what is behind a window. They all stay in place when the camera moves.
+namespace ui
+
+pub fn engine.Stage.spawn_night_veil(mut stage: engine.Stage, alpha: f64, depth: f64) -> events.Handle {
+    stage.spawn(engine.Sprite {
+        texture: engine.Texture { kind: .White }, x: engine.SCREEN_W / 2.0, y: engine.SCREEN_H / 2.0, scale_x: engine.SCREEN_W, scale_y: engine.SCREEN_H
+        covers_screen: true, tint: content.NIGHT, alpha, depth, pinned: true
+    })
+}
+// `piece` is the name of a clay piece.
+pub fn engine.Stage.spawn_panel(mut stage: engine.Stage, x: f64, y: f64, w: f64, h: f64, piece: str, depth: f64) -> events.Handle {
+    stage.spawn(engine.Sprite { texture: stage.clay(piece, w, h), x, y, depth, pinned: true })
+}
+pub fn engine.Stage.spawn_title(mut stage: engine.Stage, x: f64, y: f64, text: str, size: f64, depth: f64) -> events.Handle { stage.spawn_title_in(x, y, text, size, content.TITLE_GOLD, depth) }
+pub fn engine.Stage.spawn_title_in(mut stage: engine.Stage, x: f64, y: f64, text: str, size: f64, color: u32, depth: f64) -> events.Handle {
+    let texture = stage.title_texture(text, size, color)
+    stage.spawn(engine.Sprite { texture, x, y, depth, pinned: true })
+}
+
+// ---------- a hero's name on a small plate of its colour
+// How picture names call a hero.
+pub fn hero_picture_id(hero: u64) -> str { if hero == 0 { "garcon" } else { "fille" } }
+// Gives the plate and its width.
+pub fn engine.Stage.spawn_name_plate(mut stage: engine.Stage, name: str, hero: u64, depth: f64) -> (events.Handle, f64) {
+    let plate = stage.spawn(engine.Sprite { depth })
+    let w = core.max2(74.0, engine.text_width(name, 1, 24.0).ceil() + 38.0)
+    stage.spawn(engine.Sprite { texture: stage.clay("plaque_${hero_picture_id(hero)}", w, 40.0), parent: plate })
+    stage.spawn_text(engine.Sprite { parent: plate }, name, engine.TextStyle { weight: 1, size: 24.0 })
+    (plate, w)
+}

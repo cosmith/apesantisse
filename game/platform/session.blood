@@ -1,0 +1,50 @@
+// A game being played on a machine, Mac or browser: feeds it the players' input, shows it and obeys it.
+namespace platform
+
+struct Session {
+    game: app.Game
+    input: Vec<f32>                 // the array the host fills: see input.blood
+    textures: Textures = Textures {}
+    quads: Vec<f32> = []
+    hand_cursor: bool = false       // the mouse shows a hand
+}
+
+// Opens the game on its title screen, with the saved profile. `seed` is for the effects.
+fn open_session(seed: str) -> Session needs { Host } {
+    let session = Session { game: app.new_game(seed), input: empty_input() }
+    session.textures.register(session.game.stage.pictures)
+    for track in session.game.stage.tracks { let _ = Host.register_track(c_string(track.name), track.seconds.to_f32(), flag(track.has_danger_layer)) }
+    load_profile(mut session.game)
+    session.game.stage.muted = load_muted()
+    if session.game.stage.muted { Host.set_muted(1) }
+    session.game.go_to(.Title, 0)
+    session
+}
+
+// Plays the time that has passed and shows the result. Says whether the game goes on.
+fn Session.play_frame(mut session: Session) -> bool needs { Host } {
+    session.textures.load_groups(session.game.stage)
+    let steps = Host.begin_frame(mut session.input)
+    for step in 0..steps {
+        read_input(mut session.game.stage.input, session.input, step == 0)
+        if step == 0 { obey_test_script(mut session.game, session.input) }
+        session.game.frame()
+    }
+    if !obey_commands(mut session.game) { return false }
+    session.update_cursor()
+    draw_stage(session.game.stage, mut session.textures, mut session.quads)
+    session.input[INPUT_CLOSE] == 0.0
+}
+
+fn Session.save_on_exit(mut session: Session) needs { Host } {
+    if !session.game.profile.started { return }
+    session.game.stage.commands.push(.Save)
+    let _ = obey_commands(mut session.game)
+}
+
+priv fn Session.update_cursor(mut session: Session) needs { Host } {
+    let hand = session.game.stage.pointer.hand_cursor
+    if hand == session.hand_cursor { return }
+    session.hand_cursor = hand
+    Host.set_hand_cursor(flag(hand))
+}

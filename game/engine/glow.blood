@@ -1,0 +1,36 @@
+// Soft lights and shadows.
+namespace engine
+
+const SHADOW_COLOR: [f64; 3] = [20.0, 10.0, 42.0]
+
+fn glow_size(kind: TextureKind) -> (i32, i32) { if kind == .Glow { (360, 360) } else if kind == .Column { (128, 256) } else { (160, 60) } }
+
+// The picture of a .Glow, a .Column or a .Shadow.
+pub fn make_glow(kind: TextureKind) -> Bitmap {
+    let (w, h) = glow_size(kind)
+    let color: [f64; 3] = if kind == .Shadow { SHADOW_COLOR } else { [255.0, 255.0, 255.0] }
+    let pixels: Vec<u8> = []
+    for row in 0..h {
+        for column in 0..w {
+            let x = column.to_f64() + 0.5
+            let y = row.to_f64() + 0.5
+            let opacity = if kind == .Glow { glow_opacity(x, y) } else if kind == .Column { column_opacity(x, y) } else { shadow_opacity(x, y) }
+            for channel in 0..3u64 { pixels.push(to_byte((color[channel] * opacity).to_f32())) }
+            pixels.push(to_byte((255.0 * opacity).to_f32()))
+        }
+    }
+    Bitmap { w, h, pixels: move pixels }
+}
+
+// A round light: bright to 60 pixels from its middle, gone at 180.
+priv fn glow_opacity(x: f64, y: f64) -> f64 {
+    let t = core.clamp((core.hypotenuse(x - 180.0, y - 180.0) - 60.0) / 120.0, 0.0, 1.0)
+    if t < 0.55 { core.lerp(0.9, 0.35, t / 0.55) } else { core.lerp(0.35, 0.0, (t - 0.55) / 0.45) }
+}
+// A beam that comes from below and fades towards the top and the sides.
+priv fn column_opacity(x: f64, y: f64) -> f64 {
+    let t = y / 256.0
+    0.9 * (1.0 - ((x - 64.0) / 64.0).abs()) * (if t < 0.35 { 0.55 * t / 0.35 } else { core.lerp(0.55, 1.0, (t - 0.35) / 0.65) })
+}
+// The shadow on the ground, flattened.
+priv fn shadow_opacity(x: f64, y: f64) -> f64 { 0.55 * (1.0 - core.clamp((core.hypotenuse(x - 80.0, y / 0.38 - 78.0) - 4.0) / 72.0, 0.0, 1.0)) }

@@ -1,0 +1,64 @@
+// What a sprite can show: a picture file, or something the platform makes once with the pixel code of this folder.
+namespace engine
+
+// Clay: a modelled piece of the interface, sewn to the wanted size (clay_stitching.blood). A cap is its rounded end alone.
+// Title: a line of clay letters (title_bitmap.blood). Glow, Column, Shadow: soft lights (glow.blood). White: one pixel.
+// Glyph: a letter, only seen in the drawing list.
+@derive(Copy, Eq, Hash) pub enum TextureKind { None, Picture, Clay, ClayRightCap, ClayLeftCap, Title, Glow, Column, Shadow, White, Glyph }
+
+// `index` is a rank in `Stage.pictures`, `clay_pieces` or `titles`. `w` and `h` are the wanted size of a clay piece.
+@derive(Copy, Eq, Hash) pub struct Texture { kind: TextureKind = .None, index: i32 = 0, w: i32 = 0, h: i32 = 0 }
+
+pub struct Title { text: str, size: f64, color: u32 }
+
+pub fn Stage.picture(stage: Stage, name: str) -> Texture { Texture { kind: .Picture, index: rank_of(stage.picture_ranks, name) } }
+pub fn Stage.clay_index(stage: Stage, name: str) -> i32 { rank_of(stage.clay_ranks, name) }
+pub fn Stage.clay(stage: Stage, name: str, w: f64, h: f64) -> Texture {
+    Texture { kind: .Clay, index: stage.clay_index(name), w: w.ceil().to_i32(), h: h.ceil().to_i32() }
+}
+// How far the picture of a clay piece goes past each of its sides, when the piece is `h` tall.
+pub fn Stage.clay_margin_of(stage: Stage, name: str, h: f64) -> f64 { clay_margin(stage.clay_pieces[stage.clay_index(name).to_u64()], h.ceil().to_i32()).to_f64() }
+
+pub fn Stage.title_texture(mut stage: Stage, text: str, size: f64, color: u32) -> Texture {
+    let key = "${size}/${color}/${text}"
+    if stage.title_ranks.get_view(key) is .Some(rank) { return Texture { kind: .Title, index: rank.to_owned() } }
+    let rank = stage.titles.len().to_i32()
+    stage.titles.push(Title { text: text.clone(), size, color })
+    stage.title_ranks.insert(move key, rank)
+    Texture { kind: .Title, index: rank }
+}
+
+pub fn Stage.texture_size(stage: Stage, texture: Texture) -> (f64, f64) {
+    match texture.kind {
+        .Picture => {
+            let picture: view content.Picture = stage.pictures[texture.index.to_u64()]
+            (picture.frame_w.to_f64(), picture.frame_h.to_f64())
+        }
+        .Clay => {
+            let margins = 2 * clay_margin(stage.clay_pieces[texture.index.to_u64()], texture.h)
+            ((texture.w + margins).to_f64(), (texture.h + margins).to_f64())
+        }
+        .ClayRightCap | .ClayLeftCap => {
+            let margin = clay_margin(stage.clay_pieces[texture.index.to_u64()], texture.h)
+            ((texture.h + margin).to_f64(), (texture.h + 2 * margin).to_f64())
+        }
+        .Title => {
+            let title: view Title = stage.titles[texture.index.to_u64()]
+            title_size(title.text, title.size)
+        }
+        .Glow | .Column | .Shadow => {
+            let (w, h) = glow_size(texture.kind)
+            (w.to_f64(), h.to_f64())
+        }
+        .White => (1.0, 1.0)
+        .None | .Glyph => (0.0, 0.0)
+    }
+}
+
+priv fn rank_of(ranks: Map<str, i32>, name: str) -> i32 {
+    let .Some(rank) = ranks.get_view(name) else {
+        assert name == "a picture or clay piece of the game"      // stops here and shows the unknown name
+        return 0
+    }
+    rank.to_owned()
+}

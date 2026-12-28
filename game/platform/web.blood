@@ -1,34 +1,26 @@
-// Le jeu dans le navigateur : la page (navigateur/pont.js) l'ouvre, puis demande une image après l'autre.
-// page_image rend 1 quand les joueurs écrivent (un prénom, une recherche) : les lettres vont alors dans le texte.
+// The game in a browser: the page (web/host.js) opens a session, then asks for one frame after the other.
+// The page only holds the address of its session.
 namespace platform
-
-struct WebPage {
-    b: Presenter
-    g: app.Game
-    e: Vec<f32>
-}
 
 @export("game_open")
 pub fn page_open() -> u64 {
-    provide { Host } {
-        let (b, g) = start("web")
-        std.hot.box_new<WebPage>(WebPage { b: move b, g: move g, e: input_slots() })
-    }
+    provide { Host } { std.hot.box_new<Session>(open_session("web")) }
 }
+// Returns 1 while the players write a name or a search: the page then sends the letters to its text field.
 @export("game_frame")
 pub fn page_frame(page: u64) -> i32 {
     provide { Host } {
-        let .Some(p) = std.hot.try_box_take<WebPage>(page) else { return 0 }
-        defer { std.hot.box_put<WebPage>(page, move p) }
-        let _ = p.b.frame(mut p.g, mut p.e)
-        if p.g.is_typing() { 1 } else { 0 }
+        let .Some(session) = std.hot.try_box_take<Session>(page) else { return 0 }
+        defer { std.hot.box_put<Session>(page, move session) }
+        let _ = session.play_frame()
+        flag(session.game.is_typing())
     }
 }
 @export("game_save")
 pub fn page_save(page: u64) {
     provide { Host } {
-        let .Some(p) = std.hot.try_box_take<WebPage>(page) else { return }
-        defer { std.hot.box_put<WebPage>(page, move p) }
-        save_on_exit(mut p.g)
+        let .Some(session) = std.hot.try_box_take<Session>(page) else { return }
+        defer { std.hot.box_put<Session>(page, move session) }
+        session.save_on_exit()
     }
 }

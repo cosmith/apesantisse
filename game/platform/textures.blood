@@ -1,0 +1,76 @@
+// The pictures the host keeps for the game: the files, loaded when a screen needs them, and those the engine makes pixel by pixel.
+namespace platform
+
+struct Textures {
+    wanted: Vec<bool> = []                      // for each picture file, whether the host was asked to load it
+    made: Map<engine.Texture, i32> = []         // the host's number of each picture made by the engine
+}
+
+// Tells the host every picture file, in the order of `Stage.pictures`: a picture has the same number on both sides.
+fn Textures.register(mut textures: Textures, pictures: Vec<content.Picture>) needs { Host } {
+    for picture in pictures {
+        let _ = Host.register_picture(c_string(picture.file), picture_options(picture))
+        textures.wanted.push(false)
+    }
+}
+priv fn picture_options(picture: content.Picture) -> i32 {
+    let is_clay = picture.name.starts_with("pate_")             // sewn to other sizes, from its pixels
+    let is_backdrop = picture.name.starts_with("fond_")
+    let is_often_shrunk = picture.group == 0 && picture.w == picture.frame_w || picture.name.starts_with("icones") || picture.name == "portraits"
+    (if is_clay { PICTURE_KEEPS_PIXELS } else { 0 }) + (if is_backdrop { PICTURE_REPEATS } else { 0 }) + (if is_often_shrunk { PICTURE_SMOOTH } else { 0 })
+}
+
+// Loads the pictures of the groups that the screen needs, and drops the others.
+fn Textures.load_groups(mut textures: Textures, stage: engine.Stage) needs { Host } {
+    for i in 0..stage.pictures.len() {
+        let wanted = stage.picture_groups.contains(stage.pictures[i].group)
+        if wanted != textures.wanted[i] {
+            textures.wanted[i] = wanted
+            Host.want_picture(i.to_i32(), flag(wanted))
+        }
+    }
+}
+
+// The host's number of a texture. Makes its picture the first time. Nothing while the file it is made from is loading.
+fn Textures.number_of(mut textures: Textures, stage: engine.Stage, texture: engine.Texture) -> Option<i32> needs { Host } {
+    if texture.kind == .Picture { return .Some(texture.index) }
+    if textures.made.get_view(texture) is .Some(number) { return .Some(number.to_owned()) }
+    let bitmap: engine.Bitmap = match texture.kind {
+        .Clay | .ClayRightCap | .ClayLeftCap => {
+            if Host.is_picture_ready(stage.clay_pieces[texture.index.to_u64()].picture) == 0 { return .None }
+            make_clay(stage, texture)
+        }
+        .Title => make_title(stage.titles[texture.index.to_u64()])
+        .White => engine.Bitmap { w: 1, h: 1, pixels: [255, 255, 255, 255] }
+        .Glow | .Column | .Shadow | .None | .Picture | .Glyph => engine.make_glow(texture.kind)
+    }
+    let number = Host.upload_bitmap(bitmap.w, bitmap.h, bitmap.pixels)
+    textures.made.insert(texture, number)
+    .Some(number)
+}
+
+priv fn make_clay(stage: engine.Stage, texture: engine.Texture) -> engine.Bitmap needs { Host } {
+    let piece: view content.ClayPiece = stage.clay_pieces[texture.index.to_u64()]
+    let picture: view content.Picture = stage.pictures[piece.picture.to_u64()]
+    let pixels = zero_bytes((picture.w * picture.h * 4).to_u64())
+    let _ = Host.read_pixels(piece.picture, mut pixels)
+    let source = engine.Bitmap { w: picture.w, h: picture.h, pixels: move pixels }
+    if texture.kind == .Clay { engine.stitch_clay(piece, source, texture.w, texture.h) } else { engine.stitch_cap(piece, source, texture.w, texture.h, texture.kind == .ClayRightCap) }
+}
+
+// Titles are made twice as large as they show, to stay sharp on dense screens.
+const TITLE_DENSITY: f64 = 2.0
+// How much the letters of a title are thickened, as a share of their size.
+const TITLE_GROWTH: f64 = 0.0425
+priv fn make_title(title: engine.Title) -> engine.Bitmap needs { Host } {
+    let size = title.size * TITLE_DENSITY
+    let glyphs: Vec<engine.Bitmap> = []
+    for letter in title.text.chars() {
+        let box: Vec<i32> = [0, 0, 0, 0]
+        let count = Host.measure_glyph(letter, size.to_f32(), (size * TITLE_GROWTH).to_f32(), mut box)
+        let pixels = zero_bytes(count.to_u64())
+        Host.read_glyph_pixels(mut pixels)
+        glyphs.push(engine.Bitmap { w: box[0], h: box[1], x: box[2].to_f64(), y: box[3].to_f64(), pixels: move pixels })
+    }
+    engine.make_title(title.text, size, title.color, glyphs)
+}

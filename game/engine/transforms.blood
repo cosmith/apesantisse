@@ -1,0 +1,45 @@
+// Where a sprite is on the screen, once its parents and the camera have moved it.
+namespace engine
+
+// Takes (x, y) to (a x + c y + e, b x + d y + f). `alpha` goes along with it.
+@derive(Copy) pub struct Transform { a: f64 = 1.0, b: f64 = 0.0, c: f64 = 0.0, d: f64 = 1.0, e: f64 = 0.0, f: f64 = 0.0, alpha: f64 = 1.0 }
+
+// The transform of a sprite and the slot of its oldest parent, itself when it has none. Nothing when it is hidden.
+pub fn Stage.screen_transform(stage: Stage, i: u64) -> Option<(Transform, u64)> {
+    if !stage.sprites[i].visible { return .None }
+    let transform = local_transform(stage.sprites[i])
+    let root = i
+    while stage.sprites[root].parent.index != 0 {
+        root = stage.sprites[root].parent.index
+        if !stage.sprites[root].visible { return .None }
+        transform = compose(local_transform(stage.sprites[root]), transform)
+    }
+    if !stage.sprites[root].pinned {
+        transform.e -= stage.camera.x
+        transform.f -= stage.camera.y
+    }
+    if stage.sprites[root].covers_screen && stage.input.overscan > 0.0 { transform = compose(overscan_zoom(stage.input.overscan), transform) }
+    transform.e += stage.camera.offset_x
+    transform.f += stage.camera.offset_y
+    .Some((transform, root))
+}
+
+priv fn local_transform(sprite: Sprite) -> Transform {
+    let cosine = if sprite.rotation == 0.0 { 1.0 } else { sprite.rotation.cos() }
+    let sine = if sprite.rotation == 0.0 { 0.0 } else { sprite.rotation.sin() }
+    Transform { a: cosine * sprite.scale_x, b: sine * sprite.scale_x, c: -sine * sprite.scale_y, d: cosine * sprite.scale_y, e: sprite.x, f: sprite.y, alpha: sprite.alpha }
+}
+// `inner` first, then `outer`.
+priv fn compose(outer: Transform, inner: Transform) -> Transform {
+    Transform {
+        a: outer.a * inner.a + outer.c * inner.b, b: outer.b * inner.a + outer.d * inner.b
+        c: outer.a * inner.c + outer.c * inner.d, d: outer.b * inner.c + outer.d * inner.d
+        e: outer.a * inner.e + outer.c * inner.f + outer.e, f: outer.b * inner.e + outer.d * inner.f + outer.f
+        alpha: outer.alpha * inner.alpha
+    }
+}
+// Grows from the middle of the picture until it covers a taller screen.
+priv fn overscan_zoom(overscan: f64) -> Transform {
+    let zoom = 1.0 + 2.0 * overscan / SCREEN_H
+    Transform { a: zoom, d: zoom, e: SCREEN_W / 2.0 * (1.0 - zoom), f: SCREEN_H / 2.0 * (1.0 - zoom) }
+}

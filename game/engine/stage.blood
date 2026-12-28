@@ -1,157 +1,68 @@
-// L'état du jeu, et ce qui pose, trouve et retire les objets de l'écran.
+// The stage: everything on the screen and everything that moves it. The game puts sprites on it, the platform shows it.
+// Nothing here talks to the machine: the platform fills `input`, reads the drawing list and obeys `commands`.
 namespace engine
 
+// The picture is 1920 x 1080 whatever the screen, and the game plays 60 of them each second.
+pub const SCREEN_W: f64 = 1920.0
+pub const SCREEN_H: f64 = 1080.0
+pub const CENTER_X: f64 = SCREEN_W / 2.0
+pub const FRAME_MS: f64 = 1000.0 / 60.0
+
 pub struct Stage {
-    // ce qui ne change pas
+    // ---------- what never changes
     pictures: Vec<content.Picture> = []
-    picture_ranks: Map<str, i32> = []          // nom d'une image -> son rang dans fiches
+    picture_ranks: Map<str, i32> = []       // from a name to its rank in `pictures`
     clay_pieces: Vec<content.ClayPiece> = []
     clay_ranks: Map<str, i32> = []
     tracks: Vec<content.Track> = []
-    muted: bool = false
-    // ce qui est à l'écran
-    screen: events.Screen = .Title
-    sprites: Vec<Sprite> = []
-    texts: Vec<TextBlock> = []
+
+    // ---------- what is on the screen
+    sprites: Vec<Sprite> = []               // slot 0 is nobody's: writing to a sprite that is gone lands there
+    texts: Vec<TextBlock> = []              // one for each slot, empty when the sprite is not a text
     free_slots: Vec<u64> = []
     next_order: u64 = 0
     titles: Vec<Title> = []
     title_ranks: Map<str, i32> = []
+    camera: Camera = Camera {}
+    clip: core.Rect = core.Rect {}          // where `clipped` sprites show; they fade at its top and bottom
+    background: u32 = content.NIGHT         // the colour behind everything
+
+    // ---------- time and movement
+    now: f64 = 5000.0                       // the game's clock, in ms: it stops during a pause
+    paused: bool = false
+    frame_count: u64 = 0
     tweens: Vec<Tween> = []
     timers: Vec<Timer> = []
     next_timer: u64 = 0
-    tween_value: f64 = 0.0                    // la valeur du mouvement en cours, pour « pendant »
-    tween_target: events.Handle = events.Handle {}                   // et l'objet qu'il bouge
-    camera: Camera = Camera {}
-    background: u32 = 0x1c0e3e              // couleur derrière tout
-    now: f64 = 5000.0                   // l'horloge, en ms ; elle s'arrête pendant la pause
-    paused: bool = false
-    frame_count: u64 = 0
+    // What the event being handled came with, when it comes from a tween.
+    tween_value: f64 = 0.0
+    tween_target: events.Handle = events.Handle {}
+    raised: Vec<Raised> = []                // what happened and has not been handled yet, oldest first
+
+    // ---------- players and machine
     input: Input = Input {}
-    commands: Vec<Command> = []           // ce qu'on demande à l'ordinateur ; il vide la liste
-    picture_groups: Vec<i32> = [0, 21]       // les images à garder chargées
-    rng: core.Rng = core.Rng {}            // pour les effets, sans conséquence sur la partie
-    // la liste du marché : le rectangle où on la voit, en fondu en haut et en bas
-    clip: core.Rect = core.Rect {}
     pointer: PointerState = PointerState {}
-    shop_open: bool = false          // le marché ou l'atelier est ouvert
-    raised: Vec<Raised> = []  // what happened and has not been handled yet, oldest first
+    commands: Vec<Command> = []             // the platform empties it after each frame
+    picture_groups: Vec<i32> = []           // the pictures to keep loaded
+    muted: bool = false
+    rising_note: RisingNote = RisingNote {}
+
+    screen: events.Screen = .Title
+    shop_open: bool = false                 // the market or the workshop is in front of the screen
+
+    rng: core.Rng = core.Rng {}             // for effects only: it changes nothing in the game's rules
 }
 
-// ---------- le hasard des effets
-pub fn Stage.random(mut stage: Stage) -> f64 { stage.rng.next() }
-pub fn Stage.random_between(mut stage: Stage, a: f64, b: f64) -> f64 { a + (b - a) * stage.rng.next() }
+// Something that happened below the app, with the tween value and sprite it came with.
+@derive(Copy) pub struct Raised { event: events.Event, value: f64, target: events.Handle }
 
-// ---------- les images
-fn Stage.picture_index(stage: Stage, name: str) -> i32 {
-    if stage.picture_ranks.get_view(name) is .Some(r) { r.to_owned() } else {
-        assert name == "une image connue"
-        0
-    }
-}
-pub fn Stage.picture(stage: Stage, name: str) -> Texture { Texture { kind: .Picture, index: stage.picture_index(name) } }
-pub fn Stage.clay_index(stage: Stage, name: str) -> i32 {
-    if stage.clay_ranks.get_view(name) is .Some(r) { r.to_owned() } else {
-        assert name == "une pièce connue"
-        0
-    }
-}
-// Une pièce en pâte recousue à la taille voulue.
-pub fn Stage.clay(stage: Stage, name: str, w: f64, h: f64) -> Texture {
-    Texture { kind: .Clay, index: stage.clay_index(name), w: w.ceil().to_i32(), h: h.ceil().to_i32() }
-}
-// De combien une pièce de hauteur h déborde de chaque côté, pour son ombre.
-fn clay_margin(p: content.ClayPiece, h: i32) -> i32 {
-    if p.cap_y > 0 { p.margin } else { core.round_half_up(p.margin.to_f64() * h.to_f64() / p.h.to_f64()).to_i32() }
-}
-pub fn Stage.clay_margin_of(stage: Stage, name: str, h: f64) -> f64 { clay_margin(stage.clay_pieces[stage.clay_index(name).to_u64()], h.ceil().to_i32()).to_f64() }
+// Tells the app that something happened. It handles it right after the current step.
+pub fn Stage.raise(mut stage: Stage, event: events.Event) { stage.raised.push(Raised { event, value: stage.tween_value, target: stage.tween_target }) }
 
-fn title_margin(size: f64) -> f64 { (size * 0.32).ceil() }
-pub fn Stage.title_texture(mut stage: Stage, s: str, size: f64, color: u32) -> Texture {
-    let key = "${size}/${color}/${s}"
-    if stage.title_ranks.get_view(key) is .Some(r) { return Texture { kind: .Title, index: r.to_owned() } }
-    let r = stage.titles.len().to_i32()
-    stage.titles.push(Title { text: s.clone(), size, color })
-    stage.title_ranks.insert(move key, r)
-    Texture { kind: .Title, index: r }
-}
-fn title_size(t: Title) -> (f64, f64) {
-    let w: f64 = 0.0
-    for c in t.text.chars() { w += advance(2, c) * t.size + t.size * 0.055 }
-    let b = title_margin(t.size)
-    (w.ceil() + 2.0 * b, (t.size * 1.25).ceil() + 2.0 * b)
-}
-pub fn Stage.texture_size(stage: Stage, t: Texture) -> (f64, f64) {
-    match t.kind {
-        .Picture => {
-            let f: view content.Picture = stage.pictures[t.index.to_u64()]
-            (f.frame_w.to_f64(), f.frame_h.to_f64())
-        }
-        .Clay => {
-            let m = 2 * clay_margin(stage.clay_pieces[t.index.to_u64()], t.h)
-            ((t.w + m).to_f64(), (t.h + m).to_f64())
-        }
-        .ClayRightCap | .ClayLeftCap => {
-            let m = clay_margin(stage.clay_pieces[t.index.to_u64()], t.h)
-            ((t.h + m).to_f64(), (t.h + 2 * m).to_f64())
-        }
-        .Title => title_size(stage.titles[t.index.to_u64()])
-        .Glow => (360.0, 360.0)
-        .Column => (128.0, 256.0)
-        .Shadow => (160.0, 60.0)
-        .White => (1.0, 1.0)
-        _ => (0.0, 0.0)
-    }
-}
-
-// ---------- les objets
-// Pose un objet et rend de quoi le retrouver.
-pub fn Stage.spawn(mut stage: Stage, new_sprite: Sprite) -> events.Handle {
-    let sprite = new_sprite
-    if sprite.texture.kind != .None {
-        let (w, h) = stage.texture_size(sprite.texture)
-        sprite.w = w
-        sprite.h = h
-    }
-    stage.next_order += 1
-    sprite.order = stage.next_order
-    sprite.alive = true
-    if (try stage.free_slots.pop()).ok() is .Some(i) {
-        sprite.generation = stage.sprites[i].generation + 1
-        stage.sprites[i] = sprite
-        return events.Handle { index: i, generation: sprite.generation }
-    }
-    sprite.generation = 1
-    stage.sprites.push(sprite)
-    stage.texts.push(TextBlock {})
-    events.Handle { index: stage.sprites.len() - 1, generation: 1 }
-}
-pub fn Stage.is_alive(stage: Stage, id: events.Handle) -> bool { id.index > 0 && stage.sprites[id.index].alive && stage.sprites[id.index].generation == id.generation }
-// La place d'un objet dans g.o. S'il n'existe plus : 0, une place que personne ne regarde.
-pub fn Stage.slot(stage: Stage, id: events.Handle) -> u64 { if stage.is_alive(id) { id.index } else { 0 } }
-pub fn Stage.sprite(stage: Stage, id: events.Handle) -> Sprite { stage.sprites[stage.slot(id)] }
-pub fn Stage.handle_at(stage: Stage, i: u64) -> events.Handle { events.Handle { index: i, generation: stage.sprites[i].generation } }
-
-pub fn Stage.remove(mut stage: Stage, id: events.Handle) {
-    if !stage.is_alive(id) { return }
-    for i in 1..stage.sprites.len() {
-        if stage.sprites[i].alive && stage.sprites[i].parent == id {
-            let e = stage.handle_at(i)
-            stage.remove(e)
-        }
-    }
-    stage.stop_tweens(id)
-    stage.sprites[id.index].alive = false
-    stage.texts[id.index] = TextBlock {}
-    stage.free_slots.push(id.index)
-}
+// Empties the stage for another screen.
 pub fn Stage.clear(mut stage: Stage) {
     for i in 1..stage.sprites.len() {
-        if stage.sprites[i].alive {
-            stage.sprites[i].alive = false
-            stage.texts[i] = TextBlock {}
-            stage.free_slots.push(i)
-        }
+        if stage.sprites[i].alive { stage.free_slot(i) }
     }
     stage.tweens = []
     stage.timers = []
@@ -160,78 +71,5 @@ pub fn Stage.clear(mut stage: Stage) {
     stage.clip = core.Rect {}
 }
 
-// Change ce que montre un objet, sans toucher au reste.
-pub fn Stage.set_texture(mut stage: Stage, id: events.Handle, texture: Texture, frame: i32) {
-    let i = stage.slot(id)
-    if stage.sprites[i].texture != texture {
-        let (w, h) = stage.texture_size(texture)
-        stage.sprites[i].texture = texture
-        stage.sprites[i].w = w
-        stage.sprites[i].h = h
-    }
-    stage.sprites[i].frame = frame
-}
-pub fn Stage.set_visible(mut stage: Stage, id: events.Handle, on: bool) {
-    let i = stage.slot(id)
-    stage.sprites[i].visible = on
-}
-pub fn Stage.move_to(mut stage: Stage, id: events.Handle, x: f64, y: f64) {
-    let i = stage.slot(id)
-    stage.sprites[i].x = x
-    stage.sprites[i].y = y
-}
-pub fn Stage.set_scale(mut stage: Stage, id: events.Handle, e: f64) {
-    let i = stage.slot(id)
-    stage.sprites[i].scale_x = e
-    stage.sprites[i].scale_y = e
-}
-pub fn Stage.set_alpha(mut stage: Stage, id: events.Handle, a: f64) {
-    let i = stage.slot(id)
-    stage.sprites[i].alpha = a
-}
-fn Stage.pin_to_screen(mut stage: Stage, id: events.Handle) {
-    let i = stage.slot(id)
-    stage.sprites[i].pinned = true
-}
-
-// ---------- les textes
-pub fn Stage.spawn_text(mut stage: Stage, new_sprite: Sprite, s: str, style: TextStyle) -> events.Handle {
-    let sprite = new_sprite
-    sprite.is_text = true
-    let id = stage.spawn(sprite)
-    stage.texts[id.index].style = style
-    stage.set_text(id, s)
-    id
-}
-// Change les mots d'un texte.
-pub fn Stage.set_text(mut stage: Stage, id: events.Handle, s: str) {
-    let i = stage.slot(id)
-    if i == 0 { return }
-    let spaced = core.french_spacing(s)
-    if stage.texts[i].lines.len() > 0 && stage.texts[i].text == spaced { return }
-    let style = stage.texts[i].style
-    let l = wrap_lines(spaced, style)
-    let (w, h) = text_size(l, style)
-    stage.sprites[i].w = w
-    stage.sprites[i].h = h
-    stage.texts[i] = TextBlock { text: move spaced, style, lines: move l }
-}
-pub fn Stage.set_text_color(mut stage: Stage, id: events.Handle, color: u32) {
-    let i = stage.slot(id)
-    stage.texts[i].style.color = color
-}
-// Rétrécit un texte ou un titre trop large pour sa place.
-pub fn Stage.fit_width(mut stage: Stage, id: events.Handle, width: f64) {
-    let i = stage.slot(id)
-    let e = if stage.sprites[i].w > width { width / stage.sprites[i].w } else { 1.0 }
-    stage.sprites[i].scale_x = e
-    stage.sprites[i].scale_y = e
-}
-
-// Something that happened below the app, with the tween value and sprite it came with.
-@derive(Copy) struct Raised { event: events.Event, value: f64, target: events.Handle }
-
-// Tells the app that something happened. It handles it right after the current step.
-fn Stage.raise(mut stage: Stage, event: events.Event) { stage.raised.push(Raised { event, value: stage.tween_value, target: stage.tween_target }) }
-// Asks the app for another screen.
-fn Stage.go_to(mut stage: Stage, screen: events.Screen, argument: i32) { stage.raise(.OpenScreen { screen, argument }) }
+pub fn Stage.random(mut stage: Stage) -> f64 { stage.rng.next() }
+pub fn Stage.random_between(mut stage: Stage, low: f64, high: f64) -> f64 { low + (high - low) * stage.rng.next() }

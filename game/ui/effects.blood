@@ -1,0 +1,73 @@
+// Short visual effects: they start alone and remove themselves. The rays and twinkles stay until the screen changes.
+namespace ui
+
+@derive(Copy, Eq) pub enum Effect { Hit, Puff, Spark, Magic }
+const EFFECT_FRAMES: i32 = 6
+
+pub fn engine.Stage.play_effect(mut stage: engine.Stage, effect: Effect, x: f64, y: f64, scale: f64) {
+    let row: i32 = match effect {
+        .Hit => 0
+        .Puff => 1
+        .Spark => 2
+        .Magic => 3
+    }
+    let id = stage.spawn(engine.Sprite { texture: stage.picture("effets"), x, y, scale_x: scale, scale_y: scale, depth: 45.0 })
+    stage.play(id, engine.Animation { key: row, first: row * EFFECT_FRAMES, count: EFFECT_FRAMES, fps: 18.0, removes: true })
+}
+// Words that go up and fade away.
+pub fn engine.Stage.float_text(mut stage: engine.Stage, x: f64, y: f64, text: str, color: u32, size: f64) {
+    let id = stage.spawn_text(engine.Sprite { x, y, depth: 60.0 }, text, engine.label_style(size, color))
+    stage.tween(engine.Tween { target: id, y: y - 70.0, alpha: 0.0, duration: 1100.0, easing: .SinOut, removes: true })
+}
+// Fills a sprite that has just been hit with its tint, for an instant.
+pub fn engine.Stage.flash_white(mut stage: engine.Stage, id: events.Handle) {
+    let i = stage.slot(id)
+    stage.sprites[i].solid = true
+    stage.after(70.0, .EndFlash(id))
+}
+// Beads that fly in all directions.
+pub fn engine.Stage.burst_beads(mut stage: engine.Stage, x: f64, y: f64, tint: u32, count: i32) {
+    for _ in 0..count {
+        let scale = stage.random_between(0.4, 0.8)
+        let id = stage.spawn(engine.Sprite { scale_x: scale, scale_y: scale, depth: 40.0, ..stage.bead(x, y, tint) })
+        let direction = stage.random() * 6.2831853
+        let distance = stage.random_between(60.0, 200.0)
+        stage.tween(engine.Tween { target: id, x: x + direction.cos() * distance, y: y + direction.sin() * distance, alpha: 0.0, scale: 0.12, duration: stage.random_between(400.0, 800.0), removes: true })
+    }
+}
+// Chips of wood that jump up.
+pub fn engine.Stage.burst_chips(mut stage: engine.Stage, x: f64, y: f64, count: i32) {
+    for _ in 0..count {
+        let angle = stage.random() * 360.0
+        let scale = 0.7 + stage.random() * 0.6
+        let id = stage.spawn(engine.Sprite { x, y, rotation: core.radians(angle), scale_x: scale, scale_y: scale, depth: 41.0, ..stage.clay_model("eclat") })
+        let direction = -1.5707963 + (stage.random() - 0.5) * 2.4
+        let distance = 60.0 + stage.random() * 90.0
+        stage.tween(engine.Tween {
+            target: id, x: x + direction.cos() * distance, y: y + direction.sin() * distance + 50.0, angle: angle + 300.0, alpha: 0.0
+            duration: 450.0 + stage.random() * 250.0, easing: .QuadOut, removes: true
+        })
+    }
+}
+
+// A crown of rays that rocks gently.
+pub fn engine.Stage.spawn_rays(mut stage: engine.Stage, x: f64, y: f64, scale: f64, depth: f64) -> events.Handle {
+    let id = stage.spawn(engine.Sprite { x, y, scale_x: scale, scale_y: scale, rotation: core.radians(-7.0), depth, pinned: true, ..stage.clay_model("rayons") })
+    stage.tween(engine.Tween { target: id, angle: 7.0, duration: 2600.0, yoyo: true, repeat: -1, easing: .SinInOut })
+    id
+}
+// Stars that come and go in a part of the screen.
+pub fn engine.Stage.spawn_twinkles(mut stage: engine.Stage, count: i32, area: core.Rect, depth: f64) {
+    for _ in 0..count {
+        let y = area.y + stage.random() * area.h
+        let scale = 0.3 + stage.random() * 0.6
+        let color = stage.random() * 3.0
+        let tint = if color < 1.0 { content.WHITE } else if color < 2.0 { content.GOLD } else { content.WATER }
+        let x = area.x + stage.random() * area.w
+        let id = stage.spawn(engine.Sprite { x, y, scale_x: 0.0, scale_y: 0.0, tint, depth, pinned: true, ..stage.clay_model("etoile") })
+        stage.tween(engine.Tween {
+            target: id, scale, angle: 40.0, y: y - 40.0 - stage.random() * 60.0, duration: 1500.0 + stage.random() * 1500.0
+            yoyo: true, repeat: -1, delay: stage.random() * 3000.0, easing: .SinInOut
+        })
+    }
+}

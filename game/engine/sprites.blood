@@ -1,0 +1,137 @@
+// Sprites: what is on the screen, and how to put, find, change and remove it.
+// A function given the handle of a sprite that is gone does nothing.
+namespace engine
+
+@derive(Copy) pub struct Sprite {
+    texture: Texture = Texture {}
+    frame: i32 = 0
+    x: f64 = 0.0                    // from the parent when there is one, otherwise in the level or on the screen
+    y: f64 = 0.0
+    scale_x: f64 = 1.0
+    scale_y: f64 = 1.0
+    rotation: f64 = 0.0             // in radians
+    origin_x: f64 = 0.5             // the point of the sprite that is at (x, y), from 0 to 1
+    origin_y: f64 = 0.5
+    alpha: f64 = 1.0
+    depth: f64 = 0.0                // the highest is in front; a child has the depth of its parent
+    parent: events.Handle = events.Handle {}
+    tint: u32 = 0xffffff
+    solid: bool = false             // filled with its tint: the white flash of a blow
+    additive: bool = false          // light: added to what is behind
+    visible: bool = true
+    flip_x: bool = false
+    flip_y: bool = false
+    pinned: bool = false            // stays in place when the camera moves
+    covers_screen: bool = false     // grows to fill screens taller than 16:9 (see Input.overscan)
+    clipped: bool = false           // hidden outside `Stage.clip`
+    // Shows only this part of the picture, in pixels.
+    cropped: bool = false
+    crop_x: f64 = 0.0
+    crop_y: f64 = 0.0
+    crop_w: f64 = 0.0
+    crop_h: f64 = 0.0
+    // A backdrop repeated from left to right: the size of its picture (0 for any other sprite) and how far it has
+    // scrolled. It covers crop_w x crop_h.
+    tile_scale: f64 = 0.0
+    tile_scroll: f64 = 0.0
+    animation: Animation = Animation {}
+
+    // Filled in by the stage.
+    w: f64 = 0.0
+    h: f64 = 0.0
+    is_text: bool = false
+    alive: bool = false
+    generation: u32 = 0
+    order: u64 = 0                  // between two sprites of the same depth, the last one put is in front
+}
+
+// Puts a sprite on the stage.
+pub fn Stage.spawn(mut stage: Stage, new_sprite: Sprite) -> events.Handle {
+    let sprite = new_sprite
+    if sprite.texture.kind != .None {
+        let (w, h) = stage.texture_size(sprite.texture)
+        sprite.w = w
+        sprite.h = h
+    }
+    stage.next_order += 1
+    sprite.order = stage.next_order
+    sprite.alive = true
+    if (try stage.free_slots.pop()).ok() is .Some(i) {
+        sprite.generation = stage.sprites[i].generation + 1
+        stage.sprites[i] = sprite
+        return events.Handle { index: i, generation: sprite.generation }
+    }
+    sprite.generation = 1
+    stage.sprites.push(sprite)
+    stage.texts.push(TextBlock {})
+    events.Handle { index: stage.sprites.len() - 1, generation: 1 }
+}
+
+// ---------- finding
+pub fn Stage.is_alive(stage: Stage, id: events.Handle) -> bool { id.index > 0 && stage.sprites[id.index].alive && stage.sprites[id.index].generation == id.generation }
+// Where a sprite is in `sprites`, or 0, the slot nobody looks at, when it is gone.
+pub fn Stage.slot(stage: Stage, id: events.Handle) -> u64 { if stage.is_alive(id) { id.index } else { 0 } }
+pub fn Stage.sprite(stage: Stage, id: events.Handle) -> Sprite { stage.sprites[stage.slot(id)] }
+pub fn Stage.handle_at(stage: Stage, i: u64) -> events.Handle { events.Handle { index: i, generation: stage.sprites[i].generation } }
+// The rectangle a sprite fills, as if it were not turned.
+pub fn Stage.bounds_of(stage: Stage, id: events.Handle) -> core.Rect {
+    let sprite = stage.sprite(id)
+    let w = sprite.w * sprite.scale_x.abs()
+    let h = sprite.h * sprite.scale_y.abs()
+    core.Rect { x: sprite.x - sprite.origin_x * w, y: sprite.y - sprite.origin_y * h, w, h }
+}
+
+// ---------- removing
+// Removes a sprite and everything attached to it.
+pub fn Stage.remove(mut stage: Stage, id: events.Handle) {
+    if !stage.is_alive(id) { return }
+    for i in 1..stage.sprites.len() {
+        if stage.sprites[i].alive && stage.sprites[i].parent == id {
+            let child = stage.handle_at(i)
+            stage.remove(child)
+        }
+    }
+    stage.stop_tweens(id)
+    stage.free_slot(id.index)
+}
+fn Stage.free_slot(mut stage: Stage, i: u64) {
+    stage.sprites[i].alive = false
+    stage.texts[i] = TextBlock {}
+    stage.free_slots.push(i)
+}
+
+// ---------- changing
+// Changes what a sprite shows and nothing else.
+pub fn Stage.set_texture(mut stage: Stage, id: events.Handle, texture: Texture, frame: i32) {
+    let i = stage.slot(id)
+    if stage.sprites[i].texture != texture {
+        let (w, h) = stage.texture_size(texture)
+        stage.sprites[i].texture = texture
+        stage.sprites[i].w = w
+        stage.sprites[i].h = h
+    }
+    stage.sprites[i].frame = frame
+}
+pub fn Stage.set_visible(mut stage: Stage, id: events.Handle, visible: bool) {
+    let i = stage.slot(id)
+    stage.sprites[i].visible = visible
+}
+pub fn Stage.move_to(mut stage: Stage, id: events.Handle, x: f64, y: f64) {
+    let i = stage.slot(id)
+    stage.sprites[i].x = x
+    stage.sprites[i].y = y
+}
+pub fn Stage.set_scale(mut stage: Stage, id: events.Handle, scale: f64) {
+    let i = stage.slot(id)
+    stage.sprites[i].scale_x = scale
+    stage.sprites[i].scale_y = scale
+}
+pub fn Stage.set_alpha(mut stage: Stage, id: events.Handle, alpha: f64) {
+    let i = stage.slot(id)
+    stage.sprites[i].alpha = alpha
+}
+// Shrinks a text or a title that is too wide for its place.
+pub fn Stage.fit_width(mut stage: Stage, id: events.Handle, width: f64) {
+    let own_width = stage.sprite(id).w
+    stage.set_scale(id, if own_width > width { width / own_width } else { 1.0 })
+}
