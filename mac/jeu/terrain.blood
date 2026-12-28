@@ -114,7 +114,7 @@ fn Jeu.pose_planche(mut g: Jeu, i: u64) {
     let x = if sol { p.x + p.face * 125.0 } else { p.x + p.face * 24.0 }
     let y = if sol { pieds } else { pieds + 14.0 }
     g.p.bois -= BOIS_PLANCHE
-    let img = g.pose(Obj { tex: g.img("planche"), x, y, oy: 0.18, prof: P_PONT })
+    let img = g.pose(Obj { tex: g.img("planche"), x, y, oy: 0.06, prof: P_PONT })
     g.n.sols.push(Sol { r: Rect { x: x - 95.0, y, w: 190.0, h: 30.0 }, planche: true, img })
     g.bouge(Tw { cible: img, ech0: 0.5, ech: 1.0, duree: 170.0, courbe: .DosOut })
     g.copeaux(x, y, 5)
