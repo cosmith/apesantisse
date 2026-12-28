@@ -18,6 +18,7 @@ pub fn model.Level.update_level(mut level: model.Level, mut stage: engine.Stage,
     level.update_build_sites(mut stage, mut profile)
     for i in 0..level.monsters.len() {
         level.update_monster(mut stage, i)
+        // one that fell under the world leaves without a sound
         if level.monsters[i].active && level.monsters[i].y > content.FALL_LIMIT + 200.0 { level.kill_monster(mut stage, mut profile, i, true) }
     }
     level.update_crystals(mut stage)
