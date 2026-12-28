@@ -1,0 +1,84 @@
+// Geysers: their blast lifts the heroes to the top and keeps them there.
+namespace systems
+
+const BLAST_ORANGE: u32 = 0xffb46a
+const BLAST_BASE_Y: f64 = 100.0        // the visible column starts above the vent
+const BLAST_REACH: f64 = 85.0
+const COUGH_MS: f64 = 550.0            // it coughs a little before it blows
+const PUFF_Y: f64 = 122.0
+
+fn model.Level.spawn_geyser(mut level: model.Level, mut stage: engine.Stage, plan: model.GeyserPlan) {
+    let column = stage.spawn(engine.Sprite {
+        texture: engine.Texture { kind: .Column },
+        x: plan.x,
+        y: plan.y - BLAST_BASE_Y,
+        origin_y: 1.0,
+        tint: BLAST_ORANGE,
+        additive: true,
+        scale_x: 150.0 / 128.0,
+        scale_y: (plan.h - BLAST_BASE_Y) / 256.0,
+        alpha: 0.0,
+        depth: 5.4,
+    })
+    stage.spawn(engine.Sprite {
+        texture: stage.picture("monde_event"),
+        x: plan.x,
+        y: plan.y + 12.0,
+        origin_y: 1.0,
+        scale_x: GADGET_SCALE,
+        scale_y: GADGET_SCALE,
+        depth: 5.6,
+    })
+    level.geysers.push(model.Geyser { plan, column })
+}
+// A geyser with on_ms at 0 never stops.
+pub fn is_blowing(plan: model.GeyserPlan, now: f64) -> bool {
+    plan.on_ms == 0.0 || (now + plan.phase) % (plan.on_ms + plan.off_ms) < plan.on_ms
+}
+fn model.Level.update_geyser(mut level: model.Level, mut stage: engine.Stage, geyser_index: u64) {
+    let geyser = level.geysers[geyser_index]
+    let plan = geyser.plan
+    let blows = is_blowing(plan, stage.now)
+    if blows { for i in 0..2u64 { level.lift_with_blast(stage, plan, i) } }
+    if stage.is_far_off_screen(plan.x) { return }
+    let slot = stage.slot(geyser.column)
+    let wanted_alpha = if blows { 0.34 + (stage.now / 90.0).sin() * 0.05 } else { 0.0 }
+    stage.sprites[slot].alpha += (wanted_alpha - stage.sprites[slot].alpha) * 0.15
+    let coughs = !blows && is_blowing(plan, stage.now + COUGH_MS)
+    if stage.now < geyser.next_puff_at || !(blows || coughs) { return }
+    level.geysers[geyser_index].next_puff_at = stage.now + (if blows { 50.0 } else { 130.0 })
+    stage.spawn_geyser_puff(plan, blows)
+}
+// The higher the hero, the slower the blast, so that he floats at the top.
+priv fn model.Level.lift_with_blast(mut level: model.Level, stage: engine.Stage, plan: model.GeyserPlan, hero_index: u64) {
+    let hero = level.heroes[hero_index]
+    let feet = hero.body.bottom()
+    let height_left = feet - (plan.y - plan.h)
+    if level.is_flying(stage, hero_index) || level.is_knocked_out(stage, hero_index) { return }
+    if (hero.x - plan.x).abs() > BLAST_REACH || feet > plan.y + 14.0 || height_left < -30.0 { return }
+    let wanted_vy = -core.min2(780.0, height_left * 3.2)
+    if hero.body.vy > wanted_vy { level.heroes[hero_index].body.vy = hero.body.vy + (wanted_vy - hero.body.vy) * 0.17 }
+    level.heroes[hero_index].launched_until = stage.now + 120.0
+    level.heroes[hero_index].air_jumps = 0
+    level.heroes[hero_index].on_partner = false
+    level.heroes[hero_index].fall_speed = 0.0
+}
+priv fn engine.Stage.spawn_geyser_puff(mut stage: engine.Stage, plan: model.GeyserPlan, blows: bool) {
+    let x = plan.x + stage.random_between(-34.0, 34.0)
+    let y = plan.y - PUFF_Y
+    let scale = stage.random_between(0.45, 0.8)
+    let puff = stage.spawn(engine.Sprite {
+        x,
+        y,
+        scale_x: scale * 0.5,
+        scale_y: scale * 0.5,
+        alpha: 0.95,
+        tint: if stage.random() < 0.4 { 0xffd9a8 } else { 0xfff4e6 },
+        depth: 5.5,
+        ..stage.clay_model("bouffee")
+    })
+    let rise = if blows { plan.h - BLAST_BASE_Y } else { 90.0 }
+    stage.tween(engine.Tween { target: puff, y: y - rise * stage.random_between(0.75, 1.0), duration: 620.0, easing: .SinOut })
+    let drift_x = x + stage.random_between(-40.0, 40.0)
+    stage.tween(engine.Tween { target: puff, x: drift_x, scale: scale * 1.5, alpha: 0.0, duration: 700.0, easing: .QuadIn, removes: true })
+}

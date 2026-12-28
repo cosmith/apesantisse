@@ -1,0 +1,77 @@
+// The physics of a level: bodies and platforms move, bodies are pushed out of the ground, and monsters hurt the heroes they touch.
+namespace systems
+
+const UNSAFE_MS: f64 = 250.0           // a plank or a platform is not a safe place to come back to
+const SHIELD_DAMAGE: f64 = 5.0
+
+fn model.Level.update_physics(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
+    level.move_bodies()
+    level.move_movers()
+    for i in 0..2u64 { level.collide_hero(stage, i) }
+    for i in 0..level.monsters.len() { level.collide_monster(i) }
+    for i in 0..2u64 { level.touch_enemies(mut stage, profile, i) }
+}
+priv fn model.Level.move_bodies(mut level: model.Level) {
+    let width = level.plan.width
+    let gravity = level.plan.gravity
+    for hero in mut level.heroes {
+        hero.body.integrate(gravity)
+        if hero.body.x < 0.0 || hero.body.right() > width {
+            hero.body.x = core.clamp(hero.body.x, 0.0, width - hero.body.w)
+            hero.body.vx = 0.0
+        }
+    }
+    for monster in mut level.monsters { if monster.active { monster.body.integrate(gravity) } }
+    level.boss.body.has_weight = false
+    level.boss.body.integrate(gravity)
+}
+priv fn model.Level.move_movers(mut level: model.Level) {
+    for mover in mut level.movers {
+        mover.previous_x = mover.rect.x
+        mover.previous_y = mover.rect.y
+        mover.rect.x += mover.vx * model.DT
+        mover.rect.y += mover.vy * model.DT
+    }
+}
+priv fn model.Level.collide_hero(mut level: model.Level, stage: engine.Stage, hero_index: u64) {
+    let hero = level.heroes[hero_index]
+    // the ground they can jump through first, then the solid one, which has the last word
+    for solid in [false, true] {
+        for ground in level.grounds {
+            if !ground.active || ground.solid != solid || !hero.body.push_out(ground.rect, solid, 0.0, 0.0, 0.0, 0.0) { continue }
+            hero.body.grounded = true
+            if ground.is_plank { hero.unsafe_until = stage.now + UNSAFE_MS }
+        }
+    }
+    for mover in level.movers {
+        if !mover.active || !model.body_overlaps(hero.body, mover.rect) { continue }
+        let dx = mover.rect.x - mover.previous_x
+        let dy = mover.rect.y - mover.previous_y
+        if !hero.body.push_out(mover.rect, mover.solid, dx, dy, mover.vx, mover.vy) { continue }
+        hero.body.carried = true
+        hero.unsafe_until = stage.now + UNSAFE_MS
+        hero.on_mover_until = stage.now + 50.0
+    }
+    level.heroes[hero_index] = hero
+}
+priv fn model.Level.collide_monster(mut level: model.Level, monster_index: u64) {
+    let body = level.monsters[monster_index].body
+    if !level.monsters[monster_index].active || !body.has_weight { return }
+    for solid in [false, true] {
+        for ground in level.grounds {
+            if ground.active && ground.solid == solid && body.push_out(ground.rect, solid, 0.0, 0.0, 0.0, 0.0) { body.grounded = true }
+        }
+    }
+    level.monsters[monster_index].body = body
+}
+priv fn model.Level.touch_enemies(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, hero_index: u64) {
+    for i in 0..level.monsters.len() {
+        let monster = level.monsters[i]
+        if monster.active && model.body_overlaps(level.heroes[hero_index].body, monster.body.rect()) {
+            level.hurt(mut stage, profile, hero_index, monster.damage, monster.x)
+        }
+    }
+    if level.boss.state == .Shielded && model.body_overlaps(level.heroes[hero_index].body, level.boss.body.rect()) {
+        level.hurt(mut stage, profile, hero_index, SHIELD_DAMAGE, level.boss.x)
+    }
+}

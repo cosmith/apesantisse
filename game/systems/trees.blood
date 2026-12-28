@@ -1,0 +1,54 @@
+// Trees: two axe hits, or one with the saw, and they give logs. They grow again later.
+namespace systems
+
+const TREE_MAX_H: f64 = 420.0
+const TREE_SCALE: f64 = 0.95
+const TREE_GROUND_LINE: f64 = 0.97
+const STUMP_SCALE: f64 = 0.55
+const TREE_REGROWS_MS: f64 = 24000.0
+
+fn model.Level.spawn_tree(mut level: model.Level, mut stage: engine.Stage, x: f64, y: f64) {
+    let picture = level.decor_sprite(stage, "arbre", TREE_GROUND_LINE)
+    let (_, texture_h) = stage.texture_size(picture.texture)
+    let scale = if texture_h * TREE_SCALE > TREE_MAX_H { TREE_MAX_H / texture_h } else { TREE_SCALE }
+    let id = stage.spawn(engine.Sprite { x, y: y + 10.0, scale_x: scale, scale_y: scale, depth: 5.0, ..picture })
+    level.props.push(model.Prop { kind: .Tree, id, texture: picture.texture, ground_line: picture.origin_y, scale })
+}
+fn model.Level.chop_tree(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, prop_index: u64) {
+    let has_saw = profile.has_tool("scie")
+    level.props[prop_index].hits += 1
+    let tree = level.props[prop_index]
+    let sprite = stage.sprite(tree.id)
+    stage.play_sound(.Chop)
+    stage.tween(engine.Tween { target: tree.id, from_angle: -6.0, angle: 0.0, duration: 160.0, easing: .SinOut })
+    stage.play_effect(.Hit, sprite.x, sprite.y - 100.0, 0.5)
+    stage.burst_chips(sprite.x, sprite.y - 90.0, 4)
+    if tree.hits < (if has_saw { 1 } else { 2 }) { return }
+    level.props[prop_index].active = false
+    level.scatter_pickups(mut stage, .Wood, sprite.x, sprite.y - 140.0, if has_saw { 3 } else { 2 }, 80.0)
+    stage.tween(engine.Tween { target: tree.id, alpha: 0.0, angle: 80.0, duration: 400.0, on_end: .ShowStump(prop_index) })
+    stage.after(TREE_REGROWS_MS, .RegrowTree(prop_index))
+}
+pub fn model.Level.show_stump(level: model.Level, mut stage: engine.Stage, prop_index: u64) {
+    let id = level.props[prop_index].id
+    let stump = level.decor_sprite(stage, "souche", 1.0)
+    stage.stand_picture(id, stump.texture, stump.origin_y)
+    stage.set_scale(id, STUMP_SCALE)
+}
+pub fn model.Level.regrow_tree(mut level: model.Level, mut stage: engine.Stage, prop_index: u64) {
+    let tree = level.props[prop_index]
+    stage.stand_picture(tree.id, tree.texture, tree.ground_line)
+    stage.tween(engine.Tween { target: tree.id, from_scale: tree.scale * 0.2, scale: tree.scale, duration: 700.0, easing: .BackOut })
+    let sprite = stage.sprite(tree.id)
+    stage.play_effect(.Spark, sprite.x, sprite.y - 120.0, 0.7)
+    level.props[prop_index].hits = 0
+    level.props[prop_index].active = true
+}
+// Changes the picture of a fallen tree, upright and visible again.
+priv fn engine.Stage.stand_picture(mut stage: engine.Stage, id: events.Handle, texture: engine.Texture, ground_line: f64) {
+    stage.set_texture(id, texture, 0)
+    let slot = stage.slot(id)
+    stage.sprites[slot].origin_y = ground_line
+    stage.sprites[slot].rotation = 0.0
+    stage.sprites[slot].alpha = 1.0
+}

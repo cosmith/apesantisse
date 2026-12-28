@@ -1,16 +1,26 @@
+// What the heroes have learned in a level, and the help on screen.
 namespace model
 
 struct Lessons {
-    learned: [[bool; 4]; 2] = [[false; 4]; 2]      // marcher, sauter, sauter deux fois, frapper : chaque héros apprend pour lui
-    learned_together: Vec<Lesson> = []                         // ce qu'on apprend à deux
-    shown: [i32; 2] = [-1, -1]                      // ce qui est montré au-dessus de chacun
-    since: [f64; 2] = [0.0, 0.0]
-    bubbles: [events.Handle; 2] = [events.Handle {}, events.Handle {}]
+    // each hero learns alone to walk, jump, double jump and swing the axe
+    learned: [[bool; 4]; 2] = [[false; 4]; 2]
+    // the other lessons are learned together
+    learned_together: Vec<Lesson> = []
+
+    // the keys above each head, and since when that lesson is wanted
+    shown: [Option<Lesson>; 2] = [.None, .None]
+    shown_since: [f64; 2] = [0.0, 0.0]
+    key_bubbles: [events.Handle; 2] = [events.Handle {}, events.Handle {}]
+    jump_reminder_until: f64 = 0.0 // the first wave of a boss shows the jump key again
+
+    // the bluish heroes who show a move (no handle: already understood)
     demos: Vec<events.Handle> = []
-    pose_at: f64 = 0.0
-    reminder_until: f64 = 0.0                             // montre la touche de saut, jusqu'à quand (la vague d'un boss)
-    farthest_x: f64 = 0.0                               // jusqu'où ils sont allés, et quand
+    next_demo_pose_at: f64 = 0.0
+
+    // how far both heroes have been, and when they last went further
+    farthest_x: f64 = 0.0
     progress_at: f64 = 0.0
-    told: Vec<bool> = []
+    hints_told: Vec<bool> = []     // one for each hint of the plan
+
     partner_asked_at: f64 = -99999.0
 }

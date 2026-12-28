@@ -1,0 +1,60 @@
+// Lanterns: lit with the axe, one makes steps appear over a gap for as long as it burns.
+// One hero lights it while the other crosses, then lights the lantern on the far side for the first one.
+namespace systems
+
+const STEP_LILAC: u32 = 0xd6ccff
+
+fn model.Level.spawn_lantern(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, lantern_index: u64) {
+    let x = level.plan.lanterns[lantern_index].x
+    let y = level.plan.lanterns[lantern_index].y
+    let first_step = level.grounds.len()
+    for step in level.plan.lanterns[lantern_index].steps.clone() { let _ = level.spawn_ground(mut stage, catalog, step, true) }
+    let steps_end = level.grounds.len()
+    if first_step == steps_end {
+        // on the far side of the gap: it shares the steps of the lantern before it
+        first_step = level.lanterns[lantern_index - 1].first_step
+        steps_end = level.lanterns[lantern_index - 1].steps_end
+    }
+    let glow = stage.spawn_glow(x, y - 170.0, content.GOLD, 1.0, 0.0, 5.5)
+    let sprite = stage.spawn(engine.Sprite {
+        texture: stage.picture("monde_lanterne_0"),
+        x,
+        y: y + 8.0,
+        origin_y: 1.0,
+        scale_x: GADGET_SCALE,
+        scale_y: GADGET_SCALE,
+        depth: 5.8,
+    })
+    let ring = stage.spawn_bead_ring(x, y - 150.0, 92.0, content.GOLD)
+    level.lanterns.push(model.Lantern { x, y, ms: level.plan.lanterns[lantern_index].ms, first_step, steps_end, sprite, glow, ring })
+    level.props.push(model.Prop { kind: .Lantern, index: lantern_index, zone: core.Rect { x: x - 62.0, y: y - 225.0, w: 124.0, h: 225.0 } })
+}
+fn model.Level.light_lantern(mut level: model.Level, mut stage: engine.Stage, lantern_index: u64) {
+    let hit = level.lanterns[lantern_index]
+    level.learn_together(.Lantern)
+    stage.play_sound(.Lever)
+    stage.play_effect(.Spark, hit.x, hit.y - 150.0, 0.8)
+    // both lanterns of a gap burn together
+    for lantern in mut level.lanterns { if lantern.first_step == hit.first_step { lantern.lit_until = stage.now + hit.ms } }
+}
+fn model.Level.update_lantern(mut level: model.Level, mut stage: engine.Stage, lantern_index: u64) {
+    let lantern = level.lanterns[lantern_index]
+    let is_lit = stage.now < lantern.lit_until
+    let time_left = if is_lit { (lantern.lit_until - stage.now) / lantern.ms } else { 0.0 }
+    let owns_steps = lantern_index == 0 || level.lanterns[lantern_index - 1].first_step != lantern.first_step
+    if owns_steps { level.update_lantern_steps(mut stage, lantern, is_lit, time_left) }
+    if stage.is_far_off_screen(lantern.x) { return }
+    stage.set_texture(lantern.sprite, stage.picture(if is_lit { "monde_lanterne_1" } else { "monde_lanterne_0" }), 0)
+    stage.set_alpha(lantern.glow, if is_lit { 0.55 + (stage.now / 120.0).sin() * 0.08 } else { 0.1 + (stage.now / 380.0).sin() * 0.08 })
+    stage.update_bead_ring(lantern.ring, time_left, content.GOLD)
+}
+// The steps fade in and out with the light, and flicker when it is about to go out.
+priv fn model.Level.update_lantern_steps(mut level: model.Level, mut stage: engine.Stage, lantern: model.Lantern, is_lit: bool, time_left: f64) {
+    let wanted_alpha = if !is_lit { 0.0 } else if time_left < 0.28 { 0.55 + (stage.now / 60.0).sin() * 0.35 } else { 1.0 }
+    for i in lantern.first_step..lantern.steps_end {
+        level.grounds[i].active = is_lit
+        let slot = stage.slot(level.grounds[i].sprite)
+        stage.sprites[slot].alpha += (wanted_alpha - stage.sprites[slot].alpha) * 0.22
+        stage.sprites[slot].tint = STEP_LILAC
+    }
+}

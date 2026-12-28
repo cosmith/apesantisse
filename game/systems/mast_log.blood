@@ -1,0 +1,157 @@
+// The big log that becomes the mast of a boat: too heavy for one hero, two of them carry it to the boat.
+// When they drop it, it floats where it is, and Plume brings it back home if they leave it there.
+namespace systems
+
+const ABSENT_TINT: u32 = 0x5a4a8c      // the bead of a hero who is not close enough yet
+const LOG_PLATE_Y: f64 = 62.0
+const LOG_RETURN_MS: f64 = 7000.0
+const MAST_REMINDER_MS: f64 = 7000.0
+const CARRY_SLOWDOWN: f64 = 0.78
+const HANDS_Y: f64 = 48.0              // from a hero's (x, y) up to the underside of the log, arms raised: the fingers show in front
+
+// The log and its plate, with one bead for each hero.
+fn engine.Stage.spawn_mast_log(mut stage: engine.Stage, mut boat: model.Boat, plan: model.BoatPlan) {
+    let x = plan.log_x
+    let y = plan.log_y - 30.0
+    boat.log_home_x = x
+    boat.log_home_y = y
+    boat.log_phase = stage.random() * 6.0
+    boat.log = stage.spawn(engine.Sprite { texture: stage.picture("tronc"), x, y, depth: 19.0 })
+    boat.log_plate = stage.spawn(engine.Sprite { x, y: y - LOG_PLATE_Y, depth: 19.0 })
+    stage.spawn(engine.Sprite { texture: stage.clay("plaque_eau", 140.0, 54.0), parent: boat.log_plate })
+    let bead_xs = [-28.0f64, 28.0]
+    for i in 0..2u64 {
+        let bead = stage.bead(bead_xs[i], 0.0, ABSENT_TINT)
+        boat.log_beads[i] = stage.spawn(engine.Sprite { scale_x: 0.75, scale_y: 0.75, parent: boat.log_plate, ..bead })
+    }
+}
+
+// The hull is built but the mast is missing: the sign shakes, and so does the log.
+fn model.Level.ask_for_mast(mut level: model.Level, mut stage: engine.Stage, site_index: u64) {
+    if stage.now - level.sites[site_index].warned_at < MAST_REMINDER_MS { return }
+    level.sites[site_index].warned_at = stage.now
+    level.shake_sign(mut stage, site_index)
+    stage.tween(engine.Tween { target: level.boat.log, from_angle: -5.0, angle: 5.0, duration: 130.0, yoyo: true, repeat: 3, easing: .SinInOut })
+}
+
+fn model.Level.update_mast_log(mut level: model.Level, mut stage: engine.Stage) {
+    if level.boat.log_delivered { return }
+    if level.boat.log_carried { level.carry_mast_log(mut stage) } else { level.wait_for_carriers(mut stage) }
+}
+priv fn model.Level.wait_for_carriers(mut level: model.Level, mut stage: engine.Stage) {
+    let boat = level.boat
+    let ready = [level.is_near_mast_log(stage, 0), level.is_near_mast_log(stage, 1)]
+    for i in 0..2u64 {
+        let bead_slot = stage.slot(boat.log_beads[i])
+        stage.sprites[bead_slot].tint = if ready[i] { content.HERO_TINTS[i] } else { ABSENT_TINT }
+    }
+    let slot = stage.slot(boat.log)
+    if !stage.is_tweening(boat.log) { stage.sprites[slot].y += (stage.now / 420.0 + boat.log_phase).sin() * 0.25 }
+    let x = stage.sprites[slot].x
+    let y = stage.sprites[slot].y
+    stage.move_to(boat.log_plate, x, y - LOG_PLATE_Y)
+    if ready[0] && ready[1] && stage.now > boat.log_blocked_until {
+        level.boat.log_carried = true
+        level.boat.log_taken_at = stage.now
+        stage.set_visible(boat.log_plate, false)
+        stage.play_sound(.Lift)
+        stage.float_text(x, y - 80.0, "Ho hisse !", content.GOLD, 36.0)
+    } else if boat.log_abandoned && stage.now - boat.log_dropped_at > LOG_RETURN_MS {
+        level.boat.log_abandoned = false
+        stage.play_effect(.Puff, x, y, 0.7)
+        stage.tween(engine.Tween { target: boat.log, x: boat.log_home_x, y: boat.log_home_y, angle: 0.0, duration: 900.0, easing: .SinInOut })
+    }
+}
+priv fn model.Level.is_near_mast_log(level: model.Level, stage: engine.Stage, hero_index: u64) -> bool {
+    let log = stage.sprite(level.boat.log)
+    let hero = level.heroes[hero_index]
+    let is_able = !level.is_flying(stage, hero_index) && !level.is_knocked_out(stage, hero_index) && hero.hp > 0.0
+    is_able && (hero.x - log.x).abs() < 215.0 && (hero.y - 20.0 - log.y).abs() < 190.0
+}
+// Dropped if the heroes move too far apart, delivered close to the boat.
+priv fn model.Level.carry_mast_log(mut level: model.Level, mut stage: engine.Stage) {
+    let boat = level.boat
+    if !level.can_keep_carrying(stage) {
+        level.boat.log_carried = false
+        level.boat.log_dropped_at = stage.now
+        level.boat.log_abandoned = true
+        level.boat.log_blocked_until = stage.now + 500.0
+        stage.set_visible(boat.log_plate, true)
+        stage.play_sound(.Refused)
+        return
+    }
+    let log = stage.sprite(boat.log)
+    for i in 0..2u64 {
+        level.heroes[i].slowdown = CARRY_SLOWDOWN
+        level.heroes[i].carries_log_until = stage.now + 120.0
+        level.heroes[i].log_h = log.h
+    }
+    if (log.x - (boat.sign_x + 150.0)).abs() >= 230.0 { return }
+    level.boat.log_carried = false
+    level.boat.log_delivered = true
+    stage.remove(boat.log_plate)
+    level.raise_mast(mut stage)
+}
+priv fn model.Level.can_keep_carrying(level: model.Level, stage: engine.Stage) -> bool {
+    let a = level.heroes[0]
+    let b = level.heroes[1]
+    for i in 0..2u64 { if level.is_flying(stage, i) || level.is_knocked_out(stage, i) { return false } }
+    if (a.x - b.x).abs() > 350.0 { return false }
+    // height counts only when both stand on something: a small jump does not drop the log
+    let both_grounded = level.is_grounded(stage, 0) && level.is_grounded(stage, 1)
+    !(both_grounded && (a.y - b.y).abs() > 250.0)
+}
+
+// ---------- the log in their hands, once the heroes have their final place in this frame
+
+fn model.Level.hold_mast_logs(mut level: model.Level, mut stage: engine.Stage) {
+    if level.boats.len() == 0 { return }
+    level.store_boat()
+    for boat in level.boats.clone() { if boat.log_carried { level.hold_mast_log(mut stage, boat) } }
+}
+// Above their heads, tilted when one hero is higher than the other.
+priv fn model.Level.hold_mast_log(level: model.Level, mut stage: engine.Stage, boat: model.Boat) {
+    let slot = stage.slot(boat.log)
+    let a = level.heroes[0]
+    let b = level.heroes[1]
+    let (left, right) = if a.x <= b.x { (a, b) } else { (b, a) }
+    // it reaches their hands smoothly, then never leaves them, even when they jump
+    let follow = core.clamp((stage.now - boat.log_taken_at) / 250.0, 0.4, 1.0)
+    stage.sprites[slot].x += ((a.x + b.x) / 2.0 - stage.sprites[slot].x) * follow
+    stage.sprites[slot].y += ((a.y + b.y) / 2.0 - HANDS_Y - stage.sprites[slot].h / 2.0 - stage.sprites[slot].y) * follow
+    let tilt = core.clamp((right.y - left.y).atan2(core.max2(40.0, right.x - left.x)), -1.3, 1.3)
+    stage.sprites[slot].rotation += (tilt - stage.sprites[slot].rotation) * follow
+}
+
+// ---------- from log to mast
+
+// Delivered: the log stands up in its place.
+priv fn model.Level.raise_mast(mut level: model.Level, mut stage: engine.Stage) {
+    level.boat.has_mast = true
+    let boat = level.boat
+    stage.tween(engine.Tween {
+        target: boat.log,
+        x: stage.sprite(boat.mast).x,
+        y: boat.y - 160.0,
+        angle: -90.0,
+        duration: 420.0,
+        easing: .BackOut,
+        removes: true,
+        on_end: .MastRaised(level.boat_site),
+    })
+}
+pub fn model.Level.mast_raised(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, site_index: u64) {
+    level.load_boat(site_index)
+    let boat = level.boat
+    stage.set_visible(boat.mast, true)
+    let ghost = level.sites[site_index].ghosts[1]
+    level.sites[site_index].ghosts[1] = events.Handle {}
+    stage.remove_ghost(ghost)
+    stage.play_effect(.Puff, stage.sprite(boat.mast).x, boat.y - 20.0, 0.7)
+    stage.play_sound(.Place)
+    if level.sites[site_index].built {
+        level.finish_build(mut stage, mut profile, site_index)
+    } else if !level.sites[site_index].building {
+        level.shake_sign(mut stage, site_index)
+    }
+}

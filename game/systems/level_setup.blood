@@ -1,0 +1,92 @@
+// Opens a level: everything in its plan is placed on the stage.
+namespace systems
+
+const BACKDROP_LAYERS: u64 = 4
+const BACKDROP_SPEEDS: [f64; 4] = [0.0, 0.08, 0.2, 0.4]    // how fast each layer scrolls, from the still sky to the foreground
+const LONG_FLIGHT_FACTOR: f64 = 1.6
+const MAGNET_RADIUS: f64 = 170.0
+const STRONG_MAGNET_RADIUS: f64 = 420.0
+const COIN_SPACING: f64 = 55.0
+
+pub fn model.Level.open_level(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog, world: i32) {
+    let world_plan = catalog.worlds[world.to_u64()]
+    level = model.Level { world, rank: levels.world_rank(world), world_id: world_plan.id.clone(), started_at: stage.now, last_regen: stage.now }
+    level.plan = levels.plan_for(world_plan)
+    level.flight_ms = content.FLIGHT_MS * (if profile.has_power("volLong") { LONG_FLIGHT_FACTOR } else { 1.0 })
+    level.magnet_radius = if profile.has_power("aimant") { STRONG_MAGNET_RADIUS } else { MAGNET_RADIUS }
+    stage.camera = engine.Camera { follows: true, follow_rate: 0.09, bounds_w: level.plan.width, bounds_h: engine.SCREEN_H }
+
+    // the order matters: at equal depth, what is placed last is drawn in front
+    level.spawn_backdrops(mut stage)
+    level.spawn_scenery(mut stage, profile, catalog)
+    for i in 0..2u64 { level.spawn_hero(mut stage, profile, i) }
+    for plan in level.plan.monsters.clone() { let _ = level.spawn_monster(mut stage, catalog, plan) }
+    level.spawn_boss(mut stage, catalog)
+    level.spawn_planned_pickups(mut stage)
+    level.spawn_dialogue(mut stage)
+    level.spawn_hud(mut stage, profile)
+    level.spawn_lessons(mut stage, profile)
+    level.say(mut stage, profile, level.plan.greeting.clone(), 0.0)
+    level.follow_heroes(mut stage)
+    stage.camera.target_y = engine.SCREEN_H / 2.0
+    stage.look_at(stage.camera.target_x, stage.camera.target_y)
+    stage.fade_in(500.0)
+    stage.play_music(level.world_id.clone(), 0.8)
+    stage.commands.push(.PreloadMusic(stage.track_index("boss_${level.world_id}")))
+    stage.commands.push(.PreloadMusic(stage.track_index("victoire")))
+    level.update_hud(mut stage, profile, catalog)
+}
+// The ground and everything that stands on it.
+priv fn model.Level.spawn_scenery(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog) {
+    for plan in level.plan.grounds.clone() { let _ = level.spawn_ground(mut stage, catalog, plan, false) }
+    for plan in level.plan.movers.clone() { level.spawn_patrolling_rock(mut stage, catalog, plan) }
+    for rect in level.plan.cliffs.clone() { level.spawn_cliff(mut stage, rect) }
+    for spot in level.plan.trees.clone() { level.spawn_tree(mut stage, spot.x, spot.y) }
+    for plan in level.plan.bridges.clone() { level.spawn_bridge_site(mut stage, profile, catalog, plan) }
+    for plan in level.plan.boats.clone() { level.spawn_boat_site(mut stage, profile, plan) }
+    for plan in level.plan.springboards.clone() { level.spawn_springboard_site(mut stage, profile, plan) }
+    for plan in level.plan.campfires.clone() { level.spawn_campfire_site(mut stage, profile, plan) }
+    for spot in level.plan.crates.clone() { level.spawn_crate(mut stage, spot.x, spot.y) }
+    for spot in level.plan.chests.clone() { level.spawn_chest(mut stage, spot.x, spot.y, spot.n) }
+    for i in 0..level.plan.levers.len() { level.spawn_lever(mut stage, catalog, i) }
+    for i in 0..level.plan.crystal_pairs.len() { level.spawn_crystal_pair(mut stage, catalog, i) }
+    for spot in level.plan.stalls.clone() { level.spawn_stall(mut stage, spot.x, spot.y) }
+    level.spawn_gadgets(mut stage, catalog)
+    level.spawn_decor(mut stage, catalog)
+}
+priv fn model.Level.spawn_planned_pickups(mut level: model.Level, mut stage: engine.Stage) {
+    for spot in level.plan.wood.clone() { let _ = level.spawn_pickup(mut stage, .Wood, spot.x, spot.y, 0.0) }
+    for spot in level.plan.coins.clone() {
+        for i in 0..spot.n { let _ = level.spawn_pickup(mut stage, .Coin, spot.x + i.to_f64() * COIN_SPACING, spot.y, 0.0) }
+    }
+    for spot in level.plan.lives.clone() { let _ = level.spawn_pickup(mut stage, .Life, spot.x, spot.y, 0.0) }
+    for i in 0..level.plan.flight_potions.len() { level.spawn_flight_potion(mut stage, i.to_i32()) }
+}
+
+// The painted layers are a little larger than the screen: when the camera shakes, nobody sees behind their edge.
+priv fn model.Level.spawn_backdrops(mut level: model.Level, mut stage: engine.Stage) {
+    for i in 0..BACKDROP_LAYERS {
+        let texture = stage.picture("fond_${level.world_id}_${i + 1}")
+        let (_, texture_h) = stage.texture_size(texture)
+        level.backdrops[i] = stage.spawn(engine.Sprite {
+            texture,
+            x: -20.0,
+            y: -11.0,
+            origin_x: 0.0,
+            origin_y: 0.0,
+            depth: -100.0 + i.to_f64(),
+            pinned: true,
+            covers_screen: true,
+            tile_scale: (engine.SCREEN_H + 22.0) / texture_h,
+            crop_w: engine.SCREEN_W + 40.0,
+            crop_h: engine.SCREEN_H + 22.0,
+        })
+    }
+}
+// Called after the camera has moved.
+pub fn model.Level.scroll_backdrops(level: model.Level, mut stage: engine.Stage) {
+    for i in 0..BACKDROP_LAYERS {
+        let slot = stage.slot(level.backdrops[i])
+        stage.sprites[slot].tile_scroll = stage.camera.x * BACKDROP_SPEEDS[i]
+    }
+}

@@ -1,107 +1,158 @@
-// Affichage fixe à l'écran : PV des deux joueurs, or, bois, clous, cristaux, niveau, potion de vol, vie du boss (web/src/systems/Hud.js).
+// What stays on screen during a level: HP of both heroes, gold, wood, nails, crystals, level, flight potion, HP of the boss.
 namespace systems
 
+const HUD_DEPTH: f64 = 150.0
+const HUD_BAR_DEPTH: f64 = 151.0
+const HUD_FRONT_DEPTH: f64 = 152.0
 const HP_BAR_W: f64 = 270.0
 const HP_BAR_H: f64 = 28.0
+const HP_BAR_LEFT: f64 = 208.0
+const LOW_HP: f64 = 0.3
+const FLIGHT_ENDS_MS: f64 = 2500.0
 
-pub fn engine.Stage.spawn_hud_text(mut stage: engine.Stage, x: f64, y: f64, s: str, style: engine.TextStyle, ox: f64, depth: f64) -> events.Handle { stage.spawn_text(engine.Sprite { x, y, origin_x: ox, depth, pinned: true }, s, style) }
-fn model.Level.spawn_hud(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
-    let a = model.Hud {}
-    for i in 0..2u64 {
-        let left = i == 0
-        // le joueur 2 est en miroir, à droite
-        let way = if left { 1.0 } else { -1.0 }
-        let outline = if left { 0.0 } else { engine.SCREEN_W }
-        let side = if left { 0.0 } else { 1.0 }
-        let id = ui.hero_picture_id(i)
-        stage.spawn(engine.Sprite { x: outline + way * 266.0, y: 92.0, depth: 150.0, pinned: true, ..stage.clay_model("hud_$id") })
-        a.heroes[i].portrait = stage.spawn(engine.Sprite { texture: stage.picture("portraits"), x: outline + way * 92.0, y: 92.0, scale_x: 0.5, scale_y: 0.5, depth: 150.0, pinned: true })
-        let name = stage.spawn_hud_text(outline + way * 180.0, 56.0, profile.heroes[i].name, engine.label_style(32.0, content.HERO_TINTS[i]), side, 150.0)
-        stage.fit_width(name, 184.0)
-        a.heroes[i].hp_text = stage.spawn_hud_text(outline + way * 472.0, 58.0, " ", engine.label_style(22.0, content.WHITE), 1.0 - side, 150.0)
-        stage.spawn(engine.Sprite { x: outline + way * 186.0, y: 104.0, scale_x: 0.3, scale_y: 0.3, depth: 152.0, pinned: true, ..stage.icon("coeur") })
-        a.heroes[i].hp_bar = stage.spawn_bar(if left { 208.0 } else { engine.SCREEN_W - 208.0 - HP_BAR_W }, 104.0 - HP_BAR_H / 2.0, HP_BAR_W, HP_BAR_H, "pv_vert", way, false, 151.0, true)
-        // réserve de potions et arme à distance, sous la plaque
-        let x = outline + way * 212.0
-        stage.spawn_panel(x, 186.0, 190.0, 54.0, "plaque_$id", 150.0)
-        a.heroes[i].potion = stage.spawn(engine.Sprite { x: x - 60.0, y: 184.0, scale_x: 0.26, scale_y: 0.26, depth: 150.0, pinned: true, ..stage.icon("vie") })
-        a.heroes[i].potion_count = stage.spawn_hud_text(x - 32.0, 186.0, " ", engine.label_style(24.0, content.WHITE), 0.0, 150.0)
-        let weapon = profile.heroes[i].ranged
-        if weapon >= 0 { stage.spawn(engine.Sprite { x: x + 58.0, y: 184.0, scale_x: 0.3, scale_y: 0.3, depth: 150.0, pinned: true, ..stage.icon_at(profile.items[weapon.to_u64()].icon) }) }
-    }
-    // au centre : or, bois, clous, cristaux, et l'expérience de l'équipe
-    stage.spawn(engine.Sprite { x: engine.CENTER_X, y: 74.0, depth: 150.0, pinned: true, ..stage.clay_model("hud_centre") })
-    let names = ["piece", "bois", "clou", "cristal"]
-    let xs = [-326.0f64, -160.0, -14.0, 150.0]
-    let es = [0.36f64, 0.4, 0.4, 0.36]
-    let cs = [content.GOLD, content.WOOD_ORANGE, content.NAIL_STEEL, content.WATER]
-    for k in 0..4u64 {
-        stage.spawn(engine.Sprite { x: engine.CENTER_X + xs[k], y: 54.0, scale_x: es[k], scale_y: es[k], depth: 150.0, pinned: true, ..stage.icon(names[k]) })
-        a.counts[k] = stage.spawn_hud_text(engine.CENTER_X + xs[k] + 30.0, 54.0, "0", engine.label_style(34.0, cs[k]), 0.0, 150.0)
-    }
-    a.level = stage.spawn_hud_text(engine.CENTER_X - 338.0, 104.0, " ", engine.label_style(20.0, content.WHITE), 0.0, 152.0)
-    a.xp = stage.spawn_bar(engine.CENTER_X - 250.0, 98.0, 590.0, 14.0, "xp_or", 1.0, false, 151.0, true)
-    a.flight_text = stage.spawn_hud_text(engine.CENTER_X, 166.0, "Potion de vol", engine.label_style(24.0, content.WATER), 0.5, 152.0)
-    a.flight_bar = stage.spawn_bar(engine.CENTER_X - 190.0, 190.0, 380.0, 18.0, "boudin_eau", 1.0, true, 151.0, true)
-    a.boss = stage.spawn(engine.Sprite { x: engine.CENTER_X, y: 236.0, depth: 150.0, pinned: true, ..stage.clay_model("hud_boss") })
-    a.boss_text = stage.spawn_hud_text(engine.CENTER_X, 214.0, " ", engine.label_style(26.0, content.WHITE), 0.5, 152.0)
-    a.boss_bar = stage.spawn_bar(engine.CENTER_X - 360.0, 240.0, 720.0, 26.0, "vie_ambre", 1.0, false, 151.0, true)
-    level.hud = a
+// The faces of a hero in the "portraits" sheet. The second hero comes after the four faces of the first one.
+const PORTRAITS_PER_HERO: i32 = 4
+const FACE_HAPPY: i32 = 0
+const FACE_SURPRISED: i32 = 1
+const FACE_ANGRY: i32 = 2
+const FACE_SAD: i32 = 3
+
+fn first_portrait(hero_index: u64) -> i32 { if hero_index == 1 { PORTRAITS_PER_HERO } else { 0 } }
+
+// ---------- placing it
+
+pub fn engine.Stage.spawn_hud_text(mut stage: engine.Stage, x: f64, y: f64, text: str, style: engine.TextStyle, origin_x: f64, depth: f64) -> events.Handle {
+    stage.spawn_text(engine.Sprite { x, y, origin_x, depth, pinned: true }, text, style)
 }
-// Petit sursaut du compteur quand on ramasse quelque chose.
-fn model.Level.bump_counter(level: model.Level, mut stage: engine.Stage, k: u64) {
-    let id = level.hud.counts[k]
+fn model.Level.spawn_hud(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
+    let hud = model.Hud {}
+    for i in 0..2u64 { hud.heroes[i] = stage.spawn_hero_panel(profile, i) }
+    stage.spawn_team_panel(mut hud)
+    hud.flight_text = stage.spawn_hud_text(engine.CENTER_X, 166.0, "Potion de vol", engine.label_style(24.0, content.WATER), 0.5, HUD_FRONT_DEPTH)
+    hud.flight_bar = stage.spawn_bar(engine.CENTER_X - 190.0, 190.0, 380.0, 18.0, "boudin_eau", 1.0, true, HUD_BAR_DEPTH, true)
+    hud.boss_plate = stage.spawn(engine.Sprite { x: engine.CENTER_X, y: 236.0, depth: HUD_DEPTH, pinned: true, ..stage.clay_model("hud_boss") })
+    hud.boss_text = stage.spawn_hud_text(engine.CENTER_X, 214.0, " ", engine.label_style(26.0, content.WHITE), 0.5, HUD_FRONT_DEPTH)
+    hud.boss_bar = stage.spawn_bar(engine.CENTER_X - 360.0, 240.0, 720.0, 26.0, "vie_ambre", 1.0, false, HUD_BAR_DEPTH, true)
+    level.hud = hud
+}
+// The first hero is on the left, the second one on the right, mirrored.
+priv fn engine.Stage.spawn_hero_panel(mut stage: engine.Stage, profile: save.Profile, hero_index: u64) -> model.HeroPanel {
+    let is_left = hero_index == 0
+    let direction = if is_left { 1.0 } else { -1.0 }
+    let edge = if is_left { 0.0 } else { engine.SCREEN_W }
+    let outer_origin = if is_left { 0.0 } else { 1.0 }
+    let picture_id = ui.hero_picture_id(hero_index)
+    let panel = model.HeroPanel {}
+    stage.spawn(engine.Sprite { x: edge + direction * 266.0, y: 92.0, depth: HUD_DEPTH, pinned: true, ..stage.clay_model("hud_$picture_id") })
+    panel.portrait = stage.spawn(engine.Sprite {
+        texture: stage.picture("portraits"),
+        x: edge + direction * 92.0,
+        y: 92.0,
+        scale_x: 0.5,
+        scale_y: 0.5,
+        depth: HUD_DEPTH,
+        pinned: true,
+    })
+    let name_style = engine.label_style(32.0, content.HERO_TINTS[hero_index])
+    let name = stage.spawn_hud_text(edge + direction * 180.0, 56.0, profile.heroes[hero_index].name, name_style, outer_origin, HUD_DEPTH)
+    stage.fit_width(name, 184.0)
+    panel.hp_text = stage.spawn_hud_text(edge + direction * 472.0, 58.0, " ", engine.label_style(22.0, content.WHITE), 1.0 - outer_origin, HUD_DEPTH)
+    stage.spawn(engine.Sprite { x: edge + direction * 186.0, y: 104.0, scale_x: 0.3, scale_y: 0.3, depth: HUD_FRONT_DEPTH, pinned: true, ..stage.icon("coeur") })
+    let bar_x = if is_left { HP_BAR_LEFT } else { engine.SCREEN_W - HP_BAR_LEFT - HP_BAR_W }
+    panel.hp_bar = stage.spawn_bar(bar_x, 104.0 - HP_BAR_H / 2.0, HP_BAR_W, HP_BAR_H, "pv_vert", direction, false, HUD_BAR_DEPTH, true)
+    // under it, the potions in the bag and the ranged weapon
+    let bag_x = edge + direction * 212.0
+    stage.spawn_panel(bag_x, 186.0, 190.0, 54.0, "plaque_$picture_id", HUD_DEPTH)
+    panel.potion = stage.spawn(engine.Sprite { x: bag_x - 60.0, y: 184.0, scale_x: 0.26, scale_y: 0.26, depth: HUD_DEPTH, pinned: true, ..stage.icon("vie") })
+    panel.potion_count = stage.spawn_hud_text(bag_x - 32.0, 186.0, " ", engine.label_style(24.0, content.WHITE), 0.0, HUD_DEPTH)
+    let weapon = profile.heroes[hero_index].ranged
+    if weapon >= 0 {
+        let icon = stage.icon_at(profile.items[weapon.to_u64()].icon)
+        stage.spawn(engine.Sprite { x: bag_x + 58.0, y: 184.0, scale_x: 0.3, scale_y: 0.3, depth: HUD_DEPTH, pinned: true, ..icon })
+    }
+    panel
+}
+// In the middle: gold, wood, nails, crystals, and the experience of the team.
+priv fn engine.Stage.spawn_team_panel(mut stage: engine.Stage, mut hud: model.Hud) {
+    stage.spawn(engine.Sprite { x: engine.CENTER_X, y: 74.0, depth: HUD_DEPTH, pinned: true, ..stage.clay_model("hud_centre") })
+    let icons = ["piece", "bois", "clou", "cristal"]
+    let offsets = [-326.0f64, -160.0, -14.0, 150.0]
+    let scales = [0.36f64, 0.4, 0.4, 0.36]
+    let colors = [content.GOLD, content.WOOD_ORANGE, content.NAIL_STEEL, content.WATER]
+    for k in 0..4u64 {
+        let x = engine.CENTER_X + offsets[k]
+        stage.spawn(engine.Sprite { x, y: 54.0, scale_x: scales[k], scale_y: scales[k], depth: HUD_DEPTH, pinned: true, ..stage.icon(icons[k]) })
+        hud.counters[k] = stage.spawn_hud_text(x + 30.0, 54.0, "0", engine.label_style(34.0, colors[k]), 0.0, HUD_DEPTH)
+    }
+    hud.level_text = stage.spawn_hud_text(engine.CENTER_X - 338.0, 104.0, " ", engine.label_style(20.0, content.WHITE), 0.0, HUD_FRONT_DEPTH)
+    hud.xp_bar = stage.spawn_bar(engine.CENTER_X - 250.0, 98.0, 590.0, 14.0, "xp_or", 1.0, false, HUD_BAR_DEPTH, true)
+}
+
+// ---------- keeping it up to date
+
+// A counter jumps a little when the heroes pick something up. For the order, see Hud.counters.
+fn model.Level.bump_counter(level: model.Level, mut stage: engine.Stage, counter: u64) {
+    let id = level.hud.counters[counter]
     if !stage.is_tweening(id) { stage.tween(engine.Tween { target: id, from_scale: 1.3, scale: 1.0, duration: 180.0, easing: .QuadOut }) }
 }
-
 fn model.Level.update_hud(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog) {
-    let t = stage.now
-    let a = level.hud
-    for i in 0..2u64 {
-        let p = level.heroes[i]
-        let r = p.hp / p.max_hp
-        let few = r <= 0.3
-        a.heroes[i].hp_bar = stage.recolor_bar(a.heroes[i].hp_bar, if few { "pv_rouge" } else { "pv_vert" })
-        stage.set_bar(a.heroes[i].hp_bar, r, true)
-        stage.set_bar_alpha(a.heroes[i].hp_bar, if few && core.blinks(t, 220.0) { 0.6 } else { 1.0 })
-        stage.set_text(a.heroes[i].hp_text, "${p.hp.to_i32()} / ${p.max_hp.to_i32()}")
-        let n = profile.heroes[i].potions
-        stage.set_text(a.heroes[i].potion_count, "x $n")
-        for id in [a.heroes[i].potion, a.heroes[i].potion_count] { stage.set_alpha(id, if n > 0 { 1.0 } else { 0.35 }) }
-        // content, surpris (vient d'être touché), en colère (frappe), triste (peu de PV)
-        let head: i32 = if t < p.invincible_until { 1 } else if few { 3 } else if t - p.last_swing < 400.0 { 2 } else { 0 }
-        let o = stage.slot(a.heroes[i].portrait)
-        stage.sprites[o].frame = head + (if i == 1 { 4 } else { 0 })
-    }
-    stage.set_text(a.counts[0], "${profile.gold}")
-    stage.set_text(a.counts[1], "${profile.wood}")
-    stage.set_text(a.counts[2], "${profile.nails}")
-    stage.set_text(a.counts[3], "${profile.finished_worlds.len()} / 10")
-    stage.set_text(a.level, "Niv. ${profile.level}")
-    stage.set_bar(a.xp, profile.xp.to_f64() / profile.xp_needed().to_f64(), true)
-
-    let flight = core.max2(level.heroes[0].flying_until, level.heroes[1].flying_until) - t
-    let flies = flight > 0.0
-    stage.set_visible(a.flight_text, flies)
-    a.flight_bar = stage.recolor_bar(a.flight_bar, if flight < 2500.0 && core.blinks(t, 150.0) { "boudin_rouge" } else { "boudin_eau" })
-    stage.set_bar(a.flight_bar, core.max2(0.0, flight) / level.flight_ms, flies)
-
-    let b = level.boss
-    let vu = level.fight_started && b.state != .Dead
-    stage.set_visible(a.boss, vu)
-    stage.set_visible(a.boss_text, vu)
-    // collée sous le bandeau du haut (plus bas seulement si la jauge de vol est affichée) : elle ne cache pas le boss
-    let y = if flies { 262.0 } else { 184.0 }
-    let nu = b.state == .Stunned
-    a.boss_bar.y = y + 4.0
-    a.boss_bar = stage.recolor_bar(a.boss_bar, if nu { "vie_rose" } else { "vie_ambre" })
-    stage.set_bar(a.boss_bar, b.hp / b.max_hp, vu)
-    if vu {
-        stage.set_y(a.boss, y)
-        stage.set_y(a.boss_text, y - 21.0)
-        let name = core.capitalized(level.boss_name(catalog))
-        stage.set_text(a.boss_text, name)
-        stage.set_text_color(a.boss_text, if nu { content.PINK } else { content.WHITE })
-    }
-    level.hud = a
+    for i in 0..2u64 { level.update_hero_panel(mut stage, profile, i) }
+    level.update_team_panel(mut stage, profile)
+    let flight_left = core.max2(level.heroes[0].flying_until, level.heroes[1].flying_until) - stage.now
+    level.update_flight_gauge(mut stage, flight_left)
+    level.update_boss_panel(mut stage, catalog, flight_left > 0.0)
+}
+priv fn model.Level.update_hero_panel(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, hero_index: u64) {
+    let hero = level.heroes[hero_index]
+    let panel = level.hud.heroes[hero_index]
+    let hp_part = hero.hp / hero.max_hp
+    let is_low = hp_part <= LOW_HP
+    panel.hp_bar = stage.recolor_bar(panel.hp_bar, if is_low { "pv_rouge" } else { "pv_vert" })
+    stage.set_bar(panel.hp_bar, hp_part, true)
+    stage.set_bar_alpha(panel.hp_bar, if is_low && core.blinks(stage.now, 220.0) { 0.6 } else { 1.0 })
+    stage.set_text(panel.hp_text, "${hero.hp.to_i32()} / ${hero.max_hp.to_i32()}")
+    let potions = profile.heroes[hero_index].potions
+    stage.set_text(panel.potion_count, "x $potions")
+    for id in [panel.potion, panel.potion_count] { stage.set_alpha(id, if potions > 0 { 1.0 } else { 0.35 }) }
+    let was_just_hurt = stage.now < hero.invincible_until
+    let is_striking = stage.now - hero.last_swing < 400.0
+    let face = if was_just_hurt { FACE_SURPRISED } else if is_low { FACE_SAD } else if is_striking { FACE_ANGRY } else { FACE_HAPPY }
+    let slot = stage.slot(panel.portrait)
+    stage.sprites[slot].frame = face + first_portrait(hero_index)
+    level.hud.heroes[hero_index] = panel
+}
+priv fn model.Level.update_team_panel(level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
+    let hud = level.hud
+    stage.set_text(hud.counters[0], "${profile.gold}")
+    stage.set_text(hud.counters[1], "${profile.wood}")
+    stage.set_text(hud.counters[2], "${profile.nails}")
+    stage.set_text(hud.counters[3], "${profile.finished_worlds.len()} / 10")
+    stage.set_text(hud.level_text, "Niv. ${profile.level}")
+    stage.set_bar(hud.xp_bar, profile.xp.to_f64() / profile.xp_needed().to_f64(), true)
+}
+priv fn model.Level.update_flight_gauge(mut level: model.Level, mut stage: engine.Stage, flight_left: f64) {
+    let is_flying = flight_left > 0.0
+    stage.set_visible(level.hud.flight_text, is_flying)
+    let clay = if flight_left < FLIGHT_ENDS_MS && core.blinks(stage.now, 150.0) { "boudin_rouge" } else { "boudin_eau" }
+    level.hud.flight_bar = stage.recolor_bar(level.hud.flight_bar, clay)
+    stage.set_bar(level.hud.flight_bar, core.max2(0.0, flight_left) / level.flight_ms, is_flying)
+}
+// Right under the top band, so that it does not hide the boss; lower only while the flight gauge is there.
+priv fn model.Level.update_boss_panel(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, below_flight_gauge: bool) {
+    let boss = level.boss
+    let hud = level.hud
+    let is_visible = level.fight_started && boss.state != .Dead
+    let is_stunned = boss.state == .Stunned
+    let y = if below_flight_gauge { 262.0 } else { 184.0 }
+    stage.set_visible(hud.boss_plate, is_visible)
+    stage.set_visible(hud.boss_text, is_visible)
+    hud.boss_bar.y = y + 4.0
+    hud.boss_bar = stage.recolor_bar(hud.boss_bar, if is_stunned { "vie_rose" } else { "vie_ambre" })
+    stage.set_bar(hud.boss_bar, boss.hp / boss.max_hp, is_visible)
+    level.hud.boss_bar = hud.boss_bar
+    if !is_visible { return }
+    stage.set_y(hud.boss_plate, y)
+    stage.set_y(hud.boss_text, y - 21.0)
+    stage.set_text(hud.boss_text, core.capitalized(level.boss_name(catalog)))
+    stage.set_text_color(hud.boss_text, if is_stunned { content.PINK } else { content.WHITE })
 }

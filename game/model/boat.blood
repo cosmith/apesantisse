@@ -1,0 +1,45 @@
+// The flying boat: a wooden hull, then a mast made of a big log that two heroes must carry together.
+// It leaves when both heroes are aboard, and comes back for them if they stayed on the other dock.
+namespace model
+
+@derive(Copy, Eq) enum BoatState { Building, Docked, Sailing }
+
+@derive(Copy) pub struct Boat {
+    mover: u64 = 0                 // its hull in Level.movers; its left and right railings come next
+    w: f64 = 0.0
+    y: f64 = 0.0                   // height of the deck
+    sign_x: f64 = 0.0
+    docks: [f64; 2] = [0.0, 0.0]   // middle of the hull at each dock
+    bow: events.Handle = events.Handle {}
+    mast: events.Handle = events.Handle {}
+    sail: events.Handle = events.Handle {}
+    propeller: events.Handle = events.Handle {}
+    propeller_frame: f64 = 0.0
+    lamp: events.Handle = events.Handle {}
+    glow: events.Handle = events.Handle {}
+    has_mast: bool = false
+
+    // the trip
+    state: BoatState = .Building
+    dock: u64 = 0
+    destination: u64 = 0
+    can_leave: bool = true         // false after a trip, until a hero steps off
+    aboard_since: f64 = 0.0        // since when both heroes are aboard (0: they are not)
+    empty_since: f64 = 0.0         // since when it waits for nobody (0: it does not)
+    left_at: f64 = 0.0
+    advice_at: f64 = -99999.0      // last time it called the missing hero
+
+    // the log that becomes the mast
+    log: events.Handle = events.Handle {}
+    log_plate: events.Handle = events.Handle {}
+    log_beads: [events.Handle; 2] = [events.Handle {}, events.Handle {}]
+    log_home_x: f64 = 0.0
+    log_home_y: f64 = 0.0
+    log_phase: f64 = 0.0           // so that two logs do not float in step
+    log_carried: bool = false
+    log_taken_at: f64 = 0.0
+    log_delivered: bool = false
+    log_abandoned: bool = false    // dropped on the way: Plume brings it back home after a while
+    log_dropped_at: f64 = 0.0
+    log_blocked_until: f64 = 0.0   // just dropped: it cannot be taken again at once
+}

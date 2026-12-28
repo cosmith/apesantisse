@@ -1,0 +1,200 @@
+// The sign of a build site: an easel with the blueprint, and a slate that tells what is needed and what the heroes have ("2/6").
+// One press of the action key in front of it starts the whole construction.
+namespace systems
+
+const SIGN_SCALE: f64 = 0.8
+const SIGN_INK: u32 = 0x6b4226
+const SIGN_READY_INK: u32 = 0x2c9150
+const BLUEPRINT_SCALE: f64 = 0.5
+const PROMPT_REACH: f64 = 150.0        // how close a hero must be to see the prompt
+const ACTION_REACH: f64 = 125.0        // and to use the sign
+const HAMMER_ICON_W: f64 = 62.0
+const MISSING_ITEM_W: f64 = 120.0
+const PROMPT_KEY_GAP: f64 = 14.0
+const PROMPT_KEYS: [str; 2] = ["Tab", "Entrée"]
+const PROMPT_KEY_WIDTHS: [f64; 2] = [84.0, 134.0]
+
+// ---------- the sign and its slate
+
+// Adds the site to the level, with its sign. Returns its place in Level.sites.
+fn model.Level.spawn_sign(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, new_site: model.BuildSite) -> u64 {
+    let site = new_site
+    let blueprint_frame: i32 = match site.kind {
+        .Bridge => 0
+        .Boat => 1
+        .Springboard => 2
+        .Campfire => 3
+    }
+    site.sign = stage.spawn(engine.Sprite { x: site.sign_x, y: site.y + 8.0, scale_x: SIGN_SCALE, scale_y: SIGN_SCALE, depth: 6.0 })
+    stage.spawn(engine.Sprite { texture: stage.picture("chantier_panneau"), scale_x: 0.5, scale_y: 0.5, origin_y: 0.985, parent: site.sign })
+    site.blueprint = stage.spawn(engine.Sprite {
+        texture: stage.picture("chantier_plans"),
+        frame: blueprint_frame,
+        y: -156.0,
+        scale_x: BLUEPRINT_SCALE,
+        scale_y: BLUEPRINT_SCALE,
+        parent: site.sign,
+    })
+    let icons: Vec<str> = ["bois"]
+    if site.nails > 0 { icons.push("clou") }
+    if site.kind == .Boat { icons.push("voile") }
+    for i in 0..icons.len() {
+        let x = (i.to_f64() - (icons.len().to_f64() - 1.0) / 2.0) * 84.0
+        stage.spawn(engine.Sprite { x: x - 21.0, y: -41.0, scale_x: 0.3, scale_y: 0.3, parent: site.sign, ..stage.icon(icons[i]) })
+        site.count_texts[i] = stage.spawn_text(
+            engine.Sprite { x: x - 1.0, y: -42.0, origin_x: 0.0, parent: site.sign },
+            " ",
+            engine.TextStyle { weight: 1, size: 25.0, color: SIGN_INK },
+        )
+    }
+    level.sites.push(site)
+    let site_index = level.sites.len() - 1
+    level.props.push(model.Prop { kind: .BuildSite, index: site_index })
+    level.update_sign_counts(mut stage, profile, site_index)
+    site_index
+}
+fn model.Level.update_sign_counts(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, site_index: u64) {
+    let site = level.sites[site_index]
+    let paid = site.building || site.built
+    level.update_sign_count(mut stage, site_index, 0, if paid { site.wood } else { profile.wood }, site.wood)
+    if site.nails > 0 { level.update_sign_count(mut stage, site_index, 1, if paid { site.nails } else { profile.nails }, site.nails) }
+    if site.kind == .Boat {
+        let has_mast = level.boats[site.boat].has_mast || site_index == level.boat_site && level.boat.has_mast
+        level.update_sign_count(mut stage, site_index, 1, if has_mast { 1 } else { 0 }, 1)
+    }
+}
+priv fn model.Level.update_sign_count(mut level: model.Level, mut stage: engine.Stage, site_index: u64, line: u64, owned: i32, needed: i32) {
+    let count = core.min_i32(owned, needed)
+    if level.sites[site_index].shown_counts[line] == count { return }
+    level.sites[site_index].shown_counts[line] = count
+    let id = level.sites[site_index].count_texts[line]
+    stage.set_text(id, "$count/$needed")
+    stage.set_text_color(id, if count >= needed { SIGN_READY_INK } else { SIGN_INK })
+}
+fn model.Level.shake_sign(level: model.Level, mut stage: engine.Stage, site_index: u64) {
+    let site = level.sites[site_index]
+    let slot = stage.slot(site.sign)
+    stage.sprites[slot].x = site.sign_x
+    stage.tween(engine.Tween { target: site.sign, x: site.sign_x + 9.0, duration: 50.0, yoyo: true, repeat: 3 })
+}
+// The sign has done its job: it hops and disappears.
+fn engine.Stage.dismiss_sign(mut stage: engine.Stage, site: model.BuildSite) {
+    stage.tween(engine.Tween { target: site.sign, y: site.y - 40.0, delay: 350.0, duration: 160.0, easing: .QuadOut })
+    stage.tween(engine.Tween { target: site.sign, scale: 0.0, angle: 14.0, delay: 510.0, duration: 220.0, easing: .QuadIn, removes: true })
+}
+
+// ---------- the prompt above the sign: the action key and a hammer, or what is missing
+
+fn model.Level.update_sign_prompt(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, site_index: u64) {
+    let site = level.sites[site_index]
+    let prompt = level.wanted_prompt(stage, profile, site_index)
+    if !site.building && !site.built {
+        // when the heroes can build it, the blueprint breathes to catch the eye
+        let breath = if prompt is .CanBuild { .. } { 1.0 + (stage.now / 190.0).sin() * 0.035 } else { 1.0 }
+        stage.set_scale(site.blueprint, BLUEPRINT_SCALE * breath)
+    }
+    if prompt == site.shown_prompt { return }
+    level.sites[site_index].shown_prompt = prompt
+    stage.remove(site.prompt)
+    if prompt == .Hidden { return }
+    let group = stage.spawn(engine.Sprite { x: site.sign_x, y: site.y - 278.0, depth: 26.0 })
+    match prompt {
+        .Hidden => {}
+        .CanBuild { heroes } | .CanHelp { heroes } => stage.spawn_key_prompt(group, heroes)
+        .Missing { wood, nails } => stage.spawn_missing_prompt(group, wood, nails)
+    }
+    stage.tween(engine.Tween { target: group, from_scale: 0.6, scale: 1.0, duration: 190.0, easing: .BackOut })
+    level.sites[site_index].prompt = group
+}
+priv fn model.Level.wanted_prompt(level: model.Level, stage: engine.Stage, profile: save.Profile, site_index: u64) -> model.SignPrompt {
+    let site = level.sites[site_index]
+    let heroes: [bool; 2] = [false, false]
+    for i in 0..2u64 { heroes[i] = !site.finished && !site.built && !site.helpers[i] && level.is_near_sign(stage, site_index, i, PROMPT_REACH) }
+    if !heroes[0] && !heroes[1] { return .Hidden }
+    if site.building { return .CanHelp { heroes } }
+    if level.can_afford(profile, site_index) { return .CanBuild { heroes } }
+    .Missing { wood: core.max_i32(0, site.wood - profile.wood), nails: core.max_i32(0, site.nails - profile.nails) }
+}
+priv fn engine.Stage.spawn_key_prompt(mut stage: engine.Stage, group: events.Handle, heroes: [bool; 2]) {
+    let total = HAMMER_ICON_W
+    for i in 0..2u64 { if heroes[i] { total += PROMPT_KEY_WIDTHS[i] + PROMPT_KEY_GAP } }
+    let x = -total / 2.0
+    for i in 0..2u64 {
+        if !heroes[i] { continue }
+        let w = PROMPT_KEY_WIDTHS[i]
+        let key = stage.spawn(engine.Sprite { x: x + w / 2.0, parent: group })
+        stage.spawn(engine.Sprite { texture: stage.clay("touche", w, 62.0), parent: key })
+        stage.spawn_text(engine.Sprite { y: -4.0, parent: key }, PROMPT_KEYS[i], engine.ink_style(28.0))
+        stage.tween(engine.Tween { target: key, y: 5.0, duration: 320.0, yoyo: true, repeat: -1, easing: .SinInOut })
+        x += w + PROMPT_KEY_GAP
+    }
+    let hammer = stage.spawn(engine.Sprite { x: x + HAMMER_ICON_W / 2.0, scale_x: 0.5, scale_y: 0.5, parent: group, ..stage.icon("marteau") })
+    stage.tween(engine.Tween { target: hammer, from_angle: -16.0, angle: 22.0, duration: 320.0, yoyo: true, repeat: -1, easing: .SinInOut })
+}
+priv fn engine.Stage.spawn_missing_prompt(mut stage: engine.Stage, group: events.Handle, wood: i32, nails: i32) {
+    let missing: Vec<(i32, str)> = []
+    if wood > 0 { missing.push((wood, "bois")) }
+    if nails > 0 { missing.push((nails, "clou")) }
+    let x = -(missing.len().to_f64() * MISSING_ITEM_W) / 2.0
+    for (count, icon) in missing {
+        stage.spawn_text(engine.Sprite { x: x + 34.0, parent: group }, "$count", engine.label_style(38.0, content.MISSING_RED))
+        stage.spawn(engine.Sprite { x: x + 80.0, scale_x: 0.42, scale_y: 0.42, parent: group, ..stage.icon(icon) })
+        x += MISSING_ITEM_W
+    }
+}
+
+// ---------- the action key in front of the sign
+
+// True if the press served to build, or to tell what is missing: then the hero does not swing the axe.
+fn model.Level.use_sign(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, hero_index: u64) -> bool {
+    if !level.is_grounded(stage, hero_index) { return false }
+    let axe_zone = level.axe_zone(profile, hero_index)
+    for site_index in 0..level.sites.len() {
+        let site = level.sites[site_index]
+        if site.finished || !level.is_near_sign(stage, site_index, hero_index, ACTION_REACH) { continue }
+        if level.has_monster_in(axe_zone) { return false }
+        if site.building {
+            level.help_build(mut stage, site_index, hero_index)
+            return true
+        }
+        if !site.built && level.can_afford(profile, site_index) {
+            level.start_build(mut stage, mut profile, site_index, hero_index)
+            return true
+        }
+        // nothing to build right now: the tree or the crate next to the sign comes first
+        if level.has_prop_in(stage, axe_zone) { return false }
+        if site.built { level.ask_for_mast(mut stage, site_index) } else { level.refuse_build(mut stage, profile, site_index) }
+        return true
+    }
+    false
+}
+// Close enough: at the foot of the sign, or just above it on a low platform.
+priv fn model.Level.is_near_sign(level: model.Level, stage: engine.Stage, site_index: u64, hero_index: u64, reach: f64) -> bool {
+    let site = level.sites[site_index]
+    let hero = level.heroes[hero_index]
+    let height = site.y - hero.body.bottom()
+    let is_able = hero.hp > 0.0 && !level.is_flying(stage, hero_index) && !level.is_knocked_out(stage, hero_index)
+    is_able && (hero.x - site.sign_x).abs() < reach && height > -90.0 && height < 215.0
+}
+priv fn model.Level.can_afford(level: model.Level, profile: save.Profile, site_index: u64) -> bool {
+    profile.wood >= level.sites[site_index].wood && profile.nails >= level.sites[site_index].nails
+}
+priv fn model.Level.has_monster_in(level: model.Level, zone: core.Rect) -> bool {
+    for monster in level.monsters { if monster.active && core.overlaps(zone, monster.body.rect()) { return true } }
+    false
+}
+priv fn model.Level.has_prop_in(level: model.Level, stage: engine.Stage, zone: core.Rect) -> bool {
+    for prop in level.props {
+        if prop.kind != .BuildSite && level.is_prop_active(prop) && core.overlaps(zone, level.prop_zone(stage, prop)) { return true }
+    }
+    false
+}
+// Not enough wood or nails: the sign shakes, and the trees or crates that give them call the heroes.
+priv fn model.Level.refuse_build(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, site_index: u64) {
+    let site = level.sites[site_index]
+    level.shake_sign(mut stage, site_index)
+    stage.play_sound(.Refused)
+    if stage.now - site.warned_at < 1500.0 { return }
+    level.sites[site_index].warned_at = stage.now
+    level.signal_props(mut stage, if profile.wood < site.wood { .Tree } else { .Crate }, site.sign_x)
+}

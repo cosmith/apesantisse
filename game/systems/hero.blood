@@ -123,11 +123,11 @@ fn model.Level.update_hero(mut level: model.Level, mut stage: engine.Stage, mut 
                 level.heroes[i].grounded_at = -9999.0
                 level.heroes[i].body.vy = -level.heroes[i].jump_speed
                 level.heroes[i].on_partner = false
-                level.has_learned(i, 1)
+                level.mark_learned(i, .Jump)
                 stage.play_sound(.Jump)
             } else if wants_up && level.heroes[i].air_jumps < 1 && profile.has_power("doubleSaut") {
                 level.heroes[i].air_jumps += 1
-                level.has_learned(i, 2)
+                level.mark_learned(i, .DoubleJump)
                 level.heroes[i].jump_pressed_at = -9999.0
                 level.heroes[i].body.vy = -level.heroes[i].jump_speed * 0.85
                 stage.play_effect(.Puff, level.heroes[i].x, level.heroes[i].y + 60.0, 0.4)
@@ -146,7 +146,7 @@ fn model.Level.update_hero(mut level: model.Level, mut stage: engine.Stage, mut 
             level.heroes[i].axe_pressed_at = -9999.0
             if !level.use_sign(mut stage, mut profile, i) {
                 level.heroes[i].last_swing = t
-                level.has_learned(i, 3)
+                level.mark_learned(i, .Axe)
                 stage.play_sound(.Axe)
                 level.swing_axe(mut stage, mut profile, catalog, i)
             }

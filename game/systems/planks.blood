@@ -1,0 +1,36 @@
+// Planks: a hero pays a little wood to put one down anywhere. "Down" and the action key together.
+namespace systems
+
+const PLANK_W: f64 = 190.0
+
+// On the ground, the plank extends the path in front of the hero; in the air, it goes under the feet.
+fn model.Level.place_plank(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, hero_index: u64) {
+    let hero = level.heroes[hero_index]
+    if profile.wood < content.PLANK_WOOD {
+        stage.play_sound(.Refused)
+        stage.float_icon_text(hero.x, hero.y - 150.0, "${content.PLANK_WOOD}", "bois", content.MISSING_RED)
+        return
+    }
+    let feet = hero.body.bottom()
+    let is_grounded = level.is_grounded(stage, hero_index)
+    let x = hero.x + hero.facing * (if is_grounded { 125.0 } else { 24.0 })
+    let y = if is_grounded { feet } else { feet + 14.0 }
+    profile.wood -= content.PLANK_WOOD
+    let sprite = stage.spawn(engine.Sprite { texture: stage.picture("planche"), x, y, origin_y: 0.06, depth: DEPTH_BRIDGE })
+    level.grounds.push(model.Ground { rect: core.Rect { x: x - PLANK_W / 2.0, y, w: PLANK_W, h: GROUND_H }, is_plank: true, sprite })
+    stage.tween(engine.Tween { target: sprite, from_scale: 0.5, scale: 1.0, duration: 170.0, easing: .BackOut })
+    stage.burst_chips(x, y, 5)
+    stage.play_sound(.Plank)
+    level.play_pose(mut stage, hero_index, .Lever)
+    stage.float_icon_text(x, y - 50.0, "-${content.PLANK_WOOD}", "bois", content.WOOD_ORANGE)
+    level.limit_planks(mut stage)
+}
+// Too many planks at once: the oldest one leaves.
+priv fn model.Level.limit_planks(mut level: model.Level, mut stage: engine.Stage) {
+    let planks = [i for i in 0..level.grounds.len() if level.grounds[i].is_plank && level.grounds[i].active]
+    if planks.len() <= content.MAX_PLANKS { return }
+    let oldest = planks[0]
+    level.grounds[oldest].active = false
+    let sprite = level.grounds[oldest].sprite
+    stage.tween(engine.Tween { target: sprite, alpha: 0.0, y: stage.sprite(sprite).y + 40.0, duration: 400.0, removes: true })
+}

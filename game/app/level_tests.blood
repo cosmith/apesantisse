@@ -81,7 +81,7 @@ test "marcher, sauter, frapper, construire" {
     assert g.profile.wood == wood - content.BRIDGE_WOOD
     g.run_frames(240)
     assert g.level.sites[q].finished
-    for k in 0..c.last_ground { assert g.level.grounds[c.first_ground + k].active }
+    for k in 0..c.ground_count { assert g.level.grounds[c.first_ground + k].active }
 }
 test "pause et retour" {
     let g = test_game(0)

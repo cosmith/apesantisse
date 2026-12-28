@@ -1,0 +1,94 @@
+// The end of a level: the heroes take the gravity crystal, and a panel shows what they won.
+namespace systems
+
+const VICTORY_DEPTH: f64 = 300.0
+const WORLD_COUNT: u64 = 10
+
+fn model.Level.take_crystal(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog) {
+    level.finished = true
+    profile.finish_world(level.world, catalog.worlds[level.world.to_u64()].power.clone())
+    stage.commands.push(.Save)
+    stage.commands.push(.PlayJingle(stage.track_index("victoire")))
+    stage.after(800.0, .ShowVictory)
+}
+pub fn model.Level.show_victory(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog) {
+    level.victory_shown = true
+    let world = catalog.worlds[level.world.to_u64()]
+    let finished_count = profile.finished_worlds.len()
+    level.hush(mut stage)
+    let _ = stage.spawn_night_veil(0.8, VICTORY_DEPTH)
+    stage.spawn_panel(engine.CENTER_X, 560.0, 1240.0, 820.0, "panneau", VICTORY_DEPTH)
+    stage.spawn_won_crystal(world.crystal)
+    let title = stage.spawn_title(engine.CENTER_X, 424.0, "Bravo ${profile.heroes[0].name} et ${profile.heroes[1].name} !", 84.0, VICTORY_DEPTH)
+    stage.fit_width(title, 1160.0)
+    let subtitle = "Cristal de gravité récupéré : ${world.name} ($finished_count / 10)"
+    stage.spawn_hud_text(engine.CENTER_X, 500.0, subtitle, engine.label_style(38.0, content.WATER), 0.5, VICTORY_DEPTH)
+    if world.power != "" { stage.spawn_new_power("Nouveau pouvoir : ${world.power_name} !\n${world.power_text}") }
+    level.spawn_results(mut stage)
+    let caption = if finished_count >= WORLD_COUNT { "La fin de l'histoire ! (Entrée)" } else { "Au marché ! (Entrée)" }
+    let button = stage.spawn_button(engine.CENTER_X, 872.0, caption, "or", ui.ButtonLook { size: 36.0, depth: VICTORY_DEPTH }, .LeaveVictory)
+    stage.tween(engine.Tween { target: button, scale: 1.05, duration: 700.0, yoyo: true, repeat: -1, easing: .SinInOut })
+}
+priv fn engine.Stage.spawn_won_crystal(mut stage: engine.Stage, crystal_frame: i32) {
+    stage.spawn_rays(engine.CENTER_X, 220.0, 0.92, VICTORY_DEPTH)
+    let crystal = stage.spawn(engine.Sprite {
+        x: engine.CENTER_X,
+        y: 220.0,
+        scale_x: 0.2,
+        scale_y: 0.2,
+        depth: VICTORY_DEPTH,
+        pinned: true,
+        ..stage.icon_at(1000 + crystal_frame)
+    })
+    stage.tween(engine.Tween { target: crystal, scale: 1.6, duration: 700.0, easing: .BackOut })
+    stage.tween(engine.Tween { target: crystal, y: 206.0, duration: 1500.0, yoyo: true, repeat: -1, easing: .SinInOut, delay: 700.0 })
+    stage.spawn_twinkles(30, core.Rect { x: engine.CENTER_X - 600.0, y: 150.0, w: 1200.0, h: 800.0 }, VICTORY_DEPTH + 1.0)
+}
+// The plate is as tall as its text, which has one or two lines.
+priv fn engine.Stage.spawn_new_power(mut stage: engine.Stage, text: str) {
+    let style = engine.TextStyle { wrap_width: 980.0, line_gap: 2.0, ..engine.label_style(28.0, content.WHITE) }
+    let id = stage.spawn_hud_text(engine.CENTER_X, 606.0, text, style, 0.5, VICTORY_DEPTH + 1.0)
+    let _ = stage.spawn_panel(engine.CENTER_X, 606.0, 1060.0, core.max2(84.0, stage.sprite(id).h.ceil() + 26.0), "plaque_rose", VICTORY_DEPTH)
+}
+
+// ---------- the three results: coins, monsters, time
+
+priv fn model.Level.spawn_results(mut level: model.Level, mut stage: engine.Stage) {
+    let seconds = core.round_half_up((stage.now - level.started_at) / 1000.0).to_i32()
+    let padding = if seconds % 60 < 10 { "0" } else { "" }
+    // the coin plate is sized for the final number, then the number counts up from 0
+    level.coins_text = stage.spawn_result(0.0, stage.icon("piece"), "${level.coins_earned}", "pièces gagnées")
+    stage.set_text(level.coins_text, "0")
+    stage.tween(engine.Tween { value: 1.0, delay: 700.0, duration: 800.0, on_step: .CountCoins })
+    stage.spawn_result(1.0, stage.icon("etoile"), "${level.kills}", "monstres")
+    let _ = stage.spawn_result(2.0, stage.clay_model("horloge"), "${seconds / 60} min $padding${seconds % 60}", "temps")
+}
+// A plate with an icon, a value and its caption, all centred. Returns the text of the value.
+priv fn engine.Stage.spawn_result(mut stage: engine.Stage, column: f64, icon: engine.Sprite, value: str, caption: str) -> events.Handle {
+    let x = engine.CENTER_X - 380.0 + column * 380.0
+    stage.spawn_panel(x, 740.0, 330.0, 96.0, "plaque_or", VICTORY_DEPTH)
+    let value_text = stage.spawn_hud_text(0.0, 722.0, value, engine.label_style(36.0, content.GOLD), 0.0, VICTORY_DEPTH)
+    let caption_text = stage.spawn_hud_text(0.0, 759.0, caption, engine.label_style(20.0, content.LILAC), 0.0, VICTORY_DEPTH)
+    let left = x - (68.0 + core.max2(stage.sprite(value_text).w, stage.sprite(caption_text).w)) / 2.0
+    stage.spawn(engine.Sprite { x: left + 27.0, y: 740.0, scale_x: 0.42, scale_y: 0.42, depth: VICTORY_DEPTH, pinned: true, ..icon })
+    for id in [value_text, caption_text] {
+        let slot = stage.slot(id)
+        stage.sprites[slot].x = left + 68.0
+    }
+    value_text
+}
+// One step of the coin count, with a few coin sounds on the way.
+pub fn model.Level.count_coins(mut level: model.Level, mut stage: engine.Stage) {
+    stage.set_text(level.coins_text, "${core.round_half_up(level.coins_earned.to_f64() * stage.tween_value).to_i32()}")
+    if level.coins_earned > 0 && (stage.tween_value * 8.0).floor().to_i32() > level.coin_sounds {
+        level.coin_sounds += 1
+        stage.play_sound(.Coin)
+    }
+}
+
+pub fn model.Level.leave_victory(mut level: model.Level, mut stage: engine.Stage) {
+    if level.leaving { return }
+    level.leaving = true
+    stage.fade_out(400.0)
+    stage.after(420.0, .AfterVictory)
+}

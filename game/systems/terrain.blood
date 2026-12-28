@@ -1,157 +1,185 @@
-// Ce sur quoi on marche dans un niveau : nuages, rochers (certains bougent), falaises, planches posées (web/src/systems/Terrain.js).
+// What the heroes walk on in a level, clouds, rocks and cliffs, and the decor around it.
 namespace systems
 
-// Le sol passe derrière tout ce qui est posé dessus (objets de 4 à 7), sinon les nuages cachent le bas des caisses et des arbres.
-const DEPTH_FLOATING_DECOR: f64 = 2.0     // décors qui flottent au loin
+// The ground is drawn behind everything that stands on it (depths 4 to 7), or the clouds would hide the foot of crates and trees.
+const DEPTH_FLOATING_DECOR: f64 = 2.0
 const DEPTH_CLIFF: f64 = 2.5
-const DEPTH_GLOW: f64 = 2.8       // halos des coffres, leviers et feux : derrière le sol, sinon ils le blanchissent
+const DEPTH_GLOW: f64 = 2.8            // halos of chests, levers and fires: in front of the ground they would whiten it
 const DEPTH_GROUND: f64 = 3.0
-const DEPTH_BRIDGE: f64 = 3.5       // passerelles et planches, devant les nuages qu'elles relient
+const DEPTH_BRIDGE: f64 = 3.5          // bridges and planks, in front of the clouds they join
+const DEPTH_DECOR: f64 = 4.0
 
-// Une image de décor de l'univers : son nom, et la hauteur (de 0 à 1) qu'on pose sur le point voulu.
-fn model.Level.decor_sprite(level: model.Level, stage: engine.Stage, name: str, line: f64) -> engine.Sprite { engine.Sprite { texture: stage.picture("${level.world_id}_${name}"), origin_y: line } }
-fn model.Level.ground_line(level: model.Level, catalog: content.Catalog, i: u64) -> f64 { catalog.worlds[level.world.to_u64()].ground_lines[i] }
+const GROUND_H: f64 = 30.0
+const SMALL_CLOUD_W: f64 = 260.0       // up to this width, a single picture is enough
+const DECOR_MAX_H: f64 = 360.0
 
-// Un nuage, un rocher ou un bout de passerelle. cache : il apparaîtra plus tard (voir devoile). Rend sa place dans g.n.sols.
-fn model.Level.spawn_ground(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, p: model.GroundPlan, hidden: bool) -> u64 {
-    let sprite = match p.kind {
-        .Cloud => level.spawn_cloud_ground(mut stage, catalog, p.x, p.y, p.w)
+// A cliff has one picture for each world, never repeated nor stretched: its rock is CLIFF_PICTURE_W wide, the heroes walk
+// CLIFF_LINE below its top, and it goes down past the bottom of the screen.
+const CLIFF_PICTURE_W: f64 = 1080.0
+const CLIFF_LINE: f64 = 60.0
+
+// ---------- pictures of the world
+
+// A picture of this world. `ground_line` is the height in the picture, from 0 to 1, that rests on the point where it is placed.
+fn model.Level.decor_sprite(level: model.Level, stage: engine.Stage, name: str, ground_line: f64) -> engine.Sprite {
+    engine.Sprite { texture: stage.picture("${level.world_id}_${name}"), origin_y: ground_line }
+}
+// 0 large cloud, 1 medium cloud, 2 small cloud, 3 rock, 4 bridge.
+fn model.Level.ground_line(level: model.Level, catalog: content.Catalog, picture: u64) -> f64 {
+    catalog.worlds[level.world.to_u64()].ground_lines[picture]
+}
+fn engine.Stage.texture_width(stage: engine.Stage, texture: engine.Texture) -> f64 {
+    let (w, _) = stage.texture_size(texture)
+    w
+}
+
+// ---------- ground
+
+// Returns its place in Level.grounds. A hidden ground waits for reveal_ground, for its lantern or for its bridge.
+fn model.Level.spawn_ground(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, plan: model.GroundPlan, hidden: bool) -> u64 {
+    let sprite = match plan.kind {
+        .Cloud => level.spawn_cloud(mut stage, catalog, plan)
         .Rock => {
-            let c = stage.spawn(engine.Sprite { depth: DEPTH_GROUND })
-            let r = level.decor_sprite(stage, "rocher", level.ground_line(catalog, 3))
-            let e = p.w * 1.25 / stage.opaque_width(r.texture)
-            stage.spawn(engine.Sprite { x: p.x + p.w / 2.0, y: p.y, scale_x: e, scale_y: e, parent: c, ..r })
-            c
+            let group = stage.spawn(engine.Sprite { depth: DEPTH_GROUND })
+            stage.spawn(engine.Sprite { parent: group, ..level.rock_sprite(stage, catalog, plan.x, plan.y, plan.w) })
+            group
         }
         .Hidden => events.Handle {}
     }
     if hidden { stage.set_alpha(sprite, 0.0) }
-    level.grounds.push(model.Ground { rect: core.Rect { x: p.x, y: p.y, w: p.w, h: 30.0 }, active: !hidden, sprite })
+    level.grounds.push(model.Ground { rect: core.Rect { x: plan.x, y: plan.y, w: plan.w, h: GROUND_H }, active: !hidden, sprite })
     level.grounds.len() - 1
 }
-fn engine.Stage.opaque_width(stage: engine.Stage, t: engine.Texture) -> f64 {
-    let (w, _) = stage.texture_size(t)
-    w
+fn model.Level.reveal_ground(level: model.Level, mut stage: engine.Stage, ground_index: u64, delay: f64) {
+    stage.tween(engine.Tween { target: level.grounds[ground_index].sprite, alpha: 1.0, delay, duration: 350.0 })
+    stage.after(delay, .RevealGround(ground_index))
 }
-fn model.Level.reveal_ground(level: model.Level, mut stage: engine.Stage, k: u64, delay: f64) {
-    stage.tween(engine.Tween { target: level.grounds[k].sprite, alpha: 1.0, delay, duration: 350.0 })
-    stage.after(delay, .RevealGround(k))
-}
-
-// Un nuage de largeur w : plusieurs images de nuages qui se chevauchent.
-fn model.Level.spawn_cloud_ground(level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, x: f64, y: f64, w: f64) -> events.Handle {
-    let c = stage.spawn(engine.Sprite { depth: DEPTH_GROUND })
-    if w <= 260.0 {
-        let p = level.decor_sprite(stage, "nuage_petit", level.ground_line(catalog, 2))
-        let e = (w + 70.0) / stage.opaque_width(p.texture)
-        stage.spawn(engine.Sprite { x: x + w / 2.0, y, scale_x: e, scale_y: e, parent: c, ..p })
-        return c
+// A small cloud is one picture; a wide one is a row of overlapping pictures.
+priv fn model.Level.spawn_cloud(level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, plan: model.GroundPlan) -> events.Handle {
+    let x = plan.x
+    let y = plan.y
+    let group = stage.spawn(engine.Sprite { depth: DEPTH_GROUND })
+    if plan.w <= SMALL_CLOUD_W {
+        let picture = level.decor_sprite(stage, "nuage_petit", level.ground_line(catalog, 2))
+        let scale = (plan.w + 70.0) / stage.texture_width(picture.texture)
+        stage.spawn(engine.Sprite { x: x + plan.w / 2.0, y, scale_x: scale, scale_y: scale, parent: group, ..picture })
+        return group
     }
-    let h = core.Rng.seeded(number_text(x + y))
-    let n = core.max_i32(1, core.round_half_up(w / 300.0).to_i32())
-    let step = w / n.to_f64()
-    for i in 0..n {
-        let p = if h.int_between(0, 1) == 0 { level.decor_sprite(stage, "nuage_grand", level.ground_line(catalog, 0)) } else { level.decor_sprite(stage, "nuage_moyen", level.ground_line(catalog, 1)) }
-        let e = core.clamp(step * 1.4 / stage.opaque_width(p.texture), 0.7, 1.5)
-        stage.spawn(engine.Sprite { x: x + step * (i.to_f64() + 0.5), y, scale_x: e, scale_y: e, flip_x: h.fraction() < 0.5, parent: c, ..p })
+    let rng = core.Rng.seeded(seed_text(x + y))
+    let count = core.max_i32(1, core.round_half_up(plan.w / 300.0).to_i32())
+    let step = plan.w / count.to_f64()
+    for i in 0..count {
+        let picture = if rng.int_between(0, 1) == 0 {
+            level.decor_sprite(stage, "nuage_grand", level.ground_line(catalog, 0))
+        } else {
+            level.decor_sprite(stage, "nuage_moyen", level.ground_line(catalog, 1))
+        }
+        let scale = core.clamp(step * 1.4 / stage.texture_width(picture.texture), 0.7, 1.5)
+        let flip_x = rng.fraction() < 0.5
+        stage.spawn(engine.Sprite { x: x + step * (i.to_f64() + 0.5), y, scale_x: scale, scale_y: scale, flip_x, parent: group, ..picture })
     }
-    c
+    group
 }
-// Un nombre comme JavaScript l'écrit : « 1250 », pas « 1250.0 ».
-fn number_text(v: f64) -> str { if v == v.floor() { "${v.to_i64()}" } else { "${v}" } }
+// The seed that gives each cloud its shape. Whole numbers have no decimal part ("1250"): any other format would redraw every cloud.
+priv fn seed_text(value: f64) -> str { if value == value.floor() { "${value.to_i64()}" } else { "${value}" } }
 
-// Un rocher qui bouge tout seul.
-fn model.Level.spawn_mover(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, m: model.MoverPlan) {
-    let r = level.decor_sprite(stage, "rocher", level.ground_line(catalog, 3))
-    let e = m.w * 1.25 / stage.opaque_width(r.texture)
-    let sprite = stage.spawn(engine.Sprite { x: m.x + m.w / 2.0, y: m.y, scale_x: e, scale_y: e, depth: DEPTH_GROUND, ..r })
-    level.movers.push(model.Mover { rect: core.Rect { x: m.x, y: m.y, w: m.w, h: 30.0 }, previous_x: m.x, previous_y: m.y, patrols: true, sprite, sprite_dx: m.w / 2.0, sprite_dy: 0.0, start_x: m.x, start_y: m.y, travel_x: m.dx, travel_y: m.dy, ms: m.ms })
+priv fn model.Level.rock_sprite(level: model.Level, stage: engine.Stage, catalog: content.Catalog, x: f64, y: f64, w: f64) -> engine.Sprite {
+    let picture = level.decor_sprite(stage, "rocher", level.ground_line(catalog, 3))
+    let scale = w * 1.25 / stage.texture_width(picture.texture)
+    engine.Sprite { x: x + w / 2.0, y, scale_x: scale, scale_y: scale, ..picture }
 }
-
-// Falaise de la courte échelle : solide de tous les côtés. Une seule image par monde, dessinée pour ça, jamais répétée ni étirée :
-// sa masse fait FALAISE_L de large, on marche à FALAISE_LIGNE du haut, et elle descend plus bas que l'écran (tools/falaises.py).
-const CLIFF_PICTURE_W: f64 = 1080.0
-const CLIFF_LINE: f64 = 60.0
-fn model.Level.spawn_cliff(mut level: model.Level, mut stage: engine.Stage, s: core.Rect) {
+// The high wall that the heroes climb with a boost. It is solid on all sides.
+fn model.Level.spawn_cliff(mut level: model.Level, mut stage: engine.Stage, rect: core.Rect) {
     let texture = stage.picture("${level.world_id}_falaise")
-    let (_, h) = stage.texture_size(texture)
-    let e = (s.w + 40.0) / CLIFF_PICTURE_W
-    let sprite = stage.spawn(engine.Sprite { texture, x: s.x + s.w / 2.0, y: s.y, origin_y: CLIFF_LINE / h, scale_x: e, scale_y: e, depth: DEPTH_CLIFF })
-    level.grounds.push(model.Ground { rect: s, solid: true, sprite })
+    let (_, texture_h) = stage.texture_size(texture)
+    let scale = (rect.w + 40.0) / CLIFF_PICTURE_W
+    let sprite = stage.spawn(engine.Sprite {
+        texture,
+        x: rect.x + rect.w / 2.0,
+        y: rect.y,
+        origin_y: CLIFF_LINE / texture_h,
+        scale_x: scale,
+        scale_y: scale,
+        depth: DEPTH_CLIFF,
+    })
+    level.grounds.push(model.Ground { rect, solid: true, sprite })
 }
 
-// Petits décors sans collision.
-fn model.Level.spawn_decor(level: model.Level, mut stage: engine.Stage, catalog: content.Catalog) {
-    for d in level.plan.decor.clone() {
-        let list = catalog.worlds[level.world.to_u64()].decor.clone()
-        let texture = stage.picture(list[(d.picture.to_u64()) % list.len()])
-        let (_, h) = stage.texture_size(texture)
-        let e = if h * d.scale > 360.0 { 360.0 / h } else { d.scale }
-        let sprite = stage.spawn(engine.Sprite { texture, x: d.x, y: d.y, origin_y: d.origin_y, scale_x: e, scale_y: e, depth: if d.floats { DEPTH_FLOATING_DECOR } else { 4.0 } })
-        if d.floats { stage.tween(engine.Tween { target: sprite, y: d.y - 25.0, from_angle: -6.0, angle: 6.0, duration: 2200.0 + d.x % 900.0, yoyo: true, repeat: -1, easing: .SinInOut }) }
+// ---------- rocks that come and go
+
+fn model.Level.spawn_patrolling_rock(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, plan: model.MoverPlan) {
+    let sprite = stage.spawn(engine.Sprite { depth: DEPTH_GROUND, ..level.rock_sprite(stage, catalog, plan.x, plan.y, plan.w) })
+    level.movers.push(model.Mover {
+        rect: core.Rect { x: plan.x, y: plan.y, w: plan.w, h: GROUND_H },
+        previous_x: plan.x,
+        previous_y: plan.y,
+        patrols: true,
+        sprite,
+        sprite_dx: plan.w / 2.0,
+        start_x: plan.x,
+        start_y: plan.y,
+        travel_x: plan.dx,
+        travel_y: plan.dy,
+        ms: plan.ms,
+    })
+}
+fn model.Level.update_patrolling_rocks(mut level: model.Level, stage: engine.Stage) {
+    for mover in mut level.movers {
+        if !mover.patrols { continue }
+        let part = ((stage.now / mover.ms * std.f64.PI * 2.0).sin() + 1.0) / 2.0
+        mover.vx = (mover.start_x + mover.travel_x * part - mover.previous_x) * 10.0
+        mover.vy = (mover.start_y + mover.travel_y * part - mover.previous_y) * 10.0
     }
 }
 
-// Y a-t-il un sol fixe en x, dont le dessus est à la hauteur y ?
+// ---------- decor, which nobody can touch
+
+fn model.Level.spawn_decor(level: model.Level, mut stage: engine.Stage, catalog: content.Catalog) {
+    let pictures = catalog.worlds[level.world.to_u64()].decor.clone()
+    for plan in level.plan.decor.clone() {
+        let texture = stage.picture(pictures[plan.picture.to_u64() % pictures.len()])
+        let (_, texture_h) = stage.texture_size(texture)
+        let scale = if texture_h * plan.scale > DECOR_MAX_H { DECOR_MAX_H / texture_h } else { plan.scale }
+        let sprite = stage.spawn(engine.Sprite {
+            texture,
+            x: plan.x,
+            y: plan.y,
+            origin_y: plan.origin_y,
+            scale_x: scale,
+            scale_y: scale,
+            depth: if plan.floats { DEPTH_FLOATING_DECOR } else { DEPTH_DECOR },
+        })
+        if !plan.floats { continue }
+        // each one floats at its own pace
+        let duration = 2200.0 + plan.x % 900.0
+        stage.tween(engine.Tween { target: sprite, y: plan.y - 25.0, from_angle: -6.0, angle: 6.0, duration, yoyo: true, repeat: -1, easing: .SinInOut })
+    }
+}
+
+// ---------- questions about the ground
+
+// Is there a fixed ground at `x` whose top is at `y`?
 fn model.Level.is_ground_at(level: model.Level, x: f64, y: f64) -> bool {
-    for s in level.grounds { if s.active && x > s.rect.x && x < s.rect.x + s.rect.w && (s.rect.y - y).abs() < 12.0 { return true } }
+    for ground in level.grounds {
+        let rect = ground.rect
+        if ground.active && x > rect.x && x < rect.x + rect.w && (rect.y - y).abs() < 12.0 { return true }
+    }
     false
 }
-
-// Bas + hache : pose une planche. Au sol, elle prolonge le chemin devant soi ; en l'air, elle se met sous les pieds.
-fn model.Level.place_plank(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, i: u64) {
-    let p = level.heroes[i]
-    if profile.wood < content.PLANK_WOOD {
-        stage.play_sound(.Refused)
-        stage.float_icon_text(p.x, p.y - 150.0, "${content.PLANK_WOOD}", "bois", content.MISSING_RED)
-        return
-    }
-    let feet = p.body.bottom()
-    let ground = level.is_grounded(stage, i)
-    let x = if ground { p.x + p.facing * 125.0 } else { p.x + p.facing * 24.0 }
-    let y = if ground { feet } else { feet + 14.0 }
-    profile.wood -= content.PLANK_WOOD
-    let sprite = stage.spawn(engine.Sprite { texture: stage.picture("planche"), x, y, origin_y: 0.06, depth: DEPTH_BRIDGE })
-    level.grounds.push(model.Ground { rect: core.Rect { x: x - 95.0, y, w: 190.0, h: 30.0 }, is_plank: true, sprite })
-    stage.tween(engine.Tween { target: sprite, from_scale: 0.5, scale: 1.0, duration: 170.0, easing: .BackOut })
-    stage.burst_chips(x, y, 5)
-    stage.play_sound(.Plank)
-    level.play_pose(mut stage, i, .Lever)
-    stage.float_icon_text(x, y - 50.0, "-${content.PLANK_WOOD}", "bois", content.WOOD_ORANGE)
-    // trop de planches à la fois : la plus vieille s'en va
-    let la: Vec<u64> = []
-    for k in 0..level.grounds.len() { if level.grounds[k].is_plank && level.grounds[k].active { la.push(k) } }
-    if la.len() > content.MAX_PLANKS {
-        let k = la[0]
-        level.grounds[k].active = false
-        let old = level.grounds[k].sprite
-        stage.tween(engine.Tween { target: old, alpha: 0.0, y: stage.sprite(old).y + 40.0, duration: 400.0, removes: true })
-    }
-}
-
-// Fait aller et venir les rochers.
-fn model.Level.update_rocks(mut level: model.Level, stage: engine.Stage) {
-    for m in mut level.movers {
-        if !m.patrols { continue }
-        let k = ((stage.now / m.ms * std.f64.PI * 2.0).sin() + 1.0) / 2.0
-        m.vx = (m.start_x + m.travel_x * k - m.previous_x) * 10.0
-        m.vy = (m.start_y + m.travel_y * k - m.previous_y) * 10.0
-    }
-}
-
-// Le grand nuage le plus proche de x, du bon côté du mur de l'arène : un endroit toujours sûr.
-fn model.Level.nearest_cloud(level: model.Level, x: f64, arena: bool) -> (f64, f64) {
-    let bx = levels.START_POSITIONS[0]
-    let by = levels.START_POSITIONS[2]
-    let bd: f64 = 1e18
-    for p in level.plan.grounds {
-        if p.kind != .Cloud || p.w < 300.0 || arena != (p.x >= level.plan.arena.left - 10.0) { continue }
-        let cx = core.clamp(x, p.x + 90.0, p.x + p.w - 90.0)
-        if (cx - x).abs() < bd {
-            bd = (cx - x).abs()
-            bx = cx
-            by = p.y - 130.0
+// A place that is always safe: above the closest large cloud, inside the boss arena or outside it.
+fn model.Level.nearest_cloud(level: model.Level, x: f64, in_arena: bool) -> (f64, f64) {
+    let nearest_x = levels.START_POSITIONS[0]
+    let nearest_y = levels.START_POSITIONS[2]
+    let nearest_distance: f64 = 1e18
+    for plan in level.plan.grounds {
+        if plan.kind != .Cloud || plan.w < 300.0 || in_arena != (plan.x >= level.plan.arena.left - 10.0) { continue }
+        let safe_x = core.clamp(x, plan.x + 90.0, plan.x + plan.w - 90.0)
+        let distance = (safe_x - x).abs()
+        if distance < nearest_distance {
+            nearest_distance = distance
+            nearest_x = safe_x
+            nearest_y = plan.y - 130.0
         }
     }
-    (bx, by)
+    (nearest_x, nearest_y)
 }

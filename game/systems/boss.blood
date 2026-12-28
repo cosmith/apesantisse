@@ -252,7 +252,7 @@ fn model.Level.launch_attack(mut level: model.Level, mut stage: engine.Stage, q:
         .Wave => {
             if !level.wave_seen {
                 level.wave_seen = true
-                level.lessons.reminder_until = stage.now + 1800.0
+                level.lessons.jump_reminder_until = stage.now + 1800.0
             }
             stage.spawn_warning(level.boss.x, a.ground_y, 260.0, false, 700.0)
             stage.after(700.0, .Waves)
