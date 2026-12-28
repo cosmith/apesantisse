@@ -21,8 +21,7 @@ struct PlaceStatus { text: str, color: u32, piece: str }
 
 fn MapScreen.spawn_scenery(mut map: MapScreen, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog) {
     stage.spawn(engine.Sprite { texture: stage.picture("carte_fond"), x: MAP_W / 2.0, y: MAP_H / 2.0, depth: -1.0 })
-    let village = stage.picture("ile_village")
-    stage.spawn_island(village, VILLAGE_X, VILLAGE_Y, 2.1, true)
+    stage.spawn_island(engine.Texture { kind: .Picture, index: content.PICTURE_ILE_VILLAGE }, VILLAGE_X, VILLAGE_Y, 2.1, true)
     map.lands.push(land_area(content.VILLAGE_TOP, VILLAGE_X, VILLAGE_Y))
     for i in 0..catalog.places.len() { map.spawn_place(mut stage, profile, catalog, i) }
     for bridge in content.MAP_BRIDGES { map.spawn_bridge(mut stage, bridge) }
