@@ -1,18 +1,18 @@
-# Met https://apesantisse.cosmith.fr à jour à chaque changement de main.
-# Il faut deux secrets du dépôt : CLOUDFLARE_API_TOKEN (modèle « Edit Cloudflare Workers » de Cloudflare) et CLOUDFLARE_ACCOUNT_ID.
+# Publishes https://apesantisse.cosmith.fr at every change of main, once the checks pass.
+# Needs two repository secrets: CLOUDFLARE_API_TOKEN (Cloudflare's "Edit Cloudflare Workers" template) and CLOUDFLARE_ACCOUNT_ID.
+# Other branches are checked and built, not published.
 name: Site
 
 on:
   push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# Une mise en ligne à la fois ; si main change pendant ce temps, seule la dernière version attend son tour.
+# One run at a time per branch. If the branch moves meanwhile, only its latest version waits.
 concurrency:
-  group: site
+  group: site-${{ github.ref }}
 
 env:
   BLOOD_VERSION: "0.0.25"
@@ -20,7 +20,6 @@ env:
 
 jobs:
   site:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -28,36 +27,44 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Installer Blood et wasm-ld
+      - name: Install Blood and wasm-ld
         run: |
           command -v wasm-ld || { sudo apt-get update -q && sudo apt-get install -y -q lld; }
           curl -fsSL "https://raw.githubusercontent.com/anomalyco/blood/v$BLOOD_VERSION/tools/install/install.sh" -o "$RUNNER_TEMP/blood.sh"
           sh "$RUNNER_TEMP/blood.sh" --version "$BLOOD_VERSION"
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
 
-      - name: Lancer les essais
-        run: sh mac/navigateur/essais.sh
+      - name: Check the layers
+        run: python3 game/scripts/check-layers.py
 
-      - name: Fabriquer le site
-        run: sh mac/navigateur/construire.sh
+      - name: Check the picture list
+        run: node game/scripts/pictures.mjs --check
 
-      - name: Mettre en ligne
+      - name: Run the tests
+        run: sh game/scripts/test.sh
+
+      - name: Build the site
+        run: sh game/web/build.sh
+
+      - name: Publish
+        if: github.ref == 'refs/heads/main'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::Il manque le secret CLOUDFLARE_API_TOKEN ou CLOUDFLARE_ACCOUNT_ID (Settings > Secrets and variables > Actions)."
+            echo "::error::The secret CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is missing (Settings > Secrets and variables > Actions)."
             exit 1
           fi
           npx --yes "wrangler@$WRANGLER_VERSION" deploy
 
-      - name: Vérifier le site
+      - name: Check the site
+        if: github.ref == 'refs/heads/main'
         run: |
-          voulu=$(sha256sum < mac/sortie/web/jeu.wasm)
-          for i in $(seq 30); do   # Cloudflare met environ une minute à diffuser les fichiers
-            [ "$(curl -fsSL "https://apesantisse.cosmith.fr/jeu.wasm?v=$GITHUB_SHA-$i" | sha256sum)" = "$voulu" ] && echo "Le site sert cette version." && exit 0
+          wanted=$(sha256sum < game/build/web/game.wasm)
+          for i in $(seq 30); do   # Cloudflare takes about a minute to spread the files
+            [ "$(curl -fsSL "https://apesantisse.cosmith.fr/game.wasm?v=$GITHUB_SHA-$i" | sha256sum)" = "$wanted" ] && echo "The site serves this version." && exit 0
             sleep 6
           done
-          echo "::error::Le site ne sert pas encore cette version."
+          echo "::error::The site does not serve this version yet."
           exit 1

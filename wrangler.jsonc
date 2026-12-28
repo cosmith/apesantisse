@@ -1,6 +1,6 @@
 {
   "name": "apesantisse",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./mac/sortie/web" },
+  "assets": { "directory": "./game/build/web" },
   "routes": [{ "pattern": "apesantisse.cosmith.fr", "custom_domain": true }]
 }
