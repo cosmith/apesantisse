@@ -48,6 +48,10 @@ Pour essayer sur son ordinateur : `npx serve web`, ou n'importe quel petit serve
 
 ## Déployer
 
+Chaque changement de `main` met le site à jour tout seul : `.github/workflows/site.yml` lance les essais, fabrique le jeu à partir du code, le met en ligne avec wrangler, puis vérifie que le site sert la bonne version. Si un essai échoue, le site ne change pas. Il faut deux secrets du dépôt : `CLOUDFLARE_API_TOKEN` (modèle « Edit Cloudflare Workers ») et `CLOUDFLARE_ACCOUNT_ID`. Pour relancer sans rien changer : onglet Actions, « Site », « Run workflow ».
+
+À la main :
+
 ```bash
 sh mac/navigateur/construire.sh   # ou --deja, sans wasm-ld, avec le jeu.wasm du dossier
 npx wrangler deploy
