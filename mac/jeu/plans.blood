@@ -184,7 +184,7 @@ fn Fabrique.pont(mut f: Fabrique) {
     f.l.arbres.push(Point { x: f.x + 170.0, y })
     f.x += 520.0
     f.l.ponts.push(PlanPont { x: f.x, y, w: 600.0, panneau: f.x - 70.0 })
-    f.apprend(f.x - 450.0, "Oh, il manque un bout de chemin ! Frappez le chantier avec la hache : chaque coup pose une planche. Il faut ${BOIS_PASSERELLE} bois.", "Oh, un bout de chemin à construire !")
+    f.apprend(f.x - 450.0, "Oh, il manque un bout de chemin ! Avec ${BOIS_PASSERELLE} bois, appuyez sur Tab (ou Entrée) devant le panneau pour construire.", "Oh, un bout de chemin à construire !")
     f.x += 600.0
     f.sol(.Nuage, f.x, y, 700.0)
     f.pieces(f.x + 100.0, y - 90.0, 5)

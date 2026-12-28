@@ -161,9 +161,9 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "accueil_fille", fichier: "heros/accueil_fille.webp", w: 3072, h: 256, cw: 256, ch: 256, groupe: 21 }
         Fiche { nom: "accueil_garcon", fichier: "heros/accueil_garcon.webp", w: 3072, h: 256, cw: 256, ch: 256, groupe: 21 }
         Fiche { nom: "hero_fille", fichier: "heros/heros_fille_A.webp", w: 2520, h: 2800, cw: 280, ch: 280, groupe: 0 }
-        Fiche { nom: "heroB_fille", fichier: "heros/heros_fille_B.webp", w: 2520, h: 2800, cw: 280, ch: 280, groupe: 0 }
+        Fiche { nom: "heroB_fille", fichier: "heros/heros_fille_B.webp", w: 2520, h: 3080, cw: 280, ch: 280, groupe: 0 }
         Fiche { nom: "hero_garcon", fichier: "heros/heros_garcon_A.webp", w: 2520, h: 2800, cw: 280, ch: 280, groupe: 0 }
-        Fiche { nom: "heroB_garcon", fichier: "heros/heros_garcon_B.webp", w: 2520, h: 2800, cw: 280, ch: 280, groupe: 0 }
+        Fiche { nom: "heroB_garcon", fichier: "heros/heros_garcon_B.webp", w: 2520, h: 3080, cw: 280, ch: 280, groupe: 0 }
         Fiche { nom: "portraits", fichier: "heros/heros_portraits.webp", w: 1024, h: 512, cw: 256, ch: 256, groupe: 0 }
         Fiche { nom: "intro_1", fichier: "intro/intro_1.webp", w: 1920, h: 1080, cw: 1920, ch: 1080, groupe: 20 }
         Fiche { nom: "intro_2", fichier: "intro/intro_2.webp", w: 1920, h: 1080, cw: 1920, ch: 1080, groupe: 20 }
@@ -221,6 +221,10 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "m_taxi_fou", fichier: "monstres/taxi_fou.webp", w: 2244, h: 940, cw: 374, ch: 188, groupe: 10 }
         Fiche { nom: "m_ver_de_terre", fichier: "monstres/ver_de_terre.webp", w: 1600, h: 1116, cw: 320, ch: 186, groupe: 4 }
         Fiche { nom: "m_yeti_des_neiges", fichier: "monstres/yeti_des_neiges.webp", w: 2748, h: 4096, cw: 458, ch: 512, groupe: 6 }
+        Fiche { nom: "chantier_nuage", fichier: "objets/chantier/chantier_nuage.webp", w: 1440, h: 840, cw: 360, ch: 280, groupe: 0 }
+        Fiche { nom: "chantier_outils", fichier: "objets/chantier/chantier_outils.webp", w: 1920, h: 640, cw: 160, ch: 160, groupe: 0 }
+        Fiche { nom: "chantier_panneau", fichier: "objets/chantier/chantier_panneau.webp", w: 520, h: 600, cw: 520, ch: 600, groupe: 0 }
+        Fiche { nom: "chantier_plans", fichier: "objets/chantier/chantier_plans.webp", w: 800, h: 608, cw: 400, ch: 304, groupe: 0 }
         Fiche { nom: "comptoir", fichier: "objets/comptoir.webp", w: 340, h: 109, cw: 340, ch: 109, groupe: 0 }
         Fiche { nom: "coque", fichier: "objets/coque.webp", w: 392, h: 156, cw: 392, ch: 156, groupe: 0 }
         Fiche { nom: "coque_avant", fichier: "objets/coque_avant.webp", w: 392, h: 156, cw: 392, ch: 156, groupe: 0 }
@@ -516,7 +520,7 @@ pub fn objets() -> Vec<Objet> {
         Objet { id: "arc_bois", nom: "Arc en bois", place: .Distance, prix: 0, icone: 24, mots: "arc bois", genre: .Atelier, degats: 7.0, tir: .Fleche, bois: 5, clous: 3 }
         Objet { id: "bouclier_bois", nom: "Bouclier en bois", place: .Armure, prix: 0, icone: 33, mots: "bouclier bois", genre: .Atelier, armure: 0.12, bois: 4, clous: 2 }
         Objet { id: "baguette_bois", nom: "Baguette en bois", place: .Distance, prix: 0, icone: 29, mots: "baguette bois", genre: .Atelier, degats: 7.0, tir: .Etoile, bois: 3, clous: 2 }
-        Objet { id: "marteau", nom: "Marteau", place: .Outil, prix: 0, icone: 20, mots: "marteau outil construire", genre: .Atelier, bois: 3, clous: 3, texte: "Chaque coup pose 2 planches au lieu d'une." }
+        Objet { id: "marteau", nom: "Marteau", place: .Outil, prix: 0, icone: 20, mots: "marteau outil construire", genre: .Atelier, bois: 3, clous: 3, texte: "Vos chantiers avancent deux fois plus vite." }
         Objet { id: "scie", nom: "Scie", place: .Outil, prix: 0, icone: 21, mots: "scie outil bois arbre", genre: .Atelier, bois: 2, clous: 3, texte: "Un arbre tombe en un seul coup et donne 3 bûches." }
         Objet { id: "sac", nom: "Sac à clous", place: .Outil, prix: 0, icone: 60, mots: "sac clous outil", genre: .Atelier, bois: 3, clous: 2, texte: "Chaque caisse donne 2 clous de plus." }
     ]
@@ -524,111 +528,111 @@ pub fn objets() -> Vec<Objet> {
 
 pub fn pieces() -> Vec<Piece> {
     [
-        Piece { nom: "anneau_eau", image: 268, w: 176, h: 176, m: 31, bout_x: 0, bout_y: 0 }
-        Piece { nom: "auge_libre", image: 270, w: 850, h: 44, m: 17, bout_x: 40, bout_y: 0 }
-        Piece { nom: "bouclier", image: 272, w: 520, h: 520, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "boudin_eau", image: 273, w: 840, h: 34, m: 10, bout_x: 28, bout_y: 0 }
-        Piece { nom: "boudin_rouge", image: 274, w: 840, h: 34, m: 10, bout_x: 28, bout_y: 0 }
-        Piece { nom: "bouffee", image: 275, w: 80, h: 64, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "boule", image: 276, w: 112, h: 262, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "bouton_eau", image: 278, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
-        Piece { nom: "bouton_lilas", image: 280, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
-        Piece { nom: "bouton_or", image: 281, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
-        Piece { nom: "bouton_rose", image: 282, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
-        Piece { nom: "cartouche_eau", image: 284, w: 900, h: 300, m: 31, bout_x: 62, bout_y: 62 }
-        Piece { nom: "cartouche_or", image: 285, w: 900, h: 300, m: 31, bout_x: 62, bout_y: 62 }
-        Piece { nom: "cible", image: 290, w: 230, h: 64, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "coup", image: 291, w: 220, h: 260, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "eclair_1", image: 292, w: 190, h: 640, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "eclair_2", image: 293, w: 190, h: 640, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "eclat", image: 294, w: 34, h: 20, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "engrenage", image: 295, w: 108, h: 108, m: 25, bout_x: 0, bout_y: 0 }
-        Piece { nom: "etoile", image: 296, w: 60, h: 60, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "horloge", image: 299, w: 112, h: 112, m: 14, bout_x: 0, bout_y: 0 }
-        Piece { nom: "hud_boss", image: 300, w: 820, h: 92, m: 27, bout_x: 0, bout_y: 0 }
-        Piece { nom: "hud_centre", image: 301, w: 800, h: 112, m: 27, bout_x: 0, bout_y: 0 }
-        Piece { nom: "hud_fille", image: 302, w: 484, h: 144, m: 27, bout_x: 0, bout_y: 0 }
-        Piece { nom: "hud_garcon", image: 303, w: 484, h: 144, m: 27, bout_x: 0, bout_y: 0 }
-        Piece { nom: "panneau", image: 309, w: 1000, h: 760, m: 34, bout_x: 110, bout_y: 110 }
-        Piece { nom: "plaque_eau", image: 316, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "plaque_ferme", image: 317, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "plaque_fille", image: 318, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "plaque_garcon", image: 319, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "plaque_lilas", image: 320, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "plaque_or", image: 321, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "plaque_rose", image: 322, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "plaque_vert", image: 323, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "point_blanc", image: 324, w: 36, h: 36, m: 9, bout_x: 0, bout_y: 0 }
-        Piece { nom: "point_eau", image: 325, w: 36, h: 36, m: 9, bout_x: 0, bout_y: 0 }
-        Piece { nom: "point_encre", image: 326, w: 36, h: 36, m: 9, bout_x: 0, bout_y: 0 }
-        Piece { nom: "point_or", image: 327, w: 36, h: 36, m: 9, bout_x: 0, bout_y: 0 }
-        Piece { nom: "pv_rouge", image: 328, w: 270, h: 28, m: 9, bout_x: 24, bout_y: 0 }
-        Piece { nom: "pv_vert", image: 329, w: 270, h: 28, m: 9, bout_x: 24, bout_y: 0 }
-        Piece { nom: "rayons", image: 330, w: 364, h: 364, m: 25, bout_x: 0, bout_y: 0 }
-        Piece { nom: "touche", image: 331, w: 220, h: 62, m: 15, bout_x: 26, bout_y: 0 }
-        Piece { nom: "vague", image: 332, w: 230, h: 250, m: 6, bout_x: 0, bout_y: 0 }
-        Piece { nom: "vie_ambre", image: 333, w: 720, h: 26, m: 9, bout_x: 22, bout_y: 0 }
-        Piece { nom: "vie_rose", image: 334, w: 720, h: 26, m: 9, bout_x: 22, bout_y: 0 }
-        Piece { nom: "xp_or", image: 335, w: 590, h: 14, m: 7, bout_x: 12, bout_y: 0 }
-        Piece { nom: "bouton_gris", image: 279, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
-        Piece { nom: "bouton_court_eau", image: 277, w: 220, h: 100, m: 27, bout_x: 66, bout_y: 0 }
-        Piece { nom: "plaque_courte_eau", image: 314, w: 220, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "plaque_courte_or", image: 315, w: 220, h: 100, m: 21, bout_x: 70, bout_y: 0 }
-        Piece { nom: "champ_eau", image: 287, w: 460, h: 76, m: 21, bout_x: 41, bout_y: 0 }
-        Piece { nom: "champ_garcon", image: 289, w: 460, h: 76, m: 21, bout_x: 41, bout_y: 0 }
-        Piece { nom: "champ_fille", image: 288, w: 460, h: 76, m: 21, bout_x: 41, bout_y: 0 }
-        Piece { nom: "fiche_roule", image: 298, w: 304, h: 236, m: 25, bout_x: 46, bout_y: 46 }
-        Piece { nom: "fiche_eau", image: 297, w: 304, h: 236, m: 25, bout_x: 46, bout_y: 46 }
-        Piece { nom: "joueur_ferme", image: 304, w: 640, h: 108, m: 25, bout_x: 46, bout_y: 46 }
-        Piece { nom: "joueur_garcon", image: 306, w: 640, h: 108, m: 25, bout_x: 46, bout_y: 46 }
-        Piece { nom: "joueur_fille", image: 305, w: 640, h: 108, m: 25, bout_x: 46, bout_y: 46 }
-        Piece { nom: "bandeau_or", image: 271, w: 1332, h: 132, m: 31, bout_x: 46, bout_y: 46 }
-        Piece { nom: "panneau_question", image: 313, w: 1000, h: 380, m: 34, bout_x: 0, bout_y: 0 }
-        Piece { nom: "panneau_garcon", image: 311, w: 860, h: 506, m: 34, bout_x: 0, bout_y: 0 }
-        Piece { nom: "panneau_fille", image: 310, w: 860, h: 506, m: 34, bout_x: 0, bout_y: 0 }
-        Piece { nom: "panneau_marche", image: 312, w: 1790, h: 1016, m: 34, bout_x: 0, bout_y: 0 }
-        Piece { nom: "bulle", image: 283, w: 300, h: 200, m: 25, bout_x: 40, bout_y: 50 }
-        Piece { nom: "ascenseur", image: 269, w: 88, h: 248, m: 0, bout_x: 30, bout_y: 45 }
-        Piece { nom: "case", image: 286, w: 70, h: 70, m: 0, bout_x: 0, bout_y: 0 }
-        Piece { nom: "medaillon", image: 308, w: 102, h: 102, m: 0, bout_x: 0, bout_y: 0 }
-        Piece { nom: "loupe", image: 307, w: 66, h: 66, m: 0, bout_x: 0, bout_y: 0 }
+        Piece { nom: "anneau_eau", image: 272, w: 176, h: 176, m: 31, bout_x: 0, bout_y: 0 }
+        Piece { nom: "auge_libre", image: 274, w: 850, h: 44, m: 17, bout_x: 40, bout_y: 0 }
+        Piece { nom: "bouclier", image: 276, w: 520, h: 520, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "boudin_eau", image: 277, w: 840, h: 34, m: 10, bout_x: 28, bout_y: 0 }
+        Piece { nom: "boudin_rouge", image: 278, w: 840, h: 34, m: 10, bout_x: 28, bout_y: 0 }
+        Piece { nom: "bouffee", image: 279, w: 80, h: 64, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "boule", image: 280, w: 112, h: 262, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "bouton_eau", image: 282, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
+        Piece { nom: "bouton_lilas", image: 284, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
+        Piece { nom: "bouton_or", image: 285, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
+        Piece { nom: "bouton_rose", image: 286, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
+        Piece { nom: "cartouche_eau", image: 288, w: 900, h: 300, m: 31, bout_x: 62, bout_y: 62 }
+        Piece { nom: "cartouche_or", image: 289, w: 900, h: 300, m: 31, bout_x: 62, bout_y: 62 }
+        Piece { nom: "cible", image: 294, w: 230, h: 64, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "coup", image: 295, w: 220, h: 260, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "eclair_1", image: 296, w: 190, h: 640, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "eclair_2", image: 297, w: 190, h: 640, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "eclat", image: 298, w: 34, h: 20, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "engrenage", image: 299, w: 108, h: 108, m: 25, bout_x: 0, bout_y: 0 }
+        Piece { nom: "etoile", image: 300, w: 60, h: 60, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "horloge", image: 303, w: 112, h: 112, m: 14, bout_x: 0, bout_y: 0 }
+        Piece { nom: "hud_boss", image: 304, w: 820, h: 92, m: 27, bout_x: 0, bout_y: 0 }
+        Piece { nom: "hud_centre", image: 305, w: 800, h: 112, m: 27, bout_x: 0, bout_y: 0 }
+        Piece { nom: "hud_fille", image: 306, w: 484, h: 144, m: 27, bout_x: 0, bout_y: 0 }
+        Piece { nom: "hud_garcon", image: 307, w: 484, h: 144, m: 27, bout_x: 0, bout_y: 0 }
+        Piece { nom: "panneau", image: 313, w: 1000, h: 760, m: 34, bout_x: 110, bout_y: 110 }
+        Piece { nom: "plaque_eau", image: 320, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "plaque_ferme", image: 321, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "plaque_fille", image: 322, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "plaque_garcon", image: 323, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "plaque_lilas", image: 324, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "plaque_or", image: 325, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "plaque_rose", image: 326, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "plaque_vert", image: 327, w: 1000, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "point_blanc", image: 328, w: 36, h: 36, m: 9, bout_x: 0, bout_y: 0 }
+        Piece { nom: "point_eau", image: 329, w: 36, h: 36, m: 9, bout_x: 0, bout_y: 0 }
+        Piece { nom: "point_encre", image: 330, w: 36, h: 36, m: 9, bout_x: 0, bout_y: 0 }
+        Piece { nom: "point_or", image: 331, w: 36, h: 36, m: 9, bout_x: 0, bout_y: 0 }
+        Piece { nom: "pv_rouge", image: 332, w: 270, h: 28, m: 9, bout_x: 24, bout_y: 0 }
+        Piece { nom: "pv_vert", image: 333, w: 270, h: 28, m: 9, bout_x: 24, bout_y: 0 }
+        Piece { nom: "rayons", image: 334, w: 364, h: 364, m: 25, bout_x: 0, bout_y: 0 }
+        Piece { nom: "touche", image: 335, w: 220, h: 62, m: 15, bout_x: 26, bout_y: 0 }
+        Piece { nom: "vague", image: 336, w: 230, h: 250, m: 6, bout_x: 0, bout_y: 0 }
+        Piece { nom: "vie_ambre", image: 337, w: 720, h: 26, m: 9, bout_x: 22, bout_y: 0 }
+        Piece { nom: "vie_rose", image: 338, w: 720, h: 26, m: 9, bout_x: 22, bout_y: 0 }
+        Piece { nom: "xp_or", image: 339, w: 590, h: 14, m: 7, bout_x: 12, bout_y: 0 }
+        Piece { nom: "bouton_gris", image: 283, w: 700, h: 100, m: 27, bout_x: 66, bout_y: 0 }
+        Piece { nom: "bouton_court_eau", image: 281, w: 220, h: 100, m: 27, bout_x: 66, bout_y: 0 }
+        Piece { nom: "plaque_courte_eau", image: 318, w: 220, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "plaque_courte_or", image: 319, w: 220, h: 100, m: 21, bout_x: 70, bout_y: 0 }
+        Piece { nom: "champ_eau", image: 291, w: 460, h: 76, m: 21, bout_x: 41, bout_y: 0 }
+        Piece { nom: "champ_garcon", image: 293, w: 460, h: 76, m: 21, bout_x: 41, bout_y: 0 }
+        Piece { nom: "champ_fille", image: 292, w: 460, h: 76, m: 21, bout_x: 41, bout_y: 0 }
+        Piece { nom: "fiche_roule", image: 302, w: 304, h: 236, m: 25, bout_x: 46, bout_y: 46 }
+        Piece { nom: "fiche_eau", image: 301, w: 304, h: 236, m: 25, bout_x: 46, bout_y: 46 }
+        Piece { nom: "joueur_ferme", image: 308, w: 640, h: 108, m: 25, bout_x: 46, bout_y: 46 }
+        Piece { nom: "joueur_garcon", image: 310, w: 640, h: 108, m: 25, bout_x: 46, bout_y: 46 }
+        Piece { nom: "joueur_fille", image: 309, w: 640, h: 108, m: 25, bout_x: 46, bout_y: 46 }
+        Piece { nom: "bandeau_or", image: 275, w: 1332, h: 132, m: 31, bout_x: 46, bout_y: 46 }
+        Piece { nom: "panneau_question", image: 317, w: 1000, h: 380, m: 34, bout_x: 0, bout_y: 0 }
+        Piece { nom: "panneau_garcon", image: 315, w: 860, h: 506, m: 34, bout_x: 0, bout_y: 0 }
+        Piece { nom: "panneau_fille", image: 314, w: 860, h: 506, m: 34, bout_x: 0, bout_y: 0 }
+        Piece { nom: "panneau_marche", image: 316, w: 1790, h: 1016, m: 34, bout_x: 0, bout_y: 0 }
+        Piece { nom: "bulle", image: 287, w: 300, h: 200, m: 25, bout_x: 40, bout_y: 50 }
+        Piece { nom: "ascenseur", image: 273, w: 88, h: 248, m: 0, bout_x: 30, bout_y: 45 }
+        Piece { nom: "case", image: 290, w: 70, h: 70, m: 0, bout_x: 0, bout_y: 0 }
+        Piece { nom: "medaillon", image: 312, w: 102, h: 102, m: 0, bout_x: 0, bout_y: 0 }
+        Piece { nom: "loupe", image: 311, w: 66, h: 66, m: 0, bout_x: 0, bout_y: 0 }
     ]
 }
 
 pub fn lieux() -> Vec<Lieu> {
     [
-        Lieu { id: "ciel", x: 13.0, y: 22.0, etiquette: 210.0, ile: 238, dessus: [724.0, 454.0, -1.0, 417.0], univers: 0, ouvert_par: [] }
-        Lieu { id: "volcans", x: 41.0, y: 26.0, etiquette: 250.0, ile: 247, dessus: [863.0, 453.0, 0.0, 416.0], univers: 1, ouvert_par: [0] }
-        Lieu { id: "espace", x: 63.0, y: 19.0, etiquette: 235.0, ile: 239, dessus: [816.0, 409.0, 0.0, 416.0], univers: 2, ouvert_par: [1] }
-        Lieu { id: "glace", x: 87.0, y: 26.0, etiquette: 225.0, ile: 240, dessus: [784.0, 376.0, 0.0, 416.0], univers: 5, ouvert_par: [2] }
-        Lieu { id: "sous_terre", x: 28.0, y: 43.0, etiquette: 235.0, ile: 244, dessus: [820.0, 408.0, 0.0, 418.0], univers: 3, ouvert_par: [0] }
-        Lieu { id: "atelier", x: 54.0, y: 41.0, etiquette: 230.0, ile: 235, dessus: [807.0, 447.0, 0.0, 418.0], univers: -1, ouvert_par: [], nom: "L'atelier", statut: "Fabriquer", verbe: "fabriquer", atelier: true }
-        Lieu { id: "mer", x: 11.0, y: 58.0, etiquette: 200.0, ile: 243, dessus: [693.0, 277.0, -1.0, 417.0], univers: 4, ouvert_par: [3] }
-        Lieu { id: "marche", x: 40.0, y: 59.0, etiquette: 220.0, ile: 242, dessus: [764.0, 399.0, -2.0, 416.0], univers: -1, ouvert_par: [], nom: "Le marché", statut: "Acheter", verbe: "acheter", atelier: false }
-        Lieu { id: "jungle", x: 72.0, y: 48.0, etiquette: 220.0, ile: 241, dessus: [765.0, 413.0, 1.0, 377.0], univers: 6, ouvert_par: [5] }
-        Lieu { id: "chateau", x: 89.0, y: 63.0, etiquette: 280.0, ile: 237, dessus: [984.0, 590.0, 1.0, 407.0], univers: 7, ouvert_par: [6] }
-        Lieu { id: "bonbons", x: 73.0, y: 81.0, etiquette: 250.0, ile: 236, dessus: [998.0, 528.0, 0.0, 414.0], univers: 8, ouvert_par: [7] }
-        Lieu { id: "ville", x: 27.0, y: 76.0, etiquette: 285.0, ile: 246, dessus: [996.0, 603.0, 0.0, 417.0], univers: 9, ouvert_par: [] }
+        Lieu { id: "ciel", x: 13.0, y: 22.0, etiquette: 210.0, ile: 242, dessus: [724.0, 454.0, -1.0, 417.0], univers: 0, ouvert_par: [] }
+        Lieu { id: "volcans", x: 41.0, y: 26.0, etiquette: 250.0, ile: 251, dessus: [863.0, 453.0, 0.0, 416.0], univers: 1, ouvert_par: [0] }
+        Lieu { id: "espace", x: 63.0, y: 19.0, etiquette: 235.0, ile: 243, dessus: [816.0, 409.0, 0.0, 416.0], univers: 2, ouvert_par: [1] }
+        Lieu { id: "glace", x: 87.0, y: 26.0, etiquette: 225.0, ile: 244, dessus: [784.0, 376.0, 0.0, 416.0], univers: 5, ouvert_par: [2] }
+        Lieu { id: "sous_terre", x: 28.0, y: 43.0, etiquette: 235.0, ile: 248, dessus: [820.0, 408.0, 0.0, 418.0], univers: 3, ouvert_par: [0] }
+        Lieu { id: "atelier", x: 54.0, y: 41.0, etiquette: 230.0, ile: 239, dessus: [807.0, 447.0, 0.0, 418.0], univers: -1, ouvert_par: [], nom: "L'atelier", statut: "Fabriquer", verbe: "fabriquer", atelier: true }
+        Lieu { id: "mer", x: 11.0, y: 58.0, etiquette: 200.0, ile: 247, dessus: [693.0, 277.0, -1.0, 417.0], univers: 4, ouvert_par: [3] }
+        Lieu { id: "marche", x: 40.0, y: 59.0, etiquette: 220.0, ile: 246, dessus: [764.0, 399.0, -2.0, 416.0], univers: -1, ouvert_par: [], nom: "Le marché", statut: "Acheter", verbe: "acheter", atelier: false }
+        Lieu { id: "jungle", x: 72.0, y: 48.0, etiquette: 220.0, ile: 245, dessus: [765.0, 413.0, 1.0, 377.0], univers: 6, ouvert_par: [5] }
+        Lieu { id: "chateau", x: 89.0, y: 63.0, etiquette: 280.0, ile: 241, dessus: [984.0, 590.0, 1.0, 407.0], univers: 7, ouvert_par: [6] }
+        Lieu { id: "bonbons", x: 73.0, y: 81.0, etiquette: 250.0, ile: 240, dessus: [998.0, 528.0, 0.0, 414.0], univers: 8, ouvert_par: [7] }
+        Lieu { id: "ville", x: 27.0, y: 76.0, etiquette: 285.0, ile: 250, dessus: [996.0, 603.0, 0.0, 417.0], univers: 9, ouvert_par: [] }
     ]
 }
 
 pub const DESSUS_VILLAGE: [f64; 4] = [749.0, 380.0, -2.0, 414.0]
 pub const PASSERELLES: [Passerelle; 15] = [
-    Passerelle { image: 259, a: 7, b: -1, x: 1815.0, y: 1455.0, derriere: false },
-    Passerelle { image: 250, a: 5, b: -1, x: 1900.0, y: 1208.0, derriere: true },
-    Passerelle { image: 258, a: 8, b: -1, x: 2449.0, y: 1330.0, derriere: false },
-    Passerelle { image: 263, a: -1, b: 10, x: 2408.0, y: 1694.0, derriere: false },
-    Passerelle { image: 261, a: 4, b: 7, x: 1268.0, y: 1155.0, derriere: false },
-    Passerelle { image: 260, a: 7, b: 11, x: 1320.0, y: 1565.0, derriere: false },
-    Passerelle { image: 264, a: 1, b: 5, x: 1818.0, y: 805.0, derriere: false },
-    Passerelle { image: 252, a: 0, b: 4, x: 738.0, y: 737.0, derriere: false },
-    Passerelle { image: 253, a: 0, b: 1, x: 1005.0, y: 543.0, derriere: false },
-    Passerelle { image: 262, a: 4, b: 6, x: 780.0, y: 1117.0, derriere: false },
-    Passerelle { image: 255, a: 2, b: 1, x: 2006.0, y: 511.0, derriere: false },
-    Passerelle { image: 254, a: 2, b: 3, x: 2870.0, y: 507.0, derriere: false },
-    Passerelle { image: 256, a: 3, b: 8, x: 3059.0, y: 842.0, derriere: false },
-    Passerelle { image: 257, a: 8, b: 9, x: 3052.0, y: 1290.0, derriere: false },
-    Passerelle { image: 251, a: 9, b: 10, x: 3156.0, y: 1661.0, derriere: false }
+    Passerelle { image: 263, a: 7, b: -1, x: 1815.0, y: 1455.0, derriere: false },
+    Passerelle { image: 254, a: 5, b: -1, x: 1900.0, y: 1208.0, derriere: true },
+    Passerelle { image: 262, a: 8, b: -1, x: 2449.0, y: 1330.0, derriere: false },
+    Passerelle { image: 267, a: -1, b: 10, x: 2408.0, y: 1694.0, derriere: false },
+    Passerelle { image: 265, a: 4, b: 7, x: 1268.0, y: 1155.0, derriere: false },
+    Passerelle { image: 264, a: 7, b: 11, x: 1320.0, y: 1565.0, derriere: false },
+    Passerelle { image: 268, a: 1, b: 5, x: 1818.0, y: 805.0, derriere: false },
+    Passerelle { image: 256, a: 0, b: 4, x: 738.0, y: 737.0, derriere: false },
+    Passerelle { image: 257, a: 0, b: 1, x: 1005.0, y: 543.0, derriere: false },
+    Passerelle { image: 266, a: 4, b: 6, x: 780.0, y: 1117.0, derriere: false },
+    Passerelle { image: 259, a: 2, b: 1, x: 2006.0, y: 511.0, derriere: false },
+    Passerelle { image: 258, a: 2, b: 3, x: 2870.0, y: 507.0, derriere: false },
+    Passerelle { image: 260, a: 3, b: 8, x: 3059.0, y: 842.0, derriere: false },
+    Passerelle { image: 261, a: 8, b: 9, x: 3052.0, y: 1290.0, derriere: false },
+    Passerelle { image: 255, a: 9, b: 10, x: 3156.0, y: 1661.0, derriere: false }
 ]
 
 pub fn morceaux() -> Vec<Morceau> {

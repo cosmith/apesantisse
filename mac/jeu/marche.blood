@@ -429,10 +429,10 @@ fn Jeu.m_fiche(mut g: Jeu, o: i32, x: f64, y: f64, w: f64, h: f64, bord: [f64; 6
     g.ligne_page(0.0, 0.0, l, 7.0, 1, dans)
     if ok { g.ui.boutons.push(Bouton { id: b, w: bw, h: 56.0, ev: .Prend(o), grossit: 1.03 }) }
 }
-// Rappel de ce qu'on construit dans les mondes, sur les chantiers, à coups de hache.
+// Rappel de ce qu'on construit dans les mondes, devant les panneaux.
 fn Jeu.m_plans(mut g: Jeu) {
     g.m_piece(M_X, 865.0, M_W, 132.0, "bandeau_or")
-    g.m_texte(M_X + 39.0, 904.0, 0.0, "À construire dans les mondes, à coups de hache", Style { taille: 22.0, couleur: C_OR, page: true })
+    g.m_texte(M_X + 39.0, 904.0, 0.0, "À construire dans les mondes, devant les panneaux", Style { taille: 22.0, couleur: C_OR, page: true })
     let ics: [i32; 5] = [1000, 1006, 1002, 1043, 3]
     let noms = ["Passerelle", "Tremplin", "Bateau volant", "Feu de camp", "Planche"]
     let c: u32 = 0xe3dcff

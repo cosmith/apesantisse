@@ -1,6 +1,6 @@
 // La construction : avec le bois (et parfois des clous), les deux héros bâtissent des choses dans les niveaux (web/src/systems/sites/).
-// Un chantier montre le plan en transparence. Chaque coup de hache pose une pièce : à deux, ça va deux fois plus vite,
-// et si les deux frappent presque en même temps, une pièce de plus est posée (« Ensemble ! »).
+// Un chantier montre l'ouvrage en transparence, et un panneau avec son plan et ce qu'il faut. Un seul appui devant le panneau
+// lance toute la construction (batir.blood).
 namespace jeu
 
 @derive(Copy, Eq) enum Ouvrage { Passerelle, Bateau, Tremplin, Feu }
@@ -15,33 +15,37 @@ const VOILE_HAUT: f64 = 196.0
     y: f64
     x: f64 = 0.0                   // l'objet
     w: f64 = 0.0
-    bois: i32 = 0                  // ce qu'il faut, et ce qui est posé
+    bois: i32 = 0                  // ce qu'il faut
     clous: i32 = 0
-    a_bois: i32 = 0
-    a_clous: i32 = 0
     fini: bool = false
-    dernier: [f64; 2] = [-99999.0, -99999.0]
-    accord: f64 = -99999.0
+    bati: bool = false             // le nuage a fini ; un bateau attend encore son mât
     averti: f64 = -99999.0
     fantomes: [Id; 3] = [Id {}, Id {}, Id {}]
     img: [Id; 2] = [Id {}, Id {}]
-    voulu: f64 = 0.0               // largeur déroulée
-    deroule: f64 = 0.0
-    plaque: Id = Id {}
-    nb: [Id; 3] = [Id {}, Id {}, Id {}]
+    pan: Id = Id {}                // le panneau, son plan, ses nombres et ce qui est écrit au-dessus
+    plan: Id = Id {}
+    nb: [Id; 2] = [Id {}, Id {}]
+    vus: [i32; 2] = [-1, -1]
+    invite: Id = Id {}
+    invite_no: i32 = 0
+    en_cours: bool = false         // la construction : voir batir.blood
+    debut: f64 = 0.0
+    avance: f64 = 0.0
+    aide: [bool; 2] = [false, false]
+    nuage: Id = Id {}
+    outils: [Id; 2] = [Id {}, Id {}]
+    coup: f64 = 0.0
+    jet: f64 = 0.0
+    lancees: i32 = 0
+    posees: i32 = 0
     s0: u64 = 0                    // passerelle : ses morceaux de sol
     sn: u64 = 0
-    ouverts: u64 = 0
     repos: [f64; 2] = [0.0, 0.0]   // tremplin : quand chacun peut resauter
     soin: f64 = 0.0
     braise: f64 = 0.0
     lueur: Id = Id {}
     bat: u64 = 0                   // bateau : lequel
 }
-fn Chantier.faut(c: Chantier) -> i32 { c.bois + c.clous }
-fn Chantier.a(c: Chantier) -> i32 { c.a_bois + c.a_clous }
-fn Chantier.part(c: Chantier) -> f64 { c.a().to_f64() / c.faut().to_f64() }
-
 fn Jeu.fantome(mut g: Jeu, o: Obj) -> Id {
     let id = g.pose(Obj { teinte: PLAN_BLEU, alpha: 0.6, ..o })
     g.bouge(Tw { cible: id, alpha: 0.36, duree: 900.0, retour: true, encore: -1, courbe: .SinInOut })
@@ -51,187 +55,138 @@ fn Jeu.fantome_part(mut g: Jeu, id: Id) {
     g.arrete(id)
     g.bouge(Tw { cible: id, alpha: 0.0, duree: 300.0, efface: true })
 }
-// Le panneau du chantier, et la plaque qui dit ce qu'il faut et ce qui est déjà posé (« 2/6 »).
-fn Jeu.pose_panneau(mut g: Jeu, avant: Chantier, icone: str) -> u64 {
+// Le panneau : un chevalet avec le plan bleu de l'ouvrage, et une ardoise qui dit ce qu'il faut et ce qu'on a (« 2/6 »).
+const PANNEAU_E: f64 = 0.8
+const ENCRE_BOIS: u32 = 0x6b4226
+const ENCRE_PRET: u32 = 0x2c9150
+fn Jeu.pose_panneau(mut g: Jeu, avant: Chantier) -> u64 {
     let c = avant
-    g.pose(Obj { tex: g.img("panneau"), x: c.px, y: c.y + 8.0, oy: 1.0, prof: 6.0 })
-    g.pose(Obj { x: c.px, y: c.y - 102.0, sx: 0.54, sy: 0.54, prof: 6.0, ..g.icone(icone) })
-    let parts: Vec<(str, f64)> = [("bois", 0.36)]
-    if c.clous > 0 { parts.push(("clou", 0.36)) }
-    if c.k == .Bateau { parts.push(("voile", 0.34)) }
-    let w = 30.0 + parts.len().to_f64() * 124.0
-    c.plaque = g.pose(Obj { x: c.px, y: c.y - 284.0, prof: 13.0 })
-    g.pose(Obj { tex: g.pate("plaque_or", w, 62.0), parent: c.plaque })
-    for i in 0..parts.len() {
-        let x = -w / 2.0 + 44.0 + i.to_f64() * 124.0
-        let (nom, e) = parts[i]
-        g.pose(Obj { x, y: -1.0, sx: e, sy: e, parent: c.plaque, ..g.icone(nom) })
-        c.nb[i] = g.ecris(Obj { x: x + 24.0, ox: 0.0, parent: c.plaque }, " ", etiquette(26.0, C_BLANC))
+    let cadre: i32 = match c.k {
+        .Passerelle => 0
+        .Bateau => 1
+        .Tremplin => 2
+        .Feu => 3
     }
-    g.bouge(Tw { cible: c.plaque, y: c.y - 291.0, duree: 950.0, retour: true, encore: -1, courbe: .SinInOut })
+    c.pan = g.pose(Obj { x: c.px, y: c.y + 8.0, sx: PANNEAU_E, sy: PANNEAU_E, prof: 6.0 })
+    g.pose(Obj { tex: g.img("chantier_panneau"), sx: 0.5, sy: 0.5, oy: 0.985, parent: c.pan })
+    c.plan = g.pose(Obj { tex: g.img("chantier_plans"), cadre, y: -156.0, sx: 0.5, sy: 0.5, parent: c.pan })
+    let noms: Vec<str> = ["bois"]
+    if c.clous > 0 { noms.push("clou") }
+    if c.k == .Bateau { noms.push("voile") }
+    for i in 0..noms.len() {
+        let x = (i.to_f64() - (noms.len().to_f64() - 1.0) / 2.0) * 84.0
+        g.pose(Obj { x: x - 21.0, y: -41.0, sx: 0.3, sy: 0.3, parent: c.pan, ..g.icone(noms[i]) })
+        c.nb[i] = g.ecris(Obj { x: x - 1.0, y: -42.0, ox: 0.0, parent: c.pan }, " ", Style { gras: 1, taille: 25.0, couleur: ENCRE_BOIS })
+    }
     g.n.ch.push(c)
     let q = g.n.ch.len() - 1
     g.n.cibles.push(Cible { t: .Chantier, q })
     g.compte(q)
     q
 }
-fn Jeu.compte_un(mut g: Jeu, id: Id, a: i32, faut: i32) {
+fn Jeu.compte_un(mut g: Jeu, q: u64, k: u64, on_a: i32, faut: i32) {
+    let a = mini(on_a, faut)
+    if g.n.ch[q].vus[k] == a { return }
+    g.n.ch[q].vus[k] = a
+    let id = g.n.ch[q].nb[k]
     g.dit(id, "$a/$faut")
-    g.colore(id, if a >= faut { C_VERT } else { C_BLANC })
+    g.colore(id, if a >= faut { ENCRE_PRET } else { ENCRE_BOIS })
 }
 fn Jeu.compte(mut g: Jeu, q: u64) {
     let c = g.n.ch[q]
-    g.compte_un(c.nb[0], c.a_bois, c.bois)
-    if c.clous > 0 { g.compte_un(c.nb[1], c.a_clous, c.clous) }
-    if c.k == .Bateau { g.compte_un(c.nb[1], if g.n.bat.mat_mis { 1 } else { 0 }, 1) }
+    let paye = c.en_cours || c.bati
+    g.compte_un(q, 0, if paye { c.bois } else { g.p.bois }, c.bois)
+    if c.clous > 0 { g.compte_un(q, 1, if paye { c.clous } else { g.p.clous }, c.clous) }
+    if c.k == .Bateau { g.compte_un(q, 1, if g.n.bats[c.bat].mat_mis || q == g.n.bat_ch && g.n.bat.mat_mis { 1 } else { 0 }, 1) }
 }
-fn Jeu.secoue_plaque(mut g: Jeu, q: u64) {
+fn Jeu.secoue_panneau(mut g: Jeu, q: u64) {
     let c = g.n.ch[q]
-    let o = g.ix(c.plaque)
+    let o = g.ix(c.pan)
     g.o[o].x = c.px
-    g.bouge(Tw { cible: c.plaque, x: c.px + 9.0, duree: 50.0, retour: true, encore: 3 })
+    g.bouge(Tw { cible: c.pan, x: c.px + 9.0, duree: 50.0, retour: true, encore: 3 })
+}
+fn combien(n: i32, quoi: str) -> str { if quoi == "bois" { "$n bois" } else { "$n ${if n > 1 { "clous" } else { "clou" }}" } }
+// Ce qui manque encore, en toutes lettres (« 3 bois et 1 clou »).
+fn Jeu.manque(g: Jeu, q: u64) -> str {
+    let c = g.n.ch[q]
+    let b = c.bois - g.p.bois
+    let n = c.clous - g.p.clous
+    if b > 0 && n > 0 { "${combien(b, "bois")} et ${combien(n, "clou")}" } else if b > 0 { combien(b, "bois") } else { combien(n, "clou") }
+}
+// Au-dessus du panneau quand un héros s'approche : sa touche et « Construire ! », ou ce qui manque.
+fn Jeu.invite(mut g: Jeu, q: u64) {
+    let c = g.n.ch[q]
+    let la: [bool; 2] = [false, false]
+    for i in 0..2u64 { la[i] = !c.fini && !c.bati && !c.aide[i] && g.pres_du_panneau(q, i, 150.0) }
+    let sorte: i32 = if !la[0] && !la[1] { 0 } else if c.en_cours { 3 } else if g.a_de_quoi(q) { 1 } else { 2 }
+    let no = if sorte == 0 { 0 } else if sorte == 2 { 2 + 10 * maxi(0, c.bois - g.p.bois) + 1000 * maxi(0, c.clous - g.p.clous) } else { sorte + (if la[0] { 100000 } else { 0 }) + (if la[1] { 200000 } else { 0 }) }
+    // prêt : le plan respire, pour qu'on le voie
+    if !c.en_cours && !c.bati {
+        let e = 0.5 * (if sorte == 1 { 1.0 + (g.t / 190.0).sin() * 0.035 } else { 1.0 })
+        g.echelle(c.plan, e)
+    }
+    if no == c.invite_no { return }
+    g.n.ch[q].invite_no = no
+    g.efface(c.invite)
+    if sorte == 0 { return }
+    let mots = if sorte == 1 { "Construire !" } else if sorte == 3 { "Aider !" } else { "Il manque ${g.manque(q)}" }
+    let st = etiquette(32.0, if sorte == 2 { C_MANQUE } else { C_BLANC })
+    let b = g.pose(Obj { x: c.px, y: c.y - 278.0, prof: 26.0 })
+    let l = largeur(mots, 1, 32.0)
+    let total = l
+    let noms = ["Tab", "Entrée"]
+    let ws = [84.0f64, 134.0]
+    for i in 0..2u64 { if sorte != 2 && la[i] { total += ws[i] + 14.0 } }
+    let x = -total / 2.0
+    for i in 0..2u64 {
+        if sorte == 2 || !la[i] { continue }
+        let t = g.pose(Obj { x: x + ws[i] / 2.0, parent: b })
+        g.pose(Obj { tex: g.pate("touche", ws[i], 62.0), parent: t })
+        g.ecris(Obj { y: -4.0, parent: t }, noms[i], encre(28.0))
+        g.bouge(Tw { cible: t, y: 5.0, duree: 320.0, retour: true, encore: -1, courbe: .SinInOut })
+        x += ws[i] + 14.0
+    }
+    g.ecris(Obj { x, ox: 0.0, parent: b }, mots, st)
+    g.bouge(Tw { cible: b, ech0: 0.6, ech: 1.0, duree: 190.0, courbe: .DosOut })
+    g.n.ch[q].invite = b
 }
 
-// Les images de l'objet se déroulent de gauche à droite, à mesure que les pièces sont posées.
-fn Jeu.coupe_a(mut g: Jeu, q: u64, w: f64) {
+// Un grand ouvrage se découvre de gauche à droite ; un petit apparaît d'un coup.
+fn Jeu.montre_part(mut g: Jeu, q: u64, part: f64) {
     for id in g.n.ch[q].img {
         let o = g.ix(id)
         g.o[o].coupe = true
         g.o[o].cx = 0.0
         g.o[o].cy = 0.0
-        g.o[o].cw = w
+        g.o[o].cw = part * g.o[o].w
         g.o[o].ch = g.o[o].h
     }
 }
-fn Jeu.deroule(mut g: Jeu, q: u64) {
-    let de = g.n.ch[q].voulu
-    let a = g.n.ch[q].part() * g.ob(g.n.ch[q].img[0]).w
-    g.n.ch[q].voulu = a
-    g.bouge(Tw { val0: de, val: a, duree: 170.0, courbe: .QuadOut, pendant: .Deroule(q) })
-}
-fn Jeu.deroule_a(mut g: Jeu, q: u64, w: f64) {
-    if w < g.n.ch[q].deroule { return }
-    g.n.ch[q].deroule = w
-    g.coupe_a(q, w)
-}
 fn Jeu.tout_montrer(mut g: Jeu, q: u64) {
-    g.n.ch[q].deroule = 1e9
     for id in g.n.ch[q].img {
         let o = g.ix(id)
         g.o[o].coupe = false
     }
 }
 
-fn Jeu.zone_chantier(g: Jeu, q: u64) -> Rect {
-    let c = g.n.ch[q]
-    let x0 = c.px - 80.0
-    match c.k {
-        .Passerelle => Rect { x: x0, y: c.y - 190.0, w: c.x + min2(c.faut().to_f64(), c.a().to_f64() + 1.0) * c.w / c.faut().to_f64() + 50.0 - x0, h: 240.0 }
-        .Bateau => Rect { x: x0, y: c.y - 190.0, w: c.x + c.w * 0.75 - x0, h: 320.0 }
-        _ => Rect { x: x0, y: c.y - 190.0, w: c.x + 80.0 - x0, h: 200.0 }
-    }
-}
-fn endroit(c: Chantier, i: i32) -> (f64, f64) {
-    let n = i.to_f64()
-    match c.k {
-        .Passerelle => (c.x + (n + 0.5) * c.w / c.faut().to_f64(), c.y)
-        .Bateau => (c.x + (n + 0.5) * c.w / c.faut().to_f64(), c.y + 46.0)
-        .Tremplin => (c.x + (if i % 2 == 1 { 26.0 } else { -26.0 }), c.y - 26.0 - n * 9.0)
-        .Feu => (c.x + (n - 1.0) * 26.0, c.y - 24.0)
-    }
-}
-
-fn Jeu.frappe_chantier(mut g: Jeu, q: u64, i: u64) {
-    let c = g.n.ch[q]
-    if c.fini { return }
-    if c.k == .Bateau { g.prend_bateau(q) }
-    if c.a() >= c.faut() {
-        g.attend_mat(q)
-        return
-    }
-    let ensemble = g.t - c.dernier[1 - i] < 450.0 && g.t - c.accord > 450.0
-    g.n.ch[q].dernier[i] = g.t
-    let n: i32 = (if g.p.outil("marteau") { 2 } else { 1 }) + (if ensemble { 1 } else { 0 })
-    let mis: i32 = 0
-    while mis < n && g.pose_une(q, i) { mis += 1 }
-    if mis == 0 { return g.il_manque(q) }
-    if ensemble {
-        g.n.ch[q].accord = g.t
-        g.mot(g.n.j[i].x, g.n.j[i].y - 256.0, "Ensemble !", C_OR, 38.0)
-        g.son(.Ensemble)
-    }
-    g.compte(q)
-    let d = g.n.ch[q]
-    if d.a() < d.faut() { return }
-    if d.k != .Bateau || g.n.bat.mat_mis { g.finit_chantier(q) } else { g.attend_mat(q) }
-}
-fn Jeu.pose_une(mut g: Jeu, q: u64, i: u64) -> bool {
-    let c = g.n.ch[q]
-    let clou = c.a_bois >= c.bois
-    if clou {
-        if c.a_clous >= c.clous || g.p.clous < 1 { return false }
-        g.p.clous -= 1
-        g.n.ch[q].a_clous += 1
-    } else {
-        if g.p.bois < 1 { return false }
-        g.p.bois -= 1
-        g.n.ch[q].a_bois += 1
-    }
-    let (x, y) = endroit(c, c.a())
-    // la bûche (ou le clou) part des mains du héros jusqu'à sa place
-    let v = g.pose(Obj { x: g.n.j[i].x, y: g.n.j[i].y - 40.0, sx: 0.4, sy: 0.4, prof: 41.0, ..g.icone(if clou { "clou" } else { "bois" }) })
-    g.bouge(Tw { cible: v, x, y: y - 10.0, ech: 0.2, duree: 130.0, courbe: .QuadIn, efface: true })
-    let m = g.pose(Obj { x: x + 30.0, y: y - 40.0, ox: 0.25, oy: 0.8, sx: 0.5, sy: 0.5, rot: rad(-65.0), prof: 42.0, ..g.icone("marteau") })
-    g.bouge(Tw { cible: m, angle: 12.0, duree: 90.0, courbe: .QuadIn, fin: .MarteauPart(m) })
-    g.copeaux(x, y - 6.0, 4)
-    g.son_marteau(g.n.ch[q].part())
-    g.piece_mise(q)
-    true
-}
-fn Jeu.piece_mise(mut g: Jeu, q: u64) {
-    let c = g.n.ch[q]
-    match c.k {
-        .Passerelle => {
-            let u = (c.part() * c.sn.to_f64() + 0.000001).floor().to_u64()
-            for r in c.ouverts..max_u(u, c.ouverts) { g.n.sols[c.s0 + r].actif = true }
-            g.n.ch[q].ouverts = u
-            g.deroule(q)
-        }
-        .Bateau => {
-            g.deroule(q)
-            // la coque terminée porte déjà les héros : on peut monter dessus pour dresser le mât
-            if c.a_bois >= c.bois { g.n.mobiles[g.n.bat.m].actif = true }
-        }
-        _ => {
-            let o = g.ix(c.img[0])
-            let k = c.part()
-            g.o[o].coupe = true
-            g.o[o].cx = 0.0
-            g.o[o].cy = g.o[o].h * (1.0 - k)
-            g.o[o].cw = g.o[o].w
-            g.o[o].ch = g.o[o].h * k
-        }
-    }
-}
-fn max_u(a: u64, b: u64) -> u64 { if a > b { a } else { b } }
 fn Jeu.il_manque(mut g: Jeu, q: u64) {
     let c = g.n.ch[q]
-    let bois = c.a_bois < c.bois
-    g.secoue_plaque(q)
+    let bois = g.p.bois < c.bois
+    g.secoue_panneau(q)
     g.son(.Non)
-    g.mot(c.px, c.y - 342.0, if bois { "Il manque du bois !" } else { "Il manque des clous !" }, C_MANQUE, 30.0)
     if g.t - c.averti < 9000.0 { return }
     g.n.ch[q].averti = g.t
-    let n = if bois { c.bois - c.a_bois } else { c.clous - c.a_clous }
-    g.plume(if bois { "Il faut encore $n bois. Coupez des arbres avec la hache : ils repoussent !" }
-        else { "Il faut encore $n ${if n > 1 { "clous" } else { "clou" }}. Cassez des caisses avec la hache : il y en a dedans." }, 0.0)
+    g.plume(if bois { "Il faut encore ${combien(c.bois - g.p.bois, "bois")}. Coupez des arbres avec la hache : ils repoussent !" }
+        else { "Il faut encore ${combien(c.clous - g.p.clous, "clou")}. Cassez des caisses avec la hache : il y en a dedans." }, 0.0)
 }
 fn Jeu.finit_chantier(mut g: Jeu, q: u64) {
     let c = g.n.ch[q]
     if c.fini { return }
     g.n.ch[q].fini = true
     for id in c.fantomes { if g.vit(id) { g.fantome_part(id) } }
-    g.bouge(Tw { cible: c.plaque, alpha: 0.0, ech: 1.25, delai: 500.0, duree: 500.0, efface: true })
+    // le panneau a fini son travail : il saute et disparaît
+    g.bouge(Tw { cible: c.pan, y: c.y - 40.0, delai: 350.0, duree: 160.0, courbe: .QuadOut })
+    g.bouge(Tw { cible: c.pan, ech: 0.0, angle: 14.0, delai: 510.0, duree: 220.0, courbe: .QuadIn, efface: true })
     g.son(.Fini)
     let x = if c.k == .Passerelle || c.k == .Bateau { c.x + c.w / 2.0 } else { c.x }
     let y = c.y - (match c.k {
@@ -258,7 +213,7 @@ fn Jeu.finit_chantier(mut g: Jeu, q: u64) {
         .Feu => {
             g.son(.Feu)
             g.bouge(Tw { cible: c.lueur, alpha0: 0.3, alpha: 0.55, ech0: 1.05, ech: 1.25, duree: 520.0, retour: true, encore: -1, courbe: .SinInOut })
-            g.bouge(Tw { cible: c.img[0], sx: 1.14, sy: 1.06, duree: 260.0, retour: true, encore: -1, courbe: .SinInOut })
+            g.bouge(Tw { cible: c.img[0], sx: 1.14, sy: 1.06, delai: 440.0, duree: 260.0, retour: true, encore: -1, courbe: .SinInOut })
             g.plume("Un bon feu de camp ! Restez à côté : il vous rend des PV.", 3800.0)
         }
     }
@@ -275,23 +230,25 @@ fn Jeu.pose_passerelle(mut g: Jeu, p: PlanPont) {
     let base = Obj { x: p.x - 20.0, y: p.y, ox: 0.0, sx: e, sy: e, ..o }
     let f = g.fantome(Obj { prof: P_PONT - 0.1, ..base })
     let img = g.pose(Obj { prof: P_PONT, ..base })
-    let q = g.pose_panneau(Chantier { k: .Passerelle, px: p.panneau, y: p.y, x: p.x, w: p.w, bois: BOIS_PASSERELLE, s0, sn: n, fantomes: [f, Id {}, Id {}], img: [img, Id {}] }, "pont")
-    g.coupe_a(q, 0.0)
+    let q = g.pose_panneau(Chantier { k: .Passerelle, px: p.panneau, y: p.y, x: p.x, w: p.w, bois: BOIS_PASSERELLE, s0, sn: n, fantomes: [f, Id {}, Id {}], img: [img, Id {}] })
+    g.montre_part(q, 0.0)
 }
-// Petit chantier : l'objet est une grande icône, qui apparaît de bas en haut.
+// Petit chantier : l'objet est une grande icône, qui sort du nuage.
 fn Jeu.pose_petit(mut g: Jeu, k: Ouvrage, p: PlanPont) {
     let nom = if k == .Tremplin { "tremplin" } else { "feu" }
     let e = if k == .Tremplin { 1.3 } else { 1.1 }
     let base = Obj { x: p.x, y: p.y + 14.0, oy: 0.92, sx: e, sy: e, ..g.icone(nom) }
     let lueur = if k == .Feu { g.lueur(p.x, p.y - 50.0, 0xffa040, 1.1, 0.0, P_LUEUR) } else { Id {} }
     let f = g.fantome(Obj { prof: 6.4, ..base })
-    let img = g.pose(Obj { prof: 6.5, ..base })
+    let img = g.pose(Obj { prof: 6.5, visible: false, ..base })
     let c = Chantier { k, px: p.panneau, y: p.y, x: p.x, bois: if k == .Feu { BOIS_FEU } else { BOIS_TREMPLIN }, clous: if k == .Feu { 0 } else { CLOUS_TREMPLIN }, fantomes: [f, Id {}, Id {}], img: [img, Id {}], lueur }
-    let q = g.pose_panneau(c, nom)
-    g.piece_mise(q)
+    let _ = g.pose_panneau(c)
 }
 
 fn Jeu.chantier_vit(mut g: Jeu, q: u64) {
+    if g.n.ch[q].en_cours { g.batit(q) }
+    if !g.n.ch[q].fini { g.compte(q) }
+    g.invite(q)
     let c = g.n.ch[q]
     if c.k == .Bateau { return g.bateau_vit(q) }
     if !c.fini { return }
@@ -416,9 +373,9 @@ fn Jeu.pose_bateau(mut g: Jeu, p: PlanBateau) {
     if g.n.bats.len() > 0 { g.range_bateau() }
     g.n.bats.push(b)
     g.n.bat = b
-    let q = g.pose_panneau(Chantier { k: .Bateau, bat: g.n.bats.len() - 1, px: p.panneau, y: p.y, x: p.x0, w: p.w, bois: BOIS_BATEAU, fantomes: [f1, f2, f3], img: [img, b.avant] }, "bateau")
+    let q = g.pose_panneau(Chantier { k: .Bateau, bat: g.n.bats.len() - 1, px: p.panneau, y: p.y, x: p.x0, w: p.w, bois: BOIS_BATEAU, fantomes: [f1, f2, f3], img: [img, b.avant] })
     g.n.bat_ch = q
-    g.coupe_a(q, 0.0)
+    g.montre_part(q, 0.0)
 }
 // Il peut y avoir deux bateaux dans un monde : g.n.bat est celui dont on s'occupe, les autres attendent dans g.n.bats.
 fn Jeu.range_bateau(mut g: Jeu) { g.n.bats[g.n.ch[g.n.bat_ch].bat] = g.n.bat }
@@ -431,13 +388,12 @@ fn Jeu.prend_bateau(mut g: Jeu, q: u64) {
 fn Jeu.attend_mat(mut g: Jeu, q: u64) {
     if g.t - g.n.ch[q].averti < 7000.0 { return }
     g.n.ch[q].averti = g.t
-    g.secoue_plaque(q)
+    g.secoue_panneau(q)
     g.plume("La coque est prête ! Il manque le mât : c'est le grand tronc. Mettez-vous tous les deux à côté de lui pour le porter jusqu'ici.", 0.0)
 }
 // Le tronc est arrivé : il se dresse à sa place.
 fn Jeu.dresse_mat(mut g: Jeu) {
     g.n.bat.mat_mis = true
-    g.compte(g.n.bat_ch)
     let b = g.n.bat
     g.bouge(Tw { cible: b.tronc, x: g.ob(b.mat).x, y: b.y - 160.0, angle: -90.0, duree: 420.0, courbe: .DosOut, efface: true, fin: .MatDresse(g.n.bat_ch) })
 }
@@ -450,7 +406,7 @@ fn Jeu.mat_dresse(mut g: Jeu, q: u64) {
     g.fantome_part(f)
     g.effet(.Pouf, g.ob(b.mat).x, b.y - 20.0, 0.7)
     g.son(.Pose)
-    if g.n.ch[q].a() >= g.n.ch[q].faut() { g.finit_chantier(q) } else { g.plume("Le mât est en place ! Finissez la coque : frappez le chantier avec la hache.", 0.0) }
+    if g.n.ch[q].bati { g.finit_chantier(q) } else if !g.n.ch[q].en_cours { g.plume("Le mât est en place ! Il reste la coque à construire, devant le panneau.", 0.0) }
 }
 fn Jeu.bateau_pret(mut g: Jeu) {
     let b = g.n.bat

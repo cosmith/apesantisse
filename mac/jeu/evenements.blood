@@ -12,8 +12,7 @@ namespace jeu
     Souche(u64)
     Repousse(u64)
     Caisse(u64)
-    MarteauPart(Id)
-    Deroule(u64)
+    Tranche { q: u64, r: i32 }
     Rebond(Id)
     MatDresse(u64)
     ParoleSuivante
@@ -71,8 +70,7 @@ fn Jeu.fait(mut g: Jeu, ev: Ev) {
         .Souche(k) => g.souche(k)
         .Repousse(k) => g.repousse(k)
         .Caisse(k) => g.caisse_revient(k)
-        .MarteauPart(id) => g.bouge(Tw { cible: id, alpha: 0.0, angle: -25.0, duree: 170.0, efface: true })
-        .Deroule(q) => g.deroule_a(q, g.val)
+        .Tranche { q, r } => g.pose_tranche(q, r)
         .Rebond(id) => g.bouge(Tw { cible: id, sy0: 1.55, sy: 1.3, duree: 260.0, courbe: .RebondOut })
         .MatDresse(q) => g.mat_dresse(q)
         .ParoleSuivante => g.parole_suivante()

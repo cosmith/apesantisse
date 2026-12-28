@@ -6,10 +6,10 @@ const CORPS_H: f64 = 110.4
 const HANCHE: f64 = 64.8        // hauteur de son point (x, y) au-dessus de ses pieds
 
 // Ses animations : [planche B, première case, nombre, images par seconde, en boucle] (web/src/heroAnims.js).
-@derive(Copy, Eq) enum Geste { Course, Saut, Hache, Vol, Attente, Aie, Boit, Arc, Baguette, Levier, Assomme, Porte, PorteCourse }
-const GESTES: [[i32; 5]; 13] = [
+@derive(Copy, Eq) enum Geste { Course, Saut, Hache, Vol, Attente, Aie, Boit, Arc, Baguette, Levier, Assomme, Porte, PorteCourse, Marteau }
+const GESTES: [[i32; 5]; 14] = [
     [0, 0, 12, 30, 1], [0, 12, 20, 0, 0], [0, 32, 10, 30, 0], [0, 42, 12, 15, 1], [0, 54, 12, 5, 1], [1, 0, 8, 20, 0], [1, 8, 11, 20, 0]
-    [1, 19, 12, 30, 0], [1, 31, 12, 30, 0], [1, 43, 12, 27, 0], [1, 55, 12, 10, 1], [1, 67, 8, 5, 1], [1, 75, 12, 23, 1]
+    [1, 19, 12, 30, 0], [1, 31, 12, 30, 0], [1, 43, 12, 27, 0], [1, 55, 12, 10, 1], [1, 67, 8, 5, 1], [1, 75, 12, 23, 1], [1, 87, 12, 24, 1]
 ]
 fn rang_geste(q: Geste) -> u64 {
     match q {
@@ -26,6 +26,7 @@ fn rang_geste(q: Geste) -> u64 {
         .Assomme => 10
         .Porte => 11
         .PorteCourse => 12
+        .Marteau => 13
     }
 }
 
@@ -73,6 +74,7 @@ fn rang_geste(q: Geste) -> u64 {
     porte_tronc: f64 = 0.0
     tronc_h: f64 = 0.0           // l'épaisseur du tronc qu'il porte
     avant_x: f64 = 0.0
+    batit: i32 = -1              // le chantier auquel il travaille
     seul_cle: i32 = -1           // le dernier geste joué une seule fois, et quand il a commencé
     seul_a: f64 = 0.0
     plaque: Id = Id {}
@@ -196,9 +198,11 @@ fn Jeu.joueur_vit(mut g: Jeu, i: u64) {
             }
         } else if t - g.n.j[i].veut_hache < HACHE_AVANCE && t - g.n.j[i].dernier_coup > HACHE_REPOS {
             g.n.j[i].veut_hache = -9999.0
-            g.n.j[i].dernier_coup = t
-            g.son(.Hache)
-            g.frappe(i)
+            if !g.agit_au_panneau(i) {
+                g.n.j[i].dernier_coup = t
+                g.son(.Hache)
+                g.frappe(i)
+            }
         }
         let arme = g.n.j[i].arme
         if tir && arme >= 0 && t - g.n.j[i].dernier_tir > 450.0 {
@@ -323,6 +327,10 @@ fn Jeu.anime(mut g: Jeu, i: u64, marche: bool) {
     if !sol { return g.case_saut(i, min2(15.0, (p.c.vy + VITESSE_SAUT) / 110.5 + 0.5)) }
     if g.n.j[i].atterri < 0.0 { g.n.j[i].atterri = t }
     if marche { return g.joue_boucle(i, .Course) }
+    if p.batit >= 0 {
+        if g.n.ch[p.batit.to_u64()].en_cours { return g.joue_boucle(i, .Marteau) }
+        g.n.j[i].batit = -1
+    }
     let d = t - g.n.j[i].atterri
     if d < 295.0 { return g.case_saut(i, 16.0 + d / 73.7) }
     g.joue_boucle(i, .Attente)

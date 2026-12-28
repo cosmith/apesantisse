@@ -28,7 +28,8 @@ function taille(file) {
 const COMMUN = 0, INTRO = 20, ACCUEIL = 21, UN = 1;   // UN + rang de l'univers
 const CASES = {
   hero_garcon: [280], heroB_garcon: [280], hero_fille: [280], heroB_fille: [280], carte_hero_garcon: [432, 384], carte_hero_fille: [432, 384],
-  effets: [256], portraits: [256], icones: [128], icones2: [128], plume_ui: [192], marchand: [200], accueil_garcon: [256], accueil_fille: [256], helice: [104],
+  effets: [256], portraits: [256], icones: [128], icones2: [128], plume_ui: [192], marchand: [200], accueil_garcon: [256], accueil_fille: [256],
+  chantier_plans: [400, 304], chantier_nuage: [360, 280], chantier_outils: [160], helice: [104],
 };
 const NOMS = {
   'heros/heros_garcon_A': 'hero_garcon', 'heros/heros_garcon_B': 'heroB_garcon', 'heros/heros_fille_A': 'hero_fille', 'heros/heros_fille_B': 'heroB_fille',

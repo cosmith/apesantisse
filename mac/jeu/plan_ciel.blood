@@ -118,7 +118,7 @@ fn plan_du_ciel() -> Plan {
         Parole { x: 1230.0, s: "Une caisse ! Cassez-la avec la hache : il y a des clous dedans. Avec du bois et des clous, on construit plein de choses." }
         Parole { x: 1560.0, s: "Les monstres-nuages piquent ! Chaque monstre vaincu lâche de l'or. Plus il est costaud, plus il donne d'or." }
         Parole { x: 2600.0, s: "Une astuce : S + Tab (ou bas + Entrée) pose une planche là où vous êtes. Elle coûte 2 bois, et elle flotte !" }
-        Parole { x: 3350.0, s: "Oh non, il manque un bout de chemin ! Frappez le chantier avec la hache : chaque coup pose une planche. À deux, ça va plus vite !" }
+        Parole { x: 3350.0, s: "Oh non, il manque un bout de chemin ! Mettez-vous devant le panneau et appuyez sur Tab (ou Entrée) pour construire. À deux, ça va plus vite !" }
         Parole { x: 4420.0, s: "Regardez ce plan : un tremplin ! Avec 3 bois et 2 clous, il vous enverra jusqu'au trésor, tout là-haut." }
         Parole { x: 5200.0, s: "Ce nuage est trop haut pour sauter seul… Faites la courte échelle : l'un monte sur la tête de l'autre, puis saute ! Là-haut, un levier fera apparaître des marches." }
         Parole { x: 5950.0, s: "Une potion de vol ! Touchez-la : vous volerez tous les deux un petit moment. W et S (ou haut et bas) pour monter et descendre." }
