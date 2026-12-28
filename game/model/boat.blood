@@ -2,44 +2,47 @@
 // It leaves when both heroes are aboard, and comes back for them if they stayed on the other dock.
 namespace model
 
-@derive(Copy, Eq) enum BoatState { Building, Docked, Sailing }
-
 @derive(Copy) pub struct Boat {
-    mover: u64 = 0                 // its hull in Level.movers; its left and right railings come next
-    w: f64 = 0.0
-    y: f64 = 0.0                   // height of the deck
-    sign_x: f64 = 0.0
-    docks: [f64; 2] = [0.0, 0.0]   // middle of the hull at each dock
-    bow: events.Handle = events.Handle {}
-    mast: events.Handle = events.Handle {}
-    sail: events.Handle = events.Handle {}
-    propeller: events.Handle = events.Handle {}
+    mover: u64                                  // its hull in Level.movers; its left and right railings come next
+    w: f64
+    y: f64                                      // height of the deck
+    sign_x: f64
+    docks: [f64; 2]                             // middle of the hull at each dock
+    log: MastLog
+    trip: Trip = .Docked { dock: 0, can_leave: true, full_since: .None }
+    empty_since: Option<f64> = .None            // since when it could go and fetch the heroes
+    advised_at: Option<f64> = .None             // last time it called the missing hero
     propeller_frame: f64 = 0.0
-    lamp: events.Handle = events.Handle {}
-    glow: events.Handle = events.Handle {}
-    has_mast: bool = false
-
-    // the trip
-    state: BoatState = .Building
-    dock: u64 = 0
-    destination: u64 = 0
-    can_leave: bool = true         // false after a trip, until a hero steps off
-    aboard_since: f64 = 0.0        // since when both heroes are aboard (0: they are not)
-    empty_since: f64 = 0.0         // since when it waits for nobody (0: it does not)
-    left_at: f64 = 0.0
-    advice_at: f64 = -99999.0      // last time it called the missing hero
-
-    // the log that becomes the mast
-    log: events.Handle = events.Handle {}
-    log_plate: events.Handle = events.Handle {}
-    log_beads: [events.Handle; 2] = [events.Handle {}, events.Handle {}]
-    log_home_x: f64 = 0.0
-    log_home_y: f64 = 0.0
-    log_phase: f64 = 0.0           // so that two logs do not float in step
-    log_carried: bool = false
-    log_taken_at: f64 = 0.0
-    log_delivered: bool = false
-    log_abandoned: bool = false    // dropped on the way: Plume brings it back home after a while
-    log_dropped_at: f64 = 0.0
-    log_blocked_until: f64 = 0.0   // just dropped: it cannot be taken again at once
 }
+
+@derive(Copy) pub enum Trip {
+    // can_leave: false after a trip, until a hero steps off. full_since: since when both heroes are aboard.
+    Docked { dock: u64, can_leave: bool, full_since: Option<f64> }
+    Sailing { destination: u64, since: f64 }
+}
+pub fn Boat.is_sailing(boat: Boat) -> bool { boat.trip is .Sailing { .. } }
+pub fn Boat.is_docked_at(boat: Boat, place: u64) -> bool { boat.trip is .Docked { dock, .. } && dock == place }
+
+// The log that becomes the mast.
+@derive(Copy) pub struct MastLog {
+    x: f64
+    y: f64
+    tilt: f64 = 0.0                             // in radians
+    home_x: f64
+    home_y: f64
+    phase: f64                                  // so that two logs do not float in step
+    state: LogState = .Floating
+    called_at: Option<f64> = .None              // it last shook to call the heroes
+}
+@derive(Copy) pub enum LogState {
+    Floating
+    Carried { since: f64 }
+    Dropped { since: f64 }                      // on the way: Plume brings it back home after a while
+    GoingHome { since: f64, from: LogPlace }
+    StandingUp { since: f64 }                   // delivered: it goes from (x, y) to its place on the boat
+    Mast { since: f64 }
+}
+@derive(Copy) pub struct LogPlace { x: f64, y: f64, tilt: f64 }
+
+// The mast stands, or is about to.
+pub fn MastLog.is_delivered(log: MastLog) -> bool { log.state is .StandingUp { .. } | .Mast { .. } }

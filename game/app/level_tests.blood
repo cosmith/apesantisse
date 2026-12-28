@@ -44,7 +44,7 @@ test "one press builds a bridge, and takes its wood once" {
     let game = test_level(levels.SEA)
     let site: u64 = 0
     let plan = game.level.sites[site]
-    assert plan.kind == .Bridge
+    assert plan.structure is .Bridge { .. }
     game.level.teleport(game.stage, 0, plan.sign_x, plan.y - 80.0)
     game.level.teleport(game.stage, 1, plan.sign_x - 100.0, plan.y - 80.0)
     game.run_frames(40)
@@ -52,16 +52,36 @@ test "one press builds a bridge, and takes its wood once" {
     game.profile.wood = 0
     game.tap(engine.KEY_TAB)
     game.run_frames(10)
-    assert !game.level.sites[site].building
+    assert !game.level.sites[site].is_building()
 
     game.profile.wood = 50
     game.tap(engine.KEY_TAB)
     game.run_frames(2)
-    assert game.level.sites[site].building
+    assert game.level.sites[site].is_building()
     assert game.profile.wood == 50 - content.BRIDGE_WOOD
     game.run_frames(240)
-    assert game.level.sites[site].finished
-    for k in 0..plan.ground_count { assert game.level.grounds[plan.first_ground + k].active }
+    assert game.level.sites[site].is_finished()
+    let .Bridge { first_ground, ground_count, .. } = plan.structure else { return }
+    for k in 0..ground_count { assert game.level.grounds[first_ground + k].active }
+}
+
+test "a mast log dropped on the way floats, then goes back home" {
+    let game = test_level(levels.SEA)
+    let home_x = game.level.boats[0].log.home_x
+    let home_y = game.level.boats[0].log.home_y
+    for i in 0..2u64 { game.level.teleport(game.stage, i, home_x - 40.0 + 80.0 * i.to_f64(), home_y - 80.0) }
+    game.run_frames(60)
+    assert game.level.boats[0].log.state is .Carried { .. }
+    game.hold(engine.KEY_D, 30)
+    game.level.teleport(game.stage, 1, home_x + 600.0, home_y - 80.0)
+    game.run_frames(5)
+    assert game.level.boats[0].log.state is .Dropped { .. }
+    game.level.teleport(game.stage, 0, home_x + 600.0, home_y - 80.0)
+    game.run_frames(425)
+    assert game.level.boats[0].log.state is .GoingHome { .. }
+    game.run_frames(60)
+    assert game.level.boats[0].log.state is .Floating
+    assert game.level.boats[0].log.x == home_x
 }
 
 test "the pause stops time, and the same key ends it" {

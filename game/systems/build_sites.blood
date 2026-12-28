@@ -1,61 +1,61 @@
-// The life of a build site: its ghost and its sign wait, a construction reveals the structure, and the finished structure works.
-// Each structure has its own file, and so do the sign and the construction.
+// The life of a build site: its blueprint and its sign wait, a construction reveals the structure, and the finished structure
+// works. Each structure has its own file, and so do the sign and the construction.
 namespace systems
 
 fn model.Level.update_build_sites(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile) {
-    for site_index in 0..level.sites.len() { level.update_build_site(mut stage, mut profile, site_index) }
-}
-priv fn model.Level.update_build_site(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, site_index: u64) {
-    if level.sites[site_index].building { level.update_construction(mut stage, mut profile, site_index) }
-    if !level.sites[site_index].finished { level.update_sign_counts(mut stage, profile, site_index) }
-    level.update_sign_prompt(mut stage, profile, site_index)
-    let finished = level.sites[site_index].finished
-    match level.sites[site_index].kind {
-        .Bridge => {}
-        .Boat => level.update_boat(mut stage, site_index)
-        .Springboard => if finished { level.update_springboard(mut stage, site_index) }
-        .Campfire => if finished { level.update_campfire(mut stage, site_index) }
-    }
-}
-
-// A large structure is uncovered from left to right. `part` goes from 0 to 1.
-fn model.Level.reveal_part(level: model.Level, mut stage: engine.Stage, site_index: u64, part: f64) {
-    for id in level.sites[site_index].sprites {
-        let slot = stage.slot(id)
-        stage.sprites[slot].cropped = true
-        stage.sprites[slot].crop_x = 0.0
-        stage.sprites[slot].crop_y = 0.0
-        stage.sprites[slot].crop_w = part * stage.sprites[slot].w
-        stage.sprites[slot].crop_h = stage.sprites[slot].h
-    }
-}
-fn model.Level.reveal_all(level: model.Level, mut stage: engine.Stage, site_index: u64) {
-    for id in level.sites[site_index].sprites {
-        let slot = stage.slot(id)
-        stage.sprites[slot].cropped = false
+    for site_index in 0..level.sites.len() {
+        level.update_construction(mut stage, mut profile, site_index)
+        level.update_sign_prompt(stage, profile, site_index)
+        match level.sites[site_index].structure {
+            .Bridge { .. } => {}
+            .Boat(boat_index) => level.update_boat(mut stage, mut profile, site_index, boat_index)
+            .Springboard { .. } => level.update_springboard(mut stage, site_index)
+            .Campfire { .. } => level.update_campfire(mut stage, site_index)
+        }
     }
 }
 
 // The structure is complete: the sign leaves, and the structure starts to work.
 fn model.Level.finish_build(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, site_index: u64) {
     let site = level.sites[site_index]
-    if site.finished { return }
-    level.sites[site_index].finished = true
-    for id in site.ghosts { if stage.is_alive(id) { stage.remove_ghost(id) } }
-    stage.dismiss_sign(site)
+    if site.is_finished() { return }
+    level.sites[site_index].phase = .Finished { built_at: site.built_at() ?? stage.now, since: stage.now }
     stage.play_sound(.Built)
-    let spark_height = match site.kind {
-        .Bridge => 40.0
-        .Boat => 60.0
-        .Springboard | .Campfire => 70.0
+    let (spark_height, xp): (f64, i32) = match site.structure {
+        .Bridge { .. } => (40.0, 5)
+        .Boat(_) => (60.0, 10)
+        .Springboard { .. } | .Campfire { .. } => (70.0, 5)
     }
     stage.play_effect(.Spark, site.center_x(), site.y - spark_height, 1.3)
-    level.give_xp(mut stage, mut profile, if site.kind == .Boat { 10 } else { 5 }, site.sign_x, site.y - 150.0)
-    level.reveal_all(mut stage, site_index)
-    match site.kind {
-        .Bridge => level.open_bridge(site, site.ground_count)
-        .Boat => level.launch_boat(mut stage)
-        .Springboard => {}
-        .Campfire => stage.light_campfire(site)
+    level.give_xp(mut stage, mut profile, xp, site.sign_x, site.y - 150.0)
+    match site.structure {
+        .Boat(_) => stage.play_sound(.Horn)
+        .Campfire { .. } => stage.play_sound(.Campfire)
+        .Bridge { .. } | .Springboard { .. } => {}
     }
+}
+
+// ---------- the picture
+
+const BLUEPRINT_FADES_MS: f64 = 300.0
+
+fn model.Level.draw_build_sites(level: model.Level, stage: engine.Stage, profile: save.Profile, mut canvas: engine.Canvas) {
+    for site in level.sites {
+        match site.structure {
+            .Bridge { ground_line, .. } => level.draw_bridge(stage, mut canvas, site, ground_line)
+            .Boat(boat_index) => level.draw_boat(stage, mut canvas, site, level.boats[boat_index])
+            .Springboard { bounced_at } => level.draw_springboard(stage, mut canvas, site, bounced_at)
+            .Campfire { .. } => level.draw_campfire(stage, mut canvas, site)
+        }
+        if stage.is_far_off_screen(site.sign_x) && stage.is_far_off_screen(site.center_x()) { continue }
+        level.draw_sign(stage, profile, mut canvas, site)
+        canvas.draw_sign_prompt(stage, site)
+        if site.phase is .Building(work) && work.progress > 0.0 { canvas.draw_dust_cloud(stage, site, work) }
+    }
+}
+// The transparent blue outline of something still to build. It fades once the real thing has taken its place.
+fn model.Level.draw_blueprint(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas, picture: engine.Sprite, replaced_at: Option<f64>) {
+    let fade = if replaced_at is .Some(at) { 1.0 - engine.progress(stage.now - at, BLUEPRINT_FADES_MS, .Linear) } else { 1.0 }
+    let alpha = core.lerp(0.6, 0.36, engine.sway(stage.now - level.started_at, 900.0, .SinInOut)) * fade
+    canvas.draw(engine.Sprite { tint: BLUEPRINT_BLUE, alpha, ..picture })
 }

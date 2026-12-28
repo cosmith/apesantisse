@@ -1,5 +1,4 @@
 // Finds what an axe swing hits, apart from monsters. Each kind of prop has its own file.
-// Build sites are props too, but they answer to the action key: see build_signs.blood.
 namespace systems
 
 fn model.Level.hit_props(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, hero_index: u64, zone: core.Rect) {
@@ -7,13 +6,12 @@ fn model.Level.hit_props(mut level: model.Level, mut stage: engine.Stage, mut pr
     level.hit_chests(mut stage, zone)
     for prop_index in 0..level.props.len() {
         let prop = level.props[prop_index]
-        if prop.kind == .BuildSite || !level.is_prop_active(prop) || !core.overlaps(zone, level.prop_zone(stage, prop)) { continue }
+        if !level.is_prop_active(prop) || !core.overlaps(zone, level.prop_zone(stage, prop)) { continue }
         match prop.kind {
             .Lever => level.pull_lever(mut stage, prop_index, hero_index)
             .Stall => stage.open_stall()
             .Crystal => level.hit_crystal(mut stage, mut profile, prop.index)
             .Lantern => level.light_lantern(mut stage, prop.index)
-            .BuildSite => {}
         }
     }
 }
@@ -21,14 +19,12 @@ fn model.Level.prop_zone(level: model.Level, stage: engine.Stage, prop: model.Pr
     match prop.kind {
         .Stall | .Lantern => prop.zone
         .Crystal => level.crystals[prop.index].zone
-        .BuildSite => core.Rect {}
         .Lever => stage.bounds_of(prop.id)
     }
 }
 fn model.Level.is_prop_active(level: model.Level, prop: model.Prop) -> bool {
     match prop.kind {
         .Crystal => level.crystals[prop.index].active
-        .BuildSite => !level.sites[prop.index].finished
         .Lever | .Stall | .Lantern => prop.active
     }
 }

@@ -52,7 +52,7 @@ fn Game.rules_hash(g: Game, start: u64) -> u64 {
     for monster in g.level.monsters { for v in [monster.x, monster.y, monster.hp] { h = mix_f64(h, v) } }
     for v in [g.level.boss.x, g.level.boss.y, g.level.boss.hp] { h = mix_f64(h, v) }
     for ground in g.level.grounds { h = mix(h, b(ground.active)) }
-    for site in g.level.sites { h = mix(h, b(site.built) + 2 * b(site.finished)) }
+    for site in g.level.sites { h = mix(h, b(site.is_built()) + 2 * b(site.is_finished())) }
     mix(h, g.level.pickups.len())
 }
 // The picture of one frame, a line for each quad, rounded: to compare two versions with a tolerance.

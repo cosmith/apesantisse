@@ -1,7 +1,32 @@
 // A build site: something the two heroes build with wood and nails, and the sign that shows its blueprint.
 namespace model
 
-@derive(Copy, Eq) pub enum StructureKind { Bridge, Boat, Springboard, Campfire }
+// What it becomes, and what only this structure needs to know.
+@derive(Copy) pub enum Structure {
+    Bridge { first_ground: u64, ground_count: u64, ground_line: f64 }   // its pieces in Level.grounds, and the height in its picture that rests on the clouds
+    Boat(u64)                                                           // its place in Level.boats
+    Springboard { bounced_at: [Option<f64>; 2] }                        // the last bounce of each hero
+    Campfire { next_ember_at: f64, next_heal_at: f64 }
+}
+
+@derive(Copy) pub enum BuildPhase {
+    Waiting
+    Building(Construction)
+    Built { since: f64 }                        // only a boat stays here: it waits for its mast
+    Finished { built_at: f64, since: f64 }      // ready to use
+}
+
+// The work in progress. It starts when the wood leaves the backpack; the dust cloud appears a little later.
+@derive(Copy) pub struct Construction {
+    started_at: f64
+    helpers: [bool; 2]
+    progress: f64 = 0.0                         // from 0 to 1, once the dust cloud is there
+    next_hammer_at: f64 = 0.0
+    next_hop_at: f64 = 0.0
+    // A large structure falls into place slice by slice: how many have left the cloud, and when each one did.
+    dropped: u64 = 0
+    dropped_at: [f64; 8] = [0.0; 8]
+}
 
 // What floats above a sign when a hero comes close. `heroes` tells whose action keys to show.
 @derive(Copy, Eq) pub enum SignPrompt {
@@ -12,51 +37,33 @@ namespace model
 }
 
 @derive(Copy) pub struct BuildSite {
-    kind: StructureKind
-    x: f64 = 0.0                   // left edge of a bridge or of the boat's first dock, middle of a small structure
-    y: f64                         // ground level
+    structure: Structure
+    x: f64                                      // left edge of a bridge or of the boat's first dock, middle of a small structure
+    y: f64                                      // ground level
     w: f64 = 0.0
-    wood: i32 = 0                  // the price
+    wood: i32                                   // the price
     nails: i32 = 0
-    built: bool = false            // the dust cloud is gone; a boat still waits for its mast
-    finished: bool = false         // ready to use
-    ghosts: [events.Handle; 3] = [events.Handle {}, events.Handle {}, events.Handle {}]
-    sprites: [events.Handle; 2] = [events.Handle {}, events.Handle {}]
+    phase: BuildPhase = .Waiting
 
     // the sign
     sign_x: f64
-    sign: events.Handle = events.Handle {}
-    blueprint: events.Handle = events.Handle {}
-    count_texts: [events.Handle; 2] = [events.Handle {}, events.Handle {}]
-    shown_counts: [i32; 2] = [-1, -1]
-    prompt: events.Handle = events.Handle {}
-    shown_prompt: SignPrompt = .Hidden
-    warned_at: f64 = -99999.0      // last time it told what is missing
-
-    // the construction, while the dust cloud is at work
-    building: bool = false
-    started_at: f64 = 0.0
-    progress: f64 = 0.0            // from 0 to 1
-    helpers: [bool; 2] = [false, false]
-    dust_cloud: events.Handle = events.Handle {}
-    tools: [events.Handle; 2] = [events.Handle {}, events.Handle {}]
-    next_hammer_at: f64 = 0.0
-    next_hop_at: f64 = 0.0
-    slices_dropped: i32 = 0        // a large structure falls into place slice by slice
-    slices_placed: i32 = 0
-
-    // bridge: its pieces of ground in Level.grounds
-    first_ground: u64 = 0
-    ground_count: u64 = 0
-    // springboard: when each hero can bounce again
-    bounce_ready_at: [f64; 2] = [0.0, 0.0]
-    // campfire
-    healed_at: f64 = 0.0
-    ember_at: f64 = 0.0
-    glow: events.Handle = events.Handle {}
-    // boat: its place in Level.boats
-    boat: u64 = 0
+    prompt: SignPrompt = .Hidden
+    prompt_since: f64 = 0.0
+    shaken_at: Option<f64> = .None
+    warned_at: Option<f64> = .None              // last time it told what is missing
 }
 
-pub fn BuildSite.is_large(site: BuildSite) -> bool { site.kind == .Bridge || site.kind == .Boat }
+pub fn BuildSite.is_large(site: BuildSite) -> bool { site.structure is .Bridge { .. } | .Boat(_) }
 pub fn BuildSite.center_x(site: BuildSite) -> f64 { if site.is_large() { site.x + site.w / 2.0 } else { site.x } }
+pub fn BuildSite.is_building(site: BuildSite) -> bool { site.phase is .Building(_) }
+pub fn BuildSite.is_finished(site: BuildSite) -> bool { site.phase is .Finished { .. } }
+// The dust cloud is gone.
+pub fn BuildSite.is_built(site: BuildSite) -> bool { site.built_at() is .Some(_) }
+pub fn BuildSite.built_at(site: BuildSite) -> Option<f64> {
+    match site.phase {
+        .Waiting | .Building(_) => .None
+        .Built { since } => .Some(since)
+        .Finished { built_at, .. } => .Some(built_at)
+    }
+}
+pub fn BuildSite.finished_at(site: BuildSite) -> Option<f64> { if site.phase is .Finished { since, .. } { .Some(since) } else { .None } }

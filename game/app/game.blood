@@ -97,7 +97,7 @@ fn Game.frame(mut game: Game) {
 // Draws everything again from the state of the game.
 priv fn Game.draw(mut game: Game) {
     let canvas = engine.Canvas {}
-    if game.screen == .Level { game.level.draw(game.stage, mut canvas) }
+    if game.screen == .Level { game.level.draw(game.stage, game.profile, mut canvas) }
     game.stage.draw_particles(mut canvas)
     game.stage.adopt(mut canvas)
     game.canvas = move canvas

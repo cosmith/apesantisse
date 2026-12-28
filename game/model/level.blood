@@ -35,9 +35,6 @@ pub struct Level {
     // What the heroes build.
     pub sites: Vec<BuildSite> = []
     pub boats: Vec<Boat> = []
-    // The boat being worked on, copied out of `boats` and put back when another one takes its turn, and the rank of its site.
-    pub boat: Boat = Boat {}
-    pub boat_site: u64 = 0
 
     // The fight at the end.
     pub boss: Boss = Boss {}

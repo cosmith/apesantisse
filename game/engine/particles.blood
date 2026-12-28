@@ -9,6 +9,8 @@ pub struct Particle {
     life: f64                               // in ms, like `delay`
     delay: f64 = 0.0                        // waits, already visible, before it moves
     easing: core.Easing = .Linear
+    appears_in: f64 = 0.0                   // hidden during its delay, then fades in for this long
+    peak: Option<f64> = .None               // thrown: rises to this y, then falls to that of `to`
     comes_back: bool = false                // goes to `to` in one life, and back in another
     frames: i32 = 1                         // how many frames of its sheet it plays, once
     words: Option<Words> = .None            // written in the place of a picture
@@ -36,10 +38,15 @@ priv fn Particle.picture_at(particle: Particle, age: f64) -> Sprite {
     let share = if particle.comes_back { sway(elapsed, particle.life, particle.easing) } else { progress(elapsed, particle.life, particle.easing) }
     let from = particle.from
     let to = particle.to
+    let y = if particle.peak is .Some(peak) { thrown_y(from.y, peak, to.y, share) } else { core.lerp(from.y, to.y, share) }
+    let shown = if particle.appears_in > 0.0 { core.clamp((age - particle.delay) / particle.appears_in, 0.0, 1.0) } else { 1.0 }
     Sprite {
-        x: core.lerp(from.x, to.x, share), y: core.lerp(from.y, to.y, share), rotation: core.lerp(from.rotation, to.rotation, share)
-        scale_x: core.lerp(from.scale_x, to.scale_x, share), scale_y: core.lerp(from.scale_y, to.scale_y, share), alpha: core.lerp(from.alpha, to.alpha, share)
+        x: core.lerp(from.x, to.x, share), y, rotation: core.lerp(from.rotation, to.rotation, share)
+        scale_x: core.lerp(from.scale_x, to.scale_x, share), scale_y: core.lerp(from.scale_y, to.scale_y, share), alpha: core.lerp(from.alpha, to.alpha, share) * shown
         frame: from.frame + core.min_i32((elapsed / particle.life * particle.frames.to_f64()).floor().to_i32(), particle.frames - 1)
         ..from
     }
+}
+priv fn thrown_y(from: f64, peak: f64, to: f64, share: f64) -> f64 {
+    if share < 0.5 { core.lerp(from, peak, core.ease(.QuadOut, share * 2.0)) } else { core.lerp(peak, to, core.ease(.QuadIn, share * 2.0 - 1.0)) }
 }

@@ -1,11 +1,11 @@
 // What the heroes hit with their axe, apart from monsters.
 namespace model
 
-@derive(Copy, Eq) pub enum PropKind { Lever, Stall, Crystal, BuildSite, Lantern }
+@derive(Copy, Eq) pub enum PropKind { Lever, Stall, Crystal, Lantern }
 
 @derive(Copy) pub struct Prop {
     kind: PropKind
-    index: u64 = 0                 // which build site, crystal, lantern or lever of the level
+    index: u64 = 0                 // which crystal, lantern or lever of the level
     id: events.Handle = events.Handle {}
     glow: events.Handle = events.Handle {}
     zone: core.Rect = core.Rect {} // where to hit a stall or a lantern; the others use their picture

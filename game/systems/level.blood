@@ -38,7 +38,8 @@ pub fn model.Level.update_level(mut level: model.Level, mut stage: engine.Stage,
 }
 
 // What is drawn from its state. The rest of the level still has its own sprites on the stage.
-pub fn model.Level.draw(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
+pub fn model.Level.draw(level: model.Level, stage: engine.Stage, profile: save.Profile, mut canvas: engine.Canvas) {
+    level.draw_build_sites(stage, profile, mut canvas)
     level.draw_breakables(stage, mut canvas)
     level.draw_chests(stage, mut canvas)
 }
@@ -73,10 +74,6 @@ priv fn model.Level.sync_sprites(mut level: model.Level, mut stage: engine.Stage
         stage.move_to(level.boss.id, level.boss.x, level.boss.y)
     }
     for mover in level.movers { stage.move_to(mover.sprite, mover.rect.x + mover.sprite_dx, mover.rect.y + mover.sprite_dy) }
-    for boat in level.boats {
-        let hull = level.movers[boat.mover]
-        if stage.is_alive(boat.bow) { stage.move_to(boat.bow, hull.rect.x + hull.sprite_dx, stage.sprite(boat.bow).y) }
-    }
-    level.hold_mast_logs(mut stage)
+    level.hold_mast_logs(stage)
     level.update_name_plates(mut stage)
 }

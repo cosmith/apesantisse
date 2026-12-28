@@ -93,12 +93,12 @@ priv fn nearest_breakable(game: Game, kind: model.BreakableKind) -> Option<u64> 
 fn Robot.build(mut robot: Robot, mut game: Game, site: u64) {
     let end = game.stage.now + 30000.0
     let sign_x = game.level.sites[site].sign_x
-    while !game.level.sites[site].built {
+    while !game.level.sites[site].is_built() {
         let keys = NO_KEYS
         for i in 0..2u64 { keys[i] = robot.build_keys(game, i, sign_x + (if i == 0 { -50.0 } else { 40.0 })) }
         if !robot.play(mut game, keys, end) { break }
     }
-    robot.report(game, "build", game.level.sites[site].built)
+    robot.report(game, "build", game.level.sites[site].is_built())
     robot.release_keys(mut game)
 }
 priv fn Robot.build_keys(mut robot: Robot, game: Game, i: u64, x: f64) -> RobotKeys {
@@ -111,44 +111,40 @@ priv fn Robot.build_keys(mut robot: Robot, game: Game, i: u64, x: f64) -> RobotK
 // ---------- the boat
 
 fn Robot.take_boat(mut robot: Robot, mut game: Game, site: u64) {
-    let plan = game.level.plan.boats[game.level.sites[site].boat]
+    let .Boat(boat) = game.level.sites[site].structure else { return }
+    let plan = game.level.plan.boats[boat]
     robot.find_material(mut game, site)
     robot.bring_both_to(mut game, "to the boat", plan.sign_x - 40.0, 60.0, 40.0, 60.0)
     robot.build(mut game, site)
     robot.bring_both_to(mut game, "to the log", plan.log_x, 120.0, 30.0, 60.0)
     robot.carry_log(mut game, site, plan.sign_x)
-    robot.board(mut game, site)
-    robot.sail(mut game, site)
+    robot.board(mut game, boat)
+    robot.sail(mut game, boat)
 }
 priv fn Robot.carry_log(mut robot: Robot, mut game: Game, site: u64, sign_x: f64) {
     let end = game.stage.now + 30000.0
-    while !game.level.sites[site].finished {
-        game.level.load_boat(site)
+    while !game.level.sites[site].is_finished() {
         let keys = [robot.walk_to(game, 0, sign_x + 70.0, 20.0), robot.walk_to(game, 1, sign_x + 190.0, 20.0)]
         if !robot.play(mut game, keys, end) { break }
     }
-    robot.report(game, "carry the log", game.level.sites[site].finished)
+    robot.report(game, "carry the log", game.level.sites[site].is_finished())
 }
-priv fn Robot.board(mut robot: Robot, mut game: Game, site: u64) {
+priv fn Robot.board(mut robot: Robot, mut game: Game, boat: u64) {
     let end = game.stage.now + 20000.0
-    game.level.load_boat(site)
-    while game.level.boat.state != .Sailing {
-        let x = game.level.hull_x()
+    while !game.level.boats[boat].is_sailing() {
+        let x = game.level.hull_x(game.level.boats[boat])
         let keys = [robot.walk_to(game, 0, x - 45.0, 25.0), robot.walk_to(game, 1, x + 45.0, 25.0)]
         if !robot.play(mut game, keys, end) { break }
-        game.level.load_boat(site)
     }
-    robot.report(game, "board the boat", game.level.boat.state == .Sailing)
+    robot.report(game, "board the boat", game.level.boats[boat].is_sailing())
 }
-priv fn Robot.sail(mut robot: Robot, mut game: Game, site: u64) {
+priv fn Robot.sail(mut robot: Robot, mut game: Game, boat: u64) {
     let end = game.stage.now + 25000.0
-    while game.level.boat.state == .Sailing {
+    while game.level.boats[boat].is_sailing() {
         let keys = NO_KEYS
         for i in 0..2u64 { keys[i] = robot.fight(game, i) ?? RobotKeys {} }
         if !robot.play(mut game, keys, end) { break }
-        game.level.load_boat(site)
     }
     robot.release_keys(mut game)
-    game.level.load_boat(site)
-    robot.report(game, "sail to the other dock", game.level.boat.state != .Sailing && game.level.boat.dock == 1)
+    robot.report(game, "sail to the other dock", game.level.boats[boat].is_docked_at(1))
 }

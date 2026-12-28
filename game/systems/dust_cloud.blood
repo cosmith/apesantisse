@@ -4,13 +4,16 @@ namespace systems
 // The materials of the "chantier_outils" sheet: twelve frames each, then the two tools.
 @derive(Copy, Eq) enum Material { Plank, Log, Nail }
 const MATERIAL_FRAMES: i32 = 12
-const HAMMER_FRAME: i32 = 36
-const SAW_FRAME: i32 = 37
+const MATERIAL_FPS: f64 = 22.0
+const TOOL_FRAMES: [i32; 2] = [36, 37] // the hammer, the saw
 
+const CLOUD_FRAMES: i32 = 12
+const CLOUD_FPS: f64 = 15.0
 const SIXTH_OF_TURN: f64 = 1.0471976
 const TENTH_OF_TURN: f64 = 0.6283185
 const BEHIND_CLOUD_DEPTH: f64 = 38.0
 const CLOUD_DEPTH: f64 = 40.0
+const BEFORE_CLOUD_DEPTH: f64 = 41.5
 
 // A piece that spins from one point to another. `height` is how far it rises.
 @derive(Copy) struct Throw {
@@ -27,79 +30,35 @@ const CLOUD_DEPTH: f64 = 40.0
 @derive(Copy) struct CloudArea { x: f64, y: f64, scale: f64 }
 
 // Where the cloud is: it crosses a large structure from left to right, and stays on a small one.
-fn model.BuildSite.dust_cloud_area(site: model.BuildSite) -> CloudArea {
-    match site.kind {
-        .Bridge => CloudArea { x: site.x + 50.0 + site.progress * (site.w - 100.0), y: site.y - 36.0, scale: 0.92 }
-        .Boat => CloudArea { x: site.x + 70.0 + site.progress * (site.w - 140.0), y: site.y + 6.0, scale: 1.05 }
-        .Springboard | .Campfire => CloudArea { x: site.x, y: site.y - 62.0, scale: 0.8 }
+fn model.BuildSite.dust_cloud_area(site: model.BuildSite, progress: f64) -> CloudArea {
+    match site.structure {
+        .Bridge { .. } => CloudArea { x: site.x + 50.0 + progress * (site.w - 100.0), y: site.y - 36.0, scale: 0.92 }
+        .Boat(_) => CloudArea { x: site.x + 70.0 + progress * (site.w - 140.0), y: site.y + 6.0, scale: 1.05 }
+        .Springboard { .. } | .Campfire { .. } => CloudArea { x: site.x, y: site.y - 62.0, scale: 0.8 }
     }
 }
-fn model.Level.spawn_dust_cloud(mut level: model.Level, mut stage: engine.Stage, site_index: u64) {
-    let area = level.sites[site_index].dust_cloud_area()
-    let x = area.x
-    let y = area.y
-    let cloud = stage.spawn(engine.Sprite { texture: stage.picture("chantier_nuage"), x, y, scale_x: 0.1, scale_y: 0.1, depth: CLOUD_DEPTH })
-    stage.play(cloud, engine.Animation { key: 0, first: 0, count: 12, fps: 15.0, loops: true })
-    level.sites[site_index].dust_cloud = cloud
-    let tool_frames = [HAMMER_FRAME, SAW_FRAME]
-    for k in 0..2u64 {
-        level.sites[site_index].tools[k] = stage.spawn(engine.Sprite {
-            texture: stage.picture("chantier_outils"),
-            frame: tool_frames[k],
-            x,
-            y,
-            scale_x: 0.85,
-            scale_y: 0.85,
-            depth: BEHIND_CLOUD_DEPTH,
-        })
-    }
+fn engine.Stage.start_dust_cloud(mut stage: engine.Stage, site: model.BuildSite) {
+    let area = site.dust_cloud_area(0.0)
     stage.play_sound(.Puff)
     for k in 0..6 {
         let angle = k.to_f64() * SIXTH_OF_TURN
-        stage.spawn_dust(x, y, x + angle.cos() * 150.0, y + angle.sin() * 90.0, 0.3, 420.0)
+        stage.emit_dust(area.x, area.y, area.x + angle.cos() * 150.0, area.y + angle.sin() * 90.0, 0.3, 420.0)
     }
 }
-fn model.Level.update_dust_cloud(mut level: model.Level, mut stage: engine.Stage, site_index: u64, speed: f64) {
-    let site = level.sites[site_index]
-    let area = site.dust_cloud_area()
-    stage.shape_dust_cloud(site, area)
-    stage.circle_tools(site, area)
-    if stage.now >= site.next_hammer_at {
-        level.sites[site_index].next_hammer_at = stage.now + 175.0 / speed
-        stage.play_hammer(site.progress)
+// The blows of the hammer, and what hops out of the cloud.
+fn engine.Stage.work_in_dust_cloud(mut stage: engine.Stage, site: model.BuildSite, mut work: model.Construction, speed: f64) {
+    let area = site.dust_cloud_area(work.progress)
+    if stage.now >= work.next_hammer_at {
+        work.next_hammer_at = stage.now + 175.0 / speed
+        stage.play_hammer(work.progress)
         let hit_x = area.x + stage.random_between(-110.0, 110.0) * area.scale
         let hit_y = area.y + stage.random_between(-70.0, 50.0) * area.scale
         stage.play_effect(.Hit, hit_x, hit_y, 0.34)
         stage.burst_chips(area.x, area.y - 20.0, 2)
     }
-    if stage.now >= site.next_hop_at {
-        level.sites[site_index].next_hop_at = stage.now + 95.0
+    if stage.now >= work.next_hop_at {
+        work.next_hop_at = stage.now + 95.0
         stage.hop_material(site, area)
-    }
-}
-// It swells when it appears, then wobbles.
-priv fn engine.Stage.shape_dust_cloud(mut stage: engine.Stage, site: model.BuildSite, area: CloudArea) {
-    let age = stage.now - site.started_at - MATERIAL_FLIGHT_MS
-    let swell = area.scale * core.min2(1.0, 0.35 + age / 180.0)
-    let wobble = (stage.now / 48.0).sin() * 0.045
-    let slot = stage.slot(site.dust_cloud)
-    stage.sprites[slot].x = area.x
-    stage.sprites[slot].y = area.y + (stage.now / 48.0).cos() * 3.0
-    stage.sprites[slot].scale_x = swell * (1.0 + wobble)
-    stage.sprites[slot].scale_y = swell * (1.0 - wobble)
-}
-// The hammer and the saw circle the cloud, now in front of it, now behind.
-priv fn engine.Stage.circle_tools(mut stage: engine.Stage, site: model.BuildSite, area: CloudArea) {
-    for k in 0..2u64 {
-        let is_saw = k == 1
-        let angle = stage.now / 210.0 + k.to_f64() * std.f64.PI
-        let slot = stage.slot(site.tools[k])
-        stage.sprites[slot].x = area.x + angle.cos() * 185.0 * area.scale
-        stage.sprites[slot].y = area.y - 24.0 + angle.sin() * 82.0 * area.scale
-        stage.sprites[slot].depth = if angle.sin() > 0.0 { 41.5 } else { BEHIND_CLOUD_DEPTH }
-        let angle_in_hand = if is_saw { (stage.now / 60.0).sin() * 16.0 - 12.0 } else { 18.0 + (stage.now / 45.0).sin() * 42.0 }
-        stage.sprites[slot].rotation = core.radians(angle_in_hand)
-        stage.sprites[slot].flip_x = is_saw && angle.cos() > 0.0
     }
 }
 // A piece jumps out of the cloud and falls back into it, with a little dust.
@@ -118,7 +77,7 @@ priv fn engine.Stage.hop_material(mut stage: engine.Stage, site: model.BuildSite
         duration: 430.0,
         scale: stage.random_between(0.5, 0.72),
     })
-    stage.spawn_dust(
+    stage.emit_dust(
         x - 70.0 * area.scale,
         y + 60.0 * area.scale,
         x - stage.random_between(110.0, 170.0),
@@ -127,28 +86,23 @@ priv fn engine.Stage.hop_material(mut stage: engine.Stage, site: model.BuildSite
         480.0,
     )
 }
+// The end: the cloud swells and fades, the tools fly away, and dust and planks go in all directions.
 fn engine.Stage.burst_dust_cloud(mut stage: engine.Stage, site: model.BuildSite) {
-    let area = site.dust_cloud_area()
+    let area = site.dust_cloud_area(1.0)
     let x = area.x
     let y = area.y
     let scale = area.scale
-    stage.tween(engine.Tween { target: site.dust_cloud, scale: scale * 1.45, alpha: 0.0, duration: 240.0, easing: .QuadOut, removes: true })
+    let cloud = stage.cloud_picture(area)
+    stage.emit(engine.Particle { from: cloud, to: engine.Sprite { scale_x: scale * 1.45, scale_y: scale * 1.45, alpha: 0.0, ..cloud }, life: 240.0, easing: .QuadOut })
     for k in 0..2u64 {
         let side = if k == 0 { -1.0 } else { 1.0 }
-        stage.tween(engine.Tween {
-            target: site.tools[k],
-            x: x + side * 210.0,
-            y: y - 190.0,
-            angle: side * 300.0,
-            alpha: 0.0,
-            duration: 460.0,
-            easing: .QuadOut,
-            removes: true,
-        })
+        let tool = stage.tool_picture(area, k)
+        let away = engine.Sprite { x: x + side * 210.0, y: y - 190.0, rotation: core.radians(side * 300.0), alpha: 0.0, ..tool }
+        stage.emit(engine.Particle { from: tool, to: away, life: 460.0, easing: .QuadOut })
     }
     for k in 0..10 {
         let angle = k.to_f64() * TENTH_OF_TURN
-        stage.spawn_dust(x, y, x + angle.cos() * 230.0 * scale, y + angle.sin() * 150.0 * scale, 0.42 * scale, 560.0)
+        stage.emit_dust(x, y, x + angle.cos() * 230.0 * scale, y + angle.sin() * 150.0 * scale, 0.42 * scale, 560.0)
     }
     for k in 0..5 {
         stage.throw_material(Throw {
@@ -167,30 +121,21 @@ fn engine.Stage.burst_dust_cloud(mut stage: engine.Stage, site: model.BuildSite)
 }
 
 fn engine.Stage.throw_material(mut stage: engine.Stage, throw: Throw) {
-    let first_frame = MATERIAL_FRAMES * (match throw.material {
-        .Plank => 0
-        .Log => 1
-        .Nail => 2
+    let row: i32 = match throw.material { .Plank => 0, .Log => 1, .Nail => 2 }
+    let from = engine.Sprite { texture: stage.picture("chantier_outils"), frame: row * MATERIAL_FRAMES, x: throw.x, y: throw.y, scale_x: throw.scale, scale_y: throw.scale, depth: 41.0 }
+    stage.emit(engine.Particle {
+        from,
+        to: engine.Sprite { x: throw.to_x, y: throw.to_y, ..from },
+        peak: .Some(core.min2(throw.y, throw.to_y) - throw.height),
+        life: throw.duration,
+        delay: throw.delay,
+        appears_in: 40.0,
+        frames: core.min_i32(MATERIAL_FRAMES, (throw.duration * MATERIAL_FPS / 1000.0).ceil().to_i32()),
     })
-    let half = throw.duration * 0.5
-    let piece = stage.spawn(engine.Sprite {
-        texture: stage.picture("chantier_outils"),
-        x: throw.x,
-        y: throw.y,
-        scale_x: throw.scale,
-        scale_y: throw.scale,
-        alpha: 0.0,
-        depth: 41.0,
-    })
-    stage.play(piece, engine.Animation { key: first_frame, first: first_frame, count: MATERIAL_FRAMES, fps: 22.0, loops: true })
-    stage.tween(engine.Tween { target: piece, alpha: 1.0, delay: throw.delay, duration: 40.0 })
-    stage.tween(engine.Tween { target: piece, y: core.min2(throw.y, throw.to_y) - throw.height, delay: throw.delay, duration: half, easing: .QuadOut })
-    stage.tween(engine.Tween { target: piece, y: throw.to_y, delay: throw.delay + half, duration: half, easing: .QuadIn })
-    stage.tween(engine.Tween { target: piece, x: throw.to_x, delay: throw.delay, duration: throw.duration, removes: true })
 }
 // A puff of dust that slides from one point to another and shrinks.
-priv fn engine.Stage.spawn_dust(mut stage: engine.Stage, x: f64, y: f64, to_x: f64, to_y: f64, scale: f64, duration: f64) {
-    let puff = stage.spawn(engine.Sprite {
+priv fn engine.Stage.emit_dust(mut stage: engine.Stage, x: f64, y: f64, to_x: f64, to_y: f64, scale: f64, duration: f64) {
+    let from = engine.Sprite {
         texture: stage.picture("chantier_nuage"),
         frame: (stage.random() * 11.9).floor().to_i32(),
         x,
@@ -199,6 +144,47 @@ priv fn engine.Stage.spawn_dust(mut stage: engine.Stage, x: f64, y: f64, to_x: f
         scale_y: scale,
         rotation: stage.random_between(-0.6, 0.6),
         depth: 39.0,
-    })
-    stage.tween(engine.Tween { target: puff, x: to_x, y: to_y, scale: scale * 0.15, duration, easing: .QuadOut, removes: true })
+    }
+    stage.emit(engine.Particle { from, to: engine.Sprite { x: to_x, y: to_y, scale_x: scale * 0.15, scale_y: scale * 0.15, ..from }, life: duration, easing: .QuadOut })
+}
+
+// ---------- the picture
+
+fn engine.Canvas.draw_dust_cloud(mut canvas: engine.Canvas, stage: engine.Stage, site: model.BuildSite, work: model.Construction) {
+    let area = site.dust_cloud_area(work.progress)
+    for k in 0..2u64 { canvas.draw(stage.tool_picture(area, k)) }
+    // it swells when it appears
+    let age = stage.now - work.started_at - MATERIAL_FLIGHT_MS
+    let swell = core.min2(1.0, 0.35 + age / 180.0)
+    canvas.draw(stage.cloud_picture(CloudArea { scale: area.scale * swell, ..area }))
+}
+// It rolls and wobbles.
+priv fn engine.Stage.cloud_picture(stage: engine.Stage, area: CloudArea) -> engine.Sprite {
+    let wobble = (stage.now / 48.0).sin() * 0.045
+    engine.Sprite {
+        texture: stage.picture("chantier_nuage"),
+        frame: (stage.now * CLOUD_FPS / 1000.0).floor().to_i32() % CLOUD_FRAMES,
+        x: area.x,
+        y: area.y + (stage.now / 48.0).cos() * 3.0,
+        scale_x: area.scale * (1.0 + wobble),
+        scale_y: area.scale * (1.0 - wobble),
+        depth: CLOUD_DEPTH,
+    }
+}
+// The hammer (0) and the saw (1) circle the cloud, now in front of it, now behind.
+priv fn engine.Stage.tool_picture(stage: engine.Stage, area: CloudArea, tool: u64) -> engine.Sprite {
+    let is_saw = tool == 1
+    let angle = stage.now / 210.0 + tool.to_f64() * std.f64.PI
+    let angle_in_hand = if is_saw { (stage.now / 60.0).sin() * 16.0 - 12.0 } else { 18.0 + (stage.now / 45.0).sin() * 42.0 }
+    engine.Sprite {
+        texture: stage.picture("chantier_outils"),
+        frame: TOOL_FRAMES[tool],
+        x: area.x + angle.cos() * 185.0 * area.scale,
+        y: area.y - 24.0 + angle.sin() * 82.0 * area.scale,
+        scale_x: 0.85,
+        scale_y: 0.85,
+        rotation: core.radians(angle_in_hand),
+        flip_x: is_saw && angle.cos() > 0.0,
+        depth: if angle.sin() > 0.0 { BEFORE_CLOUD_DEPTH } else { BEHIND_CLOUD_DEPTH },
+    }
 }
