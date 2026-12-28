@@ -1,4 +1,4 @@
-// Ce qu'on frappe avec la hache, en dehors des monstres et des chantiers (web/src/systems/Interactables.js).
+// Ce qu'on frappe avec la hache, en dehors des monstres. Les chantiers ont leur touche à part (batir.blood) (web/src/systems/Interactables.js).
 namespace jeu
 
 @derive(Copy, Eq) enum Truc { Arbre, Levier, Etal, Caisse, Coffre, Cristal, Chantier }
@@ -72,7 +72,7 @@ fn Jeu.zone_de(g: Jeu, c: Cible) -> Rect {
     match c.t {
         .Etal => c.zone
         .Cristal => g.n.cristaux[c.q].zone
-        .Chantier => g.zone_chantier(c.q)
+        .Chantier => Rect {}
         _ => g.cadre_de(c.id)
     }
 }
@@ -86,7 +86,7 @@ fn Jeu.cible_active(g: Jeu, c: Cible) -> bool {
 fn Jeu.frappe_objets(mut g: Jeu, i: u64, z: Rect) {
     for k in 0..g.n.cibles.len() {
         let c = g.n.cibles[k]
-        if !g.cible_active(c) || !touche(z, g.zone_de(c)) { continue }
+        if c.t == .Chantier || !g.cible_active(c) || !touche(z, g.zone_de(c)) { continue }
         match c.t {
             .Arbre => g.frappe_arbre(k)
             .Levier => g.tire_levier(k, i)
@@ -94,7 +94,7 @@ fn Jeu.frappe_objets(mut g: Jeu, i: u64, z: Rect) {
             .Caisse => g.frappe_caisse(k)
             .Coffre => g.ouvre_coffre(k)
             .Cristal => g.frappe_cristal(c.q)
-            .Chantier => g.frappe_chantier(c.q, i)
+            .Chantier => {}
         }
     }
 }

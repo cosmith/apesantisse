@@ -15,11 +15,15 @@ struct Trait_lance {
     cristaux: Vec<u64> = []
 }
 
-fn Jeu.frappe(mut g: Jeu, i: u64) {
+fn Jeu.zone_du_coup(g: Jeu, i: u64) -> Rect {
     let p = g.n.j[i]
     let r = p.portee
+    if g.p.peut("tourbillon") { Rect { x: p.x - r + 10.0, y: p.y - 110.0, w: r * 2.0 - 20.0, h: 190.0 } } else { Rect { x: if p.face > 0.0 { p.x - 10.0 } else { p.x - r + 10.0 }, y: p.y - 110.0, w: r, h: 190.0 } }
+}
+fn Jeu.frappe(mut g: Jeu, i: u64) {
+    let p = g.n.j[i]
     let deux = g.p.peut("tourbillon")
-    let z = if deux { Rect { x: p.x - r + 10.0, y: p.y - 110.0, w: r * 2.0 - 20.0, h: 190.0 } } else { Rect { x: if p.face > 0.0 { p.x - 10.0 } else { p.x - r + 10.0 }, y: p.y - 110.0, w: r, h: 190.0 } }
+    let z = g.zone_du_coup(i)
     // l'éclair part quand la lame passe devant lui, pas pendant qu'il lève la hache
     g.apres(65.0, .Croissant { i, cote: p.face })
     if deux { g.apres(65.0, .Croissant { i, cote: -p.face }) }

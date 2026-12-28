@@ -1,0 +1,238 @@
+// Bâtir : un appui sur la touche d'action devant un panneau, et l'ouvrage se construit tout seul.
+// Le plan bleu s'envole du panneau, le bois sort du sac à dos, puis un nuage de chantier traverse les lieux
+// et laisse derrière lui l'ouvrage fini. À deux, et avec le marteau de l'atelier, le nuage va plus vite.
+namespace jeu
+
+const TRANCHES: i32 = 8                 // les grands ouvrages apparaissent en huit morceaux
+const ENVOL: f64 = 430.0                // le temps que le plan et le bois arrivent
+const PLANCHE_VOLE: i32 = 0             // les cases de « chantier_outils » : douze images de chaque, puis les outils
+const BUCHE_VOLE: i32 = 12
+const CLOU_VOLE: i32 = 24
+const MARTEAU_VOLE: i32 = 36
+const SCIE_VOLE: i32 = 37
+
+fn Chantier.grand(c: Chantier) -> bool { c.k == .Passerelle || c.k == .Bateau }
+fn Chantier.milieu(c: Chantier) -> f64 { if c.grand() { c.x + c.w / 2.0 } else { c.x } }
+
+// ---------- la touche d'action devant un panneau
+fn Jeu.monstre_devant(g: Jeu, z: Rect) -> bool {
+    for m in g.n.m { if m.actif && touche(z, m.c.rect()) { return true } }
+    false
+}
+fn Jeu.autre_cible(g: Jeu, z: Rect) -> bool {
+    for c in g.n.cibles { if c.t != .Chantier && g.cible_active(c) && touche(z, g.zone_de(c)) { return true } }
+    false
+}
+// Assez près du panneau, à son pied ou juste au-dessus de lui (sur une plateforme basse).
+fn Jeu.pres_du_panneau(g: Jeu, q: u64, i: u64, d: f64) -> bool {
+    let c = g.n.ch[q]
+    let p = g.n.j[i]
+    let haut = c.y - p.c.bas()
+    p.pv > 0.0 && !g.vole(i) && !g.dort(i) && (p.x - c.px).abs() < d && haut > -90.0 && haut < 215.0
+}
+fn Jeu.a_de_quoi(g: Jeu, q: u64) -> bool { g.p.bois >= g.n.ch[q].bois && g.p.clous >= g.n.ch[q].clous }
+// Vrai si l'appui a servi à construire (ou à dire ce qui manque) : le héros ne donne pas de coup de hache.
+fn Jeu.agit_au_panneau(mut g: Jeu, i: u64) -> bool {
+    if !g.au_sol(i) { return false }
+    let z = g.zone_du_coup(i)
+    for q in 0..g.n.ch.len() {
+        let c = g.n.ch[q]
+        if c.fini || !g.pres_du_panneau(q, i, 125.0) { continue }
+        if g.monstre_devant(z) { return false }
+        if c.en_cours {
+            g.aide_chantier(q, i)
+            return true
+        }
+        if !c.bati && g.a_de_quoi(q) {
+            g.lance_chantier(q, i)
+            return true
+        }
+        // rien à construire tout de suite : l'arbre ou la caisse d'à côté passe avant
+        if g.autre_cible(z) { return false }
+        if c.bati { g.attend_mat(q) } else { g.il_manque(q) }
+        return true
+    }
+    false
+}
+fn Jeu.se_met_au_travail(mut g: Jeu, q: u64, i: u64) {
+    let c = g.n.ch[q]
+    g.n.ch[q].aide[i] = true
+    g.n.j[i].batit = q.to_i32()
+    g.n.j[i].face = if c.milieu() < g.n.j[i].x { -1.0 } else { 1.0 }
+}
+fn Jeu.aide_chantier(mut g: Jeu, q: u64, i: u64) {
+    if g.n.ch[q].aide[i] { return }
+    g.se_met_au_travail(q, i)
+    g.mot(g.n.j[i].x, g.n.j[i].y - 130.0, "Ensemble !", C_OR, 38.0)
+    g.son(.Ensemble)
+}
+fn Jeu.lance_chantier(mut g: Jeu, q: u64, i: u64) {
+    if g.n.ch[q].k == .Bateau { g.prend_bateau(q) }
+    let c = g.n.ch[q]
+    g.p.bois -= c.bois
+    g.p.clous -= c.clous
+    g.n.ch[q].en_cours = true
+    g.n.ch[q].debut = g.t
+    g.se_met_au_travail(q, i)
+    g.son(.Leve)
+    // le plan se décroche, grandit et se fond dans le dessin transparent de l'ouvrage
+    let o = g.ob(c.plan)
+    g.voir(c.plan, false)
+    let y = c.y + 8.0 + o.y * PANNEAU_E
+    let v = g.pose(Obj { tex: o.tex, cadre: o.cadre, x: c.px, y, sx: o.sx * PANNEAU_E, sy: o.sy * PANNEAU_E, prof: 42.0 })
+    g.bouge(Tw { cible: v, x: c.milieu(), duree: ENVOL, courbe: .SinInOut })
+    g.bouge(Tw { cible: v, y: c.y - 230.0, angle: 8.0, ech: 0.72, duree: ENVOL * 0.6, courbe: .QuadOut })
+    g.bouge(Tw { cible: v, y: c.y - 40.0, angle: 0.0, ech: 1.15, alpha: 0.0, delai: ENVOL * 0.6, duree: 380.0, courbe: .QuadIn, efface: true })
+    let s = g.n.ch[q].pan
+    g.bouge(Tw { cible: s, sy: PANNEAU_E * 0.92, duree: 80.0, retour: true, courbe: .QuadOut })
+    // le bois et les clous sortent du sac, l'un après l'autre
+    let p = g.n.j[i]
+    let but = if c.grand() { c.x + 60.0 } else { c.x }
+    for k in 0..(c.bois + c.clous) { g.lance_piece(if k < c.bois { BUCHE_VOLE } else { CLOU_VOLE }, p.x - p.face * 24.0, p.y - 30.0, but + g.entre(-40.0, 40.0), c.y - 40.0, 150.0 + g.alea() * 90.0, 330.0, k.to_f64() * 38.0, 0.55) }
+}
+// Une pièce qui tournoie d'un point à un autre, en cloche. h : la hauteur de la cloche.
+fn Jeu.lance_piece(mut g: Jeu, sorte: i32, x: f64, y: f64, bx: f64, by: f64, h: f64, duree: f64, delai: f64, e: f64) {
+    let v = g.pose(Obj { tex: g.img("chantier_outils"), x, y, sx: e, sy: e, alpha: 0.0, prof: 41.0 })
+    g.joue(v, Anim { cle: sorte, debut: sorte, nb: 12, ips: 22.0, boucle: true })
+    g.bouge(Tw { cible: v, alpha: 1.0, delai, duree: 40.0 })
+    g.bouge(Tw { cible: v, y: min2(y, by) - h, delai, duree: duree * 0.5, courbe: .QuadOut })
+    g.bouge(Tw { cible: v, y: by, delai: delai + duree * 0.5, duree: duree * 0.5, courbe: .QuadIn })
+    g.bouge(Tw { cible: v, x: bx, delai, duree, efface: true })
+}
+fn Jeu.poussiere(mut g: Jeu, x: f64, y: f64, bx: f64, by: f64, e: f64, duree: f64) {
+    let v = g.pose(Obj { tex: g.img("chantier_nuage"), cadre: (g.alea() * 11.9).floor().to_i32(), x, y, sx: e, sy: e, rot: g.entre(-0.6, 0.6), prof: 39.0 })
+    g.bouge(Tw { cible: v, x: bx, y: by, ech: e * 0.15, duree, courbe: .QuadOut, efface: true })
+}
+
+// ---------- le nuage de chantier, image par image
+fn Jeu.nuage_de(g: Jeu, q: u64) -> (f64, f64, f64) {
+    let c = g.n.ch[q]
+    match c.k {
+        .Passerelle => (c.x + 50.0 + c.avance * (c.w - 100.0), c.y - 36.0, 0.92)
+        .Bateau => (c.x + 70.0 + c.avance * (c.w - 140.0), c.y + 6.0, 1.05)
+        _ => (c.x, c.y - 62.0, 0.8)
+    }
+}
+fn Jeu.batit(mut g: Jeu, q: u64) {
+    let c = g.n.ch[q]
+    if g.t - c.debut < ENVOL { return }
+    let (x0, y0, _) = g.nuage_de(q)
+    if !g.vit(c.nuage) {
+        c.nuage = g.pose(Obj { tex: g.img("chantier_nuage"), x: x0, y: y0, sx: 0.1, sy: 0.1, prof: 40.0 })
+        g.joue(c.nuage, Anim { cle: 0, debut: 0, nb: 12, ips: 15.0, boucle: true })
+        for k in 0..2u64 { c.outils[k] = g.pose(Obj { tex: g.img("chantier_outils"), cadre: if k == 0 { MARTEAU_VOLE } else { SCIE_VOLE }, x: x0, y: y0, sx: 0.85, sy: 0.85, prof: 38.0 }) }
+        g.son(.Pouf)
+        for k in 0..6 {
+            let a = k.to_f64() * 1.0471976
+            g.poussiere(x0, y0, x0 + a.cos() * 150.0, y0 + a.sin() * 90.0, 0.3, 420.0)
+        }
+    }
+    let vite = (if g.p.outil("marteau") { 2.0 } else { 1.0 }) * (if c.aide[0] && c.aide[1] { 1.5 } else { 1.0 })
+    c.avance = min2(1.0, c.avance + DT * 1000.0 * vite / (if c.grand() { 2300.0 } else { 1500.0 }))
+    g.n.ch[q].nuage = c.nuage
+    g.n.ch[q].outils = c.outils
+    g.n.ch[q].avance = c.avance
+    let (x, y, e) = g.nuage_de(q)
+    let age = g.t - c.debut - ENVOL
+    let gonfle = e * min2(1.0, 0.35 + age / 180.0)
+    let bat = (g.t / 48.0).sin() * 0.045
+    let n = g.ix(c.nuage)
+    g.o[n].x = x
+    g.o[n].y = y + (g.t / 48.0).cos() * 3.0
+    g.o[n].sx = gonfle * (1.0 + bat)
+    g.o[n].sy = gonfle * (1.0 - bat)
+    // les outils tournent autour du nuage, tantôt devant, tantôt derrière
+    for k in 0..2u64 {
+        let a = g.t / 210.0 + k.to_f64() * std.f64.PI
+        let o = g.ix(c.outils[k])
+        g.o[o].x = x + a.cos() * 185.0 * e
+        g.o[o].y = y - 24.0 + a.sin() * 82.0 * e
+        g.o[o].prof = if a.sin() > 0.0 { 41.5 } else { 38.0 }
+        g.o[o].rot = if k == 0 { rad(18.0 + (g.t / 45.0).sin() * 42.0) } else { rad((g.t / 60.0).sin() * 16.0 - 12.0) }
+        g.o[o].retourne = k == 1 && a.cos() > 0.0
+    }
+    if g.t >= c.coup {
+        g.n.ch[q].coup = g.t + 175.0 / vite
+        g.son_marteau(c.avance)
+        g.effet(.Coup, x + g.entre(-110.0, 110.0) * e, y + g.entre(-70.0, 50.0) * e, 0.34)
+        g.copeaux(x, y - 20.0, 2)
+    }
+    if g.t >= c.jet {
+        g.n.ch[q].jet = g.t + 95.0
+        let sorte = if c.clous > 0 && g.alea() < 0.35 { CLOU_VOLE } else if g.alea() < 0.6 { PLANCHE_VOLE } else { BUCHE_VOLE }
+        let cote = if g.alea() < 0.5 { -1.0 } else { 1.0 }
+        // les pièces sautent hors du nuage et y retombent
+        g.lance_piece(sorte, x + cote * 40.0, y - 40.0, x + cote * g.entre(70.0, 150.0), y + 10.0, g.entre(90.0, 190.0), 430.0, 0.0, g.entre(0.5, 0.72))
+        g.poussiere(x - 70.0 * e, y + 60.0 * e, x - g.entre(110.0, 170.0), y + g.entre(10.0, 50.0), g.entre(0.16, 0.26), 480.0)
+    }
+    if c.grand() {
+        let l = c.w / TRANCHES.to_f64()
+        while g.n.ch[q].lancees < TRANCHES && (c.avance >= 1.0 || x > c.x + (g.n.ch[q].lancees.to_f64() + 1.0) * l + 20.0) {
+            let r = g.n.ch[q].lancees
+            g.lance_tranche(q, r)
+            g.n.ch[q].lancees = r + 1
+        }
+        if g.n.ch[q].posees < TRANCHES { return }
+    }
+    if c.avance >= 1.0 { g.fin_du_nuage(q) }
+}
+// Un morceau de l'ouvrage tombe à sa place, derrière le nuage.
+fn Jeu.lance_tranche(mut g: Jeu, q: u64, r: i32) {
+    for id in g.n.ch[q].img {
+        if !g.vit(id) { continue }
+        let o = g.ob(id)
+        let l = o.w / TRANCHES.to_f64()
+        let m = g.pose(Obj { coupe: true, cx: r.to_f64() * l, cy: 0.0, cw: l, ch: o.h, alpha: 0.0, y: o.y - 64.0, ..o })
+        g.bouge(Tw { cible: m, alpha: 1.0, duree: 70.0 })
+        g.bouge(Tw { cible: m, y: o.y, duree: 230.0, courbe: .DosOut, efface: true, fin: .Tranche { q, r } })
+    }
+}
+fn Jeu.pose_tranche(mut g: Jeu, q: u64, r: i32) {
+    let c = g.n.ch[q]
+    if r + 1 <= c.posees { return }
+    g.n.ch[q].posees = r + 1
+    let part = (r + 1).to_f64() / TRANCHES.to_f64()
+    g.montre_part(q, part)
+    if c.k != .Passerelle { return }
+    let u = (part * c.sn.to_f64() + 0.000001).floor().to_u64()
+    for k in 0..u { g.n.sols[c.s0 + k].actif = true }
+}
+// Le nuage éclate, et l'ouvrage est là.
+fn Jeu.fin_du_nuage(mut g: Jeu, q: u64) {
+    let c = g.n.ch[q]
+    g.n.ch[q].en_cours = false
+    g.n.ch[q].bati = true
+    let (x, y, e) = g.nuage_de(q)
+    g.bouge(Tw { cible: c.nuage, ech: e * 1.45, alpha: 0.0, duree: 240.0, courbe: .QuadOut, efface: true })
+    for k in 0..2u64 {
+        let cote = if k == 0 { -1.0 } else { 1.0 }
+        g.bouge(Tw { cible: c.outils[k], x: x + cote * 210.0, y: y - 190.0, angle: cote * 300.0, alpha: 0.0, duree: 460.0, courbe: .QuadOut, efface: true })
+    }
+    for k in 0..10 {
+        let a = k.to_f64() * 0.6283185
+        g.poussiere(x, y, x + a.cos() * 230.0 * e, y + a.sin() * 150.0 * e, 0.42 * e, 560.0)
+    }
+    for k in 0..5 { g.lance_piece(if k % 2 == 0 { PLANCHE_VOLE } else { BUCHE_VOLE }, x, y - 20.0, x + (k.to_f64() - 2.0) * 95.0, y + 60.0, 170.0, 520.0, 0.0, 0.5) }
+    g.tremble(150.0, 0.004)
+    g.son(.Boum)
+    if !c.grand() {
+        let o = g.ob(c.img[0])
+        g.voir(c.img[0], true)
+        g.bouge(Tw { cible: c.img[0], ech0: o.sx * 0.25, ech: o.sx, duree: 420.0, courbe: .DosOut })
+        for i in 0..2u64 { g.n.ch[q].repos[i] = g.t + 450.0 }
+    }
+    if c.k == .Bateau {
+        // la coque terminée porte déjà les héros : on peut monter dessus pour dresser le mât
+        g.prend_bateau(q)
+        g.n.mobiles[g.n.bat.m].actif = true
+        if !g.n.bat.mat_mis {
+            g.fantome_part(c.fantomes[0])
+            g.voir(c.plan, true)
+            g.tout_montrer(q)
+            g.son(.Fini)
+            g.mot(x, y - 200.0, "La coque est prête !", C_OR, 44.0)
+            return g.attend_mat(q)
+        }
+    }
+    g.finit_chantier(q)
+}

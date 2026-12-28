@@ -60,7 +60,7 @@ export const RECIPES = [
 
 // Outils de l'équipe : fabriqués une fois, ils servent aux deux joueurs pour construire.
 export const TOOLS = [
-  I('marteau', 'Marteau', 'tool', 0, ['i1', 20], { wood: 3, nails: 3, text: 'Chaque coup pose 2 planches au lieu d\'une.', tags: 'marteau outil construire' }),
+  I('marteau', 'Marteau', 'tool', 0, ['i1', 20], { wood: 3, nails: 3, text: 'Vos chantiers avancent deux fois plus vite.', tags: 'marteau outil construire' }),
   I('scie', 'Scie', 'tool', 0, ['i1', 21], { wood: 2, nails: 3, text: 'Un arbre tombe en un seul coup et donne 3 bûches.', tags: 'scie outil bois arbre' }),
   I('sac', 'Sac à clous', 'tool', 0, ['i1', 60], { wood: 3, nails: 2, text: 'Chaque caisse donne 2 clous de plus.', tags: 'sac clous outil' }),
 ];

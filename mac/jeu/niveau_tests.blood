@@ -64,12 +64,20 @@ test "marcher, sauter, frapper, construire" {
     assert c.k == .Passerelle
     g.teleporte(0, c.px, c.y - 80.0)
     g.teleporte(1, c.px - 100.0, c.y - 80.0)
-    for _ in 0..12 {
-        g.passe(30)
-        g.tape(T_TAB)
-    }
+    g.passe(40)
+    let bois = g.p.bois
+    g.p.bois = 0
+    g.tape(T_TAB)
+    g.passe(10)
+    assert !g.n.ch[q].en_cours
+    // un seul appui suffit, et le bois est pris une fois
+    g.p.bois = bois
+    g.tape(T_TAB)
+    g.passe(2)
+    assert g.n.ch[q].en_cours
+    assert g.p.bois == bois - BOIS_PASSERELLE
+    g.passe(240)
     assert g.n.ch[q].fini
-    g.passe(60)
     for k in 0..c.sn { assert g.n.sols[c.s0 + k].actif }
 }
 test "pause et retour" {
