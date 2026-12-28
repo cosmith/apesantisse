@@ -1,7 +1,7 @@
 // Rows of keys, each followed by what it does.
 namespace ui
 
-@derive(Copy) pub struct KeyRow { size: f64 = 24.0, color: u32 = content.LILAC, gap: f64 = 20.0, scale: f64 = 1.0, depth: f64 = 0.0, centered: bool = false }
+@derive(Copy) pub struct KeyRow { size: f64 = 24.0, color: u32 = content.LILAC, gap: f64 = 20.0, scale: f64 = 1.0, depth: f64 = 0.0, centered: bool = false, alpha: f64 = 1.0 }
 
 // The words of a row: a key, « + » or « ou » between two keys, or « =… », the caption of the keys before it.
 pub fn hero_key_help(hero: u64) -> Vec<str> {
@@ -37,12 +37,46 @@ pub fn engine.Stage.spawn_key_row(mut stage: engine.Stage, x: f64, y: f64, words
     (move ids, width)
 }
 
+// The same, on the canvas. Gives its width.
+pub fn engine.Canvas.draw_key_row(mut canvas: engine.Canvas, stage: engine.Stage, x: f64, y: f64, words: Vec<str>, row: KeyRow) -> f64 {
+    let width = key_row_width(words, row)
+    let next_x = if row.centered { x - width / 2.0 } else { x }
+    for word in words {
+        if word == "=" || word == "+" || word == "ou" || word.starts_with("=") {
+            if word != "=" {
+                let is_caption = word.starts_with("=")
+                let place = engine.Sprite { x: next_x + (if is_caption { 6.0 } else { 2.0 }), y: y + 6.0 * row.scale, origin_x: 0.0, depth: row.depth, pinned: true, alpha: row.alpha }
+                canvas.write(place, row_text(word), label_style(row.size, if is_caption { row.color } else { content.WHITE }))
+            }
+        } else {
+            let w = key_width(word)
+            let key = engine.group(engine.Sprite { x: next_x, y: y + 8.0 * row.scale, scale_x: row.scale, scale_y: row.scale, depth: row.depth, pinned: true, alpha: row.alpha })
+            canvas.draw_in(key, engine.Sprite { texture: stage.clay("touche", w, 62.0), x: w / 2.0 })
+            canvas.write_in(key, engine.Sprite { x: w / 2.0, y: -4.0 }, word, ink_style(28.0))
+        }
+        next_x += word_width(word, row)
+    }
+    width
+}
+pub fn key_row_width(words: Vec<str>, row: KeyRow) -> f64 { words.fold(0.0) { width, word => width + word_width(word, row) } - row.gap }
+// The room a word takes, with the gap after it.
+priv fn word_width(word: str, row: KeyRow) -> f64 {
+    if word == "=" { return row.gap }
+    if word == "+" || word == "ou" || word.starts_with("=") {
+        let (w, _) = engine.text_box(row_text(word), label_style(row.size, row.color))
+        return if word.starts_with("=") { w + 6.0 + row.gap } else { w + 10.0 }
+    }
+    (key_width(word) + 10.0) * row.scale + 4.0
+}
+priv fn row_text(word: str) -> str { if word.starts_with("=") { word[1..word.len()].clone() } else { word.clone() } }
+priv fn key_width(name: str) -> f64 { core.max2(62.0, core.letter_count(name) * 18.0 + 34.0) }
+
 priv fn engine.Stage.spawn_row_text(mut stage: engine.Stage, x: f64, y: f64, text: str, row: KeyRow, color: u32) -> events.Handle {
     stage.spawn_text(engine.Sprite { x, y: y + 6.0 * row.scale, origin_x: 0.0, depth: row.depth, pinned: true }, text, label_style(row.size, color))
 }
 // Gives the key and its width before scaling.
 priv fn engine.Stage.spawn_key(mut stage: engine.Stage, x: f64, y: f64, name: str, row: KeyRow) -> (events.Handle, f64) {
-    let w = core.max2(62.0, core.letter_count(name) * 18.0 + 34.0)
+    let w = key_width(name)
     let key = stage.spawn(engine.Sprite { x, y: y + 8.0 * row.scale, scale_x: row.scale, scale_y: row.scale, depth: row.depth, pinned: true })
     stage.spawn(engine.Sprite { texture: stage.clay("touche", w, 62.0), x: w / 2.0, parent: key })
     stage.spawn_text(engine.Sprite { x: w / 2.0, y: -4.0, parent: key }, name, ink_style(28.0))

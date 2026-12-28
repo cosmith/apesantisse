@@ -74,3 +74,35 @@ pub fn engine.Stage.spawn_twinkles(mut stage: engine.Stage, count: i32, area: co
         })
     }
 }
+
+// ---------- on the canvas
+
+// The same rays. `elapsed` is the time since they appeared.
+pub fn engine.Stage.rays(stage: engine.Stage, x: f64, y: f64, scale: f64, depth: f64, elapsed: f64) -> engine.Sprite {
+    let angle = core.lerp(-7.0, 7.0, engine.sway(elapsed, 2600.0, .SinInOut))
+    engine.Sprite { x, y, scale_x: scale, scale_y: scale, rotation: core.radians(angle), depth, pinned: true, ..stage.clay_model("rayons") }
+}
+// A star that comes and goes. `delay` is the time before its first appearance, and `period` how long it takes to grow.
+@derive(Copy) pub struct Twinkle { x: f64, y: f64, scale: f64, tint: u32, rise: f64, delay: f64, period: f64 }
+pub fn engine.Stage.random_twinkles(mut stage: engine.Stage, count: i32, area: core.Rect) -> Vec<Twinkle> {
+    let stars: Vec<Twinkle> = []
+    for _ in 0..count {
+        let y = area.y + stage.random() * area.h
+        let scale = 0.3 + stage.random() * 0.6
+        let color = stage.random() * 3.0
+        let tint = if color < 1.0 { content.WHITE } else if color < 2.0 { content.GOLD } else { content.WATER }
+        let x = area.x + stage.random() * area.w
+        let rise = 40.0 + stage.random() * 60.0
+        let period = 1500.0 + stage.random() * 1500.0
+        stars.push(Twinkle { x, y, scale, tint, rise, period, delay: stage.random() * 3000.0 })
+    }
+    stars
+}
+pub fn engine.Canvas.draw_twinkles(mut canvas: engine.Canvas, stage: engine.Stage, stars: Vec<Twinkle>, depth: f64, elapsed: f64) {
+    for star in stars {
+        if elapsed < star.delay { continue }
+        let share = engine.sway(elapsed - star.delay, star.period, .SinInOut)
+        let scale = star.scale * share
+        canvas.draw(engine.Sprite { x: star.x, y: star.y - star.rise * share, scale_x: scale, scale_y: scale, rotation: core.radians(40.0 * share), tint: star.tint, depth, pinned: true, ..stage.clay_model("etoile") })
+    }
+}

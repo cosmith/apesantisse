@@ -7,7 +7,7 @@ namespace events
 
 @derive(Copy, Eq) pub enum Screen { Title, Names, Loading, Story, Map, Level, Ending }
 
-@derive(Copy) pub enum Event {
+@derive(Copy, Eq) pub enum Event {
     None
 
     // ---------- sprites

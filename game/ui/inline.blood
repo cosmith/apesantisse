@@ -55,6 +55,43 @@ pub fn engine.Stage.spawn_line_button(mut stage: engine.Stage, x: f64, y: f64, a
     (button, w)
 }
 
+// The same, on the canvas: x and y count from the middle of `group`.
+pub fn engine.Canvas.draw_line(mut canvas: engine.Canvas, stage: engine.Stage, group: engine.Group, x: f64, y: f64, line: Vec<Inline>, gap: f64, align: engine.Align) {
+    let width = line_width(line, gap)
+    let left = match align { .Left => x, .Middle => x - width / 2.0, .Right => x - width }
+    for piece in line {
+        let middle = left + piece.width() / 2.0
+        let alpha = piece.alpha
+        match piece.kind {
+            .Text => canvas.write_in(group, engine.Sprite { x: left - piece.style.outline / 2.0, y, origin_x: 0.0, alpha }, piece.text, piece.style)
+            .Icon => {
+                let scale = piece.size / ICON_SIZE
+                canvas.draw_in(group, engine.Sprite { x: middle, y, scale_x: scale, scale_y: scale, alpha, ..stage.icon_at(piece.icon) })
+            }
+            .Key => {
+                canvas.draw_in(group, engine.Sprite { texture: stage.clay("touche", piece.width(), piece.size), x: middle, y })
+                let style = engine.TextStyle { size: 0.5 * piece.size, color: content.INK, page_metrics: true }
+                canvas.write_in(group, engine.Sprite { x: middle, y: y - 0.065 * piece.size }, piece.text, style)
+            }
+            .Gap => {}
+        }
+        left += piece.width() + gap
+    }
+}
+@derive(Copy) pub struct LineButtonLook { h: f64, padding: f64, depth: f64, align: engine.Align = .Middle }
+// Gives its width. An event .None makes a plate that does nothing.
+pub fn engine.Canvas.draw_line_button(mut canvas: engine.Canvas, stage: engine.Stage, x: f64, y: f64, line: Vec<Inline>, clay: str, look: LineButtonLook, event: events.Event) -> f64 {
+    let w = (line_width(line, 0.0) + 2.0 * look.padding).ceil()
+    let middle = match look.align { .Left => x + w / 2.0, .Middle => x, .Right => x - w / 2.0 }
+    let frame = engine.Sprite { x: middle, y, depth: look.depth, pinned: true }
+    let is_plate = event == .None
+    let button = engine.group(if is_plate { frame } else { stage.pressable(frame, event, HoverLook { scale: 1.03 }) })
+    canvas.draw_in(button, engine.Sprite { texture: stage.clay(clay, w, look.h) })
+    canvas.draw_line(stage, button, 0.0, 0.0, line, 0.0, .Middle)
+    if !is_plate { canvas.add_click_area(button, w, look.h, event) }
+    w
+}
+
 const ICON_SIZE: f64 = 128.0
 
 priv fn Inline.width(piece: Inline) -> f64 {

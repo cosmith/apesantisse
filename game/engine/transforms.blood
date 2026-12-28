@@ -48,3 +48,13 @@ priv fn overscan_zoom(overscan: f64) -> Transform {
     let zoom = 1.0 + 2.0 * overscan / SCREEN_H
     Transform { a: zoom, d: zoom, e: SCREEN_W / 2.0 * (1.0 - zoom), f: SCREEN_H / 2.0 * (1.0 - zoom) }
 }
+
+// From a point of the screen to the same point counted from the middle of a group. Nothing when the group has no size.
+pub fn Stage.from_screen(stage: Stage, group: Group, x: f64, y: f64) -> Option<(f64, f64)> {
+    let transform = stage.seen_by_camera(Sprite { pinned: group.pinned, covers_screen: group.covers_screen }, group.transform)
+    let determinant = transform.a * transform.d - transform.b * transform.c
+    if determinant == 0.0 { return .None }
+    let dx = x - transform.e
+    let dy = y - transform.f
+    .Some(((dx * transform.d - dy * transform.c) / determinant, (dy * transform.a - dx * transform.b) / determinant))
+}

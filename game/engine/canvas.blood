@@ -2,10 +2,10 @@
 // pictures here from that state each time: there is nothing to move, to hide or to remove afterwards.
 namespace engine
 
-pub struct Canvas { items: Vec<CanvasItem> = [] }
+pub struct Canvas { items: Vec<CanvasItem> = [], click_areas: Vec<ClickArea> = [] }
 
 // `picture` has the depth and the pinning of its group. `transform` takes it to the level, or to the screen when it is pinned.
-struct CanvasItem { picture: Sprite, transform: Transform, words: Option<TextBlock> = .None }
+struct CanvasItem { picture: Sprite, transform: Transform, words: Option<TextBlock> = .None, title: Option<Title> = .None }
 
 // Pictures that move, turn, grow and fade together.
 @derive(Copy) pub struct Group { transform: Transform, depth: f64, pinned: bool, covers_screen: bool, clipped: bool }
@@ -31,6 +31,16 @@ pub fn Canvas.write_in(mut canvas: Canvas, group: Group, place: Sprite, text: st
     canvas.items.push(CanvasItem { picture: words.fill(group.holding(place)), transform: compose(group.transform, local_transform(place)), words: .Some(move words) })
 }
 
+// A line of clay letters. `place` says where, as for any picture.
+pub fn Canvas.draw_title(mut canvas: Canvas, place: Sprite, text: str, size: f64, color: u32) {
+    canvas.items.push(CanvasItem { picture: place, transform: local_transform(place), title: .Some(Title { text: text.clone(), size, color }) })
+}
+pub fn Canvas.draw_title_in(mut canvas: Canvas, group: Group, place: Sprite, text: str, size: f64, color: u32) {
+    canvas.items.push(CanvasItem { picture: group.holding(place), transform: compose(group.transform, local_transform(place)), title: .Some(Title { text: text.clone(), size, color }) })
+}
+// How large words and titles are, to place something next to them.
+pub fn text_box(text: str, style: TextStyle) -> (f64, f64) { text_size(wrap_lines(core.french_spacing(text), style), style) }
+
 priv fn Group.holding(group: Group, picture: Sprite) -> Sprite { Sprite { depth: group.depth, pinned: group.pinned, covers_screen: group.covers_screen, clipped: group.clipped, ..picture } }
 priv fn laid_out(text: str, style: TextStyle) -> TextBlock {
     let spaced = core.french_spacing(text)
@@ -40,6 +50,15 @@ priv fn laid_out(text: str, style: TextStyle) -> TextBlock {
 priv fn TextBlock.fill(words: TextBlock, place: Sprite) -> Sprite {
     let (w, h) = text_size(words.lines, words.style)
     Sprite { is_text: true, w, h, ..place }
+}
+
+// Once the picture of a frame is complete: makes the titles it needs, and keeps where the mouse can click.
+pub fn Stage.adopt(mut stage: Stage, mut canvas: Canvas) {
+    for i in 0..canvas.items.len() {
+        let texture = if canvas.items[i].title is .Some(title) { stage.title_texture(title.text, title.size, title.color) } else { continue }
+        canvas.items[i].picture.texture = texture
+    }
+    stage.pointer.click_areas = std.mem.take(mut canvas.click_areas)
 }
 
 // ---------- movements worked out from the time spent since they started, in ms

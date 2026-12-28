@@ -54,7 +54,23 @@ pub struct Input {
     // A veil: does nothing itself, and keeps the mouse from what is behind.
     blocks_clicks: bool = false
 }
+// A part of the picture to click on. `event` is raised by a click. It comes from the picture that the players see.
+@derive(Copy) pub struct ClickArea {
+    group: Group                    // its middle
+    w: f64
+    h: f64
+    event: events.Event = .None
+    blocks_clicks: bool = false     // a veil: does nothing itself, and keeps the mouse from what is behind
+}
 pub struct PointerState {
+    click_areas: Vec<ClickArea> = []        // the last one is in front
+    // The areas the mouse is on, has just left and has just clicked, and since when on `Stage.clock`.
+    hovered: Option<events.Event> = .None
+    hovered_since: f64 = 0.0
+    left: Option<events.Event> = .None
+    left_since: f64 = 0.0
+    clicked: Option<events.Event> = .None
+    clicked_at: f64 = 0.0
     buttons: Vec<Button> = []               // the last one is in front
     hand_cursor: bool = false               // the mouse is on a button
 }

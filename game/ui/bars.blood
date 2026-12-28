@@ -16,11 +16,11 @@ namespace ui
     clay: i32 = -1                                  // the rank of its clay piece
 }
 
-pub struct BarLook { clay: str, depth: f64, direction: f64 = 1.0, has_groove: bool = false, pinned: bool = true }
+pub struct BarLook { clay: str, depth: f64, direction: f64 = 1.0, has_groove: bool = false, pinned: bool = true, alpha: f64 = 1.0 }
 
 pub fn engine.Stage.spawn_bar(mut stage: engine.Stage, area: core.Rect, look: BarLook) -> Bar {
     let core.Rect { x, y, w, h } = area
-    let BarLook { clay, depth, direction, has_groove, pinned } = look
+    let BarLook { clay, depth, direction, has_groove, pinned, .. } = look
     let bar = Bar { x, y, w, h, direction }
     if has_groove {
         let scale = h / 34.0
@@ -90,4 +90,34 @@ priv fn engine.Stage.crop_fill(mut stage: engine.Stage, fill: u64, bar: Bar, len
     stage.sprites[fill].crop_y = 0.0
     stage.sprites[fill].crop_w = shown
     stage.sprites[fill].crop_h = stage.sprites[fill].h
+}
+
+// ---------- on the canvas
+
+// Draws a bar filled from 0 to 1. `area` is what it takes when it is full.
+pub fn engine.Canvas.draw_bar(mut canvas: engine.Canvas, stage: engine.Stage, area: core.Rect, look: BarLook, share: f64) {
+    let core.Rect { x, y, w, h } = area
+    let BarLook { clay, depth, direction, has_groove, pinned, alpha } = look
+    let part = engine.Sprite { x: x + w / 2.0, y: y + h / 2.0, depth, pinned, alpha }
+    if has_groove {
+        let scale = h / 34.0
+        canvas.draw(engine.Sprite { texture: stage.clay("auge_libre", core.round_half_up(w + 10.0 * scale), core.round_half_up(44.0 * scale)), ..part })
+    }
+    let length = core.clamp(share, 0.0, 1.0) * w
+    let start = if direction > 0.0 { x } else { x + w }
+    let margin = stage.clay_margin_of(clay, h)
+    let full = stage.clay(clay, w, h)
+    if length >= w { return canvas.draw(engine.Sprite { texture: full, ..part }) }
+    if length < h {
+        // almost empty: only a small ball is left
+        if length <= 1.0 { return }
+        let ball = engine.Sprite { texture: stage.clay(clay, h, h), x: start - direction * margin * length / h, scale_x: length / h, origin_x: if direction > 0.0 { 0.0 } else { 1.0 }, ..part }
+        return canvas.draw(ball)
+    }
+    // the fill, cut a little before its end, then the rounded end that covers the cut
+    let (texture_w, texture_h) = stage.texture_size(full)
+    let shown = margin + core.max2(0.0, length - h * 0.55)
+    canvas.draw(engine.Sprite { texture: full, cropped: true, crop_x: if direction > 0.0 { 0.0 } else { texture_w - shown }, crop_w: shown, crop_h: texture_h, ..part })
+    let end = engine.Texture { kind: if direction > 0.0 { .ClayRightCap } else { .ClayLeftCap }, ..full }
+    canvas.draw(engine.Sprite { texture: end, x: start + direction * (length + margin), origin_x: if direction > 0.0 { 1.0 } else { 0.0 }, ..part })
 }

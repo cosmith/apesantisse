@@ -1,0 +1,119 @@
+// Replays recorded inputs and writes one fingerprint per frame: everything drawn, every order (sound, music, save).
+namespace app
+@overflow(wrap) fn mix(h: u64, v: u64) -> u64 { (h ^ v) * 1099511628211u64 ^ (h >> 29) }
+fn mix_f64(h: u64, v: f64) -> u64 { mix(h, (v * 1024.0).floor().to_i64().to_u64()) }
+fn mix_str(h: u64, s: str) -> u64 { let r = h
+    for c in s.chars() { r = mix(r, c.to_u64()) }
+    r }
+fn kind_number(s: engine.TextureKind) -> u64 { match s { .None => 0, .Picture => 1, .Clay => 2, .ClayRightCap => 3, .ClayLeftCap => 4, .Title => 5, .Glow => 6, .Column => 7, .Shadow => 8, .White => 9, .Glyph => 10 } }
+fn b(v: bool) -> u64 { if v { 1 } else { 0 } }
+fn Game.frame_hash(g: Game, start: u64) -> u64 {
+    let h = start
+    for q in g.draw_list() {
+        h = mix(h, kind_number(q.texture.kind))
+        h = if q.texture.kind == .Picture { mix_str(h, g.stage.pictures[q.texture.index.to_u64()].file) } else if q.texture.kind == .Title { mix_str(h, g.stage.titles[q.texture.index.to_u64()].text) } else if q.texture.kind == .Clay || q.texture.kind == .ClayRightCap || q.texture.kind == .ClayLeftCap { mix_str(h, g.stage.pictures[g.stage.clay_pieces[q.texture.index.to_u64()].picture.to_u64()].file) } else { mix(h, q.texture.index.to_u64()) }
+        h = mix(mix(h, q.texture.w.to_u64()), q.texture.h.to_u64())
+        for v in [q.a, q.b, q.c, q.d, q.e, q.f, q.x0, q.y0, q.x1, q.y1, q.u0, q.v0, q.u1, q.v1, q.alpha] { h = mix_f64(h, v) }
+        h = mix(h, q.tint.to_u64())
+        h = mix(h, b(q.additive) + 2 * b(q.solid) + 4 * b(q.clipped))
+    }
+    mix(h, b(g.is_typing()) + 2 * b(g.stage.pointer.hand_cursor))
+}
+fn Game.command_hash(mut g: Game, worlds: Vec<content.World>, places: Vec<content.Place>) -> u64 {
+    let h: u64 = 7
+    for o in g.stage.commands {
+        h = match o {
+            .PlayNote { frequency: f, duration: d, wave, volume: flight, slide, delay } => {
+                let k: u64 = match wave { .Sine => 0, .Square => 1, .Triangle => 2, .Sawtooth => 3 }
+                mix_f64(mix_f64(mix_f64(mix_f64(mix_f64(mix(h, 10 + k), f), d), flight), slide), delay)
+            }
+            .PlayMusic { track: id, fade: blend } => mix_f64(mix_str(mix(h, 20), g.stage.tracks[id.to_u64()].name), blend)
+            .StopMusic(s) => mix_f64(mix(h, 21), s)
+            .SetDanger(v) => mix_f64(mix(h, 22), v)
+            .MuffleMusic(o) => mix(mix(h, 23), b(o))
+            .PlayJingle(m) => mix_str(mix(h, 24), g.stage.tracks[m.to_u64()].name)
+            .PreloadMusic(m) => mix_str(mix(h, 25), g.stage.tracks[m.to_u64()].name)
+            .SetMuted(o) => mix(mix(h, 26), b(o))
+            .ToggleFullscreen => mix(h, 27)
+            .Save => mix_str(mix(h, 28), g.profile.to_json(worlds, places))
+            .Quit => mix(h, 29)
+        }
+    }
+    g.stage.commands = []
+    h
+}
+// Everything the rules decide, and nothing of the picture: who is where, in what state, with what, and the luck to come.
+fn Game.rules_hash(g: Game, start: u64) -> u64 {
+    let h = mix_f64(mix_f64(mix_f64(start, g.stage.now), g.stage.camera.x), g.stage.camera.y)
+    let rng = g.stage.rng.clone()
+    h = mix_f64(h, rng.next() * 1000000.0)
+    for v in [g.profile.gold, g.profile.wood, g.profile.nails, g.level.kills, g.level.coins_earned] { h = mix(h, v.to_i64().to_u64()) }
+    for hero in g.level.heroes { for v in [hero.x, hero.y, hero.hp, hero.body.vx, hero.body.vy] { h = mix_f64(h, v) } }
+    for monster in g.level.monsters { for v in [monster.x, monster.y, monster.hp] { h = mix_f64(h, v) } }
+    for v in [g.level.boss.x, g.level.boss.y, g.level.boss.hp] { h = mix_f64(h, v) }
+    for ground in g.level.grounds { h = mix(h, b(ground.active)) }
+    for site in g.level.sites { h = mix(h, b(site.built) + 2 * b(site.finished)) }
+    mix(h, g.level.pickups.len())
+}
+// The picture of one frame, a line for each quad, rounded: to compare two versions with a tolerance.
+fn Game.dump(g: Game, frame: u64, mut out: str) {
+    for q in g.draw_list() {
+        let name = if q.texture.kind == .Picture { g.stage.pictures[q.texture.index.to_u64()].name.clone() } else { "k${kind_number(q.texture.kind)}" }
+        out.push("$frame $name ${q.a} ${q.b} ${q.c} ${q.d} ${q.e} ${q.f} ${q.x0} ${q.y0} ${q.x1} ${q.y1} ${q.u0} ${q.v0} ${q.tint} ${q.alpha}\n")
+    }
+}
+fn parse_keys(m: str) -> [bool; 20] {
+    let v = std.num.parse_u64(m) ?? 0
+    let t: [bool; 20] = [false; 20]
+    for i in 0..20u64 { t[i] = (v >> i.to_u32()) & 1 == 1 }
+    t
+}
+fn parse_real(s: str) -> f64 { std.num.parse_f64(s) ?? 0.0 }
+fn replay(name: str) needs { std.sys.Fs } {
+    let text = std.sys.Fs.read_text("bandes/$name.txt") ?? ""
+    let all_worlds = content.worlds()
+    let all_places = content.places()
+    let g = new_game("temoin")
+    let wrap_lines = text.lines()
+    let head = wrap_lines[0].split("\t")
+    if head[1] != "" { let _ = g.profile.load_json(head[1], all_worlds, all_places) }
+    if head[0] == "accueil" { g.go_to(.Title, 0) } else {
+        let k = head[0].split(" ")
+        g.go_to(.Level, (std.num.parse_u64(k[1]) ?? 0).to_i32())
+    }
+    let output = ""
+    let rules = ""
+    let dump = ""
+    let every = std.num.parse_u64(std.sys.Fs.read_text("every") ?? "0") ?? 0
+    let n: u64 = 0
+    let start = std.perf.now_ns()
+    let _ = g.command_hash(all_worlds, all_places)
+    for i in 1..wrap_lines.len() {
+        let l = wrap_lines[i].split(" ")
+        if l.len() < 9 { continue }
+        g.stage.input.down = parse_keys(l[0])
+        g.stage.input.pressed = parse_keys(l[1])
+        g.stage.input.repeated = parse_keys(l[2])
+        g.stage.input.x = parse_real(l[3])
+        g.stage.input.y = parse_real(l[4])
+        g.stage.input.clicked = l[5] == "1"
+        g.stage.input.held = l[6] == "1"
+        g.stage.input.wheel = parse_real(l[7])
+        g.stage.input.overscan = parse_real(l[8])
+        g.stage.input.typed = []
+        for z in 9..l.len() { g.stage.input.typed.push((std.num.parse_u64(l[z]) ?? 0).to_u32()) }
+        g.frame()
+        n += 1
+        let a = g.command_hash(all_worlds, all_places)
+        output.push("${g.frame_hash(a)}\n")
+        rules.push("${g.rules_hash(a)}\n")
+        if every > 0 && n % every == 0 { g.dump(n, mut dump) }
+    }
+    let ms = (std.perf.now_ns() - start).to_f64() / 1000000.0
+    output.push("save ${g.profile.to_json(all_worlds, all_places)}\n")
+    std.sys.write_text("traces/$name.rules", rules) catch { std.sys.IoError { .. } => {} }
+    if every > 0 { std.sys.write_text("traces/$name.dump", dump) catch { std.sys.IoError { .. } => {} } }
+    std.sys.write_text("traces/$name.txt", output) catch { std.sys.IoError { .. } => {} }
+    let _ = dbg("$name : $n images, ${(ms * 1000.0 / n.to_f64()).floor()} µs par image")
+}
+pub fn main() { provide { std.sys.Host } { for a in std.os.args() { replay(a) } } }

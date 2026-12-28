@@ -15,6 +15,7 @@ pub struct Game {
     // Not a screen of its own: it opens over the map or the level.
     shop: screens.ShopScreen = screens.ShopScreen {}
     ending: screens.EndingScreen = screens.EndingScreen {}
+    canvas: engine.Canvas = engine.Canvas {}      // what the players see now
 }
 
 // The same seed and the same inputs always give the same game.
@@ -70,6 +71,7 @@ priv fn Game.open_loaded_screen(mut game: Game) {
 // One frame, 1/60 s. The events that a step raises are handled right after it.
 fn Game.frame(mut game: Game) {
     game.stage.frame_count += 1
+    game.stage.clock += engine.FRAME_MS
     if !game.stage.paused {
         game.stage.now += engine.FRAME_MS
         game.stage.forget_old_particles()
@@ -88,15 +90,20 @@ fn Game.frame(mut game: Game) {
     game.handle_raised()
     game.stage.update_camera(engine.FRAME_MS)
     if game.screen == .Level { game.level.scroll_backdrops(mut game.stage) }
+    game.draw()
 }
 
-// What the players see now, from back to front.
-pub fn Game.draw_list(game: Game) -> Vec<engine.Quad> {
+// ---------- the picture
+// Draws everything again from the state of the game.
+priv fn Game.draw(mut game: Game) {
     let canvas = engine.Canvas {}
     if game.screen == .Level { game.level.draw(game.stage, mut canvas) }
     game.stage.draw_particles(mut canvas)
-    game.stage.draw_list(canvas)
+    game.stage.adopt(mut canvas)
+    game.canvas = move canvas
 }
+// From back to front.
+pub fn Game.draw_list(game: Game) -> Vec<engine.Quad> { game.stage.draw_list(game.canvas) }
 
 priv fn Game.update_screen(mut game: Game) {
     match game.screen {

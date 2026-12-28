@@ -29,6 +29,7 @@ pub struct Stage {
 
     // ---------- time and movement
     now: f64 = 5000.0                       // the game's clock, in ms: it stops during a pause
+    clock: f64 = 0.0                        // the same, but it never stops: for menus
     paused: bool = false
     frame_count: u64 = 0
     tweens: Vec<Tween> = []
