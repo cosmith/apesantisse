@@ -1,0 +1,36 @@
+// What surrounds the level and that nobody can touch: the painted layers far behind, and the decor. The plan says it all.
+namespace systems
+
+const BACKDROP_SPEEDS: [f64; 4] = [0.0, 0.08, 0.2, 0.4]    // how fast each layer scrolls, from the still sky to the foreground
+const DECOR_MAX_H: f64 = 360.0
+const DECOR_REACH: f64 = 600.0         // half the width of the largest one
+
+// The layers are a little larger than the screen: when the camera shakes, nobody sees behind their edge.
+fn model.Level.draw_backdrops(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
+    for i in 0..BACKDROP_SPEEDS.len() {
+        let texture = stage.picture("fond_${level.world_id}_${i + 1}")
+        let (_, texture_h) = stage.texture_size(texture)
+        canvas.draw(engine.Sprite {
+            texture, x: -20.0, y: -11.0, origin_x: 0.0, origin_y: 0.0, depth: -100.0 + i.to_f64(), pinned: true, covers_screen: true
+            tile_scale: (engine.SCREEN_H + 22.0) / texture_h, tile_scroll: stage.camera.x * BACKDROP_SPEEDS[i]
+            crop_w: engine.SCREEN_W + 40.0, crop_h: engine.SCREEN_H + 22.0
+        })
+    }
+}
+fn model.Level.draw_decor(level: model.Level, stage: engine.Stage, catalog: content.Catalog, mut canvas: engine.Canvas) {
+    let pictures: view Vec<str> = catalog.worlds[level.world.to_u64()].decor
+    for plan in level.plan.decor {
+        if !stage.is_in_sight(plan.x - DECOR_REACH, plan.x + DECOR_REACH) { continue }
+        let texture = stage.picture(pictures[plan.picture.to_u64() % pictures.len()])
+        let (_, texture_h) = stage.texture_size(texture)
+        let scale = core.min2(plan.scale, DECOR_MAX_H / texture_h)
+        let resting = engine.Sprite { texture, x: plan.x, y: plan.y, origin_y: plan.origin_y, scale_x: scale, scale_y: scale, depth: DEPTH_DECOR }
+        if !plan.floats {
+            canvas.draw(resting)
+            continue
+        }
+        // each one floats at its own pace
+        let share = engine.sway(stage.now - level.started_at, 2200.0 + plan.x % 900.0, .SinInOut)
+        canvas.draw(engine.Sprite { y: plan.y - 25.0 * share, rotation: core.radians(core.lerp(-6.0, 6.0, share)), depth: DEPTH_FLOATING_DECOR, ..resting })
+    }
+}

@@ -1,18 +1,13 @@
 // The stall of the travelling merchant: hit it with the axe to go shopping in the middle of a level.
+// Nothing about it ever changes: the plan of the level says it all.
 namespace systems
 
-fn model.Level.spawn_stall(mut level: model.Level, mut stage: engine.Stage, x: f64, y: f64) {
-    stage.spawn(engine.Sprite { texture: stage.picture("etal"), x, y: y + 6.0, origin_y: 1.0, depth: 4.8 })
-    let merchant = stage.spawn(engine.Sprite { texture: stage.picture("marchand"), x, y: y - 154.0, depth: 4.9 })
-    stage.play(merchant, engine.Animation { key: 0, first: 0, count: 8, fps: 8.0, loops: true, blinks: true })
-    stage.spawn(engine.Sprite { texture: stage.picture("comptoir"), x, y: y + 6.0, origin_y: 1.0, depth: 5.0 })
-    stage.spawn(engine.Sprite { x: x - 96.0, y: y - 130.0, scale_x: 0.5, scale_y: 0.5, depth: 5.1, ..stage.icon("sac") })
-    stage.spawn(engine.Sprite { x: x + 96.0, y: y - 132.0, scale_x: 0.42, scale_y: 0.42, depth: 5.1, ..stage.icon("vie") })
-    let plate = stage.spawn(engine.Sprite { x, y: y - 352.0, depth: 6.0 })
-    stage.spawn(engine.Sprite { texture: stage.clay("plaque_or", 230.0, 56.0), parent: plate })
-    stage.spawn_text(engine.Sprite { parent: plate }, "Marchand", ui.label_style(28.0, content.GOLD))
-    stage.tween(engine.Tween { target: plate, y: y - 360.0, duration: 900.0, yoyo: true, repeat: -1, easing: .SinInOut })
-    level.props.push(model.Prop { kind: .Stall, zone: core.Rect { x: x - 150.0, y: y - 300.0, w: 300.0, h: 300.0 } })
+const MERCHANT: engine.Animation = engine.Animation { count: 8, fps: 8.0, loops: true, blinks: true }
+
+fn stall_zone(stall: model.Spot) -> core.Rect { core.Rect { x: stall.x - 150.0, y: stall.y - 300.0, w: 300.0, h: 300.0 } }
+fn model.Level.hit_stalls(mut level: model.Level, mut stage: engine.Stage, zone: core.Rect) {
+    let is_hit = level.plan.stalls.find_index { stall => core.overlaps(zone, stall_zone(stall)) } is .Some(_)
+    if is_hit { level.open_stall(mut stage) }
 }
 // The level stops while the heroes shop.
 fn model.Level.open_stall(mut level: model.Level, mut stage: engine.Stage) {
@@ -24,4 +19,21 @@ fn model.Level.open_stall(mut level: model.Level, mut stage: engine.Stage) {
 pub fn model.Level.resume_after_shopping(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
     for i in 0..2u64 { level.refresh_stats(profile, i) }
     level.unfreeze(mut stage)
+}
+
+fn model.Level.draw_stalls(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
+    let elapsed = stage.now - level.started_at
+    for stall in level.plan.stalls {
+        let x = stall.x
+        let y = stall.y
+        if stage.is_far_off_screen(x) { continue }
+        canvas.draw(engine.Sprite { texture: stage.picture("etal"), x, y: y + 6.0, origin_y: 1.0, depth: 4.8 })
+        canvas.draw(engine.Sprite { texture: stage.picture("marchand"), frame: MERCHANT.frame_at(elapsed), x, y: y - 154.0, depth: 4.9 })
+        canvas.draw(engine.Sprite { texture: stage.picture("comptoir"), x, y: y + 6.0, origin_y: 1.0, depth: 5.0 })
+        canvas.draw(engine.Sprite { x: x - 96.0, y: y - 130.0, scale_x: 0.5, scale_y: 0.5, depth: 5.1, ..stage.icon("sac") })
+        canvas.draw(engine.Sprite { x: x + 96.0, y: y - 132.0, scale_x: 0.42, scale_y: 0.42, depth: 5.1, ..stage.icon("vie") })
+        let plate = engine.group(engine.Sprite { x, y: y - 352.0 - 8.0 * engine.sway(elapsed, 900.0, .SinInOut), depth: 6.0 })
+        canvas.draw_in(plate, engine.Sprite { texture: stage.clay("plaque_or", 230.0, 56.0) })
+        canvas.write_in(plate, engine.Sprite {}, "Marchand", ui.label_style(28.0, content.GOLD))
+    }
 }

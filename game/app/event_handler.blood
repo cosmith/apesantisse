@@ -28,7 +28,7 @@ pub fn Game.handle(mut game: Game, event: events.Event) {
         .OpenShop { .. } | .OpenStall | .CloseShop | .SelectShopper(_) | .SelectAisle(_) | .TakeItem(_) => game.shop.handle(mut game.stage, mut game.profile, event)
 
         // the level
-        .RevealGround(_) | .Slash { .. } | .Bounce(_) => game.handle_level_event(event)
+        .Slash { .. } | .Bounce(_) => game.handle_level_event(event)
         .RespawnFlightPotion(_) => game.handle_level_event(event)
         .PlaceSlice { .. } | .MastRaised(_) => game.handle_level_event(event)
         .Lightning(_) | .FlickerBolt { .. } | .Fireball { .. } | .Burst { .. } | .Waves | .RollWave(_) => game.handle_level_event(event)

@@ -90,7 +90,6 @@ fn Game.frame(mut game: Game) {
     game.update_screen()
     game.handle_raised()
     game.stage.update_camera(engine.FRAME_MS)
-    if game.screen == .Level { game.level.scroll_backdrops(mut game.stage) }
     game.draw()
 }
 

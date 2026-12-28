@@ -5,14 +5,12 @@ namespace model
     x: f64
     y: f64
     ms: f64                        // how long it stays lit
-    pair: i32                      // its pair in Level.crystal_pairs (-1: a crystal of the boss)
+    pair: Option<u64>              // its pair in Level.crystal_pairs; none for a crystal of the boss
     zone: core.Rect
-    sprite: events.Handle
-    glow: events.Handle
-    ring: [events.Handle; 16]
+    struck_at: Option<f64> = .None
     lit_until: f64 = 0.0
     signal_at: f64 = 0.0           // it shines to call the heroes until then
-    active: bool = true
+    active: bool = true            // false once its pair has opened the path
 }
 
 // Two crystals to strike together: the first one, its partner coming right after it, and the steps they bring.

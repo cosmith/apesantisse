@@ -2,59 +2,51 @@
 // One hero lights it while the other crosses, then lights the lantern on the far side for the first one.
 namespace systems
 
-const STEP_LILAC: u32 = 0xd6ccff
-
-fn model.Level.spawn_lantern(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, lantern_index: u64) {
-    let x = level.plan.lanterns[lantern_index].x
-    let y = level.plan.lanterns[lantern_index].y
-    let first_step = level.grounds.len()
-    for step in level.plan.lanterns[lantern_index].steps.clone() { let _ = level.spawn_ground(mut stage, catalog, step, true) }
-    let steps_end = level.grounds.len()
-    if first_step == steps_end {
-        // on the far side of the gap: it shares the steps of the lantern before it
-        first_step = level.lanterns[lantern_index - 1].first_step
-        steps_end = level.lanterns[lantern_index - 1].steps_end
+fn model.Level.place_lanterns(mut level: model.Level) {
+    for plan in level.plan.lanterns.clone() {
+        // without steps, it is on the far side of a gap: it shares those of the lantern before it
+        let owns_steps = plan.steps.len() > 0
+        let steps = if owns_steps { level.place_steps(plan.steps, .Lit { light: 0.0 }) } else { level.lanterns[level.lanterns.len() - 1].steps }
+        level.lanterns.push(model.Lantern { x: plan.x, y: plan.y, ms: plan.ms, steps, owns_steps })
     }
-    let glow = stage.spawn_glow(x, y - 170.0, content.GOLD, 1.0, 0.0, 5.5)
-    let sprite = stage.spawn(engine.Sprite {
-        texture: stage.picture("monde_lanterne_0"),
-        x,
-        y: y + 8.0,
-        origin_y: 1.0,
-        scale_x: GADGET_SCALE,
-        scale_y: GADGET_SCALE,
-        depth: 5.8,
-    })
-    let ring = stage.spawn_bead_ring(x, y - 150.0, 92.0, content.GOLD)
-    level.lanterns.push(model.Lantern { x, y, ms: level.plan.lanterns[lantern_index].ms, first_step, steps_end, sprite, glow, ring })
-    level.props.push(model.Prop { kind: .Lantern, index: lantern_index, zone: core.Rect { x: x - 62.0, y: y - 225.0, w: 124.0, h: 225.0 } })
 }
-fn model.Level.light_lantern(mut level: model.Level, mut stage: engine.Stage, lantern_index: u64) {
-    let hit = level.lanterns[lantern_index]
-    level.learn_together(.Lantern)
-    stage.play_sound(.Lever)
-    stage.play_effect(.Spark, hit.x, hit.y - 150.0, 0.8)
-    // both lanterns of a gap burn together
-    for lantern in mut level.lanterns { if lantern.first_step == hit.first_step { lantern.lit_until = stage.now + hit.ms } }
-}
-fn model.Level.update_lantern(mut level: model.Level, mut stage: engine.Stage, lantern_index: u64) {
-    let lantern = level.lanterns[lantern_index]
-    let is_lit = stage.now < lantern.lit_until
-    let time_left = if is_lit { (lantern.lit_until - stage.now) / lantern.ms } else { 0.0 }
-    let owns_steps = lantern_index == 0 || level.lanterns[lantern_index - 1].first_step != lantern.first_step
-    if owns_steps { level.update_lantern_steps(mut stage, lantern, is_lit, time_left) }
-    if stage.is_far_off_screen(lantern.x) { return }
-    stage.set_texture(lantern.sprite, stage.picture(if is_lit { "monde_lanterne_1" } else { "monde_lanterne_0" }), 0)
-    stage.set_alpha(lantern.glow, if is_lit { 0.55 + (stage.now / 120.0).sin() * 0.08 } else { 0.1 + (stage.now / 380.0).sin() * 0.08 })
-    stage.update_bead_ring(lantern.ring, time_left, content.GOLD)
+fn model.Lantern.zone(lantern: model.Lantern) -> core.Rect { core.Rect { x: lantern.x - 62.0, y: lantern.y - 225.0, w: 124.0, h: 225.0 } }
+fn model.Level.hit_lanterns(mut level: model.Level, mut stage: engine.Stage, zone: core.Rect) {
+    for i in 0..level.lanterns.len() {
+        let hit = level.lanterns[i]
+        if !core.overlaps(zone, hit.zone()) { continue }
+        level.learn_together(.Lantern)
+        stage.play_sound(.Lever)
+        stage.play_effect(.Spark, hit.x, hit.y - 150.0, 0.8)
+        // both lanterns of a gap burn together
+        for lantern in mut level.lanterns { if lantern.steps.first == hit.steps.first { lantern.lit_until = stage.now + hit.ms } }
+    }
 }
 // The steps fade in and out with the light, and flicker when it is about to go out.
-priv fn model.Level.update_lantern_steps(mut level: model.Level, mut stage: engine.Stage, lantern: model.Lantern, is_lit: bool, time_left: f64) {
-    let wanted_alpha = if !is_lit { 0.0 } else if time_left < 0.28 { 0.55 + (stage.now / 60.0).sin() * 0.35 } else { 1.0 }
-    for i in lantern.first_step..lantern.steps_end {
-        level.grounds[i].active = is_lit
-        let slot = stage.slot(level.grounds[i].sprite)
-        stage.sprites[slot].alpha += (wanted_alpha - stage.sprites[slot].alpha) * 0.22
-        stage.sprites[slot].tint = STEP_LILAC
+fn model.Level.update_lanterns(mut level: model.Level, now: f64) {
+    for lantern in level.lanterns {
+        if !lantern.owns_steps { continue }
+        let time_left = lantern.time_left(now)
+        let wanted_light = if time_left == 0.0 { 0.0 } else if time_left < 0.28 { 0.55 + (now / 60.0).sin() * 0.35 } else { 1.0 }
+        for i in lantern.steps.first..lantern.steps.end {
+            let .Lit { light } = level.grounds[i].visibility else { continue }
+            level.grounds[i].active = time_left > 0.0
+            level.grounds[i].visibility = .Lit { light: light + (wanted_light - light) * 0.22 }
+        }
+    }
+}
+// From 1 when it has just been lit, to 0 when it is out.
+priv fn model.Lantern.time_left(lantern: model.Lantern, now: f64) -> f64 { core.max2(0.0, lantern.lit_until - now) / lantern.ms }
+
+fn model.Level.draw_lanterns(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
+    let now = stage.now
+    for lantern in level.lanterns {
+        let x = lantern.x
+        if stage.is_far_off_screen(x) { continue }
+        let time_left = lantern.time_left(now)
+        let is_lit = time_left > 0.0
+        canvas.draw(glow(x, lantern.y - 170.0, content.GOLD, 1.0, if is_lit { 0.55 + (now / 120.0).sin() * 0.08 } else { 0.1 + (now / 380.0).sin() * 0.08 }, 5.5))
+        canvas.draw(engine.Sprite { x, y: lantern.y + 8.0, depth: 5.8, ..stage.gadget_picture(if is_lit { "monde_lanterne_1" } else { "monde_lanterne_0" }) })
+        canvas.draw_bead_ring(stage, BeadRing { x, y: lantern.y - 150.0, radius: 92.0, tint: content.GOLD, time_left })
     }
 }

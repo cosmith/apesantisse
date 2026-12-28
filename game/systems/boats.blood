@@ -27,7 +27,7 @@ fn model.Level.spawn_boat_site(mut level: model.Level, mut stage: engine.Stage, 
     let sprite = stage.spawn(engine.Sprite { texture: hull, x: hull_x, y: hull_y, depth: 8.2 })
     // the front edge is drawn over the heroes: they stand inside the boat
     boat.bow = stage.spawn(engine.Sprite { texture: stage.picture("coque_avant"), x: hull_x, y: hull_y, depth: 20.5 })
-    level.add_hull_movers(boat, sprite, hull_y)
+    level.add_hull_movers(boat)
     let hull_ghost = stage.spawn_ghost(engine.Sprite { texture: hull, x: hull_x, y: hull_y, depth: 8.1 })
     let (mast_ghost, sail_ghost) = stage.spawn_rigging(mut boat, hull_x, hull_y)
     stage.spawn_mast_log(mut boat, plan)
@@ -49,22 +49,14 @@ fn model.Level.spawn_boat_site(mut level: model.Level, mut stage: engine.Stage, 
     level.reveal_part(mut stage, site_index, 0.0)
 }
 // The deck, and two invisible walls that follow it so that nobody walks off the boat.
-priv fn model.Level.add_hull_movers(mut level: model.Level, boat: model.Boat, sprite: events.Handle, hull_y: f64) {
+priv fn model.Level.add_hull_movers(mut level: model.Level, boat: model.Boat) {
     let hull_x = boat.docks[0]
     let deck_w = boat.w - 90.0
     let deck = core.Rect { x: hull_x - deck_w / 2.0, y: boat.y, w: deck_w, h: 30.0 }
-    level.movers.push(model.Mover {
-        rect: deck,
-        previous_x: deck.x,
-        previous_y: deck.y,
-        active: false,
-        sprite,
-        sprite_dx: deck.w / 2.0,
-        sprite_dy: hull_y - boat.y,
-    })
+    level.movers.push(model.Mover { active: false, ..model.mover_at(deck) })
     for side in [-1.0f64, 1.0] {
         let railing = core.Rect { x: hull_x + side * (boat.w / 2.0 - RAILING_INSET) - 12.0, y: boat.y - RAILING_H, w: 24.0, h: RAILING_H }
-        level.movers.push(model.Mover { rect: railing, previous_x: railing.x, previous_y: railing.y, active: false, solid: true })
+        level.movers.push(model.Mover { active: false, solid: true, ..model.mover_at(railing) })
     }
 }
 // The mast, the sail, the propeller and the lamp, hidden for now. Returns the ghosts of the mast and of the sail.
@@ -134,7 +126,7 @@ fn model.Level.update_boat(mut level: model.Level, mut stage: engine.Stage, site
 // Middle of the hull, as drawn in this frame.
 pub fn model.Level.hull_x(level: model.Level) -> f64 {
     let hull = level.movers[level.boat.mover]
-    hull.previous_x + hull.sprite_dx
+    hull.previous_x + hull.rect.w / 2.0
 }
 // On the deck, or on the head of the partner who is on the deck.
 priv fn model.Level.is_aboard(level: model.Level, stage: engine.Stage, hero_index: u64) -> bool {

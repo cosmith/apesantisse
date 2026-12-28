@@ -1,38 +1,48 @@
 // Levers: at the top of a cliff that needs a boost, one makes steps appear for the hero who stayed below.
 namespace systems
 
-const LEVER_SCALE: f64 = 0.95
 const LEVER_STEP_DELAY_MS: f64 = 250.0
 
-// The lever, and the hidden steps that it reveals.
-fn model.Level.spawn_lever(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, lever_index: u64) {
-    let first_step = level.grounds.len()
-    for step in level.plan.levers[lever_index].steps.clone() { let _ = level.spawn_ground(mut stage, catalog, step, true) }
-    level.lever_steps.push(model.Steps { first: first_step, end: level.grounds.len() })
-    let x = level.plan.levers[lever_index].x
-    let y = level.plan.levers[lever_index].y
-    let id = stage.spawn(engine.Sprite { x, y: y + 12.0, origin_y: 0.86, scale_x: LEVER_SCALE, scale_y: LEVER_SCALE, depth: 6.0, ..stage.icon("levier") })
-    let glow = stage.spawn_glow(x, y - 50.0, content.WATER, 0.55, 0.3, DEPTH_GLOW)
-    stage.pulse(glow, 0.55, 0.68)
-    level.props.push(model.Prop { kind: .Lever, index: lever_index, id, glow })
+fn model.Level.place_levers(mut level: model.Level, stage: engine.Stage) {
+    for plan in level.plan.levers.clone() {
+        let steps = level.place_steps(plan.steps, .Hidden)
+        level.levers.push(model.Lever { x: plan.x, y: plan.y, zone: stage.area_of(stage.lever_picture(plan.x, plan.y)), steps })
+    }
 }
-fn model.Level.pull_lever(mut level: model.Level, mut stage: engine.Stage, prop_index: u64, hero_index: u64) {
-    let lever = level.props[prop_index]
-    level.props[prop_index].active = false
-    // mirrored, it leans to the other side
-    stage.tween(engine.Tween { target: lever.id, scale_x: -LEVER_SCALE, duration: 160.0, easing: .BackOut })
-    stage.stop_tweens(lever.glow)
-    let glow_slot = stage.slot(lever.glow)
-    stage.sprites[glow_slot].tint = content.GREEN
-    stage.sprites[glow_slot].alpha = 0.7
-    stage.tween(engine.Tween { target: lever.glow, alpha: 0.0, scale: 1.4, duration: 700.0 })
-    level.play_pose(mut stage, hero_index, .Lever)
-    stage.play_sound(.Lever)
-    let steps = level.lever_steps[lever.index]
-    level.reveal_steps(mut stage, steps, LEVER_STEP_DELAY_MS)
-    level.learn_together(.Boost)
+fn model.Level.hit_levers(mut level: model.Level, mut stage: engine.Stage, hero_index: u64, zone: core.Rect) {
+    for i in 0..level.levers.len() {
+        let lever = level.levers[i]
+        if lever.pulled_at is .Some(_) || !core.overlaps(zone, lever.zone) { continue }
+        level.levers[i].pulled_at = .Some(stage.now)
+        level.play_pose(mut stage, hero_index, .Lever)
+        stage.play_sound(.Lever)
+        level.reveal_steps(stage.now, lever.steps, LEVER_STEP_DELAY_MS)
+        level.learn_together(.Boost)
+    }
 }
-// Steps appear one after the other.
-fn model.Level.reveal_steps(level: model.Level, mut stage: engine.Stage, steps: model.Steps, delay: f64) {
-    for i in steps.first..steps.end { level.reveal_ground(mut stage, i, (i - steps.first).to_f64() * delay) }
+
+// ---------- the picture
+
+const LEVER_SCALE: f64 = 0.95
+
+priv fn engine.Stage.lever_picture(stage: engine.Stage, x: f64, y: f64) -> engine.Sprite {
+    engine.Sprite { x, y: y + 12.0, origin_y: 0.86, scale_x: LEVER_SCALE, scale_y: LEVER_SCALE, depth: 6.0, ..stage.icon("levier") }
+}
+// Its light breathes. Pulled, the lever leans to the other side, and the light turns green, grows and goes out.
+fn model.Level.draw_levers(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
+    for lever in level.levers {
+        if stage.is_far_off_screen(lever.x) { continue }
+        let picture = stage.lever_picture(lever.x, lever.y)
+        let breath = engine.sway((lever.pulled_at ?? stage.now) - level.started_at, 800.0, .SinInOut)
+        let light = glow(lever.x, lever.y - 50.0, content.WATER, core.lerp(0.55, 0.68, breath), core.lerp(0.3, 0.55, breath), DEPTH_GLOW)
+        let .Some(at) = lever.pulled_at else {
+            canvas.draw(picture)
+            canvas.draw(light)
+            continue
+        }
+        let gone = engine.progress(stage.now - at, 700.0, .Linear)
+        let scale = core.lerp(light.scale_x, 1.4, gone)
+        canvas.draw(engine.Sprite { scale_x: core.lerp(LEVER_SCALE, -LEVER_SCALE, engine.progress(stage.now - at, 160.0, .BackOut)), ..picture })
+        canvas.draw(engine.Sprite { tint: content.GREEN, alpha: 0.7 * (1.0 - gone), scale_x: scale, scale_y: scale, ..light })
+    }
 }

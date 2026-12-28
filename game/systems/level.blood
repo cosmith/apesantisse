@@ -10,8 +10,9 @@ pub fn model.Level.update_level(mut level: model.Level, mut stage: engine.Stage,
     level.dialogue.update(stage.now)
 
     level.update_breakables(mut stage)
+    level.update_revealed_grounds(stage.now)
     level.update_physics(mut stage, profile)
-    level.update_patrolling_rocks(stage)
+    level.update_patrolling_rocks(stage.now)
     level.update_gadgets(mut stage)
     for i in 0..2u64 { level.update_hero(mut stage, mut profile, catalog, i) }
     // a hero may have just opened a stall: the rest of the level waits
@@ -23,7 +24,6 @@ pub fn model.Level.update_level(mut level: model.Level, mut stage: engine.Stage,
         // one that fell under the world leaves without a sound
         if level.monsters[i].active && level.monsters[i].y > content.FALL_LIMIT + 200.0 { level.kill_monster(mut stage, mut profile, i, true) }
     }
-    level.update_crystals(mut stage)
     level.update_boss(mut stage, profile, catalog)
     level.update_pickups(mut stage, mut profile, catalog)
     level.update_shots(mut stage, mut profile, catalog)
@@ -37,9 +37,19 @@ pub fn model.Level.update_level(mut level: model.Level, mut stage: engine.Stage,
 }
 
 // What is drawn from its state. The rest of the level still has its own sprites on the stage.
+// At equal depth, what is drawn last is in front.
 pub fn model.Level.draw(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas, profile: save.Profile, catalog: content.Catalog) {
+    level.draw_backdrops(stage, mut canvas)
+    level.draw_grounds(stage, catalog, mut canvas)
+    level.draw_patrolling_rocks(stage, catalog, mut canvas)
     level.draw_breakables(stage, mut canvas)
     level.draw_chests(stage, mut canvas)
+    level.draw_levers(stage, mut canvas)
+    level.draw_stalls(stage, mut canvas)
+    level.draw_gadgets(stage, mut canvas)
+    level.draw_crystals(stage, mut canvas)
+    level.draw_planks(stage, mut canvas)
+    level.draw_decor(stage, catalog, mut canvas)
     level.draw_lessons(stage, mut canvas)
     level.draw_hud(stage, mut canvas, profile, catalog)
     level.dialogue.draw(stage, mut canvas)
@@ -76,10 +86,10 @@ priv fn model.Level.sync_sprites(mut level: model.Level, mut stage: engine.Stage
         level.boss.y = level.boss.body.center_y()
         stage.move_to(level.boss.id, level.boss.x, level.boss.y)
     }
-    for mover in level.movers { stage.move_to(mover.sprite, mover.rect.x + mover.sprite_dx, mover.rect.y + mover.sprite_dy) }
-    for boat in level.boats {
-        let hull = level.movers[boat.mover]
-        if stage.is_alive(boat.bow) { stage.move_to(boat.bow, hull.rect.x + hull.sprite_dx, stage.sprite(boat.bow).y) }
+    for site in level.sites {
+        if site.kind != .Boat { continue }
+        let deck = level.movers[level.boats[site.boat].mover].rect
+        for id in site.sprites { stage.move_to(id, deck.x + deck.w / 2.0, stage.sprite(id).y) }
     }
     level.hold_mast_logs(mut stage)
     level.update_name_plates(mut stage)

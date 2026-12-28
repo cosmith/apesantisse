@@ -9,8 +9,7 @@ fn model.Level.spawn_bridge_site(mut level: model.Level, mut stage: engine.Stage
     let piece_w = plan.w / ground_count.to_f64()
     let first_ground = level.grounds.len()
     for i in 0..ground_count {
-        let piece = model.GroundPlan { kind: .Hidden, x: plan.x + i.to_f64() * piece_w, y: plan.y, w: piece_w.ceil() }
-        let _ = level.spawn_ground(mut stage, catalog, piece, true)
+        level.grounds.push(model.Ground { rect: core.Rect { x: plan.x + i.to_f64() * piece_w, y: plan.y, w: piece_w.ceil(), h: GROUND_H }, active: false })
     }
     let picture = level.decor_sprite(stage, "passerelle", level.ground_line(catalog, 4))
     let scale = (plan.w + 40.0) / stage.texture_width(picture.texture)

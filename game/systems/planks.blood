@@ -16,21 +16,28 @@ fn model.Level.place_plank(mut level: model.Level, mut stage: engine.Stage, mut 
     let x = hero.x + hero.facing * (if is_grounded { 125.0 } else { 24.0 })
     let y = if is_grounded { feet } else { feet + 14.0 }
     profile.wood -= content.PLANK_WOOD
-    let sprite = stage.spawn(engine.Sprite { texture: stage.picture("planche"), x, y, origin_y: 0.06, depth: DEPTH_BRIDGE })
-    level.grounds.push(model.Ground { rect: core.Rect { x: x - PLANK_W / 2.0, y, w: PLANK_W, h: GROUND_H }, is_plank: true, sprite })
-    stage.tween(engine.Tween { target: sprite, from_scale: 0.5, scale: 1.0, duration: 170.0, easing: .BackOut })
+    level.grounds.push(model.Ground { rect: core.Rect { x: x - PLANK_W / 2.0, y, w: PLANK_W, h: GROUND_H }, is_plank: true })
+    level.planks.push(model.Plank { ground: level.grounds.len() - 1, laid_at: stage.now })
     stage.burst_chips(x, y, 5)
     stage.play_sound(.Plank)
     level.play_pose(mut stage, hero_index, .Lever)
     stage.float_icon_text(x, y - 50.0, "-${content.PLANK_WOOD}", "bois", content.WOOD_ORANGE)
-    level.limit_planks(mut stage)
+    if level.planks.len() > content.MAX_PLANKS { level.drop_oldest_plank(mut stage) }
 }
-// Too many planks at once: the oldest one leaves.
-priv fn model.Level.limit_planks(mut level: model.Level, mut stage: engine.Stage) {
-    let planks = [i for i in 0..level.grounds.len() if level.grounds[i].is_plank && level.grounds[i].active]
-    if planks.len() <= content.MAX_PLANKS { return }
-    let oldest = planks[0]
-    level.grounds[oldest].active = false
-    let sprite = level.grounds[oldest].sprite
-    stage.tween(engine.Tween { target: sprite, alpha: 0.0, y: stage.sprite(sprite).y + 40.0, duration: 400.0, removes: true })
+priv fn model.Level.drop_oldest_plank(mut level: model.Level, mut stage: engine.Stage) {
+    let ground = level.planks[0].ground
+    level.planks.drop_front(1)
+    level.grounds[ground].active = false
+    let from = stage.plank_picture(level.grounds[ground].rect)
+    stage.emit(engine.Particle { from, to: engine.Sprite { y: from.y + 40.0, alpha: 0.0, ..from }, life: 400.0 })
+}
+
+priv fn engine.Stage.plank_picture(stage: engine.Stage, rect: core.Rect) -> engine.Sprite {
+    engine.Sprite { texture: stage.picture("planche"), x: rect.x + rect.w / 2.0, y: rect.y, origin_y: 0.06, depth: DEPTH_BRIDGE }
+}
+fn model.Level.draw_planks(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
+    for plank in level.planks {
+        let scale = core.lerp(0.5, 1.0, engine.progress(stage.now - plank.laid_at, 170.0, .BackOut))
+        canvas.draw(engine.Sprite { scale_x: scale, scale_y: scale, ..stage.plank_picture(level.grounds[plank.ground].rect) })
+    }
 }

@@ -49,7 +49,6 @@ fn model.Level.spawn_sign(mut level: model.Level, mut stage: engine.Stage, profi
     }
     level.sites.push(site)
     let site_index = level.sites.len() - 1
-    level.props.push(model.Prop { kind: .BuildSite, index: site_index })
     level.update_sign_counts(mut stage, profile, site_index)
     site_index
 }
@@ -162,7 +161,7 @@ fn model.Level.use_sign(mut level: model.Level, mut stage: engine.Stage, mut pro
             return true
         }
         // nothing to build right now: the tree or the crate next to the sign comes first
-        if level.has_prop_in(stage, axe_zone) { return false }
+        if level.has_prop_in(axe_zone) { return false }
         if site.built { level.ask_for_mast(mut stage, site_index) } else { level.refuse_build(mut stage, profile, site_index) }
         return true
     }
@@ -181,14 +180,6 @@ priv fn model.Level.can_afford(level: model.Level, profile: save.Profile, site_i
 }
 priv fn model.Level.has_monster_in(level: model.Level, zone: core.Rect) -> bool {
     for monster in level.monsters { if monster.active && core.overlaps(zone, monster.body.rect()) { return true } }
-    false
-}
-priv fn model.Level.has_prop_in(level: model.Level, stage: engine.Stage, zone: core.Rect) -> bool {
-    for breakable in level.breakables { if breakable.is_standing() && core.overlaps(zone, breakable.zone) { return true } }
-    for chest in level.chests { if chest.opened_at is .None && core.overlaps(zone, chest.zone) { return true } }
-    for prop in level.props {
-        if prop.kind != .BuildSite && level.is_prop_active(prop) && core.overlaps(zone, level.prop_zone(stage, prop)) { return true }
-    }
     false
 }
 // Not enough wood or nails: the sign shakes, and the trees or crates that give them call the heroes.

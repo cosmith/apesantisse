@@ -5,66 +5,64 @@ const BISCUIT_W: f64 = 230.0
 const BISCUIT_HOLD_MS: f64 = 900.0
 const BISCUIT_RETURN_MS: f64 = 3000.0
 
-fn model.Level.spawn_biscuit(mut level: model.Level, mut stage: engine.Stage, spot: model.Spot) {
-    let x = spot.x + BISCUIT_W / 2.0
-    let sprite = stage.spawn(engine.Sprite {
-        texture: stage.picture("monde_biscuit_0"),
-        x,
-        y: spot.y,
-        origin_y: 8.0 / 70.0,
-        scale_x: GADGET_SCALE,
-        scale_y: GADGET_SCALE,
-        depth: DEPTH_BRIDGE,
-    })
-    level.grounds.push(model.Ground { rect: core.Rect { x: spot.x, y: spot.y, w: BISCUIT_W, h: 30.0 }, sprite })
-    level.biscuits.push(model.Biscuit { ground: level.grounds.len() - 1, sprite, x, y: spot.y })
+fn model.Level.place_biscuit(mut level: model.Level, spot: model.Spot) {
+    level.grounds.push(model.Ground { rect: core.Rect { x: spot.x, y: spot.y, w: BISCUIT_W, h: GROUND_H } })
+    level.biscuits.push(model.Biscuit { ground: level.grounds.len() - 1, x: spot.x + BISCUIT_W / 2.0, y: spot.y })
 }
-fn model.Level.update_biscuit(mut level: model.Level, mut stage: engine.Stage, biscuit_index: u64) {
-    if level.biscuits[biscuit_index].fallen_at > 0.0 {
-        if stage.now >= level.biscuits[biscuit_index].fallen_at + BISCUIT_RETURN_MS { level.restore_biscuit(mut stage, biscuit_index) }
-        return
+fn model.Level.update_biscuits(mut level: model.Level, mut stage: engine.Stage) {
+    for biscuit in mut level.biscuits {
+        if biscuit.is_whole() || biscuit.state is .Cracking { .. } {
+            for hero in mut level.heroes { if biscuit.is_under(hero) { biscuit.bear(mut stage, mut hero) } }
+        }
+        match biscuit.state {
+            .Cracking { since } if stage.now - since > BISCUIT_HOLD_MS => {
+                biscuit.state = .Fallen { since: stage.now }
+                level.grounds[biscuit.ground].active = false
+                stage.play_sound(.Crate)
+                stage.burst_chips(biscuit.x, biscuit.y + 20.0, 7)
+            }
+            .Fallen { since } if stage.now >= since + BISCUIT_RETURN_MS => {
+                biscuit.state = .BackAgain { since: stage.now }
+                level.grounds[biscuit.ground].active = true
+            }
+            .Whole | .Cracking { .. } | .Fallen { .. } | .BackAgain { .. } => {}
+        }
     }
-    for i in 0..2u64 { if level.is_on_biscuit(biscuit_index, i) { level.press_biscuit(mut stage, biscuit_index, i) } }
-    let biscuit = level.biscuits[biscuit_index]
-    if biscuit.cracking_since == 0.0 { return }
-    let age = stage.now - biscuit.cracking_since
-    let slot = stage.slot(biscuit.sprite)
-    stage.sprites[slot].x = biscuit.x + (stage.now / 22.0).sin() * 3.5 * (age / BISCUIT_HOLD_MS)
-    if age > BISCUIT_HOLD_MS { level.drop_biscuit(mut stage, biscuit_index) }
 }
-priv fn model.Level.is_on_biscuit(level: model.Level, biscuit_index: u64, hero_index: u64) -> bool {
-    let biscuit = level.biscuits[biscuit_index]
-    let hero = level.heroes[hero_index]
+priv fn model.Biscuit.is_under(biscuit: model.Biscuit, hero: model.Hero) -> bool {
     hero.body.grounded && (hero.body.bottom() - biscuit.y).abs() <= 3.0 && (hero.x - biscuit.x).abs() <= BISCUIT_W / 2.0 + model.HERO_BODY_W / 2.0
 }
-priv fn model.Level.press_biscuit(mut level: model.Level, mut stage: engine.Stage, biscuit_index: u64, hero_index: u64) {
-    level.heroes[hero_index].unsafe_until = stage.now + 250.0
-    let biscuit = level.biscuits[biscuit_index]
-    if biscuit.cracking_since != 0.0 { return }
-    level.biscuits[biscuit_index].cracking_since = stage.now
-    stage.set_texture(biscuit.sprite, stage.picture("monde_biscuit_1"), 0)
+// The first hero on it cracks it.
+priv fn model.Biscuit.bear(mut biscuit: model.Biscuit, mut stage: engine.Stage, mut hero: model.Hero) {
+    hero.unsafe_until = stage.now + UNSAFE_MS
+    if !biscuit.is_whole() { return }
+    biscuit.state = .Cracking { since: stage.now }
     stage.play_sound(.Plank)
-    stage.burst_chips(level.heroes[hero_index].x, biscuit.y + 10.0, 3)
+    stage.burst_chips(hero.x, biscuit.y + 10.0, 3)
 }
-priv fn model.Level.drop_biscuit(mut level: model.Level, mut stage: engine.Stage, biscuit_index: u64) {
-    let biscuit = level.biscuits[biscuit_index]
-    level.biscuits[biscuit_index].fallen_at = stage.now
-    level.grounds[biscuit.ground].active = false
-    stage.play_sound(.Crate)
-    stage.burst_chips(biscuit.x, biscuit.y + 20.0, 7)
-    stage.tween(engine.Tween { target: biscuit.sprite, y: biscuit.y + 520.0, angle: 24.0, alpha: 0.0, duration: 750.0, easing: .QuadIn })
-}
-priv fn model.Level.restore_biscuit(mut level: model.Level, mut stage: engine.Stage, biscuit_index: u64) {
-    level.biscuits[biscuit_index].fallen_at = 0.0
-    level.biscuits[biscuit_index].cracking_since = 0.0
-    let biscuit = level.biscuits[biscuit_index]
-    level.grounds[biscuit.ground].active = true
-    stage.stop_tweens(biscuit.sprite)
-    stage.set_texture(biscuit.sprite, stage.picture("monde_biscuit_0"), 0)
-    let slot = stage.slot(biscuit.sprite)
-    stage.sprites[slot].x = biscuit.x
-    stage.sprites[slot].y = biscuit.y
-    stage.sprites[slot].alpha = 1.0
-    stage.sprites[slot].rotation = 0.0
-    stage.tween(engine.Tween { target: biscuit.sprite, from_scale: 0.1, scale: GADGET_SCALE, duration: 300.0, easing: .BackOut })
+
+// ---------- the picture
+
+const BISCUIT_FALLS_MS: f64 = 750.0
+const BISCUIT_GROWS_MS: f64 = 300.0
+
+fn model.Level.draw_biscuits(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
+    for biscuit in level.biscuits {
+        if stage.is_far_off_screen(biscuit.x) { continue }
+        let picture = stage.gadget_picture(if biscuit.is_whole() { "monde_biscuit_0" } else { "monde_biscuit_1" })
+        let resting = engine.Sprite { x: biscuit.x, y: biscuit.y, origin_y: 8.0 / 70.0, depth: DEPTH_BRIDGE, ..picture }
+        match biscuit.state {
+            .Whole => canvas.draw(resting)
+            // it shakes more and more
+            .Cracking { since } => canvas.draw(engine.Sprite { x: biscuit.x + (stage.now / 22.0).sin() * 3.5 * (stage.now - since) / BISCUIT_HOLD_MS, ..resting })
+            .Fallen { since } => {
+                let share = engine.progress(stage.now - since, BISCUIT_FALLS_MS, .QuadIn)
+                canvas.draw(engine.Sprite { y: biscuit.y + 520.0 * share, rotation: core.radians(24.0 * share), alpha: 1.0 - share, ..resting })
+            }
+            .BackAgain { since } => {
+                let scale = core.lerp(0.1, GADGET_SCALE, engine.progress(stage.now - since, BISCUIT_GROWS_MS, .BackOut))
+                canvas.draw(engine.Sprite { scale_x: scale, scale_y: scale, ..resting })
+            }
+        }
+    }
 }

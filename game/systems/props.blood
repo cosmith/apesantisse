@@ -1,34 +1,20 @@
 // Finds what an axe swing hits, apart from monsters. Each kind of prop has its own file.
-// Build sites are props too, but they answer to the action key: see build_signs.blood.
 namespace systems
 
 fn model.Level.hit_props(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, hero_index: u64, zone: core.Rect) {
     level.hit_breakables(mut stage, profile, zone)
     level.hit_chests(mut stage, zone)
-    for prop_index in 0..level.props.len() {
-        let prop = level.props[prop_index]
-        if prop.kind == .BuildSite || !level.is_prop_active(prop) || !core.overlaps(zone, level.prop_zone(stage, prop)) { continue }
-        match prop.kind {
-            .Lever => level.pull_lever(mut stage, prop_index, hero_index)
-            .Stall => level.open_stall(mut stage)
-            .Crystal => level.hit_crystal(mut stage, mut profile, prop.index)
-            .Lantern => level.light_lantern(mut stage, prop.index)
-            .BuildSite => {}
-        }
-    }
+    level.hit_levers(mut stage, hero_index, zone)
+    level.hit_crystals(mut stage, mut profile, zone)
+    level.hit_stalls(mut stage, zone)
+    level.hit_lanterns(mut stage, zone)
 }
-fn model.Level.prop_zone(level: model.Level, stage: engine.Stage, prop: model.Prop) -> core.Rect {
-    match prop.kind {
-        .Stall | .Lantern => prop.zone
-        .Crystal => level.crystals[prop.index].zone
-        .BuildSite => core.Rect {}
-        .Lever => stage.bounds_of(prop.id)
-    }
-}
-fn model.Level.is_prop_active(level: model.Level, prop: model.Prop) -> bool {
-    match prop.kind {
-        .Crystal => level.crystals[prop.index].active
-        .BuildSite => !level.sites[prop.index].finished
-        .Lever | .Stall | .Lantern => prop.active
-    }
+// Whether an axe swing would hit one of them.
+fn model.Level.has_prop_in(level: model.Level, zone: core.Rect) -> bool {
+    level.breakables.find_index { breakable => breakable.is_standing() && core.overlaps(zone, breakable.zone) } is .Some(_)
+        || level.chests.find_index { chest => chest.opened_at is .None && core.overlaps(zone, chest.zone) } is .Some(_)
+        || level.levers.find_index { lever => lever.pulled_at is .None && core.overlaps(zone, lever.zone) } is .Some(_)
+        || level.crystals.find_index { crystal => crystal.active && core.overlaps(zone, crystal.zone) } is .Some(_)
+        || level.plan.stalls.find_index { stall => core.overlaps(zone, stall_zone(stall)) } is .Some(_)
+        || level.lanterns.find_index { lantern => core.overlaps(zone, lantern.zone()) } is .Some(_)
 }

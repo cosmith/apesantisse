@@ -1,8 +1,6 @@
-// Opens a level: everything in its plan is placed on the stage.
+// Opens a level: everything in its plan takes its first state.
 namespace systems
 
-const BACKDROP_LAYERS: u64 = 4
-const BACKDROP_SPEEDS: [f64; 4] = [0.0, 0.08, 0.2, 0.4]    // how fast each layer scrolls, from the still sky to the foreground
 const LONG_FLIGHT_FACTOR: f64 = 1.6
 const MAGNET_RADIUS: f64 = 170.0
 const STRONG_MAGNET_RADIUS: f64 = 420.0
@@ -17,7 +15,6 @@ pub fn model.Level.open_level(mut level: model.Level, mut stage: engine.Stage, p
     stage.camera = engine.Camera { follows: true, follow_rate: 0.09, bounds_w: level.plan.width, bounds_h: engine.SCREEN_H }
 
     // the order matters: at equal depth, what is placed last is drawn in front
-    level.spawn_backdrops(mut stage)
     level.spawn_scenery(mut stage, profile, catalog)
     for i in 0..2u64 { level.spawn_hero(mut stage, profile, i) }
     for plan in level.plan.monsters.clone() { let _ = level.spawn_monster(mut stage, catalog, plan) }
@@ -35,9 +32,9 @@ pub fn model.Level.open_level(mut level: model.Level, mut stage: engine.Stage, p
 }
 // The ground and everything that stands on it.
 priv fn model.Level.spawn_scenery(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog) {
-    for plan in level.plan.grounds.clone() { let _ = level.spawn_ground(mut stage, catalog, plan, false) }
-    for plan in level.plan.movers.clone() { level.spawn_patrolling_rock(mut stage, catalog, plan) }
-    for rect in level.plan.cliffs.clone() { level.spawn_cliff(mut stage, rect) }
+    for plan in level.plan.grounds.clone() { level.place_ground(plan, .Shown) }
+    for plan in level.plan.movers.clone() { level.place_patrolling_rock(plan) }
+    for rect in level.plan.cliffs.clone() { level.place_cliff(rect) }
     for spot in level.plan.trees.clone() { level.place_breakable(stage, .Tree, spot) }
     for plan in level.plan.bridges.clone() { level.spawn_bridge_site(mut stage, profile, catalog, plan) }
     for plan in level.plan.boats.clone() { level.spawn_boat_site(mut stage, profile, plan) }
@@ -45,11 +42,9 @@ priv fn model.Level.spawn_scenery(mut level: model.Level, mut stage: engine.Stag
     for plan in level.plan.campfires.clone() { level.spawn_campfire_site(mut stage, profile, plan) }
     for spot in level.plan.crates.clone() { level.place_breakable(stage, .Crate, spot) }
     for spot in level.plan.chests.clone() { level.place_chest(stage, spot) }
-    for i in 0..level.plan.levers.len() { level.spawn_lever(mut stage, catalog, i) }
-    for i in 0..level.plan.crystal_pairs.len() { level.spawn_crystal_pair(mut stage, catalog, i) }
-    for spot in level.plan.stalls.clone() { level.spawn_stall(mut stage, spot.x, spot.y) }
-    level.spawn_gadgets(mut stage, catalog)
-    level.spawn_decor(mut stage, catalog)
+    level.place_levers(stage)
+    level.place_crystal_pairs()
+    level.place_gadgets()
 }
 priv fn model.Level.spawn_planned_pickups(mut level: model.Level, mut stage: engine.Stage) {
     for spot in level.plan.wood.clone() { let _ = level.spawn_pickup(mut stage, .Wood, spot.x, spot.y, 0.0) }
@@ -58,32 +53,4 @@ priv fn model.Level.spawn_planned_pickups(mut level: model.Level, mut stage: eng
     }
     for spot in level.plan.life_potions.clone() { let _ = level.spawn_pickup(mut stage, .Life, spot.x, spot.y, 0.0) }
     for i in 0..level.plan.flight_potions.len() { level.spawn_flight_potion(mut stage, i.to_i32()) }
-}
-
-// The painted layers are a little larger than the screen: when the camera shakes, nobody sees behind their edge.
-priv fn model.Level.spawn_backdrops(mut level: model.Level, mut stage: engine.Stage) {
-    for i in 0..BACKDROP_LAYERS {
-        let texture = stage.picture("fond_${level.world_id}_${i + 1}")
-        let (_, texture_h) = stage.texture_size(texture)
-        level.backdrops[i] = stage.spawn(engine.Sprite {
-            texture,
-            x: -20.0,
-            y: -11.0,
-            origin_x: 0.0,
-            origin_y: 0.0,
-            depth: -100.0 + i.to_f64(),
-            pinned: true,
-            covers_screen: true,
-            tile_scale: (engine.SCREEN_H + 22.0) / texture_h,
-            crop_w: engine.SCREEN_W + 40.0,
-            crop_h: engine.SCREEN_H + 22.0,
-        })
-    }
-}
-// Called after the camera has moved.
-pub fn model.Level.scroll_backdrops(level: model.Level, mut stage: engine.Stage) {
-    for i in 0..BACKDROP_LAYERS {
-        let slot = stage.slot(level.backdrops[i])
-        stage.sprites[slot].tile_scroll = stage.camera.x * BACKDROP_SPEEDS[i]
-    }
 }

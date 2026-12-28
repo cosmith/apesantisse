@@ -87,7 +87,7 @@ priv fn boosted_hero_keys(game: Game, cliff: core.Rect, mut phase: BoostPhase) -
 
 priv fn Robot.pull_lever(mut robot: Robot, mut game: Game, lever: u64) {
     let x = game.level.plan.levers[lever].x - 60.0
-    let first_step = game.level.lever_steps[lever].first
+    let first_step = game.level.levers[lever].steps.first
     let end = game.stage.now + 25000.0
     while !game.level.grounds[first_step].active {
         let keys = robot.walk_to(game, 0, x, 25.0)

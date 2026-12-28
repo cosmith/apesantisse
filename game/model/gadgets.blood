@@ -1,24 +1,34 @@
-// What some worlds add to the ground: geysers, mushrooms, lanterns, biscuits and lifts.
+// What the heroes set in motion: levers, geysers, mushrooms, lanterns, biscuits, lifts and planks.
 namespace model
 
-@derive(Copy) pub struct Geyser { plan: GeyserPlan, column: events.Handle, next_puff_at: f64 = 0.0 }
+// It is pulled once, and reveals its steps.
+@derive(Copy) pub struct Lever { x: f64, y: f64, zone: core.Rect, steps: Steps, pulled_at: Option<f64> = .None }
 
-@derive(Copy) pub struct Mushroom { x: f64, y: f64, sprite: events.Handle }
+// column_alpha: how much of the blast shows. It eases in and out.
+@derive(Copy) pub struct Geyser { plan: GeyserPlan, column_alpha: f64 = 0.0, next_puff_at: f64 = 0.0 }
 
-// Its steps are Level.grounds[first_step..steps_end]. Two lanterns around the same gap share them.
+@derive(Copy) pub struct Mushroom { x: f64, y: f64, squashed_at: Option<f64> = .None }
+
+// Two lanterns around the same gap have the same steps, and only the first one owns them.
 @derive(Copy) pub struct Lantern {
     x: f64
     y: f64
     ms: f64                        // how long it burns
-    first_step: u64
-    steps_end: u64
-    sprite: events.Handle
-    glow: events.Handle
-    ring: [events.Handle; 16]
+    steps: Steps
+    owns_steps: bool
     lit_until: f64 = 0.0
 }
 
-// A piece of ground that cracks under the heroes, falls and comes back. 0: not cracking, not fallen.
-@derive(Copy) pub struct Biscuit { ground: u64, sprite: events.Handle, x: f64, y: f64, cracking_since: f64 = 0.0, fallen_at: f64 = 0.0 }
+// A piece of ground that cracks under the heroes, falls and comes back. `since` is when it became so.
+@derive(Copy) pub struct Biscuit { x: f64, y: f64, ground: u64, state: BiscuitState = .Whole }
+@derive(Copy) pub enum BiscuitState {
+    Whole
+    Cracking { since: f64 }
+    Fallen { since: f64 }
+    BackAgain { since: f64 }
+}
+pub fn Biscuit.is_whole(biscuit: Biscuit) -> bool { biscuit.state is .Whole || biscuit.state is .BackAgain { .. } }
 
-@derive(Copy) pub struct Lift { plan: LiftPlan, mover: u64, buttons: [events.Handle; 2], pressed: [bool; 2] = [false, false] }
+@derive(Copy) pub struct Lift { plan: LiftPlan, mover: u64, pressed: [bool; 2] = [false, false] }
+
+@derive(Copy) pub struct Plank { ground: u64, laid_at: f64 }

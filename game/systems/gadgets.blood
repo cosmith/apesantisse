@@ -3,22 +3,35 @@ namespace systems
 
 const GADGET_SCALE: f64 = 0.5          // the pictures are twice as large as on screen
 
-fn model.Level.spawn_gadgets(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog) {
-    for plan in level.plan.geysers.clone() { level.spawn_geyser(mut stage, plan) }
-    for spot in level.plan.mushrooms.clone() { level.spawn_mushroom(mut stage, spot) }
-    for lantern_index in 0..level.plan.lanterns.len() { level.spawn_lantern(mut stage, catalog, lantern_index) }
-    for spot in level.plan.biscuits.clone() { level.spawn_biscuit(mut stage, spot) }
-    for plan in level.plan.lifts.clone() { level.spawn_lift(mut stage, plan) }
+fn model.Level.place_gadgets(mut level: model.Level) {
+    level.geysers = [model.Geyser { plan } for plan in level.plan.geysers]
+    level.mushrooms = [model.Mushroom { x: spot.x, y: spot.y } for spot in level.plan.mushrooms]
+    level.place_lanterns()
+    for spot in level.plan.biscuits.clone() { level.place_biscuit(spot) }
+    for plan in level.plan.lifts.clone() { level.place_lift(plan) }
 }
 fn model.Level.update_gadgets(mut level: model.Level, mut stage: engine.Stage) {
     for i in 0..level.geysers.len() { level.update_geyser(mut stage, i) }
     for i in 0..level.mushrooms.len() { level.update_mushroom(mut stage, i) }
-    for i in 0..level.lanterns.len() { level.update_lantern(mut stage, i) }
-    for i in 0..level.biscuits.len() { level.update_biscuit(mut stage, i) }
+    level.update_lanterns(stage.now)
+    level.update_biscuits(mut stage)
     for i in 0..level.lifts.len() { level.update_lift(mut stage, i) }
 }
+fn model.Level.draw_gadgets(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
+    level.draw_geysers(stage, mut canvas)
+    level.draw_mushrooms(stage, mut canvas)
+    level.draw_lanterns(stage, mut canvas)
+    level.draw_biscuits(stage, mut canvas)
+    level.draw_lifts(stage, mut canvas)
+}
+// It stands on its foot.
+fn engine.Stage.gadget_picture(stage: engine.Stage, name: str) -> engine.Sprite {
+    engine.Sprite { texture: stage.picture(name), origin_y: 1.0, scale_x: GADGET_SCALE, scale_y: GADGET_SCALE }
+}
 
-// Too far to be seen: its picture does not need an update.
+// Too far to be seen: there is no need to work out its picture.
 fn engine.Stage.is_far_off_screen(stage: engine.Stage, x: f64) -> bool {
     (x - stage.camera.x - engine.SCREEN_W / 2.0).abs() > engine.SCREEN_W / 2.0 + 300.0
 }
+// For what is wide: whether a part of it, from `left` to `right`, is on the screen.
+fn engine.Stage.is_in_sight(stage: engine.Stage, left: f64, right: f64) -> bool { right > stage.camera.x && left < stage.camera.x + engine.SCREEN_W }
