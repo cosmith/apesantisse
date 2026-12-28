@@ -34,12 +34,12 @@ fn Corps.va(mut c: Corps, x: f64, y: f64) {
     c.vx = 0.0
     c.vy = 0.0
 }
-fn Corps.avance(mut c: Corps) {
+fn Corps.avance(mut c: Corps, pesanteur: f64) {
     c.px = c.x
     c.py = c.y
     c.pose = false
     c.porte = false
-    if c.pesant { c.vy += PESANTEUR * DT }
+    if c.pesant { c.vy += pesanteur * DT }
     c.vy = borne(c.vy, -c.vmax, c.vmax)
     c.x += c.vx * DT
     c.y += c.vy * DT
@@ -119,14 +119,14 @@ test "un corps se pose sur un nuage et saute à travers par dessous" {
     let sol = Rect { x: 0.0, y: 500.0, w: 300.0, h: 30.0 }
     let c = Corps { x: 100.0, y: 300.0, w: 50.0, h: 100.0 }
     for _ in 0..60 {
-        c.avance()
+        c.avance(PESANTEUR)
         if c.pousse(sol, false, 0.0, 0.0, 0.0, 0.0) { c.pose = true }
     }
     assert c.pose && c.bas() == 500.0
     c.y = 520.0
     c.vy = -1400.0
     for _ in 0..12 {
-        c.avance()
+        c.avance(PESANTEUR)
         let _ = c.pousse(sol, false, 0.0, 0.0, 0.0, 0.0)
     }
     assert c.bas() < 500.0

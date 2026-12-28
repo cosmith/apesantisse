@@ -10,7 +10,6 @@ namespace jeu
     pret: f64
     place: i32 = -1            // potion de vol : sa place dans le plan, où elle revient plus tard
     pour: i32 = -1             // potion d'un héros à 0 PV : lequel
-    mot: Id = Id {}
     actif: bool = true
 }
 fn echelle_butin(k: Tresor) -> f64 {
@@ -56,7 +55,6 @@ fn Jeu.potion_de_vol(mut g: Jeu, place: i32) {
     let p = g.n.plan.vols[place.to_u64()]
     let q = g.butin(.Vol, p.x, p.y, 0.0)
     g.n.butin[q].place = place
-    g.n.butin[q].mot = g.ecris(Obj { x: p.x, y: p.y - 60.0, prof: 12.0 }, "Potion de vol", etiquette(24.0, C_BLANC))
 }
 
 fn Jeu.butin_vit(mut g: Jeu) {
@@ -81,9 +79,7 @@ fn Jeu.butin_vit(mut g: Jeu) {
         g.o[o].x = x
         g.o[o].y = y
         if b.k == .Piece { g.o[o].sx = 0.32 * (g.t / 250.0 + b.phase).cos().abs() }
-        g.place(b.mot, x, y - 60.0)
         if d < 70.0 && g.ramasse(b, i, x, y) {
-            g.efface(b.mot)
             g.efface(b.id)
             g.n.butin[q].actif = false
         }
@@ -102,13 +98,13 @@ fn Jeu.ramasse(mut g: Jeu, b: Butin, i: u64, x: f64, y: f64) -> bool {
         .Bois => {
             g.p.bois += 1
             g.son(.Bois)
-            g.mot(x, y - 30.0, "+1 bois", C_BOIS, 28.0)
+            g.mot_icone(x, y - 30.0, "+1", "bois", C_BOIS)
             g.sursaut(1)
         }
         .Clou => {
             g.p.clous += 1
             g.son(.Clou)
-            g.mot(x, y - 30.0, "+1 clou", C_CLOU, 28.0)
+            g.mot_icone(x, y - 30.0, "+1", "clou", C_CLOU)
             g.sursaut(2)
         }
         .Vie => {
@@ -133,7 +129,6 @@ fn Jeu.ramasse(mut g: Jeu, b: Butin, i: u64, x: f64, y: f64) -> bool {
 // Un héros à 0 PV : des potions de vie apparaissent autour de lui.
 fn Jeu.ko(mut g: Jeu, i: u64) {
     let p = g.n.j[i]
-    g.mot(p.x, p.y - 140.0, "Aïe ! Vite, les potions !", C_BLANC, 34.0)
     for q in 0..g.n.butin.len() {
         if g.n.butin[q].pour == i.to_i32() {
             let id = g.n.butin[q].id
