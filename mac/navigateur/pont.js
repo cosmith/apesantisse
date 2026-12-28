@@ -258,7 +258,9 @@ const pont = {
   ap_ecrit(nom, d, n) { try { localStorage.setItem('apesantisse-blood-' + lis_c(nom), new TextDecoder().decode(octets(d, n))); return 1; } catch { return 0; } },
   ap_lit(nom, d, n) {
     let s = null;
-    try { s = localStorage.getItem('apesantisse-blood-' + lis_c(nom)); } catch { /* stockage refusé */ }
+    const f = lis_c(nom);
+    // « ancienne.json » : la partie du premier jeu, celui en JavaScript, gardée à la même adresse
+    try { s = localStorage.getItem(f === 'ancienne.json' ? 'apesantisse-partie' : 'apesantisse-blood-' + f); } catch { /* stockage refusé */ }
     if (s === null) return -1;
     const o = new TextEncoder().encode(s).subarray(0, n);
     octets(d, n).set(o);

@@ -141,6 +141,15 @@ fn lit_partie(mut g: jeu.Jeu) needs { Pont } {
         d.truncate(n.to_u64())
         if (try std.text.from_utf8(d)).ok() is .Some(s) { let _ = g.p.relit(s, g.us, g.lieux) }
     }
+    if !g.p.ouverte {
+        // rien encore ici : une partie commencée dans le premier jeu, en JavaScript, continue (l'ancienne n'est pas touchée)
+        let a = octets(65536)
+        let n = Pont.lit(en_c("ancienne.json"), mut a)
+        if n > 0 {
+            a.truncate(n.to_u64())
+            if (try std.text.from_utf8(a)).ok() is .Some(s) { let _ = g.p.relit_ancienne(s, g.us, g.lieux) }
+        }
+    }
     g.muet = Pont.lit(en_c("muet"), mut d) > 0
 }
 fn obeis(mut g: jeu.Jeu) -> bool needs { Pont } {

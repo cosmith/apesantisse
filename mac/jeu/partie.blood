@@ -273,6 +273,9 @@ fn Partie.ecrite(p: Partie, us: Vec<Univers>, ls: Vec<Lieu>) -> str {
 // Reprend une partie sauvegardée. Dit si elle était lisible (sinon, la partie ne change pas).
 fn Partie.relit(mut p: Partie, texte: str, us: Vec<Univers>, ls: Vec<Lieu>) -> bool {
     let e = try { std.json.decode<PartieEcrite>(texte)? } catch { std.json.Bad { .. } => return false }
+    p.reprend(e, us, ls)
+}
+fn Partie.reprend(mut p: Partie, e: PartieEcrite, us: Vec<Univers>, ls: Vec<Lieu>) -> bool {
     if e.h.len() != 2 || e.niveau < 1 { return false }
     p.nouvelle(e.h[0].nom, e.h[1].nom)
     for i in 0..2u64 {
@@ -305,6 +308,62 @@ fn Partie.relit(mut p: Partie, texte: str, us: Vec<Univers>, ls: Vec<Lieu>) -> b
     p.vaincus = e.vaincus
     for i in 0..ls.len() { if ls[i].id == e.lieu { p.lieu = i.to_i32() } }
     true
+}
+
+// Les parties du premier jeu, écrit en JavaScript : les mêmes choses, sous d'autres noms.
+@derive(std.Json) struct AncienHeros {
+    name: str
+    melee: str
+    ranged: Option<str>
+    armor: Option<str>
+    helmet: Option<str>
+    outfit: Option<str>
+    owned: Vec<str>
+    potions: i32
+}
+@derive(std.Json) struct AnciennePartie {
+    players: Vec<AncienHeros>
+    gold: i32
+    @std.Json(default: true) wood: i32
+    @std.Json(default: true) nails: i32
+    xp: i32
+    level: i32
+    done: Vec<str>
+    powers: Vec<str>
+    @std.Json(default: true, rename: "tools") outils: Vec<str>
+    @std.Json(default: true, rename: "introSeen") histoire: bool
+    @std.Json(default: true) kills: i32
+    @std.Json(default: true, rename: "lastPlace") lieu: Option<str>
+}
+fn ou_rien(s: Option<str>) -> str { if s is .Some(x) { x.clone() } else { "" } }
+fn Partie.relit_ancienne(mut p: Partie, texte: str, us: Vec<Univers>, ls: Vec<Lieu>) -> bool {
+    let a = try { std.json.decode<AnciennePartie>(texte)? } catch { std.json.Bad { .. } => return false }
+    let hs: Vec<HerosEcrit> = []
+    for h in a.players {
+        hs.push(HerosEcrit {
+            nom: h.name.clone(), melee: h.melee.clone(), distance: ou_rien(h.ranged), armure: ou_rien(h.armor)
+            casque: ou_rien(h.helmet), habit: ou_rien(h.outfit), a: h.owned.clone(), potions: h.potions
+        })
+    }
+    p.reprend(PartieEcrite {
+        v: 1, h: move hs, or: a.gold, bois: a.wood, clous: a.nails, xp: a.xp, niveau: a.level, finis: a.done.clone()
+        pouvoirs: a.powers.clone(), outils: a.outils.clone(), histoire: a.histoire, vaincus: a.kills, lieu: ou_rien(a.lieu)
+    }, us, ls)
+}
+
+test "une partie du premier jeu se reprend" {
+    let us = univers()
+    let ls = lieux()
+    let p = Partie { objets: objets() }
+    assert p.relit_ancienne("{\"v\":1,\"names\":[\"Zoé\",\"Tom\"],\"gold\":37,\"wood\":4,\"nails\":6,\"xp\":12,\"level\":3,\"done\":[\"ciel\",\"volcans\"],\"powers\":[\"hacheFeu\"],\"tools\":[\"scie\"],\"players\":[{\"name\":\"Zoé\",\"melee\":\"hache_fer\",\"ranged\":\"arc\",\"armor\":null,\"helmet\":\"bonnet\",\"outfit\":null,\"owned\":[\"hache\",\"hache_fer\",\"arc\",\"bonnet\"],\"potions\":2},{\"name\":\"Tom\",\"melee\":\"hache\",\"ranged\":null,\"armor\":null,\"helmet\":null,\"outfit\":null,\"owned\":[\"hache\"],\"potions\":0}],\"introSeen\":true,\"kills\":40,\"lastPlace\":\"marche\"}", us, ls)
+    assert p.ouverte && p.h[0].nom == "Zoé" && p.h[1].nom == "Tom" && p.or == 37 && p.bois == 4 && p.clous == 6 && p.niveau == 3 && p.xp == 12
+    assert p.h[0].melee == p.rang_objet("hache_fer") && p.h[0].distance == p.rang_objet("arc") && p.h[0].armure == -1 && p.h[0].potions == 2
+    assert p.h[0].a.len() == 4 && p.h[1].a.len() == 1 && p.fini(0) && p.fini(1) && p.peut("hacheFeu") && p.outil("scie") && p.histoire && p.vaincus == 40
+    assert ls[p.lieu.to_u64()].id == "marche"
+    // une partie d'avant l'atelier : ni bois, ni clous, ni outils
+    assert p.relit_ancienne("{\"v\":1,\"names\":[\"A\",\"B\"],\"gold\":5,\"xp\":0,\"level\":1,\"done\":[],\"powers\":[],\"players\":[{\"name\":\"A\",\"melee\":\"hache\",\"ranged\":null,\"armor\":null,\"helmet\":null,\"outfit\":null,\"owned\":[\"hache\"],\"potions\":0},{\"name\":\"B\",\"melee\":\"hache\",\"ranged\":null,\"armor\":null,\"helmet\":null,\"outfit\":null,\"owned\":[\"hache\"],\"potions\":0}],\"introSeen\":false,\"kills\":0}", us, ls)
+    assert p.or == 5 && p.clous == 0 && p.lieu == -1
+    assert !p.relit_ancienne("null", us, ls)
 }
 
 test "une partie sauvegardée revient pareille" {

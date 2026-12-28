@@ -4,10 +4,14 @@ Jeu de plateforme coopératif pour enfants, à deux sur le même clavier, dans u
 
 Jouer : https://apesantisse.cosmith.fr
 
-- `web/` : le jeu (HTML + Phaser), servi tel quel.
+Le jeu se développe maintenant en Blood, dans `mac/` : une seule version pour le Mac et pour le navigateur (voir « Version Mac »).
+
+- `mac/` : le jeu en Blood.
+- `web/assets/` : les images et la musique, communes à tout.
+- le reste de `web/` : le premier jeu (HTML + Phaser), gardé tel quel tant qu'il est en ligne. Il ne reçoit plus de nouveautés.
 - `tools/` : scripts de préparation des images et de la musique.
 
-## Organisation du code
+## Organisation du code du premier jeu
 
 Le jeu est en modules JavaScript, sans étape de construction : ce qui est dans `web/` est ce qui tourne en ligne.
 
@@ -55,6 +59,7 @@ npx wrangler deploy
 - `mac/construire.sh` fabrique `mac/sortie/Apesantisse.app` (il faut Blood, git, cmake et les outils de développement d'Apple).
 - `mac/jeu/` : toutes les règles et tous les écrans, sans rien qui dépende de l'ordinateur. `mac/bureau/` et `mac/pont/` : la fenêtre, le clavier, le son, les fichiers.
 - `cd mac && blood test` lance les essais, dont un robot qui joue les dix mondes du début à la fin.
-- `mac/jeu/donnees.blood` reprend les données du jeu web : un changement dans `web/src` ne passe pas tout seul dans la version Mac.
+- `mac/jeu/donnees.blood` contient les données du jeu (mondes, objets, prix, tailles des images). Il a été tiré du premier jeu par `mac/outils/donnees.mjs`.
+- Une partie commencée dans le premier jeu continue dans la version web en Blood, si elle est servie à la même adresse. L'ancienne partie n'est pas modifiée.
 - Pour refaire des captures : `APESANTISSE_ESSAI=fichier APESANTISSE_TAILLE=1920x1080`, un ordre par ligne (`90 photo vue.png`, `10 niveau 3`, `20 bas 10`, `22 haut 10`, `200 fin x`), le premier nombre étant l'image où il a lieu. `APESANTISSE_SILENCE=1` coupe tout le son, `APESANTISSE_PARTIES=dossier` range la partie ailleurs.
 - Le même jeu tourne aussi dans le navigateur : `mac/navigateur/construire.sh` fabrique `mac/sortie/web`, un dossier à servir tel quel (il faut Blood et clang avec `wasm-ld`). Le jeu y est en WebAssembly ; `mac/navigateur/pont.js` et `son.js` donnent l'image (WebGL), le clavier, la partie gardée et le son. `mac/bureau/commun.blood` sert aux deux versions. Pour les essais, ajouter `?essai` à l'adresse : `essai.niveau = 3` entre dans un monde, `essai.va = [x, y]` pose les héros.
