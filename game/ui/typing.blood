@@ -6,7 +6,7 @@ pub fn engine.Stage.type_into(stage: engine.Stage, mut text: str, limit: i32) ->
     let letters = core.letters_of(text)
     let changed = false
     for letter in stage.input.typed {
-        let is_writable = letter >= ' ' && engine.glyph_index(letter) >= 0 && !(letter == ' ' && letters.len() == 0)
+        let is_writable = letter >= ' ' && engine.glyph_index(letter) is .Some(_) && !(letter == ' ' && letters.len() == 0)
         if is_writable && letters.len().to_i32() < limit {
             letters.push(letter)
             changed = true

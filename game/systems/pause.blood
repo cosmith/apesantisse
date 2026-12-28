@@ -30,7 +30,7 @@ pub fn model.Level.unfreeze(mut level: model.Level, mut stage: engine.Stage) {
 pub fn leave_level(mut stage: engine.Stage) {
     stage.commands.push(.Save)
     stage.commands.push(.MuffleMusic(false))
-    stage.go_to(.Map, 0)
+    stage.go_to(.Map { opens_market: false })
 }
 
 fn draw_pause_screen(stage: engine.Stage, mut canvas: engine.Canvas, profile: save.Profile) {

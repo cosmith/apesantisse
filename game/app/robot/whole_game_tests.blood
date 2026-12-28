@@ -38,8 +38,8 @@ fn buy_what_we_can(mut game: Game) {
 }
 
 // A whole world. Stops at the first failure.
-fn Robot.play_world(mut robot: Robot, mut game: Game, world: i32) {
-    game.go_to(.Level, world)
+fn Robot.play_world(mut robot: Robot, mut game: Game, world: u64) {
+    game.go_to(.Level { world: world })
     game.run_frames(30)
     robot.look_around(game)
     for task in tasks_from_left_to_right(game) {

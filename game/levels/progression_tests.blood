@@ -25,7 +25,7 @@ fn needed_skills(plan: model.LevelPlan) -> Vec<Skill> {
 // The ten plans, in the order of play.
 fn plans_in_order() -> Vec<model.LevelPlan> {
     let worlds = content.worlds()
-    [plan_for(worlds[world.to_u64()]) for world in WORLD_ORDER]
+    [plan_for(worlds[world]) for world in WORLD_ORDER]
 }
 
 test "each world brings something new, and only asks for what was learned before" {

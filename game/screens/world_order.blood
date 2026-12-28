@@ -2,13 +2,13 @@
 namespace screens
 
 // The first world still to win. None when they are all won.
-fn save.Profile.next_world(profile: save.Profile) -> Option<i32> {
+fn save.Profile.next_world(profile: save.Profile) -> Option<u64> {
     for world in levels.WORLD_ORDER { if !profile.has_finished(world) { return .Some(world) } }
     .None
 }
 
 // The shops are always open.
 pub fn save.Profile.is_place_open(profile: save.Profile, catalog: content.Catalog, place_index: u64) -> bool {
-    let world = catalog.places[place_index].world
-    world < 0 || profile.has_finished(world) || (profile.next_world() is .Some(next) && next == world)
+    let .Some(world) = catalog.places[place_index].world else { return true }
+    profile.has_finished(world) || profile.next_world() == .Some(world)
 }

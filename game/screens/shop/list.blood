@@ -23,7 +23,7 @@ struct ItemList {
 }
 
 // Ranks of items, and where their row is when the list is not scrolled.
-struct CardRow { items: Vec<i32>, y: f64, h: f64 }
+struct CardRow { items: Vec<u64>, y: f64, h: f64 }
 
 fn ItemList.update(mut list: ItemList, input: engine.Input) {
     let limit = list.scroll_limit()

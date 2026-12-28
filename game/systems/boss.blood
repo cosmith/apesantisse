@@ -13,7 +13,7 @@ fn model.Level.spawn_boss(mut level: model.Level, mut stage: engine.Stage, catal
     let arena = level.plan.arena
     let creature = level.creature_index(BOSS_SPECIES)
     level.boss = model.Boss {
-        creature, color: catalog.worlds[level.world.to_u64()].color, x: arena.boss_x, y: arena.boss_y, home_y: arena.boss_y, hp: arena.boss_hp, max_hp: arena.boss_hp
+        creature, color: catalog.worlds[level.world].color, x: arena.boss_x, y: arena.boss_y, home_y: arena.boss_y, hp: arena.boss_hp, max_hp: arena.boss_hp
         body: creature_body(creature, true, arena.boss_x, arena.boss_y, model.Body { has_weight: false }), gesture_at: stage.now
     }
     level.boss_crystals = [level.place_crystal(arena.crystal_a_x, arena.crystal_y, content.CRYSTAL_WINDOW_MS, .None), level.place_crystal(arena.crystal_b_x, arena.crystal_y, content.CRYSTAL_WINDOW_MS, .None)]
@@ -101,8 +101,8 @@ priv fn model.Level.drop_crystal(mut level: model.Level, mut stage: engine.Stage
     level.throw_pickup(mut stage, .Crystal, flight, 1200.0)
 }
 
-fn model.Level.boss_name(level: model.Level, catalog: content.Catalog) -> str { catalog.worlds[level.world.to_u64()].boss.clone() }
-priv fn model.Level.is_last_world(level: model.Level, catalog: content.Catalog) -> bool { catalog.worlds[level.world.to_u64()].is_last }
+fn model.Level.boss_name(level: model.Level, catalog: content.Catalog) -> str { catalog.worlds[level.world].boss.clone() }
+priv fn model.Level.is_last_world(level: model.Level, catalog: content.Catalog) -> bool { catalog.worlds[level.world].is_last }
 
 // ---------- its shield and its life
 
@@ -184,7 +184,7 @@ priv fn model.Level.attack_and_summon(mut level: model.Level, mut stage: engine.
     let now = stage.now
     let rank = level.rank.to_f64()
     if now > level.boss.next_attack {
-        let attacks: view Vec<content.BossAttack> = catalog.worlds[level.world.to_u64()].attacks
+        let attacks: view Vec<content.BossAttack> = catalog.worlds[level.world].attacks
         let attack = attacks[if level.rank == 0 { 0 } else { level.boss.attack_count % attacks.len() }]
         level.boss.attack_count += 1
         level.boss.start_gesture(.Attack, now)
@@ -201,7 +201,7 @@ priv fn model.Level.attack_and_summon(mut level: model.Level, mut stage: engine.
 priv fn model.Level.summon(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog) {
     if [monster for monster in level.monsters if monster.is_alive()].len() >= MAX_SUMMONED { return }
     let arena = level.plan.arena
-    let all_species: view Vec<content.Species> = catalog.worlds[level.world.to_u64()].species
+    let all_species: view Vec<content.Species> = catalog.worlds[level.world].species
     let choices = [i.to_i32() for i in 0..all_species.len() if !all_species[i].flies]
     if choices.is_empty() { choices = [0, 1, 2, 3] }
     stage.play_sound(.Roar)

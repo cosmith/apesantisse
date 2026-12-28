@@ -2,7 +2,7 @@
 namespace model
 
 pub struct Level {
-    pub world: i32 = 0
+    pub world: u64 = 0
     pub world_id: str = ""
     // The rank of the world in the order they are played: it sets the difficulty.
     pub rank: i32 = 0

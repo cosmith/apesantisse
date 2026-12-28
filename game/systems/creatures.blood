@@ -2,12 +2,12 @@
 namespace systems
 
 // Four monsters, then the boss.
-const CREATURES_PER_WORLD: i32 = 5
+const CREATURES_PER_WORLD: u64 = 5
 const BOSS_SPECIES: i32 = 4
 const HIT_FLASH_MS: f64 = 70.0
 
 // The rank in CREATURES of a species of this world.
-fn model.Level.creature_index(level: model.Level, species: i32) -> u64 { (level.world * CREATURES_PER_WORLD + species).to_u64() }
+fn model.Level.creature_index(level: model.Level, species: i32) -> u64 { level.world * CREATURES_PER_WORLD + species.to_u64() }
 
 // The body of a creature that stands in (x, y) and looks to one side. It keeps the speed and the rest of `before`.
 fn creature_body(creature_index: u64, to_left: bool, x: f64, y: f64, before: model.Body) -> model.Body {

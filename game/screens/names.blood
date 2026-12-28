@@ -69,7 +69,7 @@ priv fn NamesScreen.continue_game(screen: NamesScreen, mut stage: engine.Stage, 
     let names = screen.chosen_names()
     for i in 0..2u64 { profile.heroes[i].name = names[i].clone() }
     stage.commands.push(.Save)
-    stage.go_to(if profile.story_seen { .Map } else { .Story }, 0)
+    stage.go_to(if profile.story_seen { .Map { opens_market: false } } else { .Story })
 }
 
 priv fn NamesScreen.ask_or_restart(mut screen: NamesScreen, mut stage: engine.Stage, mut profile: save.Profile) {
@@ -80,7 +80,7 @@ priv fn NamesScreen.restart_game(screen: NamesScreen, mut stage: engine.Stage, m
     let names = screen.chosen_names()
     profile.reset(names[0], names[1])
     stage.commands.push(.Save)
-    stage.go_to(.Story, 0)
+    stage.go_to(.Story)
 }
 
 // ---------- the picture

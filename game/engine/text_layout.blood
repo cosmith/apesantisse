@@ -1,12 +1,12 @@
 // How much room letters take, and where lines end. The widths come from font_data.blood, so nothing here asks the screen.
 namespace engine
 
-// The rank of a letter in the font tables, -1 when the font does not have it.
-pub fn glyph_index(letter: u32) -> i32 { find_sorted(GLYPHS, letter) }
+// The rank of a letter in the font tables, None when the font does not have it.
+pub fn glyph_index(letter: u32) -> Option<u64> { find_sorted(GLYPHS, letter) }
 
 pub fn text_width(text: str, weight: Weight, size: f64) -> f64 {
     let width: f64 = 0.0
-    let previous: i32 = -1
+    let previous: Option<u64> = .None
     for letter in text.chars() {
         let glyph = glyph_index(letter)
         width += kerning(weight, previous, glyph) + advance_at(weight, glyph)
@@ -32,17 +32,16 @@ fn text_size(lines: Vec<TextLine>, style: TextStyle) -> (f64, f64) {
 
 // ---------- for a text of size 1: the room a letter takes, and how much closer it comes to the one before it (« AV »)
 fn advance(weight: Weight, letter: u32) -> f64 { advance_at(weight, glyph_index(letter)) }
-fn advance_at(weight: Weight, glyph: i32) -> f64 {
-    if glyph < 0 { return 0.5 }
-    let i = glyph.to_u64()
+fn advance_at(weight: Weight, glyph: Option<u64>) -> f64 {
+    let .Some(i) = glyph else { return 0.5 }
     (if weight == .Medium { ADVANCES_500[i] } else if weight == .Bold { ADVANCES_700[i] } else { ADVANCES_800[i] }).to_f64() / 1000.0
 }
-fn kerning(weight: Weight, left: i32, right: i32) -> f64 {
-    if left < 0 || right < 0 { return 0.0 }
+fn kerning(weight: Weight, previous: Option<u64>, next: Option<u64>) -> f64 {
+    let .Some(left) = previous else { return 0.0 }
+    let .Some(right) = next else { return 0.0 }
     let pair = (left.to_u32() << 16) | right.to_u32()
     let rank = if weight == .Medium { find_sorted(PAIRS_500, pair) } else if weight == .Bold { find_sorted(PAIRS_700, pair) } else { find_sorted(PAIRS_800, pair) }
-    if rank < 0 { return 0.0 }
-    let i = rank.to_u64()
+    let .Some(i) = rank else { return 0.0 }
     (if weight == .Medium { KERNS_500[i] } else if weight == .Bold { KERNS_700[i] } else { KERNS_800[i] }).to_f64() / 1000.0
 }
 
@@ -72,15 +71,16 @@ priv fn wrap_paragraph(paragraph: str, style: TextStyle, mut lines: Vec<TextLine
     lines.push(measured_line(move line, style))
 }
 
-// The rank of a value in a table sorted from the smallest, or -1.
-priv fn find_sorted(table: [u32], value: u32) -> i32 {
-    let first: i32 = 0
-    let last: i32 = table.len().to_i32() - 1
-    while first <= last {
-        let middle = (first + last) / 2
-        let found = table[middle.to_u64()]
-        if found == value { return middle }
-        if found < value { first = middle + 1 } else { last = middle - 1 }
+// The rank of a value in a table sorted from the smallest.
+priv fn find_sorted(table: [u32], value: u32) -> Option<u64> {
+    // It is at `first` or after, and before `end`.
+    let first: u64 = 0
+    let end = table.len()
+    while first < end {
+        let middle = (first + end) / 2
+        let found = table[middle]
+        if found == value { return .Some(middle) }
+        if found < value { first = middle + 1 } else { end = middle }
     }
-    -1
+    .None
 }

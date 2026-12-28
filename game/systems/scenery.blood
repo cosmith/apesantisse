@@ -18,7 +18,7 @@ fn model.Level.draw_backdrops(level: model.Level, stage: engine.Stage, mut canva
     }
 }
 fn model.Level.draw_decor(level: model.Level, stage: engine.Stage, catalog: content.Catalog, mut canvas: engine.Canvas) {
-    let pictures: view Vec<str> = catalog.worlds[level.world.to_u64()].decor
+    let pictures: view Vec<str> = catalog.worlds[level.world].decor
     for plan in level.plan.decor {
         if !stage.is_in_sight(plan.x - DECOR_REACH, plan.x + DECOR_REACH) { continue }
         let texture = stage.picture(pictures[plan.picture.to_u64() % pictures.len()])

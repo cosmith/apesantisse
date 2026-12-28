@@ -11,18 +11,18 @@ test "a save of the first game is imported completely" {
     assert profile.load_legacy_json(LEGACY_SAVE, content.worlds(), places)
     assert profile.started && profile.heroes[0].name == "Zoé" && profile.heroes[1].name == "Tom"
     assert profile.gold == 37 && profile.wood == 4 && profile.nails == 6 && profile.level == 3 && profile.xp == 12
-    assert profile.heroes[0].melee == profile.item_index("hache_fer") && profile.heroes[0].ranged == profile.item_index("arc")
-    assert profile.heroes[0].helmet == profile.item_index("bonnet") && profile.heroes[0].armor == NO_ITEM && profile.heroes[0].potions == 2
+    assert profile.heroes[0].melee == (profile.item_index("hache_fer") ?? 0) && profile.heroes[0].ranged == profile.item_index("arc")
+    assert profile.heroes[0].helmet == profile.item_index("bonnet") && profile.heroes[0].armor is .None && profile.heroes[0].potions == 2
     assert profile.heroes[0].owned.len() == 4 && profile.heroes[1].owned.len() == 1
     assert profile.has_finished(0) && profile.has_finished(1) && profile.has_power("hacheFeu") && profile.has_tool("scie")
     assert profile.story_seen && profile.kills == 40
-    assert places[profile.last_place.to_u64()].id == "marche"
+    assert places[profile.last_place ?? 0].id == "marche"
 }
 
 test "the oldest saves of the first game are imported too" {
     let profile = Profile { items: content.items() }
     assert profile.load_legacy_json(OLDEST_SAVE, content.worlds(), content.places())
-    assert profile.gold == 5 && profile.wood == 0 && profile.nails == 0 && profile.last_place == -1
+    assert profile.gold == 5 && profile.wood == 0 && profile.nails == 0 && profile.last_place is .None
 }
 
 test "what is not a save of the first game is refused" {

@@ -11,7 +11,7 @@ test "a hero buys an item, wears it, and cannot take it twice" {
     let profile = new_profile()
     profile.gold = 100
     let budget: i32 = 50
-    let iron_axe = profile.item_index("hache_fer")
+    let iron_axe = profile.item_index("hache_fer") ?? 0
     assert profile.take_item(iron_axe, 0, mut budget) is .Some(action) && action == .Buy
     assert budget == 10 && profile.gold == 60 && profile.heroes[0].melee == iron_axe
     assert profile.take_item(iron_axe, 0, mut budget) is .None
@@ -21,7 +21,7 @@ test "a hero buys an item, wears it, and cannot take it twice" {
 test "the search ignores accents, capitals and plurals" {
     let profile = new_profile()
     let found = profile.search_market("Épées haches")
-    assert found.len() == 3 && found[0] == profile.item_index("hache_fer")
+    assert found.len() == 3 && found[0] == (profile.item_index("hache_fer") ?? 0)
     assert profile.search_market("zzz").len() == 0
 }
 

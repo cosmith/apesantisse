@@ -62,7 +62,7 @@ priv fn StoryScreen.finish(mut story: StoryScreen, mut stage: engine.Stage, mut 
     profile.story_seen = true
     stage.commands.push(.Save)
     stage.fade_out(500.0)
-    stage.after(520.0, .OpenScreen { screen: .Map, argument: 0 })
+    stage.after(520.0, .OpenScreen(.Map { opens_market: false }))
 }
 
 priv fn StoryPage.caption(page: StoryPage, profile: save.Profile) -> str {

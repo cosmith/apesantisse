@@ -10,7 +10,7 @@ const COIN_SOUNDS: f64 = 8.0
 
 fn model.Level.take_crystal(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog) {
     level.victory.phase = .CrystalTaken { since: stage.now }
-    profile.finish_world(level.world, catalog.worlds[level.world.to_u64()].power.clone())
+    profile.finish_world(level.world, catalog.worlds[level.world].power.clone())
     stage.commands.push(.Save)
     stage.commands.push(.PlayJingle(stage.track_index("victoire")))
 }
@@ -39,7 +39,7 @@ pub fn model.Level.leave_victory(mut level: model.Level, mut stage: engine.Stage
     let .Shown { since } = level.victory.phase else { return }
     level.victory.phase = .Leaving { shown_at: since }
     stage.fade_out(400.0)
-    stage.after(420.0, if profile.finished_worlds.len() >= WORLD_COUNT { .OpenScreen { screen: .Ending, argument: 0 } } else { .OpenScreen { screen: .Map, argument: 1 } })
+    stage.after(420.0, if profile.finished_worlds.len() >= WORLD_COUNT { .OpenScreen(.Ending) } else { .OpenScreen(.Map { opens_market: true }) })
 }
 
 // ---------- the picture
@@ -47,7 +47,7 @@ pub fn model.Level.leave_victory(mut level: model.Level, mut stage: engine.Stage
 fn model.Level.draw_victory(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas, profile: save.Profile, catalog: content.Catalog) {
     let .Some(shown_at) = level.victory.shown_at() else { return }
     let elapsed = stage.now - shown_at
-    let world: view content.World = catalog.worlds[level.world.to_u64()]
+    let world: view content.World = catalog.worlds[level.world]
     let finished_count = profile.finished_worlds.len()
     let front = engine.Sprite { x: engine.CENTER_X, depth: VICTORY_DEPTH, pinned: true }
     canvas.draw(ui.night_veil(0.8, VICTORY_DEPTH))

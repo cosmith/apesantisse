@@ -5,19 +5,18 @@ namespace screens
 const SHORTEST_LOADING: i32 = 3
 
 @derive(Copy) pub struct LoadingScreen {
-    // The screen to open next, and its argument: see `Game.go_to`.
+    // The screen to open next.
     next: events.Screen = .Title
-    argument: i32 = 0
     frames: i32 = 0
 }
 
-pub fn LoadingScreen.open(mut loading: LoadingScreen, mut stage: engine.Stage, next: events.Screen, argument: i32) {
-    loading = LoadingScreen { next, argument }
+pub fn LoadingScreen.open(mut loading: LoadingScreen, mut stage: engine.Stage, next: events.Screen) {
+    loading = LoadingScreen { next }
     stage.picture_groups = match next {
-        .Level => [content.GROUP_COMMON, content.GROUP_FIRST_WORLD + argument]
+        .Level { world } => [content.GROUP_COMMON, content.GROUP_FIRST_WORLD + world.to_i32()]
         .Story | .Ending => [content.GROUP_COMMON, content.GROUP_STORY]
         .Title | .Names => [content.GROUP_COMMON, content.GROUP_TITLE]
-        .Map | .Loading => [content.GROUP_COMMON]
+        .Map { .. } | .Loading => [content.GROUP_COMMON]
     }
 }
 
@@ -29,10 +28,10 @@ pub fn LoadingScreen.update(mut loading: LoadingScreen, stage: engine.Stage) -> 
 
 pub fn LoadingScreen.draw(loading: LoadingScreen, stage: engine.Stage, mut canvas: engine.Canvas, catalog: content.Catalog) {
     // Only the levels take long enough to show a picture and a bar.
-    if loading.next != .Level { return }
+    let .Level { world } = loading.next else { return }
     let y = engine.SCREEN_H / 2.0
     canvas.draw(stage.full_picture("fond_chargement"))
-    canvas.draw_title(engine.Sprite { x: engine.CENTER_X, y: y - 70.0, depth: 1.0, pinned: true }, catalog.worlds[loading.argument.to_u64()].name, 76.0, content.TITLE_GOLD)
+    canvas.draw_title(engine.Sprite { x: engine.CENTER_X, y: y - 70.0, depth: 1.0, pinned: true }, catalog.worlds[world].name, 76.0, content.TITLE_GOLD)
     let bar = core.Rect { x: engine.CENTER_X - 400.0, y: y + 20.0, w: 800.0, h: 34.0 }
     canvas.draw_bar(stage, bar, ui.BarLook { clay: "boudin_eau", depth: 1.0, has_groove: true }, stage.input.loaded)
 }

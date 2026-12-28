@@ -9,32 +9,29 @@ const SWIFTNESS_SPEED: f64 = 0.15
 const MAX_ARMOR: f64 = 0.7
 
 pub fn Profile.max_hp(profile: Profile, hero_index: u64) -> f64 {
-    let helmet = profile.heroes[hero_index].helmet
-    let helmet_hp = if helmet >= 0 { profile.items[helmet.to_u64()].hp } else { 0.0 }
+    let helmet_hp = if profile.heroes[hero_index].helmet is .Some(helmet) { profile.items[helmet].hp } else { 0.0 }
     content.BASE_HP + ((profile.level - 1) * HP_PER_LEVEL).to_f64() + helmet_hp
 }
 
 pub fn Profile.damage(profile: Profile, hero_index: u64) -> f64 {
     let fire_damage = if profile.has_power("hacheFeu") { FIRE_AXE_DAMAGE } else { 0.0 }
-    profile.items[profile.heroes[hero_index].melee.to_u64()].damage + fire_damage
+    profile.items[profile.heroes[hero_index].melee].damage + fire_damage
 }
 
 pub fn Profile.reach(profile: Profile, hero_index: u64) -> f64 {
-    let reach = profile.items[profile.heroes[hero_index].melee.to_u64()].reach
+    let reach = profile.items[profile.heroes[hero_index].melee].reach
     if reach > 0.0 { reach } else { content.AXE_REACH }
 }
 
 // The share of each blow that is stopped.
 pub fn Profile.armor(profile: Profile, hero_index: u64) -> f64 {
-    let armor = profile.heroes[hero_index].armor
-    let worn = if armor >= 0 { profile.items[armor.to_u64()].armor } else { 0.0 }
+    let worn = if profile.heroes[hero_index].armor is .Some(armor) { profile.items[armor].armor } else { 0.0 }
     let skin = if profile.has_power("peau") { TOUGH_SKIN_ARMOR } else { 0.0 }
     core.min2(MAX_ARMOR, worn + skin)
 }
 
 pub fn Profile.speed(profile: Profile, hero_index: u64) -> f64 {
-    let outfit = profile.heroes[hero_index].outfit
     let power_bonus = if profile.has_power("vitesse") { SWIFTNESS_SPEED } else { 0.0 }
-    let outfit_bonus = if outfit >= 0 { profile.items[outfit.to_u64()].speed } else { 0.0 }
+    let outfit_bonus = if profile.heroes[hero_index].outfit is .Some(outfit) { profile.items[outfit].speed } else { 0.0 }
     content.WALK_SPEED * (1.0 + power_bonus + outfit_bonus)
 }

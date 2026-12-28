@@ -32,7 +32,7 @@ pub fn EndingScreen.update(mut ending: EndingScreen, mut stage: engine.Stage) {
         ending.united_at = .Some(stage.now)
         stage.flash(500.0, 0xfff0c8)
     }
-    if ending.shows_score(stage) && stage.input.pressed[engine.KEY_ENTER] { stage.go_to(.Map, 0) }
+    if ending.shows_score(stage) && stage.input.pressed[engine.KEY_ENTER] { stage.go_to(.Map { opens_market: false }) }
 }
 
 // Enter then goes back to the map.
@@ -75,5 +75,5 @@ priv fn engine.Canvas.draw_score(mut canvas: engine.Canvas, stage: engine.Stage,
     let (w, _) = engine.text_box(score, style)
     canvas.draw(stage.panel(engine.CENTER_X, y, w.ceil() + 90.0, 72.0, "plaque_or", 1.0))
     canvas.write(engine.Sprite { x: engine.CENTER_X, y, depth: 2.0, pinned: true }, score, style)
-    canvas.draw_button(stage, engine.CENTER_X, 158.0, "Retour à la carte (Entrée)", "or", ui.ButtonLook { size: 34.0, depth: 2.0 }, .OpenScreen { screen: .Map, argument: 0 })
+    canvas.draw_button(stage, engine.CENTER_X, 158.0, "Retour à la carte (Entrée)", "or", ui.ButtonLook { size: 34.0, depth: 2.0 }, .OpenScreen(.Map { opens_market: false }))
 }

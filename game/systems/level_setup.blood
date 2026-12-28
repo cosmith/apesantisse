@@ -6,8 +6,8 @@ const MAGNET_RADIUS: f64 = 170.0
 const STRONG_MAGNET_RADIUS: f64 = 420.0
 const COIN_SPACING: f64 = 55.0
 
-pub fn model.Level.open_level(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog, world: i32) {
-    let world_plan = catalog.worlds[world.to_u64()]
+pub fn model.Level.open_level(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog, world: u64) {
+    let world_plan = catalog.worlds[world]
     level = model.Level { world, rank: levels.world_rank(world), world_id: world_plan.id.clone(), started_at: stage.now, last_regen: stage.now }
     level.plan = levels.plan_for(world_plan)
     level.flight_ms = content.FLIGHT_MS * (if profile.has_power("volLong") { LONG_FLIGHT_FACTOR } else { 1.0 })

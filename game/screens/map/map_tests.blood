@@ -9,8 +9,7 @@ test "a world opens when the ones before it are won" {
     for rank in 0..10u64 {
         let checked: i32 = 0
         for k in 0..catalog.places.len() {
-            let world = catalog.places[k].world
-            if world < 0 { continue }
+            let .Some(world) = catalog.places[k].world else { continue }
             assert profile.is_place_open(catalog, k) == (levels.world_rank(world) <= rank.to_i32())
             checked += 1
         }

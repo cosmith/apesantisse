@@ -2,11 +2,11 @@
 namespace app
 
 test "the ten levels open and run" {
-    for world in 0..10i32 {
+    for world in 0..10u64 {
         let game = test_game(world)
-        game.go_to(.Level, world)
+        game.go_to(.Level { world })
         game.run_frames(120)
-        assert game.screen == .Level
+        assert game.screen is .Level { .. }
         assert game.level.heroes[0].body.grounded && game.level.heroes[1].body.grounded
         assert game.level.heroes[0].hp > 0.0
     }
@@ -106,7 +106,7 @@ test "the buttons of the pause screen answer the mouse" {
     game.tap(engine.KEY_ESCAPE)
     game.click(engine.CENTER_X + 270.0, 836.0)
     assert game.screen == .Loading
-    assert game.loading.next == .Map
+    assert game.loading.next == .Map { opens_market: false }
 }
 
 test "Escape does not close the shop's pause" {
@@ -127,8 +127,8 @@ test "the button of the victory panel leads to the market" {
     game.click(engine.CENTER_X, 872.0)
     assert game.level.victory.phase is .Leaving { .. }
     game.run_frames(30)
-    assert game.screen != .Level
-    assert game.loading.next == .Map && game.loading.argument == 1
+    assert !(game.screen is .Level { .. })
+    assert game.loading.next == .Map { opens_market: true }
 }
 
 test "two heroes beat the boss, who gives his crystal and a power" {
@@ -194,7 +194,7 @@ test "a weapon bought from the travelling merchant works at once" {
     game.level.open_stall(mut game.stage)
     game.run_frames(2)
     assert game.shop.opened
-    game.stage.raise(.TakeItem(game.profile.item_index("hache_fer")))
+    game.stage.raise(.TakeItem(game.profile.item_index("hache_fer") ?? 0))
     game.stage.raise(.CloseShop)
     game.run_frames(60)
     assert !game.shop.opened && !game.stage.paused

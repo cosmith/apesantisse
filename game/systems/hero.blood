@@ -51,8 +51,8 @@ pub fn model.Hero.refresh_stats(mut hero: model.Hero, profile: save.Profile) {
         armor: profile.armor(i)
         speed: profile.speed(i)
         jump_speed: content.JUMP_SPEED * (if profile.has_power("superSaut") { 1.12 } else { 1.0 })
-        ranged_weapon: if worn.ranged >= 0 { .Some(worn.ranged.to_u64()) } else { .None }
-        badge: if worn.outfit >= 0 { .Some(profile.items[worn.outfit.to_u64()].icon) } else { .None }
+        ranged_weapon: worn.ranged
+        badge: if worn.outfit is .Some(outfit) { .Some(profile.items[outfit].icon) } else { .None }
     }
     hero.hp = core.min2(hero.hp, hero.stats.max_hp)
 }

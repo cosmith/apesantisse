@@ -1,6 +1,7 @@
 // The two small structures, drawn as large icons: the springboard, to jump very high, and the campfire, which heals.
 namespace systems
 
+const LONG_AGO: f64 = -9999.0              // for a hero who has not bounced yet
 const SPRINGBOARD_SPEED: f64 = 1290.0
 const SPRINGBOARD_READY_MS: f64 = 450.0    // once built
 const BOUNCE_AGAIN_MS: f64 = 500.0
@@ -89,7 +90,7 @@ fn model.Level.draw_springboard(level: model.Level, stage: engine.Stage, mut can
     level.draw_blueprint(stage, mut canvas, engine.Sprite { depth: 6.4, ..board }, site.built_at())
     let .Some(built_at) = site.built_at() else { return }
     // it goes down under the feet, then stretches and shakes
-    let age = stage.now - core.max2(bounced_at[0] ?? model.NEVER, bounced_at[1] ?? model.NEVER)
+    let age = stage.now - core.max2(bounced_at[0] ?? LONG_AGO, bounced_at[1] ?? LONG_AGO)
     let scale_y = if age < SPRINGBOARD_SQUASH_MS { core.lerp(SPRINGBOARD_SCALE, 0.9, engine.sway(age, SPRINGBOARD_SQUASH_MS / 2.0, .QuadOut)) } else { core.lerp(1.55, SPRINGBOARD_SCALE, engine.progress(age - SPRINGBOARD_SQUASH_MS, 260.0, .BounceOut)) }
     canvas.draw(popping_out(engine.Sprite { scale_y, ..board }, stage.now - built_at))
 }

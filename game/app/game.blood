@@ -36,28 +36,26 @@ pub fn Game.is_typing(game: Game) -> bool { game.screen == .Names || game.shop.i
 // ---------- changing screens
 
 // Leaves the current screen for another one, once its pictures are loaded.
-// `argument` is the world to play for a level, and 1 to open the market when arriving on the map.
-pub fn Game.go_to(mut game: Game, screen: events.Screen, argument: i32) {
+pub fn Game.go_to(mut game: Game, screen: events.Screen) {
     // The story starts the map's music, which goes on when the map opens.
-    let keeps_music = game.screen == .Story || (game.screen == .Map && screen == .Map)
+    let keeps_music = game.screen == .Story || (game.screen is .Map { .. } && screen is .Map { .. })
     if !keeps_music { game.stage.commands.push(.StopMusic(0.6)) }
     game.stage.clear()
     game.stage.pointer.click_areas = []
     game.shop.opened = false
     game.screen = .Loading
-    game.loading.open(mut game.stage, screen, argument)
+    game.loading.open(mut game.stage, screen)
 }
 
 priv fn Game.open_loaded_screen(mut game: Game) {
-    let argument = game.loading.argument
     game.stage.clear()
     game.screen = game.loading.next
     match game.loading.next {
         .Title => game.title.open(mut game.stage)
         .Names => game.names.open(game.stage, game.profile)
         .Story => game.story.open(mut game.stage)
-        .Map => game.map.open(mut game.stage, game.profile, game.catalog, argument == 1)
-        .Level => game.level.open_level(mut game.stage, game.profile, game.catalog, argument)
+        .Map { opens_market } => game.map.open(mut game.stage, game.profile, game.catalog, opens_market)
+        .Level { world } => game.level.open_level(mut game.stage, game.profile, game.catalog, world)
         .Ending => game.ending.open(mut game.stage)
         .Loading => {}
     }
@@ -95,8 +93,8 @@ priv fn Game.draw(mut game: Game) {
         .Title => game.title.draw(game.stage, mut canvas, game.profile)
         .Names => game.names.draw(game.stage, mut canvas, game.profile)
         .Story => game.story.draw(game.stage, mut canvas, game.profile)
-        .Map => game.map.draw(game.stage, mut canvas, game.profile, game.catalog)
-        .Level => game.level.draw(game.stage, mut canvas, game.profile, game.catalog)
+        .Map { .. } => game.map.draw(game.stage, mut canvas, game.profile, game.catalog)
+        .Level { .. } => game.level.draw(game.stage, mut canvas, game.profile, game.catalog)
         .Ending => game.ending.draw(game.stage, mut canvas, game.profile, game.catalog)
     }
     game.stage.draw_particles(mut canvas)
@@ -113,8 +111,8 @@ priv fn Game.update_screen(mut game: Game) {
         .Title => game.title.update(mut game.stage, game.profile)
         .Names => game.names.update(mut game.stage, mut game.profile)
         .Story => game.story.update(mut game.stage, mut game.profile)
-        .Map => game.map.update(mut game.stage, mut game.profile, mut game.shop, game.catalog)
-        .Level => game.level.update_level(mut game.stage, mut game.profile, game.catalog)
+        .Map { .. } => game.map.update(mut game.stage, mut game.profile, mut game.shop, game.catalog)
+        .Level { .. } => game.level.update_level(mut game.stage, mut game.profile, game.catalog)
         .Ending => game.ending.update(mut game.stage)
     }
 }

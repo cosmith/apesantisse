@@ -95,11 +95,11 @@ priv fn ShopScreen.select_aisle(mut shop: ShopScreen, profile: save.Profile, ais
 }
 
 // Buys, crafts or puts on an item for the hero whose turn it is.
-fn ShopScreen.take_item(mut shop: ShopScreen, mut stage: engine.Stage, mut profile: save.Profile, item_index: i32) {
+fn ShopScreen.take_item(mut shop: ShopScreen, mut stage: engine.Stage, mut profile: save.Profile, item_index: u64) {
     let budget = shop.budget[shop.shopper]
     let .Some(action) = profile.take_item(item_index, shop.shopper, mut budget) else { return }
     shop.budget[shop.shopper] = budget
-    let item: view content.Item = profile.items[item_index.to_u64()]
+    let item: view content.Item = profile.items[item_index]
     shop.last_change = match action {
         .Craft => .Some(StockChange { stock: .Wood, at: stage.clock })
         .Buy => .Some(StockChange { stock: if item.slot == .Nails { .Nails } else { .Gold }, at: stage.clock })
@@ -155,15 +155,15 @@ priv fn aisle_of(item: content.Item) -> i32 {
 }
 
 // The ranks of the items to show: what the search finds, or the aisle.
-fn ShopScreen.items_in_aisle(shop: ShopScreen, profile: save.Profile) -> Vec<i32> {
+fn ShopScreen.items_in_aisle(shop: ShopScreen, profile: save.Profile) -> Vec<u64> {
     if shop.kind == .Market && shop.search.trim() != "" { return profile.search_market(shop.search) }
-    let first: Vec<i32> = []
-    let others: Vec<i32> = []
+    let first: Vec<u64> = []
+    let others: Vec<u64> = []
     for i in 0..profile.items.len() {
         let item: view content.Item = profile.items[i]
         if item.shop != shop.kind || item.hidden || (shop.aisle != 0 && aisle_of(item) != shop.aisle) { continue }
         // The workshop shows its tools first.
-        if item.shop == .Workshop && item.slot == .Tool { first.push(i.to_i32()) } else { others.push(i.to_i32()) }
+        if item.shop == .Workshop && item.slot == .Tool { first.push(i) } else { others.push(i) }
     }
     for item_index in others { first.push(item_index) }
     first

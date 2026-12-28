@@ -3,17 +3,16 @@
 namespace save
 
 // Items are kept by their rank in `Profile.items`.
-const NO_ITEM: i32 = -1
-const FIRST_AXE: i32 = 0
+const FIRST_AXE: u64 = 0
 
 struct HeroProfile {
     name: str = ""
-    melee: i32 = FIRST_AXE
-    ranged: i32 = NO_ITEM
-    armor: i32 = NO_ITEM
-    helmet: i32 = NO_ITEM
-    outfit: i32 = NO_ITEM
-    owned: Vec<i32> = [FIRST_AXE]
+    melee: u64 = FIRST_AXE
+    ranged: Option<u64> = .None
+    armor: Option<u64> = .None
+    helmet: Option<u64> = .None
+    outfit: Option<u64> = .None
+    owned: Vec<u64> = [FIRST_AXE]
     potions: i32 = 0
 }
 
@@ -27,13 +26,13 @@ pub struct Profile {
     xp: i32 = 0
     level: i32 = 1
     // Ranks in `content.worlds()`, in the order they were won.
-    finished_worlds: Vec<i32> = []
+    finished_worlds: Vec<u64> = []
     powers: Vec<str> = []
     tools: Vec<str> = []
     story_seen: bool = false
     kills: i32 = 0
-    // The last place visited on the map: a rank in `content.places()`, or -1.
-    last_place: i32 = -1
+    // The last place visited on the map: a rank in `content.places()`.
+    last_place: Option<u64> = .None
     // Everything the shops sell. Not part of the saved game.
     items: Vec<content.Item> = []
 }
@@ -52,7 +51,7 @@ pub fn Profile.reset(mut profile: Profile, first_name: str, second_name: str) {
     profile.tools = []
     profile.story_seen = false
     profile.kills = 0
-    profile.last_place = -1
+    profile.last_place = .None
     profile.started = true
 }
 
@@ -76,10 +75,10 @@ pub fn Profile.gain_xp(mut profile: Profile, amount: i32) -> i32 {
 
 pub fn Profile.has_power(profile: Profile, id: str) -> bool { profile.powers.contains(id) }
 pub fn Profile.has_tool(profile: Profile, id: str) -> bool { profile.tools.contains(id) }
-pub fn Profile.has_finished(profile: Profile, world: i32) -> bool { profile.finished_worlds.contains(world) }
+pub fn Profile.has_finished(profile: Profile, world: u64) -> bool { profile.finished_worlds.contains(world) }
 
 // `power` is what the world's boss gives, or "".
-pub fn Profile.finish_world(mut profile: Profile, world: i32, power: str) {
+pub fn Profile.finish_world(mut profile: Profile, world: u64, power: str) {
     if !profile.has_finished(world) { profile.finished_worlds.push(world) }
     if power != "" && !profile.has_power(power) { profile.powers.push(power.clone()) }
 }

@@ -27,9 +27,8 @@ struct PlaceStatus { text: str, color: u32, piece: str }
 fn place_position(place: content.Place) -> (f64, f64) { (place.x / 100.0 * MAP_W, place.y / 100.0 * MAP_H) }
 
 fn engine.Stage.place_state(mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog, place_index: u64) -> PlaceState {
-    let world = catalog.places[place_index].world
-    if world < 0 { .Shop }
-    else if !profile.is_place_open(catalog, place_index) { .Closed { veil_ms: 3000.0 + stage.random() * 1500.0 } }
+    let .Some(world) = catalog.places[place_index].world else { return .Shop }
+    if !profile.is_place_open(catalog, place_index) { .Closed { veil_ms: 3000.0 + stage.random() * 1500.0 } }
     else if profile.has_finished(world) { .Finished }
     else { .Open }
 }
@@ -78,8 +77,8 @@ fn MapScreen.draw_scenery(map: MapScreen, stage: engine.Stage, mut canvas: engin
 // How far up the islands and the bridges are now.
 priv fn MapScreen.rise(map: MapScreen, stage: engine.Stage) -> f64 { 10.0 * engine.sway(stage.now - map.opened_at, FLOAT_MS, .SinInOut) }
 
-// `place` is a rank, or -1 for the village.
-priv fn MapScreen.is_reachable(map: MapScreen, place: i32) -> bool { place < 0 || map.places[place.to_u64()].is_open() }
+// `place` is a rank in `content.places()`; None is the village.
+priv fn MapScreen.is_reachable(map: MapScreen, place: Option<u64>) -> bool { if place is .Some(rank) { map.places[rank].is_open() } else { true } }
 
 priv fn island(picture: i32, x: f64, y: f64, depth: f64) -> engine.Sprite {
     engine.Sprite { texture: engine.Texture { kind: .Picture, index: picture }, x, y, origin_y: ISLAND_ORIGIN_Y, scale_x: ISLAND_SCALE, scale_y: ISLAND_SCALE, depth }
@@ -128,7 +127,7 @@ fn engine.Canvas.add_place_click_areas(mut canvas: engine.Canvas, catalog: conte
 // The name of a place and its state, above the heroes to stay readable.
 priv fn engine.Canvas.draw_place_sign(mut canvas: engine.Canvas, stage: engine.Stage, catalog: content.Catalog, place: content.Place, state: PlaceState) {
     let (x, y) = place_position(place)
-    let name: view str = if place.world >= 0 { catalog.worlds[place.world.to_u64()].name } else { place.name }
+    let name: view str = if place.world is .Some(world) { catalog.worlds[world].name } else { place.name }
     let sign = engine.group(engine.Sprite { x, y: y + place.label_y, depth: 12.0 })
     let (name_color, name_piece) = match state {
         .Finished => (content.WHITE, "plaque_vert")
@@ -146,7 +145,7 @@ priv fn engine.Canvas.draw_place_sign(mut canvas: engine.Canvas, stage: engine.S
 }
 
 priv fn place_status(catalog: content.Catalog, place: content.Place, state: PlaceState) -> PlaceStatus {
-    let is_last = place.world >= 0 && catalog.worlds[place.world.to_u64()].is_last
+    let is_last = place.world is .Some(world) && catalog.worlds[world].is_last
     match state {
         .Shop => PlaceStatus { text: place.status.clone(), color: content.LILAC, piece: "plaque_lilas" }
         .Closed { .. } => PlaceStatus { text: if is_last { "Après les 9 autres" } else { "Fermé" }, color: content.LILAC, piece: "plaque_ferme" }
@@ -168,7 +167,7 @@ fn MapScreen.draw_prompt(map: MapScreen, stage: engine.Stage, mut canvas: engine
         .Shop => canvas.draw_enter_prompt(prompt, stage, place.verb)
         .Open => canvas.draw_enter_prompt(prompt, stage, "entrer")
         .Finished => canvas.draw_enter_prompt(prompt, stage, "rejouer")
-        .Closed { .. } => if profile.next_world() is .Some(next) { canvas.draw_closed_prompt(prompt, stage, catalog.worlds[next.to_u64()].name) }
+        .Closed { .. } => if profile.next_world() is .Some(next) { canvas.draw_closed_prompt(prompt, stage, catalog.worlds[next].name) }
     }
 }
 

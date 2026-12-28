@@ -75,7 +75,7 @@ priv fn model.Hero.draw_panel(hero: model.Hero, stage: engine.Stage, mut canvas:
     canvas.draw(stage.panel(bag_x, 186.0, 190.0, 54.0, "plaque_$picture_id", HUD_DEPTH))
     canvas.draw(engine.Sprite { alpha: potion_alpha, ..hud_picture(stage.icon("vie"), bag_x - 60.0, 184.0, 0.26, HUD_DEPTH) })
     canvas.write(engine.Sprite { origin_x: 0.0, alpha: potion_alpha, ..hud_place(bag_x - 32.0, 186.0, HUD_DEPTH) }, "x ${owned.potions}", ui.label_style(24.0, content.WHITE))
-    if owned.ranged >= 0 { canvas.draw(hud_picture(stage.icon_at(profile.items[owned.ranged.to_u64()].icon), bag_x + 58.0, 184.0, 0.3, HUD_DEPTH)) }
+    if owned.ranged is .Some(ranged) { canvas.draw(hud_picture(stage.icon_at(profile.items[ranged].icon), bag_x + 58.0, 184.0, 0.3, HUD_DEPTH)) }
 }
 priv fn model.Hero.face(hero: model.Hero, now: f64, is_low: bool) -> i32 {
     if now < hero.invincible_until { FACE_SURPRISED } else if is_low { FACE_SAD } else if model.time_since(hero.hands.swung_at, now) < 400.0 { FACE_ANGRY } else { FACE_HAPPY }

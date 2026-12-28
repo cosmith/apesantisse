@@ -2,23 +2,23 @@
 namespace levels
 
 // A world's number is its place in content.worlds(). Saved games use it: it never changes.
-pub const SKY: i32 = 0
-pub const VOLCANOES: i32 = 1
-pub const SPACE: i32 = 2
-pub const UNDERGROUND: i32 = 3
-pub const SEA: i32 = 4
-pub const ICE: i32 = 5
-pub const JUNGLE: i32 = 6
-pub const CASTLE: i32 = 7
-pub const CANDY: i32 = 8
-pub const CITY: i32 = 9
+pub const SKY: u64 = 0
+pub const VOLCANOES: u64 = 1
+pub const SPACE: u64 = 2
+pub const UNDERGROUND: u64 = 3
+pub const SEA: u64 = 4
+pub const ICE: u64 = 5
+pub const JUNGLE: u64 = 6
+pub const CASTLE: u64 = 7
+pub const CANDY: u64 = 8
+pub const CITY: u64 = 9
 
 // Each world brings something new, and only asks for what the worlds before it have taught (see progression_tests.blood).
 // The further a world is, the stronger its monsters and its boss.
-pub const WORLD_ORDER: [i32; 10] = [SKY, UNDERGROUND, SEA, VOLCANOES, SPACE, ICE, JUNGLE, CASTLE, CANDY, CITY]
+pub const WORLD_ORDER: [u64; 10] = [SKY, UNDERGROUND, SEA, VOLCANOES, SPACE, ICE, JUNGLE, CASTLE, CANDY, CITY]
 
 // The place of a world in this order, from 0.
-pub fn world_rank(world: i32) -> i32 {
+pub fn world_rank(world: u64) -> i32 {
     for rank in 0..10u64 { if WORLD_ORDER[rank] == world { return rank.to_i32() } }
     0
 }

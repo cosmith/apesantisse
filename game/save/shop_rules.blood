@@ -6,11 +6,11 @@ namespace save
 
 // What a hero can do with an item, and whether they can do it now.
 // `budget` is what the hero may still spend on this visit.
-pub fn Profile.offer(profile: Profile, item_index: i32, hero_index: u64, budget: i32) -> (Offer, bool) {
-    let item: view content.Item = profile.items[item_index.to_u64()]
+pub fn Profile.offer(profile: Profile, item_index: u64, hero_index: u64, budget: i32) -> (Offer, bool) {
+    let item: view content.Item = profile.items[item_index]
     if item.slot == .Tool && profile.has_tool(item.id) { return (.InBag, false) }
     if profile.owns(hero_index, item_index) {
-        return if profile.item_worn(hero_index, item.slot) == item_index { (.Worn, false) } else { (.Equip, true) }
+        return if profile.item_worn(hero_index, item.slot) == .Some(item_index) { (.Worn, false) } else { (.Equip, true) }
     }
     if item.shop == .Workshop { return (.Craft, profile.wood >= item.wood && profile.nails >= item.nails) }
     if item.slot == .Potion && profile.heroes[hero_index].potions >= content.BAG_POTIONS { return (.Full, false) }
@@ -18,25 +18,24 @@ pub fn Profile.offer(profile: Profile, item_index: i32, hero_index: u64, budget:
 }
 
 // Buys, crafts or puts on an item. Returns what was done, or nothing when it was not possible.
-pub fn Profile.take_item(mut profile: Profile, item_index: i32, hero_index: u64, mut budget: i32) -> Option<Offer> {
+pub fn Profile.take_item(mut profile: Profile, item_index: u64, hero_index: u64, mut budget: i32) -> Option<Offer> {
     let (action, is_possible) = profile.offer(item_index, hero_index, budget)
     if !is_possible { return .None }
-    let rank = item_index.to_u64()
     if action == .Craft {
-        profile.wood -= profile.items[rank].wood
-        profile.nails -= profile.items[rank].nails
+        profile.wood -= profile.items[item_index].wood
+        profile.nails -= profile.items[item_index].nails
     }
     if action == .Buy {
-        budget -= profile.items[rank].price
-        profile.gold -= profile.items[rank].price
+        budget -= profile.items[item_index].price
+        profile.gold -= profile.items[item_index].price
     }
-    match profile.items[rank].slot {
+    match profile.items[item_index].slot {
         .Tool => {
-            let id = profile.items[rank].id.clone()
+            let id = profile.items[item_index].id.clone()
             profile.tools.push(move id)
         }
         .Potion => profile.heroes[hero_index].potions += 1
-        .Nails => profile.nails += profile.items[rank].count
+        .Nails => profile.nails += profile.items[item_index].count
         _ => {
             if action != .Equip { profile.heroes[hero_index].owned.push(item_index) }
             profile.wear(hero_index, item_index)
@@ -45,27 +44,27 @@ pub fn Profile.take_item(mut profile: Profile, item_index: i32, hero_index: u64,
     .Some(action)
 }
 
-fn Profile.owns(profile: Profile, hero_index: u64, item_index: i32) -> bool { profile.heroes[hero_index].owned.contains(item_index) }
+fn Profile.owns(profile: Profile, hero_index: u64, item_index: u64) -> bool { profile.heroes[hero_index].owned.contains(item_index) }
 
-priv fn Profile.item_worn(profile: Profile, hero_index: u64, slot: content.Slot) -> i32 {
+priv fn Profile.item_worn(profile: Profile, hero_index: u64, slot: content.Slot) -> Option<u64> {
     let hero: view HeroProfile = profile.heroes[hero_index]
     match slot {
-        .Melee => hero.melee
+        .Melee => .Some(hero.melee)
         .Ranged => hero.ranged
         .Armor => hero.armor
         .Helmet => hero.helmet
         .Outfit => hero.outfit
-        .Potion | .Nails | .Tool => NO_ITEM
+        .Potion | .Nails | .Tool => .None
     }
 }
 
-priv fn Profile.wear(mut profile: Profile, hero_index: u64, item_index: i32) {
-    match profile.items[item_index.to_u64()].slot {
+priv fn Profile.wear(mut profile: Profile, hero_index: u64, item_index: u64) {
+    match profile.items[item_index].slot {
         .Melee => profile.heroes[hero_index].melee = item_index
-        .Ranged => profile.heroes[hero_index].ranged = item_index
-        .Armor => profile.heroes[hero_index].armor = item_index
-        .Helmet => profile.heroes[hero_index].helmet = item_index
-        .Outfit => profile.heroes[hero_index].outfit = item_index
+        .Ranged => profile.heroes[hero_index].ranged = .Some(item_index)
+        .Armor => profile.heroes[hero_index].armor = .Some(item_index)
+        .Helmet => profile.heroes[hero_index].helmet = .Some(item_index)
+        .Outfit => profile.heroes[hero_index].outfit = .Some(item_index)
         .Potion | .Nails | .Tool => {}
     }
 }

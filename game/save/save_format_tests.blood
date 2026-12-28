@@ -12,8 +12,8 @@ fn full_profile() -> Profile {
     let profile = empty_profile()
     profile.reset("Zoé", "Tom \"T\"")
     let zoe: [str; 6] = ["hache_fer", "arc", "armure_fer", "bonnet", "cape", "lance_pierre"]
-    for id in zoe { profile.heroes[0].owned.push(profile.item_index(id)) }
-    profile.heroes[0].melee = profile.item_index("hache_fer")
+    for id in zoe { profile.heroes[0].owned.push(profile.item_index(id) ?? 0) }
+    profile.heroes[0].melee = profile.item_index("hache_fer") ?? 0
     profile.heroes[0].ranged = profile.item_index("arc")
     profile.heroes[0].armor = profile.item_index("armure_fer")
     profile.heroes[0].helmet = profile.item_index("bonnet")
@@ -29,7 +29,7 @@ fn full_profile() -> Profile {
     profile.tools = ["scie", "marteau"]
     profile.story_seen = true
     profile.kills = 58
-    profile.last_place = 7
+    profile.last_place = .Some(7)
     profile
 }
 
@@ -51,15 +51,15 @@ test "a save of the published game loads completely, and is written back the sam
     assert profile.started && profile.story_seen
     assert profile.heroes[0].name == "Zoé" && profile.heroes[1].name == "Tom \"T\""
     let zoe: view HeroProfile = profile.heroes[0]
-    assert zoe.melee == profile.item_index("hache_fer") && zoe.ranged == profile.item_index("arc")
+    assert zoe.melee == (profile.item_index("hache_fer") ?? 0) && zoe.ranged == profile.item_index("arc")
     assert zoe.armor == profile.item_index("armure_fer") && zoe.helmet == profile.item_index("bonnet") && zoe.outfit == profile.item_index("cape")
     assert zoe.owned.len() == 7 && zoe.potions == 2
-    assert profile.heroes[1].melee == 0 && profile.heroes[1].ranged == -1 && profile.heroes[1].owned.len() == 1
+    assert profile.heroes[1].melee == 0 && profile.heroes[1].ranged is .None && profile.heroes[1].owned.len() == 1
     assert profile.gold == 137 && profile.wood == 14 && profile.nails == 6
     assert profile.xp == 42 && profile.level == 5 && profile.kills == 58
     assert profile.has_finished(0) && profile.has_finished(3) && profile.finished_worlds.len() == 2
     assert profile.has_power("doubleSaut") && profile.has_power("hacheFeu") && profile.has_tool("scie") && profile.has_tool("marteau")
-    assert places[profile.last_place.to_u64()].id == "marche"
+    assert places[profile.last_place ?? 0].id == "marche"
     assert profile.to_json(worlds, places) == FULL_SAVE
 }
 

@@ -8,8 +8,8 @@ pub fn Game.handle(mut game: Game, event: events.Event) {
         .None => {}
 
         // from one screen to another
-        .OpenScreen { screen, argument } => game.go_to(screen, argument)
-        .ShopClosed => if game.screen == .Level { game.level.resume_after_shopping(mut game.stage, game.profile) } else { game.go_to(.Map, 0) }
+        .OpenScreen(screen) => game.go_to(screen)
+        .ShopClosed => if game.screen is .Level { .. } { game.level.resume_after_shopping(mut game.stage, game.profile) } else { game.go_to(.Map { opens_market: false }) }
 
         // the screens
         .Start => game.title.handle(mut game.stage, game.profile, event)
@@ -17,7 +17,7 @@ pub fn Game.handle(mut game: Game, event: events.Event) {
         .FinishStory => game.story.handle(mut game.stage, mut game.profile, event)
         .TravelTo { .. } | .CloseSettings | .ToggleMusic => game.map.handle(mut game.stage, game.shop, event)
         // It can come late, when the players have already left the map.
-        .OpenSettings => if game.screen == .Map { game.map.handle(mut game.stage, game.shop, event) }
+        .OpenSettings => if game.screen is .Map { .. } { game.map.handle(mut game.stage, game.shop, event) }
         // Asked from the title, the names and the settings.
         .ToggleFullscreen => game.stage.commands.push(.ToggleFullscreen)
         .OpenShop { .. } | .OpenStall | .CloseShop | .SelectShopper(_) | .SelectAisle(_) | .TakeItem(_) => game.shop.handle(mut game.stage, mut game.profile, event)

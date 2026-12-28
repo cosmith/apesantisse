@@ -139,11 +139,11 @@ priv fn ShopScreen.shopper_status(shop: ShopScreen, hero_index: u64) -> Vec<ui.I
 // Five boxes that end at `right`, with what the hero wears.
 priv fn engine.Canvas.draw_equipment(mut canvas: engine.Canvas, stage: engine.Stage, plate: engine.Group, profile: save.Profile, hero_index: u64, right: f64) {
     let hero: view save.HeroProfile = profile.heroes[hero_index]
-    let worn = [hero.melee, hero.ranged, hero.armor, hero.helmet, hero.outfit]
+    let worn: [Option<u64>; 5] = [.Some(hero.melee), hero.ranged, hero.armor, hero.helmet, hero.outfit]
     for i in 0..5u64 {
         let x = right - 26.0 - (4 - i).to_f64() * 56.0
         canvas.draw_in(plate, engine.Sprite { texture: stage.picture("pate_case"), x, scale_x: 0.9, scale_y: 0.9 })
-        if worn[i] >= 0 { canvas.draw_line(stage, plate, x, 0.0, [ui.icon_inline(profile.items[worn[i].to_u64()].icon, 40.0)], 0.0, .Middle) }
+        if worn[i] is .Some(item) { canvas.draw_line(stage, plate, x, 0.0, [ui.icon_inline(profile.items[item].icon, 40.0)], 0.0, .Middle) }
     }
 }
 

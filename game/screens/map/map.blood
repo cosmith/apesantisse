@@ -48,8 +48,8 @@ pub fn MapScreen.open(mut map: MapScreen, mut stage: engine.Stage, profile: save
 
 // Below the last place visited, or in the village.
 priv fn starting_point(profile: save.Profile, catalog: content.Catalog) -> (f64, f64) {
-    if profile.last_place < 0 { return (VILLAGE_X, VILLAGE_Y) }
-    let (x, y) = place_position(catalog.places[profile.last_place.to_u64()])
+    let .Some(last_place) = profile.last_place else { return (VILLAGE_X, VILLAGE_Y) }
+    let (x, y) = place_position(catalog.places[last_place])
     (x, y + 100.0)
 }
 
@@ -155,9 +155,9 @@ priv fn MapScreen.enter_place(mut map: MapScreen, mut stage: engine.Stage, mut p
         stage.shake(150.0, 0.004)
         return
     }
-    profile.last_place = place_index.to_i32()
+    profile.last_place = .Some(place_index)
     let place: view content.Place = catalog.places[place_index]
-    if place.world < 0 {
+    let .Some(world) = place.world else {
         shop.open(mut stage, profile, "", if place.is_workshop { .Workshop } else { .Market })
         return
     }
@@ -165,7 +165,7 @@ priv fn MapScreen.enter_place(mut map: MapScreen, mut stage: engine.Stage, mut p
     let (x, y) = place_position(place)
     for i in 0..2u64 { map.clouds[i].land(mut stage, x + (if i == 0 { -40.0 } else { 40.0 }), y + 20.0) }
     stage.fade_out(400.0)
-    stage.after(420.0, .OpenScreen { screen: .Level, argument: place.world })
+    stage.after(420.0, .OpenScreen(.Level { world }))
 }
 
 // ---------- the picture

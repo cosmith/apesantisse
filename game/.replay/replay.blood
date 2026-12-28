@@ -77,9 +77,9 @@ fn replay(name: str) needs { std.sys.Fs } {
     let wrap_lines = text.lines()
     let head = wrap_lines[0].split("\t")
     if head[1] != "" { let _ = g.profile.load_json(head[1], all_worlds, all_places) }
-    if head[0] == "accueil" { g.go_to(.Title, 0) } else {
+    if head[0] == "accueil" { g.go_to(.Title) } else {
         let k = head[0].split(" ")
-        g.go_to(.Level, (std.num.parse_u64(k[1]) ?? 0).to_i32())
+        g.go_to(.Level { world: std.num.parse_u64(k[1]) ?? 0 })
     }
     let output = ""
     let rules = ""

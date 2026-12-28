@@ -25,7 +25,7 @@ fn model.Level.decor_sprite(level: model.Level, stage: engine.Stage, name: str, 
 }
 // 0 large cloud, 1 medium cloud, 2 small cloud, 3 rock, 4 bridge.
 fn model.Level.ground_line(level: model.Level, catalog: content.Catalog, picture: u64) -> f64 {
-    catalog.worlds[level.world.to_u64()].ground_lines[picture]
+    catalog.worlds[level.world].ground_lines[picture]
 }
 fn engine.Stage.texture_width(stage: engine.Stage, texture: engine.Texture) -> f64 {
     let (w, _) = stage.texture_size(texture)

@@ -37,11 +37,10 @@ test "each place of the map leads to a world or a shop" {
     let ps = places()
     assert ps.len() == ws.len() + 2
     for p in ps {
-        if p.world >= 0 { assert ws[p.world.to_u64()].id == p.id } else { assert p.verb != "" }
+        if p.world is .Some(world) { assert ws[world].id == p.id } else { assert p.verb != "" }
     }
     for b in MAP_BRIDGES {
-        assert b.from < ps.len().to_i32()
-        assert b.to < ps.len().to_i32()
+        for end in [b.from, b.to] { if end is .Some(place) { assert place < ps.len() } }
     }
 }
 

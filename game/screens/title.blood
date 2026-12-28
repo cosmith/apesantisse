@@ -17,7 +17,7 @@ pub fn TitleScreen.handle(title: TitleScreen, mut stage: engine.Stage, profile: 
 }
 
 priv fn TitleScreen.start(title: TitleScreen, mut stage: engine.Stage, profile: save.Profile) {
-    stage.go_to(if !profile.started { .Names } else if profile.story_seen { .Map } else { .Story }, 0)
+    stage.go_to(if !profile.started { .Names } else if profile.story_seen { .Map { opens_market: false } } else { .Story })
 }
 
 pub fn TitleScreen.draw(title: TitleScreen, stage: engine.Stage, mut canvas: engine.Canvas, profile: save.Profile) {
@@ -29,7 +29,7 @@ pub fn TitleScreen.draw(title: TitleScreen, stage: engine.Stage, mut canvas: eng
     canvas.draw_line_button(stage, engine.CENTER_X, y, [ui.text_inline(invitation, .Bold, 43.9, content.INK)], "bouton_or", ui.LineButtonLook { h: 100.0, padding: 75.0, depth: 3.0 }, .Start)
     if profile.started {
         let words: Vec<ui.Inline> = [ui.text_inline("Nouvelle partie ou changer les prénoms", .Bold, 22.6, PALE_LILAC)]
-        canvas.draw_line_button(stage, 27.0, engine.SCREEN_H - 54.0, words, "plaque_ferme", ui.LineButtonLook { h: 54.0, padding: 32.0, depth: 3.0, align: .Left }, .OpenScreen { screen: .Names, argument: 0 })
+        canvas.draw_line_button(stage, 27.0, engine.SCREEN_H - 54.0, words, "plaque_ferme", ui.LineButtonLook { h: 54.0, padding: 32.0, depth: 3.0, align: .Left }, .OpenScreen(.Names))
     }
     canvas.draw_fullscreen_button(stage)
 }

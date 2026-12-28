@@ -10,7 +10,7 @@ const PEDESTAL_Y: f64 = 650.0
 const HIGH_PEDESTAL_Y: f64 = 400.0
 
 // `world` is its number, for the strength of the boss. The life potions and the campfire are on the last ground before the fight.
-@derive(Copy) struct ArenaPart { world: i32, life_potions: i32, campfire: bool = false }
+@derive(Copy) struct ArenaPart { world: u64, life_potions: i32, campfire: bool = false }
 
 // Always the last ground of a level.
 fn LevelBuilder.arena(mut level: LevelBuilder, part: ArenaPart) {

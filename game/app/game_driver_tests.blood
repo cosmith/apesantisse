@@ -2,7 +2,7 @@
 namespace app
 
 // A new game with some material, and the first `finished_worlds` worlds won (by number, see levels/worlds.blood).
-fn test_game(finished_worlds: i32) -> Game {
+fn test_game(finished_worlds: u64) -> Game {
     let game = new_game("essai")
     game.profile.reset("Léo", "Mia")
     game.profile.wood = 50
@@ -12,9 +12,9 @@ fn test_game(finished_worlds: i32) -> Game {
 }
 
 // The same, a second after entering a world.
-fn test_level(world: i32) -> Game {
+fn test_level(world: u64) -> Game {
     let game = test_game(0)
-    game.go_to(.Level, world)
+    game.go_to(.Level { world })
     game.run_frames(60)
     game
 }

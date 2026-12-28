@@ -131,7 +131,7 @@ priv fn push_letters(sprite: Sprite, block: TextBlock, transform: Transform, tin
     for line in block.lines {
         let spare = sprite.w - style.outline - line.width
         let x = -sprite.origin_x * sprite.w + style.outline / 2.0 + (if style.align == .Left { 0.0 } else if style.align == .Middle { spare / 2.0 } else { spare })
-        let previous: i32 = -1
+        let previous: Option<u64> = .None
         for letter in line.text.chars() {
             let glyph = glyph_index(letter)
             x += kerning(style.weight, previous, glyph) * style.size

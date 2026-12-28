@@ -21,12 +21,12 @@ const WORKSHOP_CARD: CardLayout = CardLayout { first_row_y: 364.0, top: 16.0, si
 // ---------- sizes
 
 // Puts the items in rows, from the top of the list.
-fn lay_out_items(profile: save.Profile, items: Vec<i32>, kind: content.ShopKind) -> ItemList {
+fn lay_out_items(profile: save.Profile, items: Vec<u64>, kind: content.ShopKind) -> ItemList {
     if kind == .Workshop { return lay_out_rows(profile, items, WIDE_CARD_W, WORKSHOP_CARD) }
     let list = lay_out_rows(profile, items, WIDE_CARD_W, MARKET_CARD)
     if list.content_h() > LIST_H { lay_out_rows(profile, items, NARROW_CARD_W, MARKET_CARD) } else { list }
 }
-priv fn lay_out_rows(profile: save.Profile, items: Vec<i32>, card_w: f64, layout: CardLayout) -> ItemList {
+priv fn lay_out_rows(profile: save.Profile, items: Vec<u64>, card_w: f64, layout: CardLayout) -> ItemList {
     let rows: Vec<CardRow> = []
     let y = layout.first_row_y
     for row in 0..(items.len() + CARDS_PER_ROW - 1) / CARDS_PER_ROW {
@@ -38,12 +38,12 @@ priv fn lay_out_rows(profile: save.Profile, items: Vec<i32>, card_w: f64, layout
     ItemList { rows: move rows, card_w, layout }
 }
 // That of its tallest card.
-priv fn row_height(profile: save.Profile, items: Vec<i32>, card_w: f64, layout: CardLayout) -> f64 {
+priv fn row_height(profile: save.Profile, items: Vec<u64>, card_w: f64, layout: CardLayout) -> f64 {
     let head_h = layout.medal
     // At least two lines.
     let effect_h = 2.0 * EFFECT_LINE_H
     for item_index in items {
-        let item: view content.Item = profile.items[item_index.to_u64()]
+        let item: view content.Item = profile.items[item_index]
         head_h = core.max2(head_h, name_height(item, card_w, layout) + SLOT_LABEL_H)
         effect_h = core.max2(effect_h, effect_height(item, card_w, layout))
     }
@@ -82,9 +82,9 @@ fn ShopScreen.draw_items(shop: ShopScreen, stage: engine.Stage, mut canvas: engi
     if shop.kind == .Market { list.draw_scroll_bar(stage, mut canvas, window) }
 }
 
-priv fn ShopScreen.draw_card(shop: ShopScreen, stage: engine.Stage, mut canvas: engine.Canvas, profile: save.Profile, item_index: i32, area: core.Rect) {
+priv fn ShopScreen.draw_card(shop: ShopScreen, stage: engine.Stage, mut canvas: engine.Canvas, profile: save.Profile, item_index: u64, area: core.Rect) {
     let layout = shop.list.layout
-    let item: view content.Item = profile.items[item_index.to_u64()]
+    let item: view content.Item = profile.items[item_index]
     let (action, is_possible) = profile.offer(item_index, shop.shopper, shop.budget[shop.shopper])
     let is_owned = action == .Worn || action == .InBag
     // Only the market's cards scroll, and disappear outside the list.

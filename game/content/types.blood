@@ -131,19 +131,19 @@ pub struct Place {
     // The island's flat top, measured on its picture (850 pixels wide):
     // the picture's height, the row of the top's edge, how far its middle is from the picture's, half its width.
     pub top: [f64; 4]
-    // Its rank in `worlds()`, or -1 for a shop.
-    pub world: i32
+    // Its rank in `worlds()`. None for a shop.
+    pub world: Option<u64>
     pub name: str = ""
     pub status: str = ""
     pub verb: str = ""
     pub is_workshop: bool = false
 }
 
-// A footbridge between two places, by their rank in `places()`; -1 is the village. x and y are the middle of its picture.
+// A footbridge between two places, by their rank in `places()`; None is the village. x and y are the middle of its picture.
 @derive(Copy) pub struct MapBridge {
     pub picture: i32
-    pub from: i32
-    pub to: i32
+    pub from: Option<u64>
+    pub to: Option<u64>
     pub x: f64
     pub y: f64
     // It reaches the village behind the houses.

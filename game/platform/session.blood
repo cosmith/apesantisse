@@ -17,7 +17,7 @@ fn open_session(seed: str) -> Session needs { Host } {
     load_profile(mut session.game)
     session.game.stage.muted = load_muted()
     if session.game.stage.muted { Host.set_muted(1) }
-    session.game.go_to(.Title, 0)
+    session.game.go_to(.Title)
     session
 }
 

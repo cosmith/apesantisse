@@ -5,13 +5,13 @@ const SPACE: u32 = 32
 const SHORTEST_WORD: u64 = 2
 
 // The ranks of the market's items that match at least one word. An empty search finds them all.
-pub fn Profile.search_market(profile: Profile, query: str) -> Vec<i32> {
+pub fn Profile.search_market(profile: Profile, query: str) -> Vec<u64> {
     let words = search_words(query)
-    let found: Vec<i32> = []
+    let found: Vec<u64> = []
     for i in 0..profile.items.len() {
         let item: view content.Item = profile.items[i]
         if item.shop != .Market || item.hidden { continue }
-        if words.len() == 0 || matches_any(item, words) { found.push(i.to_i32()) }
+        if words.len() == 0 || matches_any(item, words) { found.push(i) }
     }
     found
 }

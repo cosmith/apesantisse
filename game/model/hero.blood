@@ -7,9 +7,6 @@ pub const HERO_BODY_H: f64 = 110.4
 // How high the hero's point (x, y) is above the feet.
 pub const HIP_H: f64 = 64.8
 
-// A time long before the level started: "it never happened". Only the boss still uses it.
-pub const NEVER: f64 = -9999.0
-
 @derive(Copy) pub struct Hero {
     pub player: u64 = 0                         // 0: the boy, 1: the girl
     pub body: Body = Body {}

@@ -52,9 +52,9 @@ fn read_input(mut input: engine.Input, slots: [f32], is_first_step: bool) {
 fn obey_test_script(mut game: app.Game, slots: [f32]) {
     if slots[INPUT_TEST_LEVEL] > 0.0 {
         if !game.profile.started { game.profile.reset("Léo", "Mia") }
-        game.go_to(.Level, slots[INPUT_TEST_LEVEL].to_i32() - 1)
+        game.go_to(.Level { world: slots[INPUT_TEST_LEVEL].to_u64() - 1 })
     }
-    if slots[INPUT_TEST_X] > 0.0 && game.screen == .Level {
+    if slots[INPUT_TEST_X] > 0.0 && game.screen is .Level { .. } {
         // side by side
         for hero in 0..2u64 { game.level.heroes[hero].teleport(slots[INPUT_TEST_X].to_f64() + hero.to_f64() * 90.0, slots[INPUT_TEST_Y].to_f64(), game.stage.now) }
     }

@@ -28,8 +28,8 @@ priv fn engine.Canvas.draw_choices(mut canvas: engine.Canvas, stage: engine.Stag
     let fullscreen = if stage.input.fullscreen { "Quitter le plein écran" } else { "Plein écran" }
     canvas.draw_button(stage, left, SETTINGS_Y - 200.0, music, "eau", look, .ToggleMusic)
     canvas.draw_button(stage, right, SETTINGS_Y - 200.0, fullscreen, "eau", look, .ToggleFullscreen)
-    canvas.draw_button(stage, left, SETTINGS_Y - 104.0, "Revoir l'histoire", "lilas", look, .OpenScreen { screen: .Story, argument: 0 })
-    canvas.draw_button(stage, right, SETTINGS_Y - 104.0, "Prénoms ou nouvelle partie", "rose", look, .OpenScreen { screen: .Names, argument: 0 })
+    canvas.draw_button(stage, left, SETTINGS_Y - 104.0, "Revoir l'histoire", "lilas", look, .OpenScreen(.Story))
+    canvas.draw_button(stage, right, SETTINGS_Y - 104.0, "Prénoms ou nouvelle partie", "rose", look, .OpenScreen(.Names))
 }
 
 // The keys, drawn as they are on the keyboard: one line for each hero, one for both.

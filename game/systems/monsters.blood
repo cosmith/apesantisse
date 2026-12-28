@@ -28,7 +28,7 @@ const RECOIL_MS: f64 = 260.0
 fn model.Level.spawn_monster(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, plan: model.MonsterPlan) -> model.Monster {
     let creature = level.creature_index(plan.species)
     let sheet = content.CREATURES[creature]
-    let species: view content.Species = catalog.worlds[level.world.to_u64()].species[plan.species.to_u64()]
+    let species: view content.Species = catalog.worlds[level.world].species[plan.species.to_u64()]
     let rank = level.rank.to_f64()
     let max_hp = core.round_half_up(species.hp * (1.0 + rank * HP_GROWTH))
     let direction = if stage.random() < 0.5 { -1.0 } else { 1.0 }

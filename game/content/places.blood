@@ -3,18 +3,18 @@ namespace content
 
 pub fn places() -> Vec<Place> {
     [
-        Place { id: "ciel", x: 13.0, y: 22.0, label_y: 210.0, island: PICTURE_ILE_CIEL, top: [724.0, 454.0, -1.0, 417.0], world: 0 }
-        Place { id: "volcans", x: 41.0, y: 26.0, label_y: 250.0, island: PICTURE_ILE_VOLCANS, top: [863.0, 453.0, 0.0, 416.0], world: 1 }
-        Place { id: "espace", x: 63.0, y: 19.0, label_y: 235.0, island: PICTURE_ILE_ESPACE, top: [816.0, 409.0, 0.0, 416.0], world: 2 }
-        Place { id: "glace", x: 87.0, y: 26.0, label_y: 225.0, island: PICTURE_ILE_GLACE, top: [784.0, 376.0, 0.0, 416.0], world: 5 }
-        Place { id: "sous_terre", x: 28.0, y: 43.0, label_y: 235.0, island: PICTURE_ILE_SOUS_TERRE, top: [820.0, 408.0, 0.0, 418.0], world: 3 }
-        Place { id: "atelier", x: 54.0, y: 41.0, label_y: 230.0, island: PICTURE_ILE_ATELIER, top: [807.0, 447.0, 0.0, 418.0], world: -1, name: "L'atelier", status: "Fabriquer", verb: "fabriquer", is_workshop: true }
-        Place { id: "mer", x: 11.0, y: 58.0, label_y: 200.0, island: PICTURE_ILE_MER, top: [693.0, 277.0, -1.0, 417.0], world: 4 }
-        Place { id: "marche", x: 40.0, y: 59.0, label_y: 220.0, island: PICTURE_ILE_MARCHE, top: [764.0, 399.0, -2.0, 416.0], world: -1, name: "Le marché", status: "Acheter", verb: "acheter", is_workshop: false }
-        Place { id: "jungle", x: 72.0, y: 48.0, label_y: 220.0, island: PICTURE_ILE_JUNGLE, top: [765.0, 413.0, 1.0, 377.0], world: 6 }
-        Place { id: "chateau", x: 89.0, y: 63.0, label_y: 280.0, island: PICTURE_ILE_CHATEAU, top: [984.0, 590.0, 1.0, 407.0], world: 7 }
-        Place { id: "bonbons", x: 73.0, y: 81.0, label_y: 250.0, island: PICTURE_ILE_BONBONS, top: [998.0, 528.0, 0.0, 414.0], world: 8 }
-        Place { id: "ville", x: 27.0, y: 76.0, label_y: 285.0, island: PICTURE_ILE_VILLE, top: [996.0, 603.0, 0.0, 417.0], world: 9 }
+        Place { id: "ciel", x: 13.0, y: 22.0, label_y: 210.0, island: PICTURE_ILE_CIEL, top: [724.0, 454.0, -1.0, 417.0], world: .Some(0) }
+        Place { id: "volcans", x: 41.0, y: 26.0, label_y: 250.0, island: PICTURE_ILE_VOLCANS, top: [863.0, 453.0, 0.0, 416.0], world: .Some(1) }
+        Place { id: "espace", x: 63.0, y: 19.0, label_y: 235.0, island: PICTURE_ILE_ESPACE, top: [816.0, 409.0, 0.0, 416.0], world: .Some(2) }
+        Place { id: "glace", x: 87.0, y: 26.0, label_y: 225.0, island: PICTURE_ILE_GLACE, top: [784.0, 376.0, 0.0, 416.0], world: .Some(5) }
+        Place { id: "sous_terre", x: 28.0, y: 43.0, label_y: 235.0, island: PICTURE_ILE_SOUS_TERRE, top: [820.0, 408.0, 0.0, 418.0], world: .Some(3) }
+        Place { id: "atelier", x: 54.0, y: 41.0, label_y: 230.0, island: PICTURE_ILE_ATELIER, top: [807.0, 447.0, 0.0, 418.0], world: .None, name: "L'atelier", status: "Fabriquer", verb: "fabriquer", is_workshop: true }
+        Place { id: "mer", x: 11.0, y: 58.0, label_y: 200.0, island: PICTURE_ILE_MER, top: [693.0, 277.0, -1.0, 417.0], world: .Some(4) }
+        Place { id: "marche", x: 40.0, y: 59.0, label_y: 220.0, island: PICTURE_ILE_MARCHE, top: [764.0, 399.0, -2.0, 416.0], world: .None, name: "Le marché", status: "Acheter", verb: "acheter", is_workshop: false }
+        Place { id: "jungle", x: 72.0, y: 48.0, label_y: 220.0, island: PICTURE_ILE_JUNGLE, top: [765.0, 413.0, 1.0, 377.0], world: .Some(6) }
+        Place { id: "chateau", x: 89.0, y: 63.0, label_y: 280.0, island: PICTURE_ILE_CHATEAU, top: [984.0, 590.0, 1.0, 407.0], world: .Some(7) }
+        Place { id: "bonbons", x: 73.0, y: 81.0, label_y: 250.0, island: PICTURE_ILE_BONBONS, top: [998.0, 528.0, 0.0, 414.0], world: .Some(8) }
+        Place { id: "ville", x: 27.0, y: 76.0, label_y: 285.0, island: PICTURE_ILE_VILLE, top: [996.0, 603.0, 0.0, 417.0], world: .Some(9) }
     ]
 }
 
@@ -23,19 +23,19 @@ pub const VILLAGE_TOP: [f64; 4] = [749.0, 380.0, -2.0, 414.0]
 
 // One picture for each bridge, modelled between its two islands. In drawing order.
 pub const MAP_BRIDGES: [MapBridge; 15] = [
-    MapBridge { picture: PICTURE_PONT_MARCHE_VILLAGE, from: 7, to: -1, x: 1815.0, y: 1455.0, behind_village: false },
-    MapBridge { picture: PICTURE_PONT_ATELIER_VILLAGE, from: 5, to: -1, x: 1900.0, y: 1208.0, behind_village: true },
-    MapBridge { picture: PICTURE_PONT_JUNGLE_VILLAGE, from: 8, to: -1, x: 2449.0, y: 1330.0, behind_village: false },
-    MapBridge { picture: PICTURE_PONT_VILLAGE_BONBONS, from: -1, to: 10, x: 2408.0, y: 1694.0, behind_village: false },
-    MapBridge { picture: PICTURE_PONT_SOUS_TERRE_MARCHE, from: 4, to: 7, x: 1268.0, y: 1155.0, behind_village: false },
-    MapBridge { picture: PICTURE_PONT_MARCHE_VILLE, from: 7, to: 11, x: 1320.0, y: 1565.0, behind_village: false },
-    MapBridge { picture: PICTURE_PONT_VOLCANS_ATELIER, from: 1, to: 5, x: 1818.0, y: 805.0, behind_village: false },
-    MapBridge { picture: PICTURE_PONT_CIEL_SOUS_TERRE, from: 0, to: 4, x: 738.0, y: 737.0, behind_village: false },
-    MapBridge { picture: PICTURE_PONT_CIEL_VOLCANS, from: 0, to: 1, x: 1005.0, y: 543.0, behind_village: false },
-    MapBridge { picture: PICTURE_PONT_SOUS_TERRE_MER, from: 4, to: 6, x: 780.0, y: 1117.0, behind_village: false },
-    MapBridge { picture: PICTURE_PONT_ESPACE_VOLCANS, from: 2, to: 1, x: 2006.0, y: 511.0, behind_village: false },
-    MapBridge { picture: PICTURE_PONT_ESPACE_GLACE, from: 2, to: 3, x: 2870.0, y: 507.0, behind_village: false },
-    MapBridge { picture: PICTURE_PONT_GLACE_JUNGLE, from: 3, to: 8, x: 3059.0, y: 842.0, behind_village: false },
-    MapBridge { picture: PICTURE_PONT_JUNGLE_CHATEAU, from: 8, to: 9, x: 3052.0, y: 1290.0, behind_village: false },
-    MapBridge { picture: PICTURE_PONT_CHATEAU_BONBONS, from: 9, to: 10, x: 3156.0, y: 1661.0, behind_village: false }
+    MapBridge { picture: PICTURE_PONT_MARCHE_VILLAGE, from: .Some(7), to: .None, x: 1815.0, y: 1455.0, behind_village: false },
+    MapBridge { picture: PICTURE_PONT_ATELIER_VILLAGE, from: .Some(5), to: .None, x: 1900.0, y: 1208.0, behind_village: true },
+    MapBridge { picture: PICTURE_PONT_JUNGLE_VILLAGE, from: .Some(8), to: .None, x: 2449.0, y: 1330.0, behind_village: false },
+    MapBridge { picture: PICTURE_PONT_VILLAGE_BONBONS, from: .None, to: .Some(10), x: 2408.0, y: 1694.0, behind_village: false },
+    MapBridge { picture: PICTURE_PONT_SOUS_TERRE_MARCHE, from: .Some(4), to: .Some(7), x: 1268.0, y: 1155.0, behind_village: false },
+    MapBridge { picture: PICTURE_PONT_MARCHE_VILLE, from: .Some(7), to: .Some(11), x: 1320.0, y: 1565.0, behind_village: false },
+    MapBridge { picture: PICTURE_PONT_VOLCANS_ATELIER, from: .Some(1), to: .Some(5), x: 1818.0, y: 805.0, behind_village: false },
+    MapBridge { picture: PICTURE_PONT_CIEL_SOUS_TERRE, from: .Some(0), to: .Some(4), x: 738.0, y: 737.0, behind_village: false },
+    MapBridge { picture: PICTURE_PONT_CIEL_VOLCANS, from: .Some(0), to: .Some(1), x: 1005.0, y: 543.0, behind_village: false },
+    MapBridge { picture: PICTURE_PONT_SOUS_TERRE_MER, from: .Some(4), to: .Some(6), x: 780.0, y: 1117.0, behind_village: false },
+    MapBridge { picture: PICTURE_PONT_ESPACE_VOLCANS, from: .Some(2), to: .Some(1), x: 2006.0, y: 511.0, behind_village: false },
+    MapBridge { picture: PICTURE_PONT_ESPACE_GLACE, from: .Some(2), to: .Some(3), x: 2870.0, y: 507.0, behind_village: false },
+    MapBridge { picture: PICTURE_PONT_GLACE_JUNGLE, from: .Some(3), to: .Some(8), x: 3059.0, y: 842.0, behind_village: false },
+    MapBridge { picture: PICTURE_PONT_JUNGLE_CHATEAU, from: .Some(8), to: .Some(9), x: 3052.0, y: 1290.0, behind_village: false },
+    MapBridge { picture: PICTURE_PONT_CHATEAU_BONBONS, from: .Some(9), to: .Some(10), x: 3156.0, y: 1661.0, behind_village: false }
 ]
