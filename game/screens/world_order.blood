@@ -1,0 +1,14 @@
+// Which worlds are open: one opens when all those before it are won, because each asks for what the last ones taught.
+namespace screens
+
+// The first world still to win, or -1 when they are all won.
+fn save.Profile.next_world(profile: save.Profile) -> i32 {
+    for world in levels.WORLD_ORDER { if !profile.has_finished(world) { return world } }
+    -1
+}
+
+// The shops are always open.
+pub fn save.Profile.is_place_open(profile: save.Profile, catalog: content.Catalog, place_index: u64) -> bool {
+    let world = catalog.places[place_index].world
+    world < 0 || profile.has_finished(world) || world == profile.next_world()
+}

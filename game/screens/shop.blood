@@ -1,89 +1,64 @@
-// Le marché et l'atelier, par-dessus la carte ou le niveau (web/src/ui/market.js, marketView.js, styles/marche.css).
-// Marché : l'or est commun, mais chacun ne peut dépenser que la moitié de l'or à chaque visite. On tape ce qu'on cherche.
-// Atelier : avec du bois et des clous, on fabrique des outils pour l'équipe et des objets en bois.
+// The market and the workshop, over the map or the level.
+// Market: the gold is shared, but on each visit each hero can only spend half of it. A search box finds items.
+// Workshop: wood and nails become tools for the team and wooden equipment.
 namespace screens
 
-const SHOP_DEPTH: f64 = 500.0                   // profondeur : devant tout le reste
-const SHOP_X: f64 = 472.0                   // la partie droite de la fenêtre
-const SHOP_W: f64 = 1330.0
-const SHOP_BOTTOM: f64 = 999.0
-const LIST_TOP: f64 = 368.0               // le haut de la liste du marché
-const LIST_H: f64 = SHOP_BOTTOM - LIST_TOP
+const LONGEST_SEARCH: i32 = 24
+// The merchant's moods, in the order of `systems.talk_frame`.
+const MOOD_WELCOMING: i32 = 0
+const MOOD_SEARCHING: i32 = 1
+const MOOD_SORRY: i32 = 2
+const MOOD_DELIGHTED: i32 = 3
 
-pub struct Shop {
+// What the team owns, shown at the top of the window.
+@derive(Copy, Eq) enum Stock { Gold, Wood, Nails }
+
+pub struct ShopScreen {
     kind: content.ShopKind = .Market
     title: str = ""
+    // What each hero may still spend on this visit.
     budget: [i32; 2] = [0, 0]
-    shopper: u64 = 0                         // à qui le tour
+    // The hero whose turn it is.
+    shopper: u64 = 0
+    // A rank in `aisle_names`; 0 shows everything.
     aisle: i32 = 0
     search: str = ""
+    // What the merchant says, since which frame, and how long the mouth moves.
     speech: str = ""
-    mood: i32 = 0
-    since: u64 = 0
+    mood: i32 = MOOD_WELCOMING
+    speech_start: u64 = 0
     talk_seconds: f64 = 0.0
-    merchant: events.Handle = events.Handle {}
+    // The stock that has just changed: it jumps once.
+    changed_stock: Option<Stock> = .None
+    // Everything drawn, and the parts that move by themselves.
     sprites: Vec<events.Handle> = []
-    list: Vec<(events.Handle, f64)> = []           // ce qui défile, et sa hauteur au repos
-    scroll: f64 = 0.0
-    list_h: f64 = 0.0                      // hauteur de toute la liste
-    thumb: events.Handle = events.Handle {}
-    grab_y: f64 = -1.0                    // la souris tient l'ascenseur
-    bumped_stock: i32 = 0                    // la réserve qui vient de changer : 1 or, 2 bois, 3 clous
+    merchant: events.Handle = events.Handle {}
     caret: events.Handle = events.Handle {}
-}
-fn coins_label(n: i32) -> str { "$n ${if n > 1 { "pièces" } else { "pièce" }}" }
-fn aisles_of(kind: content.ShopKind) -> Vec<str> {
-    if kind == .Market { ["Tout", "Armes", "À distance", "Armures", "Casques", "Habits", "Potions, clous"] } else { ["Tout", "Outils", "Objets en bois"] }
-}
-pub fn Shop.items_in_aisle(shop: Shop, profile: save.Profile) -> Vec<i32> {
-    if shop.kind == .Market && shop.search.trim() != "" { return profile.search_market(shop.search) }
-    let r: Vec<i32> = []
-    // à l'atelier, les outils d'abord
-    for lap in 0..2i32 {
-        for i in 0..profile.items.len() {
-            let item: view content.Item = profile.items[i]
-            if item.shop != shop.kind || item.hidden { continue }
-            let tool = item.slot == .Tool
-            if shop.kind == .Workshop && tool != (lap == 0) || shop.kind == .Market && lap == 1 { continue }
-            let on = if shop.aisle == 0 { true } else if shop.kind == .Workshop { tool == (shop.aisle == 1) } else {
-                match item.slot {
-                    .Melee => shop.aisle == 1
-                    .Ranged => shop.aisle == 2
-                    .Armor => shop.aisle == 3
-                    .Helmet => shop.aisle == 4
-                    .Outfit => shop.aisle == 5
-                    _ => shop.aisle == 6
-                }
-            }
-            if on { r.push(i.to_i32()) }
-        }
-    }
-    r
+    list: ItemList = ItemList {}
 }
 
-pub fn Shop.open_shop(mut shop: Shop, mut stage: engine.Stage, profile: save.Profile, title: str, kind: content.ShopKind) {
-    if stage.shop_open { return }
+// ---------- opening and closing
+
+// The engine keeps this flag because the level reads it too.
+pub fn ShopScreen.is_open(shop: ShopScreen, stage: engine.Stage) -> bool { stage.shop_open }
+
+// An empty title gives the shop's usual name.
+pub fn ShopScreen.open(mut shop: ShopScreen, mut stage: engine.Stage, profile: save.Profile, title: str, kind: content.ShopKind) {
+    if shop.is_open(stage) { return }
     let half = profile.gold / 2
-    shop = Shop { kind, title: if title != "" { title.clone() } else if kind == .Market { "Le marché" } else { "L'atelier" }, budget: [half, half] }
+    let usual_title = if kind == .Market { "Le marché" } else { "L'atelier" }
+    shop = ShopScreen { kind, title: if title != "" { title.clone() } else { usual_title }, budget: [half, half] }
     stage.shop_open = true
+    // The key that opened the shop must not be typed in the search box.
     stage.input.typed = []
     stage.input.pressed = [false; 20]
     stage.input.repeated = [false; 20]
-    let s = if kind == .Workshop { "Bienvenue à l'atelier ! Avec du bois et des clous, on fabrique des outils pour construire, et des objets en bois." }
-        else if half > 0 { "Bonjour ! Chacun de vous peut dépenser ${coins_label(half)} aujourd'hui. Tapez ce que vous cherchez !" }
-        else { "Bonjour ! Vous n'avez pas encore assez de pièces. Battez des monstres pour en gagner, puis revenez me voir !" }
-    shop.merchant_says(stage, s, 0)
-    shop.draw_shop(mut stage, profile)
+    shop.say(stage, greeting(kind, half), MOOD_WELCOMING)
+    shop.draw(mut stage, profile)
 }
-fn Shop.merchant_says(mut shop: Shop, stage: engine.Stage, s: str, mood: i32) {
-    shop.mood = mood
-    if shop.speech == s { return }
-    shop.speech = s.clone()
-    shop.since = stage.frame_count
-    shop.talk_seconds = core.speech_seconds(s)
-}
-fn Shop.close_shop(mut shop: Shop, mut stage: engine.Stage) {
-    for id in shop.sprites.clone() { stage.remove(id) }
+
+fn ShopScreen.close(mut shop: ShopScreen, mut stage: engine.Stage) {
+    for id in shop.sprites { stage.remove(id) }
     shop.sprites = []
     stage.shop_open = false
     stage.clip = core.Rect {}
@@ -91,370 +66,148 @@ fn Shop.close_shop(mut shop: Shop, mut stage: engine.Stage) {
     stage.input.pressed = [false; 20]
     stage.raise(.ShopClosed)
 }
-pub fn Shop.update_shop(mut shop: Shop, mut stage: engine.Stage, profile: save.Profile) {
-    if stage.input.pressed[engine.KEY_ESCAPE] { return shop.close_shop(mut stage) }
-    let i = stage.slot(shop.merchant)
-    let t = (stage.frame_count - shop.since).to_f64() / 60.0
-    stage.sprites[i].frame = systems.talk_frame(shop.mood, t, shop.talk_seconds)
-    if shop.kind == .Workshop { stage.sprites[i].y = 227.0 - 4.0 * (1.0 - (stage.frame_count.to_f64() / 60.0 / 2.4 * 6.2831853).cos()) }
-    else {
-        stage.set_visible(shop.caret, !core.blinks(stage.frame_count.to_f64() * engine.FRAME_MS, 530.0))
-        let s = shop.search.clone()
-        if stage.type_into(mut s, 24) {
-            shop.search = move s
-            let q = shop.search.trim().clone()
-            let n = profile.search_market(q).len()
-            if q == "" { shop.merchant_says(stage, "Tapez ce que vous cherchez !", 0) }
-            else if n > 0 { shop.merchant_says(stage, "Voilà ce que j'ai pour « $q » !", 1) }
-            else { shop.merchant_says(stage, "Je n'ai pas de « $q », mais regardez mes autres trésors !", 2) }
-            if q != "" { shop.aisle = 0 }
-            shop.scroll = 0.0
-            shop.draw_shop(mut stage, profile)
-        }
-        shop.scroll_shop(mut stage)
-    }
-}
-// La molette et l'ascenseur.
-fn Shop.scroll_shop(mut shop: Shop, mut stage: engine.Stage) {
-    let limit = core.max2(0.0, shop.list_h - LIST_H)
-    let d = shop.scroll - stage.input.wheel * 90.0
-    let h = core.max2(90.0, LIST_H * LIST_H / core.max2(1.0, shop.list_h))
-    if !stage.input.held { shop.grab_y = -1.0 }
-    if limit > 0.0 {
-        let top = LIST_TOP + shop.scroll / limit * (LIST_H - h)
-        if stage.input.clicked && core.contains(core.Rect { x: 1770.0, y: LIST_TOP, w: 56.0, h: LIST_H }, stage.input.x, stage.input.y) {
-            shop.grab_y = if stage.input.y >= top && stage.input.y <= top + h { stage.input.y - top } else { h / 2.0 }
-        }
-        if shop.grab_y >= 0.0 { d = (stage.input.y - shop.grab_y - LIST_TOP) / (LIST_H - h) * limit }
-    }
-    d = core.clamp(d, 0.0, limit)
-    if d == shop.scroll { return }
-    shop.scroll = d
-    shop.place_list(mut stage)
-}
-fn Shop.place_list(mut shop: Shop, mut stage: engine.Stage) {
-    let l: Vec<(events.Handle, f64)> = []
-    std.mem.swap(mut l, mut shop.list)
-    for q in l { stage.set_y(q.0, q.1 - shop.scroll) }
-    std.mem.swap(mut l, mut shop.list)
-    let limit = core.max2(0.0, shop.list_h - LIST_H)
-    if limit > 0.0 {
-        let h = core.max2(90.0, LIST_H * LIST_H / shop.list_h)
-        stage.set_y(shop.thumb, LIST_TOP + shop.scroll / limit * (LIST_H - h) + h / 2.0)
+
+pub fn ShopScreen.is_typing(shop: ShopScreen, stage: engine.Stage) -> bool { shop.is_open(stage) && shop.kind == .Market }
+
+// ---------- events
+
+pub fn ShopScreen.handle(mut shop: ShopScreen, mut stage: engine.Stage, mut profile: save.Profile, event: events.Event) {
+    match event {
+        .OpenShop { kind, between_worlds } => shop.open(mut stage, profile, if between_worlds { "Le marché, entre deux mondes" } else { "" }, kind)
+        .OpenStall => shop.open(mut stage, profile, "Le marchand ambulant", .Market)
+        .CloseShop => shop.close(mut stage)
+        .SelectShopper(hero_index) => shop.select_shopper(mut stage, profile, hero_index)
+        .SelectAisle(aisle) => shop.select_aisle(mut stage, profile, aisle)
+        .TakeItem(item_index) => shop.take_item(mut stage, mut profile, item_index)
+        _ => {}
     }
 }
 
-// ---------- ce qu'on clique
-pub fn Shop.select_shopper(mut shop: Shop, mut stage: engine.Stage, profile: save.Profile, i: u64) {
-    shop.shopper = i
-    let n = profile.heroes[i].name.clone()
-    let b = shop.budget[i]
-    let s = if shop.kind == .Workshop { "À toi, $n ! Que veux-tu fabriquer ?" } else if b > 0 { "À toi, $n ! Tu peux dépenser ${coins_label(b)}." } else { "$n, tu as déjà tout dépensé pour aujourd'hui !" }
-    shop.merchant_says(stage, s, 0)
-    shop.draw_shop(mut stage, profile)
+fn ShopScreen.select_shopper(mut shop: ShopScreen, mut stage: engine.Stage, profile: save.Profile, hero_index: u64) {
+    shop.shopper = hero_index
+    let name: view str = profile.heroes[hero_index].name
+    let budget = shop.budget[hero_index]
+    let line = if shop.kind == .Workshop { "À toi, $name ! Que veux-tu fabriquer ?" }
+        else if budget > 0 { "À toi, $name ! Tu peux dépenser ${coins_label(budget)}." }
+        else { "$name, tu as déjà tout dépensé pour aujourd'hui !" }
+    shop.say(stage, line, MOOD_WELCOMING)
+    shop.draw(mut stage, profile)
 }
-pub fn Shop.select_aisle(mut shop: Shop, mut stage: engine.Stage, profile: save.Profile, k: i32) {
-    shop.aisle = k
+
+priv fn ShopScreen.select_aisle(mut shop: ShopScreen, mut stage: engine.Stage, profile: save.Profile, aisle: i32) {
+    shop.aisle = aisle
     shop.search = ""
-    shop.scroll = 0.0
-    shop.draw_shop(mut stage, profile)
+    shop.list.scroll = 0.0
+    shop.draw(mut stage, profile)
 }
-pub fn Shop.take_item(mut shop: Shop, mut stage: engine.Stage, mut profile: save.Profile, o: i32) {
-    let i = shop.shopper
-    let b = shop.budget[i]
-    let .Some(done) = profile.take_item(o, i, mut b) else { return }
-    shop.budget[i] = b
-    let n = profile.heroes[i].name.clone()
-    let name = profile.items[o.to_u64()].name.clone()
-    let slot = profile.items[o.to_u64()].slot
-    let s = match done {
-        .Buy => "Merci $n ! $name, excellent choix !"
-        .Equip => "$n s'équipe : $name."
-        _ => if slot == .Tool { "Et voilà : $name ! Un outil pour toute l'équipe. ${profile.items[o.to_u64()].text}" } else { "Et voilà, $name pour $n ! Tout en bois, fait main." }
+
+// Buys, crafts or puts on an item for the hero whose turn it is.
+fn ShopScreen.take_item(mut shop: ShopScreen, mut stage: engine.Stage, mut profile: save.Profile, item_index: i32) {
+    let budget = shop.budget[shop.shopper]
+    let .Some(action) = profile.take_item(item_index, shop.shopper, mut budget) else { return }
+    shop.budget[shop.shopper] = budget
+    let item: view content.Item = profile.items[item_index.to_u64()]
+    shop.changed_stock = match action {
+        .Craft => .Some(.Wood)
+        .Equip => .None
+        _ => if item.slot == .Nails { .Some(.Nails) } else { .Some(.Gold) }
     }
-    shop.bumped_stock = if done == .Craft { 2 } else if done == .Equip { 0 } else if slot == .Nails { 3 } else { 1 }
-    shop.merchant_says(stage, s, 3)
+    shop.say(stage, thanks(action, item, profile.heroes[shop.shopper].name), MOOD_DELIGHTED)
     stage.play_sound(.Coin)
     stage.commands.push(.Save)
-    shop.draw_shop(mut stage, profile)
+    shop.draw(mut stage, profile)
 }
 
-// ---------- le dessin : la fenêtre est refaite à chaque changement
-fn Shop.shop_spawn(mut shop: Shop, mut stage: engine.Stage, o: engine.Sprite) -> events.Handle {
-    let id = stage.spawn(engine.Sprite { depth: SHOP_DEPTH, pinned: true, ..o })
-    shop.sprites.push(id)
-    id
-}
-fn Shop.shop_clay(mut shop: Shop, mut stage: engine.Stage, x: f64, y: f64, w: f64, h: f64, name: str) -> events.Handle {
-    let t = stage.clay(name, w, h)
-    shop.shop_spawn(mut stage, engine.Sprite { texture: t, x: x + w / 2.0, y: y + h / 2.0 })
-}
-fn Shop.shop_text(mut shop: Shop, mut stage: engine.Stage, x: f64, y: f64, ox: f64, s: str, style: engine.TextStyle) -> events.Handle {
-    let id = stage.spawn_text(engine.Sprite { x, y, origin_x: ox, depth: SHOP_DEPTH, pinned: true }, s, style)
-    shop.sprites.push(id)
-    id
-}
-fn Shop.shop_line(mut shop: Shop, mut stage: engine.Stage, x: f64, y: f64, l: Vec<ui.Inline>, gap: f64, align: i32, alpha: f64) {
-    for id in stage.spawn_line(x, y, l, gap, align, engine.Sprite { depth: SHOP_DEPTH, pinned: true, alpha }) { shop.sprites.push(id) }
-}
-fn Shop.shop_button(mut shop: Shop, mut stage: engine.Stage, x: f64, y: f64, w: f64, h: f64, piece: str, l: Vec<ui.Inline>, gap: f64, event: events.Event) -> events.Handle {
-    let c = shop.shop_spawn(mut stage, engine.Sprite { x: x + w / 2.0, y: y + h / 2.0 })
-    stage.spawn(engine.Sprite { texture: stage.clay(piece, w, h), parent: c })
-    stage.spawn_line(0.0, 0.0, l, gap, 1, engine.Sprite { parent: c })
-    stage.pointer.buttons.push(engine.Button { id: c, w, h, event, hover_scale: 1.03 })
-    c
-}
-// Un texte de page qui va à la ligne, avec l'interligne du style de la page (haut : son bord du haut).
-fn page_style(weight: u8, size: f64, color: u32, width: f64, line_gap: f64, align: u8) -> engine.TextStyle {
-    let style = engine.TextStyle { weight, size, color, wrap_width: width, align, page_metrics: true }
-    style.line_gap = size * line_gap - engine.line_height(style)
-    style
-}
+// ---------- every frame
 
-fn Shop.draw_shop(mut shop: Shop, mut stage: engine.Stage, profile: save.Profile) {
-    for id in shop.sprites.clone() { stage.remove(id) }
-    shop.sprites = []
-    shop.list = []
-    let workshop = shop.kind == .Workshop
-    let v = shop.shop_spawn(mut stage, engine.Sprite { texture: stage.picture("fond_chargement"), x: engine.CENTER_X, y: engine.SCREEN_H / 2.0, covers_screen: true })
-    stage.block_clicks_below(v)
-    shop.shop_clay(mut stage, 65.0, 32.0, 1790.0, 1016.0, "panneau_marche")
-
-    // à gauche : le marchand ou Plume, sa bulle, le bouton pour sortir
-    let bubble = page_style(1, 23.0, content.INK, 254.0, 1.25, 1)
-    let t = stage.spawn_text(engine.Sprite { x: 283.0, depth: SHOP_DEPTH, pinned: true }, shop.speech, bubble)
-    let ht = (stage.texts[t.index].lines.len().to_f64() * 28.75).ceil()
-    stage.remove(t)
-    let hb = core.max2(96.0, ht + 54.0)
-    shop.shop_clay(mut stage, 133.0, 393.0, 300.0, hb, "bulle")
-    let says = shop.speech.clone()
-    shop.shop_text(mut stage, 283.0, 393.0 + 35.0 + ht / 2.0, 0.5, says, bubble)
-    shop.merchant = shop.shop_spawn(mut stage, engine.Sprite { texture: stage.picture(if workshop { "plume_grand" } else { "marchand_grand" }), x: 283.0, y: 231.0, scale_x: 0.925, scale_y: 0.925 })
-    let note = if workshop { "Un outil fabriqué sert à vous deux, dans tous les mondes." } else { "L'or est à vous deux : chacun peut en dépenser la moitié à chaque visite." }
-    let n = shop.shop_text(mut stage, 283.0, 851.0, 0.5, note, page_style(0, 20.0, content.LILAC, 318.0, 1.25, 1))
-    stage.sprites[stage.slot(n)].origin_y = 1.0
-    let _ = shop.shop_button(mut stage, 118.0, 865.0, 330.0, 80.0, "bouton_or", [ui.float_text("Terminé !", 1, 32.0, content.INK)], 0.0, .CloseShop)
-    shop.shop_line(mut stage, 283.0, 979.0, [ui.key_inline("Échap", 40.0), ui.float_text("pour fermer", 1, 19.0, content.LILAC)], 8.0, 1, 1.0)
-
-    // en haut : le titre et ce que l'équipe possède
-    let title = shop.title.clone()
-    let tt = stage.title_texture(title, 60.0, 0xf6bb45)
-    shop.shop_spawn(mut stage, engine.Sprite { texture: tt, x: SHOP_X, y: 121.0, origin_x: 0.0 })
-    let right = SHOP_X + SHOP_W
-    let k: i32 = 3
-    while k >= 1 {
-        if !(workshop && k == 1) {
-            let count = if k == 1 { profile.gold } else if k == 2 { profile.wood } else { profile.nails }
-            let ic: i32 = if k == 1 { 0 } else if k == 2 { 2 } else { 4 }
-            let l: Vec<ui.Inline> = [ui.icon_inline(ic, 42.0), ui.float_text("$count", 2, 28.0, content.GOLD)]
-            let w = (ui.line_width(l, 6.0) + 40.0).ceil()
-            right -= w
-            let c = shop.shop_spawn(mut stage, engine.Sprite { x: right + w / 2.0, y: 121.0 })
-            stage.spawn(engine.Sprite { texture: stage.clay("plaque_courte_or", w, 62.0), parent: c })
-            stage.spawn_line(-w / 2.0 + 15.0, 0.0, l, 6.0, 0, engine.Sprite { parent: c })
-            if shop.bumped_stock == k { stage.tween(engine.Tween { target: c, y: 109.0, duration: 150.0, yoyo: true, easing: .SinInOut, runs_paused: true }) }
-            right -= 14.0
-        }
-        k -= 1
-    }
-    shop.bumped_stock = 0
-    for i in 0..2u64 { shop.draw_shopper(mut stage, profile, i) }
-
-    // la recherche et les rayons
-    let y = if workshop { 282.0 } else { 294.0 }
-    let x = SHOP_X
-    if !workshop {
-        shop.shop_clay(mut stage, x, y, 400.0, 60.0, "champ_eau")
-        shop.shop_spawn(mut stage, engine.Sprite { texture: stage.picture("pate_loupe"), x: x + 38.0, y: y + 30.0, scale_x: 0.636, scale_y: 0.636 })
-        let empty = shop.search == ""
-        let s = if empty { "Je cherche…" } else { shop.search.clone() }
-        let q = shop.shop_text(mut stage, x + 63.0, y + 31.0, 0.0, s, engine.TextStyle { weight: 1, size: 23.0, color: if empty { 0xa898cc } else { content.INK }, page_metrics: true })
-        let lq = stage.sprite(q).w
-        stage.fit_width(q, 310.0)
-        shop.caret = shop.shop_spawn(mut stage, engine.Sprite { texture: engine.Texture { kind: .White }, x: x + 65.0 + (if empty { -4.0 } else { core.min2(lq, 310.0) }), y: y + 29.0, scale_x: 2.0, scale_y: 28.0, tint: content.INK })
-        x += 411.0
-        y += 3.0
-    }
-    let r = aisles_of(shop.kind)
-    for q in 0..r.len() {
-        let on = q.to_i32() == shop.aisle
-        let l: Vec<ui.Inline> = [ui.float_text(r[q], 1, 20.0, if on { content.INK } else { content.WATER })]
-        let w = (ui.line_width(l, 0.0) + 42.0).ceil()
-        let _ = shop.shop_button(mut stage, x, y, w, 54.0, if on { "bouton_court_eau" } else { "plaque_courte_eau" }, l, 0.0, .SelectAisle(q.to_i32()))
-        x += w + 11.0
-    }
-    if workshop { shop.shop_text(mut stage, x + 8.0, y + 27.0, 0.0, "Il manque des clous ? Cassez des caisses, ou voyez le marchand.", engine.TextStyle { weight: 0, size: 21.0, color: content.LILAC, page_metrics: true }) }
-    shop.draw_market_items(mut stage, profile)
-    if workshop { shop.draw_workshop_plans(mut stage) }
-}
-// Un des deux joueurs : son prénom, ce qu'il peut dépenser, ce qu'il porte.
-fn Shop.draw_shopper(mut shop: Shop, mut stage: engine.Stage, profile: save.Profile, i: u64) {
-    let workshop = shop.kind == .Workshop
-    let on = shop.shopper == i
-    let w = 657.0
-    let h = if workshop { 96.0 } else { 108.0 }
-    let x = SHOP_X + i.to_f64() * 673.0
-    let y = 172.0
-    let c = y + h / 2.0
-    let a = if on { 1.0 } else { 0.72 }
-    let p = shop.shop_clay(mut stage, x, y, w, h, if on { "joueur_${ui.hero_picture_id(i)}" } else { "joueur_ferme" })
-    stage.add_click_area(p, w, h, .SelectShopper(i))
-    let name = shop.shop_text(mut stage, x + 31.0, c - 16.0, 0.0, profile.heroes[i].name, engine.TextStyle { size: 32.0, color: content.HERO_TINTS[i], page_metrics: true })
-    stage.set_alpha(name, a)
-    let b = shop.budget[i]
-    let l: Vec<ui.Inline> = if workshop { [ui.float_text(if on { "choisit quoi fabriquer" } else { "cliquez pour changer" }, 0, 20.0, 0xe3dcff)] }
-        else if b > 0 { [ui.float_text("peut dépenser", 0, 20.0, 0xe3dcff), ui.icon_inline(0, 30.0), ui.float_text("$b", 1, 24.0, content.GOLD)] }
-        else { [ui.float_text("plus rien à dépenser", 0, 20.0, 0xe3dcff)] }
-    shop.shop_line(mut stage, x + 31.0, c + 18.0, l, 5.0, 0, a)
-    let q = x + w - 25.0
-    let count = profile.heroes[i].potions
-    if count > 0 {
-        let l: Vec<ui.Inline> = [ui.icon_inline(8, 40.0), ui.float_text("x$count", 2, 22.0, content.WHITE)]
-        shop.shop_line(mut stage, q, c, l, 0.0, 2, a)
-        q -= ui.line_width(l, 0.0) + 4.0
-    }
-    let carries = [profile.heroes[i].melee, profile.heroes[i].ranged, profile.heroes[i].armor, profile.heroes[i].helmet, profile.heroes[i].outfit]
-    for k in 0..5u64 {
-        let cx = q - 26.0 - (4 - k).to_f64() * 56.0
-        shop.shop_spawn(mut stage, engine.Sprite { texture: stage.picture("pate_case"), x: cx, y: c, scale_x: 0.9, scale_y: 0.9, alpha: a })
-        if carries[k] >= 0 { shop.shop_line(mut stage, cx, c, [ui.icon_inline(profile.items[carries[k].to_u64()].icon, 40.0)], 0.0, 1, a) }
-    }
-}
-// Les objets du rayon, sur quatre colonnes.
-fn Shop.draw_market_items(mut shop: Shop, mut stage: engine.Stage, profile: save.Profile) {
-    let workshop = shop.kind == .Workshop
-    let l = shop.items_in_aisle(profile)
-    let top = if workshop { 364.0 } else { 382.0 }
-    if l.len() == 0 {
-        shop.shop_text(mut stage, SHOP_X + SHOP_W / 2.0, top + 75.0, 0.5, "Rien ici… Essayez un autre mot !", engine.TextStyle { weight: 0, size: 26.0, color: content.LILAC, page_metrics: true })
-        shop.list_h = 0.0
+pub fn ShopScreen.update(mut shop: ShopScreen, mut stage: engine.Stage, profile: save.Profile) {
+    if stage.input.pressed[engine.KEY_ESCAPE] { return shop.close(mut stage) }
+    let merchant = stage.slot(shop.merchant)
+    let speech_seconds = (stage.frame_count - shop.speech_start).to_f64() / 60.0
+    stage.sprites[merchant].frame = systems.talk_frame(shop.mood, speech_seconds, shop.talk_seconds)
+    if shop.kind == .Workshop {
+        // Plume, the cloud, floats: up and down in 2.4 seconds.
+        stage.sprites[merchant].y = 227.0 - 4.0 * (1.0 - (stage.frame_count.to_f64() / 60.0 / 2.4 * 6.2831853).cos())
         return
     }
-    let outline = if workshop { [16.0f64, 20.0, 18.0, 5.0, 78.0, 64.0] } else { [19.0f64, 21.0, 20.0, 8.0, 90.0, 72.0] }     // marges, écart, médaillon, icône
-    // d'abord sans ascenseur, puis avec s'il en faut un
-    let w = (1332.0 - 48.0) / 4.0
-    let hs: Vec<f64> = []
-    for attempt in 0..2i32 {
-        hs = []
-        let y = 14.0
-        for r in 0..(l.len() + 3) / 4 {
-            let head = outline[4]
-            let words: f64 = 48.8
-            for q in 0..4u64 {
-                let k = r * 4 + q
-                if k >= l.len() { break }
-                let item: view content.Item = profile.items[l[k].to_u64()]
-                let ln = engine.wrap_lines(core.french_spacing(item.name), page_style(2, 25.0, content.WHITE, w - 2.0 * outline[1] - outline[4] - 14.0, 1.08, 0)).len()
-                let le = engine.wrap_lines(core.french_spacing(save.item_effect(item)), page_style(0, 20.0, content.WHITE, w - 2.0 * outline[1] - 2.0, 1.22, 0)).len()
-                head = core.max2(head, ln.to_f64() * 27.0 + 26.0)
-                words = core.max2(words, le.to_f64() * 24.4)
-            }
-            let h = (outline[0] + head + outline[3] + words + outline[3] + 56.0 + outline[2] + 2.0).ceil()
-            hs.push(h)
-            y += h + 16.0
-        }
-        shop.list_h = y - 16.0 + 46.0
-        if workshop || shop.list_h <= LIST_H || attempt == 1 { break }
-        w = 312.0
-    }
-    if !workshop { stage.clip = core.Rect { x: SHOP_X - 30.0, y: LIST_TOP, w: SHOP_W + 44.0, h: LIST_H } }
-    shop.scroll = core.clamp(shop.scroll, 0.0, core.max2(0.0, shop.list_h - LIST_H))
-    let y = top
-    for r in 0..hs.len() {
-        for q in 0..4u64 {
-            let k = r * 4 + q
-            if k < l.len() { shop.draw_item_card(mut stage, profile, l[k], SHOP_X + q.to_f64() * (w + 16.0), y, w, hs[r], outline) }
-        }
-        y += hs[r] + 16.0
-    }
-    if !workshop && shop.list_h > LIST_H {
-        let h = core.max2(90.0, LIST_H * LIST_H / shop.list_h)
-        shop.thumb = shop.shop_spawn(mut stage, engine.Sprite { texture: stage.clay("ascenseur", 88.0, h), x: 1798.0, cropped: true, crop_x: 26.0, crop_w: 36.0, crop_h: h.ceil() })
-    }
-    if !workshop { shop.place_list(mut stage) }
+    stage.set_visible(shop.caret, !core.blinks(stage.frame_count.to_f64() * engine.FRAME_MS, CARET_BLINK_MS))
+    shop.update_search(mut stage, profile)
+    shop.list.update(mut stage)
 }
-// Un objet du rayon, avec son bouton : acheter, fabriquer, équiper…
-fn Shop.draw_item_card(mut shop: Shop, mut stage: engine.Stage, profile: save.Profile, o: i32, x: f64, y: f64, w: f64, h: f64, outline: [f64; 6]) {
-    let workshop = shop.kind == .Workshop
-    let i = shop.shopper
-    let (action, ok) = profile.offer(o, i, shop.budget[i])
-    let mine = action == .Worn || action == .InBag
-    let k = o.to_u64()
-    let m = !workshop
-    let c = shop.shop_spawn(mut stage, engine.Sprite { x: x + w / 2.0, y: y + h / 2.0, clipped: m })
-    if m { shop.list.push((c, y + h / 2.0)) }
-    let base = engine.Sprite { parent: c, clipped: m }
-    let gx = -w / 2.0 + outline[1] + 1.0
-    let gy = -h / 2.0 + outline[0] + 1.0
-    let bt = h / 2.0 - outline[2] - 1.0 - 28.0
-    stage.spawn(engine.Sprite { texture: stage.clay(if mine { "fiche_eau" } else { "fiche_roule" }, w, h), ..base })
-    let name = core.french_spacing(profile.items[k].name)
-    let name_style = page_style(2, 25.0, content.WHITE, w - 2.0 * outline[1] - outline[4] - 14.0, 1.08, 0)
-    let nl = engine.wrap_lines(name, name_style).len().to_f64()
-    let head = core.max2(outline[4], nl * 27.0 + 26.0)
-    let ms = if workshop { 0.863 } else { 1.0 }
-    stage.spawn(engine.Sprite { texture: stage.picture("pate_medaillon"), x: gx + outline[4] / 2.0, y: gy + head / 2.0, scale_x: ms, scale_y: ms, ..base })
-    let ic = stage.icon_at(profile.items[k].icon)
-    stage.spawn(engine.Sprite { texture: ic.texture, frame: ic.frame, x: gx + outline[4] / 2.0, y: gy + head / 2.0, scale_x: outline[5] / 128.0, scale_y: outline[5] / 128.0, ..base })
-    let tx = gx + outline[4] + 12.0
-    let ty = gy + head / 2.0 - (nl * 27.0 + 26.0) / 2.0
-    stage.spawn_text(engine.Sprite { x: tx, y: ty + nl * 13.5, origin_x: 0.0, ..base }, name, name_style)
-    stage.spawn_text(engine.Sprite { x: tx, y: ty + nl * 27.0 + 14.0, origin_x: 0.0, ..base }, save.slot_label(profile.items[k].slot), engine.TextStyle { weight: 0, size: 18.0, color: content.LILAC, page_metrics: true })
-    let e = save.item_effect(profile.items[k])
-    let effect_style = page_style(0, 20.0, 0xebe5ff, w - 2.0 * outline[1] - 2.0, 1.22, 0)
-    let el = engine.wrap_lines(core.french_spacing(e), effect_style).len().to_f64() * 24.4
-    stage.spawn_text(engine.Sprite { x: gx, y: gy + head + outline[3] + el / 2.0, origin_x: 0.0, ..base }, e, effect_style)
-    // le bouton
-    let column: u32 = if mine { content.WATER } else if ok { content.INK } else { 0xefe8ff }
-    let missing: u32 = 0xffb3bd
-    let veil = if ok || mine { 1.0 } else { 0.8 }
-    let price = profile.items[k].price
-    let wood = profile.items[k].wood
-    let nails = profile.items[k].nails
-    let l: Vec<ui.Inline> = match action {
-        .Craft => [
-            ui.float_text("Fabriquer", 1, 23.0, column), ui.Inline { alpha: veil, ..ui.icon_inline(2, 34.0) }, ui.float_text("$wood", 1, 23.0, if profile.wood < wood { missing } else { column })
-            ui.Inline { alpha: veil, ..ui.icon_inline(4, 34.0) }, ui.float_text("$nails", 1, 23.0, if profile.nails < nails { missing } else { column })
-        ]
-        .Buy => [ui.float_text("Acheter", 1, 23.0, column), ui.Inline { alpha: veil, ..ui.icon_inline(0, 34.0) }, ui.float_text("$price", 1, 23.0, if shop.budget[i] < price { missing } else { column })]
-        .Equip => [ui.float_text("Équiper", 1, 23.0, column)]
-        .Worn => [ui.float_text("Équipé", 1, 23.0, column)]
-        .InBag => [ui.float_text("Dans le sac", 1, 23.0, column)]
-        .Full => [ui.float_text("Sac plein (${content.BAG_POTIONS})", 1, 23.0, column)]
-    }
-    let bw = w - 2.0 * outline[1] - 2.0
-    let b = stage.spawn(engine.Sprite { y: bt, ..base })
-    let inside = engine.Sprite { parent: b, clipped: m }
-    stage.spawn(engine.Sprite { texture: stage.clay(if mine { "plaque_eau" } else if !ok { "bouton_gris" } else if action == .Equip { "bouton_eau" } else { "bouton_or" }, bw, 56.0), ..inside })
-    stage.spawn_line(0.0, 0.0, l, 7.0, 1, inside)
-    if ok { stage.pointer.buttons.push(engine.Button { id: b, w: bw, h: 56.0, event: .TakeItem(o), hover_scale: 1.03 }) }
+
+priv fn ShopScreen.update_search(mut shop: ShopScreen, mut stage: engine.Stage, profile: save.Profile) {
+    let search = shop.search.clone()
+    if !stage.type_into(mut search, LONGEST_SEARCH) { return }
+    shop.search = move search
+    let words = shop.search.trim().clone()
+    let count = profile.search_market(words).len()
+    if words == "" { shop.say(stage, "Tapez ce que vous cherchez !", MOOD_WELCOMING) }
+    else if count > 0 { shop.say(stage, "Voilà ce que j'ai pour « $words » !", MOOD_SEARCHING) }
+    else { shop.say(stage, "Je n'ai pas de « $words », mais regardez mes autres trésors !", MOOD_SORRY) }
+    if words != "" { shop.aisle = 0 }
+    shop.list.scroll = 0.0
+    shop.draw(mut stage, profile)
 }
-// Rappel de ce qu'on construit dans les mondes, devant les panneaux.
-fn Shop.draw_workshop_plans(mut shop: Shop, mut stage: engine.Stage) {
-    shop.shop_clay(mut stage, SHOP_X, 865.0, SHOP_W, 132.0, "bandeau_or")
-    shop.shop_text(mut stage, SHOP_X + 39.0, 904.0, 0.0, "À construire dans les mondes, devant les panneaux", engine.TextStyle { size: 22.0, color: content.GOLD, page_metrics: true })
-    let icons: [i32; 5] = [1000, 1006, 1002, 1043, 3]
-    let names = ["Passerelle", "Tremplin", "Bateau volant", "Feu de camp", "Planche"]
-    let c: u32 = 0xe3dcff
-    let ds: Vec<Vec<ui.Inline>> = [
-        [ui.icon_inline(2, 30.0), ui.float_text("par planche", 0, 19.0, c)]
-        [ui.icon_inline(2, 30.0), ui.float_text("${content.SPRINGBOARD_WOOD}", 0, 19.0, c), ui.icon_inline(4, 30.0), ui.float_text("${content.SPRINGBOARD_NAILS}", 0, 19.0, c)]
-        [ui.icon_inline(2, 30.0), ui.float_text("${content.BOAT_WOOD} + le mât", 0, 19.0, c)]
-        [ui.icon_inline(2, 30.0), ui.float_text("${content.CAMPFIRE_WOOD}", 0, 19.0, c)]
-        [ui.icon_inline(2, 30.0), ui.float_text("${content.PLANK_WOOD} où on veut", 0, 19.0, c)]
-    ]
-    let ws: [f64; 5] = [0.0; 5]
-    let total: f64 = 0.0
-    for k in 0..5u64 {
-        ws[k] = 64.0 + core.max2(engine.text_width(names[k], 1, 21.0), ui.line_width(ds[k], 3.0))
-        total += ws[k]
+
+// ---------- aisles
+
+fn aisle_names(kind: content.ShopKind) -> Vec<str> {
+    match kind {
+        .Market => ["Tout", "Armes", "À distance", "Armures", "Casques", "Habits", "Potions, clous"]
+        .Workshop => ["Tout", "Outils", "Objets en bois"]
     }
-    let gap = (SHOP_W - 78.0 - total) / 4.0
-    let x = SHOP_X + 39.0
-    for k in 0..5u64 {
-        shop.shop_line(mut stage, x + 27.0, 949.0, [ui.icon_inline(icons[k], 54.0)], 0.0, 1, 1.0)
-        shop.shop_text(mut stage, x + 64.0, 935.0, 0.0, names[k], engine.TextStyle { size: 21.0, color: content.WHITE, page_metrics: true })
-        shop.shop_line(mut stage, x + 64.0, 961.0, ds[k], 3.0, 0, 1.0)
-        x += ws[k] + gap
+}
+
+// The aisle of an item: a rank in `aisle_names`.
+priv fn aisle_of(item: content.Item) -> i32 {
+    if item.shop == .Workshop { return if item.slot == .Tool { 1 } else { 2 } }
+    match item.slot {
+        .Melee => 1
+        .Ranged => 2
+        .Armor => 3
+        .Helmet => 4
+        .Outfit => 5
+        .Potion | .Nails | .Tool => 6
+    }
+}
+
+// The ranks of the items to show: what the search finds, or the aisle.
+fn ShopScreen.items_in_aisle(shop: ShopScreen, profile: save.Profile) -> Vec<i32> {
+    if shop.kind == .Market && shop.search.trim() != "" { return profile.search_market(shop.search) }
+    let first: Vec<i32> = []
+    let others: Vec<i32> = []
+    for i in 0..profile.items.len() {
+        let item: view content.Item = profile.items[i]
+        if item.shop != shop.kind || item.hidden || (shop.aisle != 0 && aisle_of(item) != shop.aisle) { continue }
+        // The workshop shows its tools first.
+        if item.shop == .Workshop && item.slot == .Tool { first.push(i.to_i32()) } else { others.push(i.to_i32()) }
+    }
+    for item_index in others { first.push(item_index) }
+    first
+}
+
+// ---------- what the merchant says
+
+priv fn ShopScreen.say(mut shop: ShopScreen, stage: engine.Stage, line: str, mood: i32) {
+    shop.mood = mood
+    if shop.speech == line { return }
+    shop.speech = line.clone()
+    shop.speech_start = stage.frame_count
+    shop.talk_seconds = core.speech_seconds(line)
+}
+
+priv fn coins_label(count: i32) -> str { "$count ${if count > 1 { "pièces" } else { "pièce" }}" }
+
+priv fn greeting(kind: content.ShopKind, budget: i32) -> str {
+    if kind == .Workshop { "Bienvenue à l'atelier ! Avec du bois et des clous, on fabrique des outils pour construire, et des objets en bois." }
+    else if budget > 0 { "Bonjour ! Chacun de vous peut dépenser ${coins_label(budget)} aujourd'hui. Tapez ce que vous cherchez !" }
+    else { "Bonjour ! Vous n'avez pas encore assez de pièces. Battez des monstres pour en gagner, puis revenez me voir !" }
+}
+
+priv fn thanks(action: save.Offer, item: content.Item, hero_name: str) -> str {
+    match action {
+        .Buy => "Merci $hero_name ! ${item.name}, excellent choix !"
+        .Equip => "$hero_name s'équipe : ${item.name}."
+        _ => if item.slot == .Tool { "Et voilà : ${item.name} ! Un outil pour toute l'équipe. ${item.text}" } else { "Et voilà, ${item.name} pour $hero_name ! Tout en bois, fait main." }
     }
 }

@@ -1,0 +1,40 @@
+// At the bottom of the workshop: a reminder of what can be built in the worlds, and what it costs.
+namespace screens
+
+const PLANS_TOP: f64 = 865.0
+const PLANS_PADDING: f64 = 39.0
+
+// `icon` is a frame of the first icon sheet, or 1000 + a frame of the second one.
+struct BuildingPlan { icon: i32, name: str, cost: Vec<ui.Inline> }
+
+fn ShopScreen.draw_building_plans(mut shop: ShopScreen, mut stage: engine.Stage) {
+    let icon_w = 64.0
+    let left = SHOP_X + PLANS_PADDING
+    shop.spawn_clay(mut stage, SHOP_X, PLANS_TOP, SHOP_W, 132.0, "bandeau_or")
+    shop.spawn_text(mut stage, left, PLANS_TOP + 39.0, 0.0, "À construire dans les mondes, devant les panneaux", engine.TextStyle { size: 22.0, color: content.GOLD, page_metrics: true })
+    let plans = building_plans()
+    let widths = [icon_w + core.max2(engine.text_width(plan.name, 1, 21.0), ui.line_width(plan.cost, 3.0)) for plan in plans]
+    let total_w: f64 = 0.0
+    for w in widths { total_w += w }
+    let gap = (SHOP_W - 2.0 * PLANS_PADDING - total_w) / (plans.len() - 1).to_f64()
+    let x = left
+    for i in 0..plans.len() {
+        shop.spawn_line(mut stage, x + 27.0, PLANS_TOP + 84.0, [ui.icon_inline(plans[i].icon, 54.0)], 0.0, 1, 1.0)
+        shop.spawn_text(mut stage, x + icon_w, PLANS_TOP + 70.0, 0.0, plans[i].name, engine.TextStyle { size: 21.0, color: content.WHITE, page_metrics: true })
+        shop.spawn_line(mut stage, x + icon_w, PLANS_TOP + 96.0, plans[i].cost, 3.0, 0, 1.0)
+        x += widths[i] + gap
+    }
+}
+
+priv fn building_plans() -> Vec<BuildingPlan> {
+    [
+        BuildingPlan { icon: 1000, name: "Passerelle", cost: wood_cost("par planche") }
+        BuildingPlan { icon: 1006, name: "Tremplin", cost: [ui.icon_inline(WOOD_ICON, 30.0), cost_text("${content.SPRINGBOARD_WOOD}"), ui.icon_inline(NAIL_ICON, 30.0), cost_text("${content.SPRINGBOARD_NAILS}")] }
+        BuildingPlan { icon: 1002, name: "Bateau volant", cost: wood_cost("${content.BOAT_WOOD} + le mât") }
+        BuildingPlan { icon: 1043, name: "Feu de camp", cost: wood_cost("${content.CAMPFIRE_WOOD}") }
+        BuildingPlan { icon: 3, name: "Planche", cost: wood_cost("${content.PLANK_WOOD} où on veut") }
+    ]
+}
+
+priv fn wood_cost(text: str) -> Vec<ui.Inline> { [ui.icon_inline(WOOD_ICON, 30.0), cost_text(text)] }
+priv fn cost_text(text: str) -> ui.Inline { ui.float_text(text, 0, 19.0, PALE_TEXT) }

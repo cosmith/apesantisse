@@ -779,7 +779,7 @@ test "le robot joue les dix mondes" {
                     if ok && a == .Buy { g.shop.take_item(mut g.stage, mut g.profile, o) }
                 }
             }
-            g.shop.close_shop(mut g.stage)
+            g.shop.close(mut g.stage)
         }
         g.run_frames(90)
     }

@@ -1,0 +1,61 @@
+// The settings window, over the map: music, full screen, the story again, a new game, and all the keys.
+namespace screens
+
+const SETTINGS_DEPTH: f64 = 100.0
+const SETTINGS_TEXT_DEPTH: f64 = SETTINGS_DEPTH + 2.0
+const SETTINGS_Y: f64 = engine.SCREEN_H / 2.0
+const KEYS_LEFT: f64 = engine.CENTER_X - 610.0
+
+pub struct SettingsWindow {
+    // Empty when it is closed.
+    sprites: Vec<events.Handle> = []
+}
+
+fn SettingsWindow.is_open(window: SettingsWindow) -> bool { window.sprites.len() > 0 }
+
+fn SettingsWindow.close(mut window: SettingsWindow, mut stage: engine.Stage) {
+    for id in window.sprites { stage.remove(id) }
+    window.sprites = []
+}
+
+// Draws the window, again if it was already open.
+fn SettingsWindow.open(mut window: SettingsWindow, mut stage: engine.Stage, profile: save.Profile) {
+    window.close(mut stage)
+    let veil = stage.spawn_night_veil(0.72, SETTINGS_DEPTH)
+    stage.block_clicks_below(veil)
+    window.sprites.push(veil)
+    window.sprites.push(stage.spawn_panel(engine.CENTER_X, SETTINGS_Y, 1420.0, 840.0, "panneau", SETTINGS_DEPTH + 1.0))
+    window.sprites.push(stage.spawn_title(engine.CENTER_X, SETTINGS_Y - 318.0, "Paramètres", 76.0, SETTINGS_TEXT_DEPTH))
+    window.spawn_choices(mut stage)
+    window.spawn_keys(mut stage, profile)
+    window.sprites.push(stage.spawn_button(engine.CENTER_X, SETTINGS_Y + 322.0, "Fermer (Échap)", "or", ui.ButtonLook { size: 32.0, h: 78.0, depth: SETTINGS_TEXT_DEPTH }, .CloseSettings))
+}
+
+priv fn SettingsWindow.spawn_choices(mut window: SettingsWindow, mut stage: engine.Stage) {
+    let left = engine.CENTER_X - 310.0
+    let right = engine.CENTER_X + 310.0
+    let look = ui.ButtonLook { size: 30.0, h: 76.0, w: 580.0, depth: SETTINGS_TEXT_DEPTH }
+    let music = "Musique : ${if stage.muted { "coupée" } else { "allumée" }}"
+    let fullscreen = if stage.input.fullscreen { "Quitter le plein écran" } else { "Plein écran" }
+    window.sprites.push(stage.spawn_button(left, SETTINGS_Y - 200.0, music, "eau", look, .ToggleMusic))
+    window.sprites.push(stage.spawn_button(right, SETTINGS_Y - 200.0, fullscreen, "eau", look, .ToggleFullscreen))
+    window.sprites.push(stage.spawn_button(left, SETTINGS_Y - 104.0, "Revoir l'histoire", "lilas", look, .OpenScreen { screen: .Story, argument: 0 }))
+    window.sprites.push(stage.spawn_button(right, SETTINGS_Y - 104.0, "Prénoms ou nouvelle partie", "rose", look, .OpenScreen { screen: .Names, argument: 0 }))
+}
+
+// The keys, drawn as they are on the keyboard: one line for each hero, one for both.
+priv fn SettingsWindow.spawn_keys(mut window: SettingsWindow, mut stage: engine.Stage, profile: save.Profile) {
+    window.sprites.push(stage.spawn_title(engine.CENTER_X, SETTINGS_Y - 12.0, "Les touches", 42.0, SETTINGS_TEXT_DEPTH))
+    let style = ui.KeyRow { size: 22.0, gap: 16.0, scale: 0.72, depth: SETTINGS_TEXT_DEPTH }
+    for i in 0..2u64 {
+        let y = SETTINGS_Y + 58.0 + i.to_f64() * 74.0
+        let name = stage.spawn_hud_text(KEYS_LEFT, y + 4.0, profile.heroes[i].name, engine.label_style(28.0, content.HERO_TINTS[i]), 0.0, SETTINGS_TEXT_DEPTH)
+        stage.fit_width(name, 206.0)
+        window.sprites.push(name)
+        let (keys, _) = stage.spawn_key_row(KEYS_LEFT + 222.0, y, ui.hero_key_help(i), style)
+        for id in keys { window.sprites.push(id) }
+    }
+    let shared_keys: Vec<str> = ["S", "+", "Tab", "ou", "↓", "+", "Entrée", "=poser une planche", "M", "=musique", "Échap", "=pause"]
+    let (keys, _) = stage.spawn_key_row(KEYS_LEFT, SETTINGS_Y + 206.0, shared_keys, ui.KeyRow { gap: 30.0, ..style })
+    for id in keys { window.sprites.push(id) }
+}
