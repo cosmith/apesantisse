@@ -5,7 +5,8 @@ set -e
 cd "$(dirname "$0")/.."
 S=sortie/web
 mkdir -p $S/polices
-BLOOD_WASM_LD="$PWD/navigateur/lie.sh" blood build . --target wasm32-unknown-unknown --emit cdylib --release -o $S/jeu.wasm
+if [ "$1" = "--deja" ]; then cp navigateur/jeu.wasm $S/jeu.wasm   # jeu.wasm déjà fabriqué ailleurs
+else BLOOD_WASM_LD="$PWD/navigateur/lie.sh" blood build . --target wasm32-unknown-unknown --emit cdylib --release -o $S/jeu.wasm; fi
 cp navigateur/index.html navigateur/pont.js navigateur/son.js $S/
 cp polices/*.ttf $S/polices/
 rm -rf $S/assets && cp -R ../web/assets $S/assets

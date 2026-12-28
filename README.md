@@ -49,6 +49,7 @@ Pour essayer sur son ordinateur : `npx serve web`, ou n'importe quel petit serve
 ## Déployer
 
 ```bash
+sh mac/navigateur/construire.sh   # ou --deja, sans wasm-ld, avec le jeu.wasm du dossier
 npx wrangler deploy
 ```
 
