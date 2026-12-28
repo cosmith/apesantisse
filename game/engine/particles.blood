@@ -1,0 +1,45 @@
+// Particles: small pictures or words that live for an instant, such as sparks, chips of wood and "+1". Nobody looks after
+// them. All their life is known when they are born, so their picture only depends on the time.
+namespace engine
+
+pub struct Particle {
+    // What it is like when it is born, and at the end: place, size, rotation and opacity.
+    from: Sprite
+    to: Sprite
+    life: f64                               // in ms, like `delay`
+    delay: f64 = 0.0                        // waits, already visible, before it moves
+    easing: core.Easing = .Linear
+    comes_back: bool = false                // goes to `to` in one life, and back in another
+    frames: i32 = 1                         // how many frames of its sheet it plays, once
+    words: Option<Words> = .None            // written in the place of a picture
+    born_at: f64 = 0.0                      // filled in by `emit`
+}
+pub struct Words { text: str, style: TextStyle }
+
+pub fn Stage.emit(mut stage: Stage, move particle: Particle) { stage.particles.push(Particle { born_at: stage.now, ..particle }) }
+pub fn Stage.forget_old_particles(mut stage: Stage) {
+    let now = stage.now
+    stage.particles.retain { particle => now - particle.born_at < particle.delay + (if particle.comes_back { 2.0 } else { 1.0 }) * particle.life }
+}
+
+pub fn Stage.draw_particles(stage: Stage, mut canvas: Canvas) {
+    for particle in stage.particles {
+        let picture = particle.picture_at(stage.now - particle.born_at)
+        match particle.words {
+            .Some(words) => canvas.write(picture, words.text, words.style)
+            .None => canvas.draw(picture)
+        }
+    }
+}
+priv fn Particle.picture_at(particle: Particle, age: f64) -> Sprite {
+    let elapsed = core.max2(0.0, age - particle.delay)
+    let share = if particle.comes_back { sway(elapsed, particle.life, particle.easing) } else { progress(elapsed, particle.life, particle.easing) }
+    let from = particle.from
+    let to = particle.to
+    Sprite {
+        x: core.lerp(from.x, to.x, share), y: core.lerp(from.y, to.y, share), rotation: core.lerp(from.rotation, to.rotation, share)
+        scale_x: core.lerp(from.scale_x, to.scale_x, share), scale_y: core.lerp(from.scale_y, to.scale_y, share), alpha: core.lerp(from.alpha, to.alpha, share)
+        frame: from.frame + core.min_i32((elapsed / particle.life * particle.frames.to_f64()).floor().to_i32(), particle.frames - 1)
+        ..from
+    }
+}

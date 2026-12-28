@@ -72,6 +72,7 @@ fn Game.frame(mut game: Game) {
     game.stage.frame_count += 1
     if !game.stage.paused {
         game.stage.now += engine.FRAME_MS
+        game.stage.forget_old_particles()
         game.stage.run_timers()
         game.handle_raised()
     }
@@ -93,6 +94,7 @@ fn Game.frame(mut game: Game) {
 pub fn Game.draw_list(game: Game) -> Vec<engine.Quad> {
     let canvas = engine.Canvas {}
     if game.screen == .Level { game.level.draw(game.stage, mut canvas) }
+    game.stage.draw_particles(mut canvas)
     game.stage.draw_list(canvas)
 }
 

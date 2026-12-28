@@ -35,7 +35,7 @@ fn local_transform(sprite: Sprite) -> Transform {
     Transform { a: cosine * sprite.scale_x, b: sine * sprite.scale_x, c: -sine * sprite.scale_y, d: cosine * sprite.scale_y, e: sprite.x, f: sprite.y, alpha: sprite.alpha }
 }
 // `inner` first, then `outer`.
-priv fn compose(outer: Transform, inner: Transform) -> Transform {
+fn compose(outer: Transform, inner: Transform) -> Transform {
     Transform {
         a: outer.a * inner.a + outer.c * inner.b, b: outer.b * inner.a + outer.d * inner.b
         c: outer.a * inner.c + outer.c * inner.d, d: outer.b * inner.c + outer.d * inner.d

@@ -1,13 +1,45 @@
-// The canvas: sprites that last one frame. The game keeps no picture of these things, only their state, and draws them
-// again from that state each time: nothing to move, to hide or to remove.
+// The canvas: what is drawn for one frame. The game keeps only the state of things, and a draw function puts their
+// pictures here from that state each time: there is nothing to move, to hide or to remove afterwards.
 namespace engine
 
-pub struct Canvas { sprites: Vec<Sprite> = [] }
+pub struct Canvas { items: Vec<CanvasItem> = [] }
 
-// At equal depth, what is drawn last is in front, and what stands on the stage is in front of the canvas.
-pub fn Canvas.draw(mut canvas: Canvas, stage: Stage, picture: Sprite) {
-    let (w, h) = stage.texture_size(picture.texture)
-    canvas.sprites.push(Sprite { w, h, order: canvas.sprites.len(), ..picture })
+// `picture` has the depth and the pinning of its group. `transform` takes it to the level, or to the screen when it is pinned.
+struct CanvasItem { picture: Sprite, transform: Transform, words: Option<TextBlock> = .None }
+
+// Pictures that move, turn, grow and fade together.
+@derive(Copy) pub struct Group { transform: Transform, depth: f64, pinned: bool, covers_screen: bool, clipped: bool }
+
+// The place, the size, the depth and the opacity of a group are those of `frame`; its texture does not count.
+pub fn group(frame: Sprite) -> Group {
+    Group { transform: local_transform(frame), depth: frame.depth, pinned: frame.pinned, covers_screen: frame.covers_screen, clipped: frame.clipped }
+}
+// A group in another one: `frame` counts from the outer group.
+pub fn Group.group(outer: Group, frame: Sprite) -> Group { Group { transform: compose(outer.transform, local_transform(frame)), ..outer } }
+
+// At equal depth, what is drawn last is in front.
+pub fn Canvas.draw(mut canvas: Canvas, picture: Sprite) { canvas.items.push(CanvasItem { picture, transform: local_transform(picture) }) }
+pub fn Canvas.draw_in(mut canvas: Canvas, group: Group, picture: Sprite) { canvas.items.push(CanvasItem { picture: group.holding(picture), transform: compose(group.transform, local_transform(picture)) }) }
+
+// `place` says where, how large and how opaque. text_box gives the room the words take.
+pub fn Canvas.write(mut canvas: Canvas, place: Sprite, text: str, style: TextStyle) {
+    let words = laid_out(text, style)
+    canvas.items.push(CanvasItem { picture: words.fill(place), transform: local_transform(place), words: .Some(move words) })
+}
+pub fn Canvas.write_in(mut canvas: Canvas, group: Group, place: Sprite, text: str, style: TextStyle) {
+    let words = laid_out(text, style)
+    canvas.items.push(CanvasItem { picture: words.fill(group.holding(place)), transform: compose(group.transform, local_transform(place)), words: .Some(move words) })
+}
+
+priv fn Group.holding(group: Group, picture: Sprite) -> Sprite { Sprite { depth: group.depth, pinned: group.pinned, covers_screen: group.covers_screen, clipped: group.clipped, ..picture } }
+priv fn laid_out(text: str, style: TextStyle) -> TextBlock {
+    let spaced = core.french_spacing(text)
+    let lines = wrap_lines(spaced, style)
+    TextBlock { text: move spaced, style, lines: move lines }
+}
+priv fn TextBlock.fill(words: TextBlock, place: Sprite) -> Sprite {
+    let (w, h) = text_size(words.lines, words.style)
+    Sprite { is_text: true, w, h, ..place }
 }
 
 // ---------- movements worked out from the time spent since they started, in ms

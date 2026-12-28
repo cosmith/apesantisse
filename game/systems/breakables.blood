@@ -76,7 +76,7 @@ fn model.Level.draw_breakables(level: model.Level, stage: engine.Stage, mut canv
         }
         if breakable.called_at is .Some(at) {
             let light = 1.0 - engine.progress(stage.now - at, CALL_GLOW_MS, .Linear)
-            canvas.draw(stage, glow(breakable.x, breakable.y - 105.0, content.GOLD, 1.3, 0.7 * light, DEPTH_GLOW))
+            canvas.draw(glow(breakable.x, breakable.y - 105.0, content.GOLD, 1.3, 0.7 * light, DEPTH_GLOW))
         }
     }
 }
@@ -91,7 +91,7 @@ priv fn model.Level.crate_picture(level: model.Level, stage: engine.Stage, crate
 }
 priv fn model.Level.draw_tree(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas, tree: model.Breakable) {
     let standing = level.tree_picture(stage, tree)
-    canvas.draw(stage, match tree.state {
+    canvas.draw(match tree.state {
         .Whole => standing
         .Damaged { since } => engine.Sprite { rotation: standing.rotation + recoil(stage.now - since, -6.0, 160.0), ..standing }
         .Broken { since } if stage.now - since < TREE_FALLS_MS => {
@@ -108,15 +108,15 @@ priv fn model.Level.draw_tree(level: model.Level, stage: engine.Stage, mut canva
 priv fn model.Level.draw_crate(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas, crate: model.Breakable) {
     let standing = level.crate_picture(stage, crate)
     match crate.state {
-        .Whole => canvas.draw(stage, standing)
+        .Whole => canvas.draw(standing)
         .Damaged { since } => {
             let scale = CRATE_SCALE * core.lerp(1.08, 1.0, engine.progress(stage.now - since, 180.0, .SinOut))
-            canvas.draw(stage, engine.Sprite { rotation: standing.rotation + recoil(stage.now - since, -7.0, 180.0), scale_x: scale, scale_y: scale, ..standing })
+            canvas.draw(engine.Sprite { rotation: standing.rotation + recoil(stage.now - since, -7.0, 180.0), scale_x: scale, scale_y: scale, ..standing })
         }
         .Broken { .. } => {}
         .BackAgain { since } => {
             let fallen = engine.progress(stage.now - since, 700.0, .BounceOut)
-            canvas.draw(stage, engine.Sprite { y: standing.y - 120.0 * (1.0 - fallen), alpha: core.min2(fallen, 1.0), ..standing })
+            canvas.draw(engine.Sprite { y: standing.y - 120.0 * (1.0 - fallen), alpha: core.min2(fallen, 1.0), ..standing })
         }
     }
 }

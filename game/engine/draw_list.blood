@@ -31,8 +31,11 @@ pub fn Stage.draw_list(stage: Stage, canvas: Canvas) -> Vec<Quad> {
     let quads: Vec<Quad> = []
     for shown in stage.shown_sprites(canvas) {
         match shown.source {
-            .Canvas(i) => quads.push(stage.picture_quad(canvas.sprites[i], shown.transform))
-            .Stage(i) if stage.sprites[i].is_text => stage.push_text(i, shown.transform, mut quads)
+            .Canvas(i) => {
+                let picture = stage.sized(canvas.items[i].picture)
+                if canvas.items[i].words is .Some(words) { push_text(picture, words, shown.transform, mut quads) } else { quads.push(stage.picture_quad(picture, shown.transform)) }
+            }
+            .Stage(i) if stage.sprites[i].is_text => push_text(stage.sprites[i], stage.texts[i], shown.transform, mut quads)
             .Stage(i) => quads.push(stage.picture_quad(stage.sprites[i], shown.transform))
         }
     }
@@ -52,11 +55,11 @@ const INVISIBLE_ALPHA: f64 = 0.002
 // The sprites to draw, from back to front.
 priv fn Stage.shown_sprites(stage: Stage, canvas: Canvas) -> Vec<ShownSprite> {
     let shown: Vec<ShownSprite> = []
-    for i in 0..canvas.sprites.len() {
-        let sprite = canvas.sprites[i]
-        let transform = stage.seen_by_camera(sprite, local_transform(sprite))
+    for i in 0..canvas.items.len() {
+        let sprite = stage.sized(canvas.items[i].picture)
+        let transform = stage.seen_by_camera(sprite, canvas.items[i].transform)
         if transform.alpha <= INVISIBLE_ALPHA || stage.is_off_screen(sprite, transform) { continue }
-        shown.push(ShownSprite { depth: sprite.depth, root_order: 0, order: sprite.order, source: .Canvas(i), transform })
+        shown.push(ShownSprite { depth: sprite.depth, root_order: 0, order: i, source: .Canvas(i), transform })
     }
     for i in 1..stage.sprites.len() {
         if !stage.sprites[i].alive || (stage.sprites[i].texture.kind == .None && !stage.sprites[i].is_text) { continue }
@@ -67,6 +70,12 @@ priv fn Stage.shown_sprites(stage: Stage, canvas: Canvas) -> Vec<ShownSprite> {
     }
     shown.sort_by { a, b => draw_order(a, b) }
     shown
+}
+// A picture of the canvas, as large as its texture.
+priv fn Stage.sized(stage: Stage, picture: Sprite) -> Sprite {
+    if picture.is_text { return picture }
+    let (w, h) = stage.texture_size(picture.texture)
+    Sprite { w, h, ..picture }
 }
 // A family stays together, at the depth of its oldest parent.
 priv fn draw_order(a: ShownSprite, b: ShownSprite) -> Ordering {
@@ -131,15 +140,13 @@ priv fn Quad.show_frame(mut quad: Quad, sprite: Sprite, sheet: SheetFrame) {
 }
 
 // ---------- letters
-priv fn Stage.push_text(stage: Stage, i: u64, transform: Transform, mut quads: Vec<Quad>) {
-    let style = stage.texts[i].style
+priv fn push_text(place: Sprite, words: TextBlock, transform: Transform, mut quads: Vec<Quad>) {
+    let style = words.style
     // all the outlines first, so that none covers the letter next to it
-    if style.outline > 0.0 { stage.push_letters(i, transform, content.INK, style.outline, mut quads) }
-    stage.push_letters(i, transform, style.color, 0.0, mut quads)
+    if style.outline > 0.0 { push_letters(place, words, transform, content.INK, style.outline, mut quads) }
+    push_letters(place, words, transform, style.color, 0.0, mut quads)
 }
-priv fn Stage.push_letters(stage: Stage, i: u64, transform: Transform, tint: u32, outline: f64, mut quads: Vec<Quad>) {
-    let sprite = stage.sprites[i]
-    let block: view TextBlock = stage.texts[i]
+priv fn push_letters(sprite: Sprite, block: TextBlock, transform: Transform, tint: u32, outline: f64, mut quads: Vec<Quad>) {
     let style = block.style
     let y = -sprite.origin_y * sprite.h + style.outline / 2.0 + ascent(style)
     for line in block.lines {

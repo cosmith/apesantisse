@@ -33,6 +33,7 @@ pub struct Stage {
     frame_count: u64 = 0
     tweens: Vec<Tween> = []
     timers: Vec<Timer> = []
+    particles: Vec<Particle> = []
     next_timer: u64 = 0
     // What the event being handled came with, when it comes from a tween.
     tween_value: f64 = 0.0
@@ -63,6 +64,7 @@ pub fn Stage.clear(mut stage: Stage) {
     }
     stage.tweens = []
     stage.timers = []
+    stage.particles = []
     stage.camera = Camera {}
     stage.paused = false
     stage.clip = core.Rect {}

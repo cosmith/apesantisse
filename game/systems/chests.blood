@@ -33,8 +33,8 @@ fn model.Level.draw_chests(level: model.Level, stage: engine.Stage, mut canvas: 
         let light = glow(chest.x, chest.y - 50.0, content.GOLD, core.lerp(0.7, 0.85, pulse), core.lerp(0.35, 0.6, pulse), DEPTH_GLOW)
         let closed = stage.chest_picture(chest.x, chest.y)
         let .Some(at) = chest.opened_at else {
-            canvas.draw(stage, light)
-            canvas.draw(stage, closed)
+            canvas.draw(light)
+            canvas.draw(closed)
             continue
         }
         // it jumps once, then fades away with its light
@@ -42,7 +42,7 @@ fn model.Level.draw_chests(level: model.Level, stage: engine.Stage, mut canvas: 
         let jump = if elapsed < 320.0 { engine.sway(elapsed, 160.0, .QuadOut) } else { 0.0 }
         let scale = core.lerp(0.95, 1.15, jump)
         let alpha = 1.0 - engine.progress(elapsed - CHEST_FADES_AFTER_MS, CHEST_FADES_MS, .Linear)
-        canvas.draw(stage, engine.Sprite { alpha: light.alpha * alpha, ..light })
-        canvas.draw(stage, engine.Sprite { y: closed.y - 30.0 * jump, scale_x: scale, scale_y: scale, alpha, ..closed })
+        canvas.draw(engine.Sprite { alpha: light.alpha * alpha, ..light })
+        canvas.draw(engine.Sprite { y: closed.y - 30.0 * jump, scale_x: scale, scale_y: scale, alpha, ..closed })
     }
 }
