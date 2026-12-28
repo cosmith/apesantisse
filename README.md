@@ -8,7 +8,7 @@ Le jeu se développe maintenant en Blood, dans `mac/` : une seule version pour l
 
 - `mac/` : le jeu en Blood.
 - `web/assets/` : les images et la musique, communes à tout.
-- le reste de `web/` : le premier jeu (HTML + Phaser), gardé tel quel tant qu'il est en ligne. Il ne reçoit plus de nouveautés.
+- le reste de `web/` : le premier jeu (HTML + Phaser), remplacé en ligne par la version Blood. Il ne reçoit plus de nouveautés.
 - `tools/` : scripts de préparation des images et de la musique.
 
 ## Organisation du code du premier jeu
