@@ -1,4 +1,5 @@
-// One of the two heroes: strength, timers of what is going on, and the sprites that follow the hero.
+// One of the two heroes: strength, what is going on, and what the picture shows.
+// The fields named `*_until` and `*_at` are times on the game's clock, in milliseconds.
 namespace model
 
 pub const HERO_BODY_W: f64 = 57.6
@@ -6,94 +7,113 @@ pub const HERO_BODY_H: f64 = 110.4
 // How high the hero's point (x, y) is above the feet.
 pub const HIP_H: f64 = 64.8
 
-// A time long before the level started: "it never happened".
+// A time long before the level started: "it never happened". Only the boss still uses it.
 pub const NEVER: f64 = -9999.0
 
-// What the hero's picture shows. The frames of each pose are in systems/hero_look.blood.
-@derive(Copy, Eq) pub enum Pose { Run, Jump, Axe, Fly, Idle, Hurt, Drink, Bow, Wand, Lever, KnockedOut, Carry, CarryRun, Hammer }
-
-// The fields named `*_until` and `*_at` are times, in milliseconds.
 @derive(Copy) pub struct Hero {
-    pub id: events.Handle = events.Handle {}
+    pub player: u64 = 0                         // 0: the boy, 1: the girl
     pub body: Body = Body {}
     // The hero's point on the screen: it joins the body at the end of each frame.
     pub x: f64 = 0.0
     pub y: f64 = 0.0
-    pub hp: f64 = 0.0
+    pub stats: Stats = Stats {}
 
-    // Strength, worked out from the saved game.
+    // Life.
+    pub hp: f64 = 0.0
+    pub invincible_until: f64 = 0.0
+    pub knockback_until: f64 = 0.0              // thrown back by a blow: the keys do not move the hero
+    pub knocked_out_until: f64 = 0.0
+
+    // Moving. `push` is the direction asked for: on ice, a hero slides without pushing.
+    pub facing: f64 = 1.0
+    pub push: f64 = 0.0
+    pub last_direction: f64 = 1.0
+    pub slowdown: f64 = 1.0                     // lowered for one frame by something heavy to carry
+    pub waits_until: f64 = 0.0                  // put back by Plume: waits a little before walking again
+    pub footing: Footing = .Air(Air {})
+    pub on_partner: bool = false                // standing on the other hero's head
+    pub launched_until: f64 = 0.0               // thrown up by a springboard, a geyser or a mushroom
+    pub flying_until: f64 = 0.0
+    pub refuge: Refuge = Refuge {}
+    pub unsafe_until: f64 = 0.0                 // standing on something that may go away
+
+    // Working.
+    pub jump_asked_at: Option<f64> = .None      // the jump key, until it is used
+    pub hands: Hands = Hands {}
+    pub load: Load = .Nothing
+
+    // The picture.
+    pub look: Look = Look {}
+    pub gesture: Option<Look> = .None           // the last short gesture: it hides the other poses until it is over
+    pub tilt: f64 = 0.0                         // in degrees; it follows the flight smoothly
+}
+
+// Strength, worked out from the saved game.
+@derive(Copy) pub struct Stats {
     pub max_hp: f64 = 0.0
     pub damage: f64 = 0.0
     pub reach: f64 = 0.0
     pub armor: f64 = 0.0
     pub speed: f64 = 0.0
     pub jump_speed: f64 = 0.0
-    // The rank of the item, or -1.
-    pub ranged_weapon: i32 = -1
-
-    // Walking. `push` is the direction asked for: on ice, a hero slides without pushing.
-    pub facing: f64 = 1.0
-    pub push: f64 = 0.0
-    pub last_direction: f64 = 1.0
-    // Lowered for one frame by something heavy to carry.
-    pub slowdown: f64 = 1.0
-    // Put back by Plume: waits a little before walking again.
-    pub waits_until: f64 = 0.0
-    pub previous_x: f64 = 0.0
-
-    // Jumping and landing.
-    pub jump_pressed_at: f64 = NEVER
-    // The last time on the ground, forgotten as soon as it has been used to jump.
-    pub grounded_at: f64 = NEVER
-    pub air_since: f64 = 0.0
-    pub fall_speed: f64 = 0.0
-    pub air_jumps: i32 = 0
-    // Thrown up by a springboard, a geyser or a mushroom.
-    pub launched_until: f64 = 0.0
-    pub flying_until: f64 = 0.0
-    // Standing on a rock that moves or on a boat.
-    pub on_mover_until: f64 = 0.0
-    // Standing on the other hero's head.
-    pub on_partner: bool = false
-
-    // Fighting.
-    pub axe_pressed_at: f64 = NEVER
-    pub last_swing: f64 = NEVER
-    pub last_shot: f64 = NEVER
-    pub last_plank: f64 = NEVER
-    pub invincible_until: f64 = 0.0
-    pub knockback_until: f64 = 0.0
-    pub knocked_out_until: f64 = 0.0
-
-    // The last safe place, where Plume brings the hero back.
-    pub safe_x: f64 = 0.0
-    pub safe_y: f64 = 0.0
-    // Standing on something that may go away.
-    pub unsafe_until: f64 = 0.0
-    pub last_rescue: f64 = NEVER
-
-    // Working and carrying.
-    // The rank of the build site, or -1.
-    pub working_on: i32 = -1
-    pub carries_partner_until: f64 = 0.0
-    pub carries_log_until: f64 = 0.0
-    pub log_h: f64 = 0.0
-
-    // The picture.
-    pub tilt: f64 = 0.0
-    // A short gesture hides the others until then.
-    pub pose_until: f64 = 0.0
-    // The last gesture played only once (the key of its animation), and when it started.
-    pub once_pose: i32 = -1
-    pub once_at: f64 = 0.0
-    // -1 in the air.
-    pub landed_at: f64 = -1.0
-
-    // What floats above the head.
-    pub name_plate: events.Handle = events.Handle {}
-    pub name_plate_w: f64 = 0.0
-    // How far it is lifted, to leave room for what is under it.
-    pub name_plate_y: f64 = 0.0
-    pub badge: events.Handle = events.Handle {}
-    pub stars: [events.Handle; 3] = [events.Handle {}, events.Handle {}, events.Handle {}]
+    pub ranged_weapon: Option<u64> = .None      // the rank of the item
+    pub badge: Option<i32> = .None              // the icon of the outfit
 }
+
+// Whether the feet touch something.
+@derive(Copy) pub enum Footing {
+    Ground { since: f64 }
+    Air(Air)
+}
+@derive(Copy) pub struct Air {
+    pub left_at: f64 = 0.0                      // the last time on the ground
+    pub can_still_jump: bool = false            // has just walked off an edge: a jump asked for a little late still counts
+    pub has_double_jumped: bool = false
+    pub fall_speed: f64 = 0.0
+}
+
+// What the hands do: when each thing was last asked for or done.
+@derive(Copy) pub struct Hands {
+    pub axe_asked_at: Option<f64> = .None       // the axe key, until it is used
+    pub swung_at: Option<f64> = .None
+    pub shot_at: Option<f64> = .None
+    pub laid_plank_at: Option<f64> = .None
+}
+
+// What a hero holds above the head. Renewed each frame while it lasts.
+@derive(Copy) pub enum Load {
+    Nothing
+    Partner { until: f64 }
+    Log { h: f64, until: f64 }
+}
+
+// The last safe place, where Plume brings the hero back.
+@derive(Copy) pub struct Refuge {
+    pub x: f64 = 0.0
+    pub y: f64 = 0.0
+    pub used_at: Option<f64> = .None
+}
+
+// What the hero's picture shows, and since when. The frames of each pose are in systems/hero_look.blood.
+@derive(Copy, Eq) pub enum Pose { Run, Jump, Land, Axe, Fly, Idle, Hurt, Drink, Bow, Wand, Lever, KnockedOut, Carry, CarryRun, Hammer }
+@derive(Copy) pub struct Look { pub pose: Pose = .Idle, pub since: f64 = 0.0 }
+
+// What floats above the head.
+pub struct NamePlate {
+    pub name: str = ""
+    pub lift: f64 = 0.0                         // raised smoothly, to leave room for what is under it
+}
+
+pub fn Hero.is_flying(hero: Hero, now: f64) -> bool { now < hero.flying_until }
+pub fn Hero.is_knocked_out(hero: Hero, now: f64) -> bool { now < hero.knocked_out_until }
+pub fn Hero.is_grounded(hero: Hero) -> bool { hero.body.grounded || hero.body.carried || hero.on_partner }
+pub fn Hero.has_double_jumped(hero: Hero) -> bool { if hero.footing is .Air(air) { air.has_double_jumped } else { false } }
+pub fn Load.is_held(load: Load, now: f64) -> bool {
+    match load {
+        .Nothing => false
+        .Partner { until } | .Log { until, .. } => now < until
+    }
+}
+
+// How long ago something happened: for ever, if it never did.
+pub fn time_since(at: Option<f64>, now: f64) -> f64 { if at is .Some(time) { now - time } else { std.f64.INFINITY } }

@@ -5,7 +5,6 @@ fn Game.handle_level_event(mut game: Game, event: events.Event) {
     match event {
         // the heroes and what they find
         .Slash { index, side } => game.level.spawn_slash(mut game.stage, index, side)
-        .RespawnFlightPotion(spot) => game.respawn_flight_potion(spot)
 
         // the boss
         .Lightning(x) => game.level.strike_lightning(mut game.stage, game.profile, game.catalog, x)
@@ -21,12 +20,6 @@ fn Game.handle_level_event(mut game: Game, event: events.Event) {
         .LeaveVictory => game.level.leave_victory(mut game.stage, game.profile)
         _ => {}
     }
-}
-
-// Unless the last one is still there.
-priv fn Game.respawn_flight_potion(mut game: Game, spot: i32) {
-    for pickup in game.level.pickups { if pickup.potion_spot == spot { return } }
-    game.level.spawn_flight_potion(mut game.stage, spot)
 }
 
 // A bolt changes between two pictures, and turns over every two changes.

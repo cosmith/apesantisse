@@ -14,12 +14,9 @@ fn model.Level.update_mushroom(mut level: model.Level, mut stage: engine.Stage, 
         let feet = hero.body.bottom()
         let lands = (hero.x - mushroom.x).abs() <= 112.0 && hero.body.vy > 0.0 && feet >= cap_y && feet <= cap_y + 46.0
         if !lands || level.is_flying(stage, i) || level.is_knocked_out(stage, i) { continue }
-        hero.body.y = cap_y - hero.body.h
-        hero.body.vy = if stage.input.down[HERO_KEYS[i].up] { -HIGH_BOUNCE_SPEED } else { -BOUNCE_SPEED }
-        level.heroes[i] = model.Hero {
-            launched_until: stage.now + 850.0, air_jumps: 0, jump_pressed_at: model.NEVER, grounded_at: model.NEVER, on_partner: false, fall_speed: 0.0
-            ..hero
-        }
+        level.heroes[i].body.y = cap_y - hero.body.h
+        level.heroes[i].body.vy = if stage.input.down[HERO_KEYS[i].up] { -HIGH_BOUNCE_SPEED } else { -BOUNCE_SPEED }
+        level.heroes[i].launch(stage.now + 850.0)
         level.mushrooms[mushroom_index].squashed_at = .Some(stage.now)
         stage.play_sound(.Springboard)
         stage.play_effect(.Puff, hero.x, cap_y, 0.5)

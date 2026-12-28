@@ -61,8 +61,8 @@ fn model.Level.update_campfire(mut level: model.Level, mut stage: engine.Stage, 
 priv fn model.Level.warm_heroes(mut level: model.Level, mut stage: engine.Stage, site: model.BuildSite) {
     for i in 0..2u64 {
         let hero = level.heroes[i]
-        if hero.hp <= 0.0 || hero.hp >= hero.max_hp || (hero.x - site.x).abs() > 240.0 || (hero.y - site.y).abs() > 220.0 { continue }
-        let healed = level.heal(i, CAMPFIRE_HEAL_HP)
+        if hero.hp <= 0.0 || hero.hp >= hero.stats.max_hp || (hero.x - site.x).abs() > 240.0 || (hero.y - site.y).abs() > 220.0 { continue }
+        let healed = level.heroes[i].heal(CAMPFIRE_HEAL_HP)
         if healed > 0.0 { stage.float_text(hero.x, hero.y - 110.0, "+${healed.to_i32()} PV", content.HEAL_GREEN, 24.0) }
     }
 }

@@ -19,14 +19,14 @@ const PATIENCE_MS: f64 = 9000.0
 // How far he gets with one jump, or two if he has the power. Kept a little under the truth.
 @derive(Copy) struct JumpReach { length: f64, height: f64 }
 fn jump_reach(game: Game, i: u64) -> JumpReach {
-    let jump = game.level.heroes[i].jump_speed
+    let jump = game.level.heroes[i].stats.jump_speed
     let gravity = game.level.plan.gravity
     let speed = run_speed(game, i)
     if game.profile.has_power("doubleSaut") {
         JumpReach { length: speed * 3.7 * jump / gravity * 0.77, height: 0.86 * jump * jump * 1.7225 / 2.0 / gravity }
     } else { JumpReach { length: speed * 2.0 * jump / gravity * 0.8, height: 0.87 * jump * jump / 2.0 / gravity } }
 }
-fn run_speed(game: Game, i: u64) -> f64 { game.level.heroes[i].speed * (if game.level.plan.slippery { content.ICE_SPEED_FACTOR } else { 1.0 }) }
+fn run_speed(game: Game, i: u64) -> f64 { game.level.heroes[i].stats.speed * (if game.level.plan.slippery { content.ICE_SPEED_FACTOR } else { 1.0 }) }
 
 // Where he stops if he lets go of everything: on the ice, he goes on sliding.
 fn stopping_x(game: Game, i: u64) -> f64 {
@@ -38,7 +38,7 @@ fn stopping_x(game: Game, i: u64) -> f64 {
 fn needs_second_jump(game: Game, i: u64, x: f64, y: f64) -> bool {
     let hero = game.level.heroes[i]
     let vy = hero.body.vy
-    if !game.profile.has_power("doubleSaut") || hero.air_jumps > 0 || vy < 0.0 { return false }
+    if !game.profile.has_power("doubleSaut") || hero.has_double_jumped() || vy < 0.0 { return false }
     let gravity = game.level.plan.gravity
     let squared_speed_at_y = vy * vy + 2.0 * gravity * (y - hero.body.bottom())
     if squared_speed_at_y < 0.0 { return true }
@@ -200,8 +200,8 @@ priv fn Robot.look_ahead(robot: Robot, game: Game, i: u64, direction: f64) -> Pa
 }
 priv fn has_wall_ahead(game: Game, body: model.Body, direction: f64) -> bool {
     let ahead = model.Body { x: body.x + direction * 6.0, h: body.h - 6.0, ..body }
-    for ground in game.level.grounds { if ground.active && ground.solid && model.body_overlaps(ahead, ground.rect) { return true } }
-    for mover in game.level.movers { if mover.active && mover.solid && model.body_overlaps(ahead, mover.rect) { return true } }
+    for ground in game.level.grounds { if ground.active && ground.solid && ahead.overlaps(ground.rect) { return true } }
+    for mover in game.level.movers { if mover.active && mover.solid && ahead.overlaps(mover.rect) { return true } }
     false
 }
 

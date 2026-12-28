@@ -56,72 +56,74 @@ pub fn Body.integrate(mut body: Body, gravity: f64) {
     body.y += body.vy * DT
 }
 
+// Something a body can bump into. A ground that has just moved by (dx, dy), at the speed (vx, vy), takes along what stands on it.
+@derive(Copy) pub struct Obstacle {
+    pub rect: core.Rect
+    pub solid: bool                             // otherwise, a body can jump through it from below
+    pub dx: f64 = 0.0
+    pub dy: f64 = 0.0
+    pub vx: f64 = 0.0
+    pub vy: f64 = 0.0
+}
+
 // Unlike core.overlaps, two shapes that only touch do not overlap.
-pub fn body_overlaps(body: Body, r: core.Rect) -> bool {
+pub fn Body.overlaps(body: Body, r: core.Rect) -> bool {
     !(body.x + body.w <= r.x || body.y + body.h <= r.y || body.x >= r.x + r.w || body.y >= r.y + r.h)
 }
 
-// Pushes the body out of a ground that has just moved by (mover_dx, mover_dy), at the speed (mover_vx, mover_vy).
-// Says whether the body stands on it.
-pub fn Body.push_out(mut body: Body, r: core.Rect, solid: bool, mover_dx: f64, mover_dy: f64, mover_vx: f64, mover_vy: f64) -> bool {
-    if !body_overlaps(body, r) { return false }
-    let stands_on = body.push_out_vertically(r, solid, mover_dx, mover_dy, mover_vy)
-    if solid && body_overlaps(body, r) { body.push_out_sideways(r, mover_dx, mover_vx) }
+// Pushes the body out of an obstacle. Says whether it stands on it.
+pub fn Body.push_out(mut body: Body, obstacle: Obstacle) -> bool {
+    if !body.overlaps(obstacle.rect) { return false }
+    let stands_on = body.push_out_vertically(obstacle)
+    if obstacle.solid && body.overlaps(obstacle.rect) { body.push_out_sideways(obstacle) }
     stands_on
 }
 
-priv fn Body.push_out_vertically(mut body: Body, r: core.Rect, solid: bool, mover_dx: f64, mover_dy: f64, mover_vy: f64) -> bool {
+priv fn Body.push_out_vertically(mut body: Body, obstacle: Obstacle) -> bool {
+    let r = obstacle.rect
     let dy = body.y - body.previous_y
-    let deepest = dy.abs() + mover_dy.abs() + PUSH_MARGIN
-    if dy > mover_dy {
+    let deepest = dy.abs() + obstacle.dy.abs() + PUSH_MARGIN
+    if dy > obstacle.dy {
         let depth = body.y + body.h - r.y
         if depth <= deepest {
             body.y -= depth
-            body.vy = mover_vy
-            body.x += mover_dx
+            body.vy = obstacle.vy
+            body.x += obstacle.dx
             return true
         }
-    } else if dy < mover_dy && solid {
+    } else if dy < obstacle.dy && obstacle.solid {
         let depth = r.y + r.h - body.y
         if depth <= deepest {
             body.y += depth
-            body.vy = mover_vy
+            body.vy = obstacle.vy
         }
     }
     false
 }
 
-priv fn Body.push_out_sideways(mut body: Body, r: core.Rect, mover_dx: f64, mover_vx: f64) {
+priv fn Body.push_out_sideways(mut body: Body, obstacle: Obstacle) {
+    let r = obstacle.rect
     let dx = body.x - body.previous_x
-    let deepest = dx.abs() + mover_dx.abs() + PUSH_MARGIN
-    if dx > mover_dx {
-        let depth = body.x + body.w - r.x
-        if depth <= deepest {
-            body.x -= depth
-            body.vx = mover_vx
-        }
-    } else if dx < mover_dx {
-        let depth = r.x + r.w - body.x
-        if depth <= deepest {
-            body.x += depth
-            body.vx = mover_vx
-        }
-    }
+    let deepest = dx.abs() + obstacle.dx.abs() + PUSH_MARGIN
+    let depth = if dx > obstacle.dx { body.x + body.w - r.x } else if dx < obstacle.dx { r.x + r.w - body.x } else { return }
+    if depth > deepest { return }
+    body.x += if dx > obstacle.dx { -depth } else { depth }
+    body.vx = obstacle.vx
 }
 
 test "a body lands on a cloud and jumps through it from below" {
-    let cloud = core.Rect { x: 0.0, y: 500.0, w: 300.0, h: 30.0 }
+    let cloud = Obstacle { rect: core.Rect { x: 0.0, y: 500.0, w: 300.0, h: 30.0 }, solid: false }
     let body = Body { x: 100.0, y: 300.0, w: 50.0, h: 100.0 }
     for _ in 0..60 {
         body.integrate(content.GRAVITY)
-        if body.push_out(cloud, false, 0.0, 0.0, 0.0, 0.0) { body.grounded = true }
+        if body.push_out(cloud) { body.grounded = true }
     }
     assert body.grounded && body.bottom() == 500.0
     body.y = 520.0
     body.vy = -1400.0
     for _ in 0..12 {
         body.integrate(content.GRAVITY)
-        let _ = body.push_out(cloud, false, 0.0, 0.0, 0.0, 0.0)
+        let _ = body.push_out(cloud)
     }
     assert body.bottom() < 500.0
 }

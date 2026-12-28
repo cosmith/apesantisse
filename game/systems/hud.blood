@@ -52,7 +52,7 @@ priv fn model.Hero.draw_panel(hero: model.Hero, stage: engine.Stage, mut canvas:
     let outer_origin = if is_left { 0.0 } else { 1.0 }
     let picture_id = ui.hero_picture_id(hero_index)
     let owned: view save.HeroProfile = profile.heroes[hero_index]
-    let hp_part = hero.hp / hero.max_hp
+    let hp_part = hero.hp / hero.stats.max_hp
     let is_low = hp_part <= LOW_HP
 
     canvas.draw(hud_picture(stage.clay_model("hud_$picture_id"), edge + direction * 266.0, 92.0, 1.0, HUD_DEPTH))
@@ -63,7 +63,7 @@ priv fn model.Hero.draw_panel(hero: model.Hero, stage: engine.Stage, mut canvas:
     let name_scale = core.min2(1.0, HERO_NAME_W / name_w)
     canvas.write(engine.Sprite { origin_x: outer_origin, scale_x: name_scale, scale_y: name_scale, ..hud_place(edge + direction * 180.0, 56.0, HUD_DEPTH) }, owned.name, name_style)
     let hp_place = engine.Sprite { origin_x: 1.0 - outer_origin, ..hud_place(edge + direction * 472.0, 58.0, HUD_DEPTH) }
-    canvas.write(hp_place, "${hero.hp.to_i32()} / ${hero.max_hp.to_i32()}", ui.label_style(22.0, content.WHITE))
+    canvas.write(hp_place, "${hero.hp.to_i32()} / ${hero.stats.max_hp.to_i32()}", ui.label_style(22.0, content.WHITE))
     canvas.draw(hud_picture(stage.icon("coeur"), edge + direction * 186.0, 104.0, 0.3, HUD_FRONT_DEPTH))
     let bar_area = core.Rect { x: if is_left { HP_BAR_LEFT } else { engine.SCREEN_W - HP_BAR_LEFT - HP_BAR_W }, y: 104.0 - HP_BAR_H / 2.0, w: HP_BAR_W, h: HP_BAR_H }
     let bar_alpha = if is_low && core.blinks(stage.now, 220.0) { 0.6 } else { 1.0 }
@@ -78,7 +78,7 @@ priv fn model.Hero.draw_panel(hero: model.Hero, stage: engine.Stage, mut canvas:
     if owned.ranged >= 0 { canvas.draw(hud_picture(stage.icon_at(profile.items[owned.ranged.to_u64()].icon), bag_x + 58.0, 184.0, 0.3, HUD_DEPTH)) }
 }
 priv fn model.Hero.face(hero: model.Hero, now: f64, is_low: bool) -> i32 {
-    if now < hero.invincible_until { FACE_SURPRISED } else if is_low { FACE_SAD } else if now - hero.last_swing < 400.0 { FACE_ANGRY } else { FACE_HAPPY }
+    if now < hero.invincible_until { FACE_SURPRISED } else if is_low { FACE_SAD } else if model.time_since(hero.hands.swung_at, now) < 400.0 { FACE_ANGRY } else { FACE_HAPPY }
 }
 
 // In the middle: gold, wood, nails, crystals, and the experience of the team.
@@ -112,9 +112,4 @@ priv fn model.Level.draw_boss_panel(level: model.Level, stage: engine.Stage, mut
     canvas.draw(hud_picture(stage.clay_model("hud_boss"), engine.CENTER_X, y, 1.0, HUD_DEPTH))
     canvas.write(hud_place(engine.CENTER_X, y - 21.0, HUD_FRONT_DEPTH), core.capitalized(level.boss_name(catalog)), ui.label_style(26.0, if is_stunned { content.PINK } else { content.WHITE }))
     canvas.draw_bar(stage, core.Rect { x: engine.CENTER_X - 360.0, y: y + 4.0, w: 720.0, h: 26.0 }, ui.BarLook { clay: if is_stunned { "vie_rose" } else { "vie_ambre" }, depth: HUD_BAR_DEPTH }, level.boss.hp / level.boss.max_hp)
-}
-
-// ---------- for the screens that still put their words on the stage
-pub fn engine.Stage.spawn_hud_text(mut stage: engine.Stage, x: f64, y: f64, text: str, style: engine.TextStyle, origin_x: f64, depth: f64) -> events.Handle {
-    stage.spawn_text(engine.Sprite { x, y, origin_x, depth, pinned: true }, text, style)
 }

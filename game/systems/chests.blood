@@ -19,7 +19,7 @@ fn model.Level.hit_chests(mut level: model.Level, mut stage: engine.Stage, zone:
         stage.play_effect(.Spark, chest.x, y - 60.0, 1.2)
         level.scatter_pickups(mut stage, .Coin, chest.x, y - 70.0, chest.coins, 150.0)
         level.scatter_pickups(mut stage, .Nail, chest.x, y - 120.0, CHEST_NAILS, 110.0)
-        let _ = level.spawn_pickup_from(mut stage, .Life, chest.x, y - 190.0, chest.x, y - 60.0, 500.0)
+        level.throw_pickup(mut stage, .Life, model.Flight { from_x: chest.x, from_y: y - 60.0, to_x: chest.x, to_y: y - 190.0 }, 500.0)
     }
 }
 

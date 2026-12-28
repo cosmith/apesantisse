@@ -20,7 +20,7 @@ fn model.Level.place_plank(mut level: model.Level, mut stage: engine.Stage, mut 
     level.planks.push(model.Plank { ground: level.grounds.len() - 1, laid_at: stage.now })
     stage.burst_chips(x, y, 5)
     stage.play_sound(.Plank)
-    level.play_pose(mut stage, hero_index, .Lever)
+    level.heroes[hero_index].play_pose(.Lever, stage.now)
     stage.float_icon_text(x, y - 50.0, "-${content.PLANK_WOOD}", "bois", content.WOOD_ORANGE)
     if level.planks.len() > content.MAX_PLANKS { level.drop_oldest_plank(mut stage) }
 }

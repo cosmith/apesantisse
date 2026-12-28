@@ -80,8 +80,7 @@ priv fn model.Level.carry_mast_log(mut level: model.Level, mut stage: engine.Sta
     }
     for hero in mut level.heroes {
         hero.slowdown = CARRY_SLOWDOWN
-        hero.carries_log_until = stage.now + 120.0
-        hero.log_h = stage.mast_log_height()
+        hero.load = .Log { h: stage.mast_log_height(), until: stage.now + 120.0 }
     }
     if (log.x - goal_x).abs() < 230.0 { log.state = .StandingUp { since: stage.now } }
 }

@@ -17,7 +17,7 @@ fn model.Level.open_stall(mut level: model.Level, mut stage: engine.Stage) {
 }
 // What the heroes have just bought works at once.
 pub fn model.Level.resume_after_shopping(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
-    for i in 0..2u64 { level.refresh_stats(profile, i) }
+    for hero in mut level.heroes { hero.refresh_stats(profile) }
     level.unfreeze(mut stage)
 }
 

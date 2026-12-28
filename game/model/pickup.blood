@@ -1,20 +1,36 @@
 // Something to pick up: it floats where it is until a hero comes close.
 namespace model
 
-@derive(Copy, Eq) pub enum PickupKind { Coin, Wood, Nail, Life, Flight, Crystal }
+@derive(Copy, Eq) pub enum PickupKind {
+    Coin
+    Wood
+    Nail
+    Life
+    LifeFor(u64)                                // a life potion that appears around a knocked out hero
+    Flight { spot: u64 }                        // its rank in the plan, where it comes back later
+    Crystal
+}
 
 @derive(Copy) pub struct Pickup {
-    pub id: events.Handle
     pub kind: PickupKind
-    // The height around which it floats.
-    pub rest_y: f64
-    // Shifts its movement in time, so that they do not all move together.
-    pub phase: f64
-    // Nobody can take it before.
-    pub ready_at: f64
-    // A flight potion: its rank in the plan, where it comes back later. Otherwise -1.
-    pub potion_spot: i32 = -1
-    // A life potion for a knocked out hero: which one. Otherwise -1.
-    pub for_hero: i32 = -1
-    pub active: bool = true
+    pub x: f64
+    pub y: f64
+    pub rest_y: f64                             // the height around which it floats
+    pub phase: f64                              // shifts its movement in time, so that they do not all move together
+    pub ready_at: f64                           // nobody can take it before
+    pub flight: Option<Flight> = .None          // still on its way to its place
 }
+
+// The way from where a pickup appears to its place.
+@derive(Copy) pub struct Flight {
+    pub from_x: f64
+    pub from_y: f64
+    pub to_x: f64
+    pub to_y: f64
+    pub duration: f64 = 380.0
+    pub easing: core.Easing = .BackOut
+    pub leaves_at: f64 = 0.0                    // filled in when it is thrown
+}
+
+// A flight potion that a hero drank, until it comes back.
+@derive(Copy) pub struct MissingPotion { pub spot: u64, pub back_at: f64 }

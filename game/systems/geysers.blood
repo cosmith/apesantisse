@@ -22,8 +22,8 @@ priv fn model.Level.lift_with_blast(mut level: model.Level, stage: engine.Stage,
     if level.is_flying(stage, hero_index) || level.is_knocked_out(stage, hero_index) { return }
     if (hero.x - plan.x).abs() > BLAST_REACH || feet > plan.y + 14.0 || height_left < -30.0 { return }
     let wanted_vy = -core.min2(780.0, height_left * 3.2)
-    if hero.body.vy > wanted_vy { hero.body.vy += (wanted_vy - hero.body.vy) * 0.17 }
-    level.heroes[hero_index] = model.Hero { launched_until: stage.now + 120.0, air_jumps: 0, on_partner: false, fall_speed: 0.0, ..hero }
+    if hero.body.vy > wanted_vy { level.heroes[hero_index].body.vy = hero.body.vy + (wanted_vy - hero.body.vy) * 0.17 }
+    level.heroes[hero_index].launch(stage.now + 120.0)
 }
 
 // ---------- the picture

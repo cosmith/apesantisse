@@ -22,10 +22,12 @@ pub struct Level {
     pub lifts: Vec<Lift> = []
 
     // The heroes and what they meet.
-    pub heroes: [Hero; 2] = [Hero {}, Hero {}]
+    pub heroes: [Hero; 2] = [Hero {}, Hero { player: 1 }]
+    pub name_plates: [NamePlate; 2] = [NamePlate {}, NamePlate {}]
     pub monsters: Vec<Monster> = []
     pub shots: Vec<Shot> = []
     pub pickups: Vec<Pickup> = []
+    pub missing_potions: Vec<MissingPotion> = []
     pub breakables: Vec<Breakable> = []
     pub chests: Vec<Chest> = []
     pub crystals: Vec<Crystal> = []

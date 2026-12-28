@@ -54,9 +54,8 @@ priv fn Robot.take_boss_crystal(mut robot: Robot, mut game: Game) {
     while game.level.victory.shown_at().is_none() {
         let keys = NO_KEYS
         for pickup in game.level.pickups {
-            if !pickup.active || pickup.kind != .Crystal { continue }
-            let x = game.stage.sprite(pickup.id).x
-            for i in 0..2u64 { keys[i] = robot.walk_to(game, i, x, 20.0) }
+            if pickup.kind != .Crystal { continue }
+            for i in 0..2u64 { keys[i] = robot.walk_to(game, i, pickup.x, 20.0) }
         }
         if !robot.play(mut game, keys, end) { break }
     }

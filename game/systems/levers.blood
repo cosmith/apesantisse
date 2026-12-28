@@ -14,7 +14,7 @@ fn model.Level.hit_levers(mut level: model.Level, mut stage: engine.Stage, hero_
         let lever = level.levers[i]
         if lever.pulled_at is .Some(_) || !core.overlaps(zone, lever.zone) { continue }
         level.levers[i].pulled_at = .Some(stage.now)
-        level.play_pose(mut stage, hero_index, .Lever)
+        level.heroes[hero_index].play_pose(.Lever, stage.now)
         stage.play_sound(.Lever)
         level.reveal_steps(stage.now, lever.steps, LEVER_STEP_DELAY_MS)
         level.learn_together(.Boost)

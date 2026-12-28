@@ -29,7 +29,7 @@ test "heroes walk and jump, and the key hints notice it" {
 test "a tree falls in two blows and gives wood" {
     let game = test_level(levels.SEA)
     let tree = game.level.plan.trees[0]
-    game.level.teleport(game.stage, 0, tree.x - 70.0, tree.y - 80.0)
+    game.level.heroes[0].teleport(tree.x - 70.0, tree.y - 80.0, game.stage.now)
     game.run_frames(40)
     game.level.heroes[0].facing = 1.0
     game.tap(engine.KEY_TAB)
@@ -45,8 +45,8 @@ test "one press builds a bridge, and takes its wood once" {
     let site: u64 = 0
     let plan = game.level.sites[site]
     assert plan.structure is .Bridge { .. }
-    game.level.teleport(game.stage, 0, plan.sign_x, plan.y - 80.0)
-    game.level.teleport(game.stage, 1, plan.sign_x - 100.0, plan.y - 80.0)
+    game.level.heroes[0].teleport(plan.sign_x, plan.y - 80.0, game.stage.now)
+    game.level.heroes[1].teleport(plan.sign_x - 100.0, plan.y - 80.0, game.stage.now)
     game.run_frames(40)
 
     game.profile.wood = 0
@@ -69,14 +69,14 @@ test "a mast log dropped on the way floats, then goes back home" {
     let game = test_level(levels.SEA)
     let home_x = game.level.boats[0].log.home_x
     let home_y = game.level.boats[0].log.home_y
-    for i in 0..2u64 { game.level.teleport(game.stage, i, home_x - 40.0 + 80.0 * i.to_f64(), home_y - 80.0) }
+    for i in 0..2u64 { game.level.heroes[i].teleport(home_x - 40.0 + 80.0 * i.to_f64(), home_y - 80.0, game.stage.now) }
     game.run_frames(60)
     assert game.level.boats[0].log.state is .Carried { .. }
     game.hold(engine.KEY_D, 30)
-    game.level.teleport(game.stage, 1, home_x + 600.0, home_y - 80.0)
+    game.level.heroes[1].teleport(home_x + 600.0, home_y - 80.0, game.stage.now)
     game.run_frames(5)
     assert game.level.boats[0].log.state is .Dropped { .. }
-    game.level.teleport(game.stage, 0, home_x + 600.0, home_y - 80.0)
+    game.level.heroes[0].teleport(home_x + 600.0, home_y - 80.0, game.stage.now)
     game.run_frames(425)
     assert game.level.boats[0].log.state is .GoingHome { .. }
     game.run_frames(60)
@@ -136,9 +136,9 @@ test "two heroes beat the boss, who gives his crystal and a power" {
     let arena = game.level.plan.arena
     game.profile.level = 30
     for i in 0..2u64 {
-        game.level.refresh_stats(game.profile, i)
-        game.level.heroes[i].hp = game.level.heroes[i].max_hp
-        game.level.teleport(game.stage, i, beside_crystal(arena, i), arena.ground_y - 80.0)
+        game.level.heroes[i].refresh_stats(game.profile)
+        game.level.heroes[i].hp = game.level.heroes[i].stats.max_hp
+        game.level.heroes[i].teleport(beside_crystal(arena, i), arena.ground_y - 80.0, game.stage.now)
     }
     game.run_frames(30)
     assert game.level.fight_started
@@ -151,7 +151,7 @@ test "two heroes beat the boss, who gives his crystal and a power" {
     assert game.level.boss.state == .Dead
 
     game.run_frames(200)
-    game.level.teleport(game.stage, 0, game.level.boss.x, arena.ground_y - 80.0)
+    game.level.heroes[0].teleport(game.level.boss.x, arena.ground_y - 80.0, game.stage.now)
     game.run_frames(120)
     assert game.level.is_finished()
     assert game.level.victory.shown_at().is_some()
@@ -166,7 +166,7 @@ priv fn beside_crystal(arena: model.Arena, i: u64) -> f64 { if i == 0 { arena.cr
 
 priv fn strike_both_crystals(mut game: Game) {
     let arena = game.level.plan.arena
-    for i in 0..2u64 { game.level.teleport(game.stage, i, beside_crystal(arena, i), arena.crystal_y - 70.0) }
+    for i in 0..2u64 { game.level.heroes[i].teleport(beside_crystal(arena, i), arena.crystal_y - 70.0, game.stage.now) }
     face_each_other(mut game)
     game.run_frames(20)
     game.tap_both_axes()
@@ -175,7 +175,7 @@ priv fn strike_both_crystals(mut game: Game) {
 
 priv fn strike_stunned_boss(mut game: Game) {
     for _ in 0..20 {
-        for i in 0..2u64 { game.level.teleport(game.stage, i, game.level.boss.x + (if i == 0 { -120.0 } else { 120.0 }), game.level.plan.arena.ground_y - 70.0) }
+        for i in 0..2u64 { game.level.heroes[i].teleport(game.level.boss.x + (if i == 0 { -120.0 } else { 120.0 }), game.level.plan.arena.ground_y - 70.0, game.stage.now) }
         face_each_other(mut game)
         game.tap_both_axes()
         game.run_frames(24)
@@ -190,7 +190,7 @@ priv fn face_each_other(mut game: Game) {
 test "a weapon bought from the travelling merchant works at once" {
     let game = test_level(levels.SKY)
     game.profile.gold = 1000
-    let damage = game.level.heroes[0].damage
+    let damage = game.level.heroes[0].stats.damage
     game.level.open_stall(mut game.stage)
     game.run_frames(2)
     assert game.shop.opened
@@ -198,5 +198,5 @@ test "a weapon bought from the travelling merchant works at once" {
     game.stage.raise(.CloseShop)
     game.run_frames(60)
     assert !game.shop.opened && !game.stage.paused
-    assert game.level.heroes[0].damage > damage
+    assert game.level.heroes[0].stats.damage > damage
 }

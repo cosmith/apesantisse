@@ -16,7 +16,6 @@ namespace events
 
     // ---------- a level. A u64 is a rank in one of the level's lists
     Slash { index: u64, side: f64 }
-    RespawnFlightPotion(i32)
     OpenStall
 
     // ---------- the attacks of a boss

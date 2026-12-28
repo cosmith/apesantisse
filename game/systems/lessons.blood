@@ -93,7 +93,7 @@ priv fn lesson_keys(lesson: model.Lesson, hero_index: u64) -> Vec<str> {
 }
 priv fn model.Level.above_head(level: model.Level, hero_index: u64) -> (f64, f64) {
     let hero = level.heroes[hero_index]
-    (hero.x, hero.y - KEYS_ABOVE_HEAD - hero.name_plate_y)
+    (hero.x, hero.y - KEYS_ABOVE_HEAD - level.name_plates[hero_index].lift)
 }
 priv fn model.Level.draw_key_bubble(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas, hero_index: u64) {
     match level.lessons.key_bubbles[hero_index] {

@@ -16,7 +16,7 @@ pub fn model.Level.open_level(mut level: model.Level, mut stage: engine.Stage, p
 
     // the order matters: at equal depth, what is placed last is drawn in front
     level.spawn_scenery(mut stage, profile, catalog)
-    for i in 0..2u64 { level.spawn_hero(mut stage, profile, i) }
+    for i in 0..2u64 { level.place_hero(stage, profile, i) }
     for plan in level.plan.monsters.clone() { let _ = level.spawn_monster(mut stage, catalog, plan) }
     level.spawn_boss(mut stage, catalog)
     level.spawn_planned_pickups(mut stage)
@@ -47,10 +47,10 @@ priv fn model.Level.spawn_scenery(mut level: model.Level, mut stage: engine.Stag
     level.place_gadgets()
 }
 priv fn model.Level.spawn_planned_pickups(mut level: model.Level, mut stage: engine.Stage) {
-    for spot in level.plan.wood.clone() { let _ = level.spawn_pickup(mut stage, .Wood, spot.x, spot.y, 0.0) }
+    for spot in level.plan.wood.clone() { level.place_pickup(mut stage, .Wood, spot.x, spot.y, 0.0) }
     for spot in level.plan.coins.clone() {
-        for i in 0..spot.coin_count { let _ = level.spawn_pickup(mut stage, .Coin, spot.x + i.to_f64() * COIN_SPACING, spot.y, 0.0) }
+        for i in 0..spot.coin_count { level.place_pickup(mut stage, .Coin, spot.x + i.to_f64() * COIN_SPACING, spot.y, 0.0) }
     }
-    for spot in level.plan.life_potions.clone() { let _ = level.spawn_pickup(mut stage, .Life, spot.x, spot.y, 0.0) }
-    for i in 0..level.plan.flight_potions.len() { level.spawn_flight_potion(mut stage, i.to_i32()) }
+    for spot in level.plan.life_potions.clone() { level.place_pickup(mut stage, .Life, spot.x, spot.y, 0.0) }
+    for i in 0..level.plan.flight_potions.len() { level.place_flight_potion(mut stage, i) }
 }

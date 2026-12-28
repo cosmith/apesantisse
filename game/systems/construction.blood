@@ -18,7 +18,7 @@ fn model.Level.start_build(mut level: model.Level, mut stage: engine.Stage, mut 
     profile.wood -= site.wood
     profile.nails -= site.nails
     level.sites[site_index].phase = .Building(model.Construction { started_at: stage.now, helpers: [hero_index == 0, hero_index == 1] })
-    level.heroes[hero_index].start_working(site, site_index)
+    level.heroes[hero_index].start_working(site)
     stage.play_sound(.Lift)
     stage.throw_price(site, level.heroes[hero_index])
 }
@@ -28,12 +28,11 @@ fn model.Level.help_build(mut level: model.Level, mut stage: engine.Stage, site_
     if work.helpers[hero_index] { return }
     work.helpers[hero_index] = true
     level.sites[site_index].phase = .Building(work)
-    level.heroes[hero_index].start_working(site, site_index)
+    level.heroes[hero_index].start_working(site)
     stage.float_text(level.heroes[hero_index].x, level.heroes[hero_index].y - 130.0, "Ensemble !", content.GOLD, 38.0)
     stage.play_sound(.Together)
 }
-priv fn model.Hero.start_working(mut hero: model.Hero, site: model.BuildSite, site_index: u64) {
-    hero.working_on = site_index.to_i32()
+priv fn model.Hero.start_working(mut hero: model.Hero, site: model.BuildSite) {
     hero.facing = if site.center_x() < hero.x { -1.0 } else { 1.0 }
 }
 // The wood and the nails leave the backpack one after the other.

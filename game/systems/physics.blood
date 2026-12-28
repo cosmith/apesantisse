@@ -7,8 +7,8 @@ const SHIELD_DAMAGE: f64 = 5.0
 fn model.Level.update_physics(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
     level.move_bodies()
     level.move_movers()
-    for i in 0..2u64 { level.collide_hero(stage, i) }
-    for i in 0..level.monsters.len() { level.collide_monster(i) }
+    for i in 0..2u64 { level.collide_hero(stage.now, i) }
+    level.collide_monsters()
     for i in 0..2u64 { level.touch_enemies(mut stage, profile, i) }
 }
 priv fn model.Level.move_bodies(mut level: model.Level) {
@@ -33,45 +33,41 @@ priv fn model.Level.move_movers(mut level: model.Level) {
         mover.rect.y += mover.vy * model.DT
     }
 }
-priv fn model.Level.collide_hero(mut level: model.Level, stage: engine.Stage, hero_index: u64) {
+priv fn model.Level.collide_hero(mut level: model.Level, now: f64, hero_index: u64) {
     let hero = level.heroes[hero_index]
     // the ground they can jump through first, then the solid one, which has the last word
     for solid in [false, true] {
         for ground in level.grounds {
-            if !ground.active || ground.solid != solid || !hero.body.push_out(ground.rect, solid, 0.0, 0.0, 0.0, 0.0) { continue }
+            if !ground.active || ground.solid != solid || !hero.body.push_out(model.Obstacle { rect: ground.rect, solid }) { continue }
             hero.body.grounded = true
-            if ground.is_plank { hero.unsafe_until = stage.now + UNSAFE_MS }
+            if ground.is_plank { hero.unsafe_until = now + UNSAFE_MS }
         }
     }
     for mover in level.movers {
-        if !mover.active || !model.body_overlaps(hero.body, mover.rect) { continue }
-        let dx = mover.rect.x - mover.previous_x
-        let dy = mover.rect.y - mover.previous_y
-        if !hero.body.push_out(mover.rect, mover.solid, dx, dy, mover.vx, mover.vy) { continue }
+        if !mover.active { continue }
+        let obstacle = model.Obstacle { rect: mover.rect, solid: mover.solid, dx: mover.rect.x - mover.previous_x, dy: mover.rect.y - mover.previous_y, vx: mover.vx, vy: mover.vy }
+        if !hero.body.push_out(obstacle) { continue }
         hero.body.carried = true
-        hero.unsafe_until = stage.now + UNSAFE_MS
-        hero.on_mover_until = stage.now + 50.0
+        hero.unsafe_until = now + UNSAFE_MS
     }
     level.heroes[hero_index] = hero
 }
-priv fn model.Level.collide_monster(mut level: model.Level, monster_index: u64) {
-    let body = level.monsters[monster_index].body
-    if !level.monsters[monster_index].active || !body.has_weight { return }
-    for solid in [false, true] {
-        for ground in level.grounds {
-            if ground.active && ground.solid == solid && body.push_out(ground.rect, solid, 0.0, 0.0, 0.0, 0.0) { body.grounded = true }
+priv fn model.Level.collide_monsters(mut level: model.Level) {
+    for monster in mut level.monsters {
+        if !monster.active || !monster.body.has_weight { continue }
+        for solid in [false, true] {
+            for ground in level.grounds {
+                if ground.active && ground.solid == solid && monster.body.push_out(model.Obstacle { rect: ground.rect, solid }) { monster.body.grounded = true }
+            }
         }
     }
-    level.monsters[monster_index].body = body
 }
 priv fn model.Level.touch_enemies(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, hero_index: u64) {
     for i in 0..level.monsters.len() {
         let monster = level.monsters[i]
-        if monster.active && model.body_overlaps(level.heroes[hero_index].body, monster.body.rect()) {
-            level.hurt(mut stage, profile, hero_index, monster.damage, monster.x)
-        }
+        if monster.active && level.heroes[hero_index].body.overlaps(monster.body.rect()) { level.hurt(mut stage, profile, hero_index, monster.damage, monster.x) }
     }
-    if level.boss.state == .Shielded && model.body_overlaps(level.heroes[hero_index].body, level.boss.body.rect()) {
+    if level.boss.state == .Shielded && level.heroes[hero_index].body.overlaps(level.boss.body.rect()) {
         level.hurt(mut stage, profile, hero_index, SHIELD_DAMAGE, level.boss.x)
     }
 }
