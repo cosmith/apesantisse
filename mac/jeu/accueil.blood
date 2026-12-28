@@ -2,6 +2,7 @@
 namespace jeu
 
 struct Accueil {
+    halos: Vec<Id> = []
     noms: [str; 2] = ["", ""]
     champ: u64 = 0                // celui où l'on écrit
     textes: [Id; 2] = [Id {}, Id {}]
@@ -124,6 +125,15 @@ fn Jeu.carte_heros(mut g: Jeu, i: u64) {
     let h = g.pose(Obj { tex: g.img("accueil_$id"), x: x + 178.0, y: y + 200.0, prof: 2.0, fixe: true })
     g.joue(h, Anim { nb: 12, ips: 5.0, boucle: true })
     g.ecris(Obj { x: x + 561.0, y: y + 188.5, prof: 2.0, fixe: true }, "Ton prénom", Style { gras: 2, taille: 26.0, couleur: C_LILAS, page: true })
+    // un halo doré autour du champ où l'on écrit
+    for k in 0..4u64 {
+        let h = g.panneau(x + 561.0, y + 252.0, 466.0 + k.to_f64() * 7.0, 82.0 + k.to_f64() * 7.0, "champ_$id", 2.0)
+        let o = g.ix(h)
+        g.o[o].plein = true
+        g.o[o].teinte = C_OR
+        g.o[o].alpha = 0.3
+        g.h.halos.push(h)
+    }
     let c = g.panneau(x + 561.0, y + 252.0, 460.0, 76.0, "champ_$id", 2.0)
     g.cliquable(c, 460.0, 76.0, .Champ(i))
     g.h.textes[i] = g.ecris(Obj { x: x + 561.0, y: y + 254.0, prof: 3.0, fixe: true }, " ", Style { gras: 1, taille: 40.0, couleur: C_ENCRE, page: true })
@@ -160,6 +170,7 @@ fn Jeu.montre_noms(mut g: Jeu) {
         g.dit(t, if vide { if g.h.champ == i { " " } else { "Prénom" } } else { g.h.noms[i] })
         g.colore(t, if vide { 0xa898cc } else { C_ENCRE })
     }
+    for k in 0..g.h.halos.len() { g.voir(g.h.halos[k], k / 4 == g.h.champ) }
     let t = g.ob(g.h.textes[g.h.champ])
     let w = if g.h.noms[g.h.champ] == "" { 0.0 } else { t.w }
     g.place(g.h.barre, t.x + w / 2.0 + 3.0, t.y - 2.0)

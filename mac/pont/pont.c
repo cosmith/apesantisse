@@ -386,6 +386,7 @@ static const int TOUCHES[20] = { KEY_A, KEY_D, KEY_W, KEY_S, KEY_TAB, KEY_Q, KEY
 static bool vient[20], repete[20], clic = false;
 static float molette = 0;
 static int lettres[16], nb_tapees = 0, niveau_essai = 0;
+static float va_x = 0, va_y = 0;      // essai : les héros sont posés là
 
 // Prépare une image : lit les touches, avance les images. e : ce qu'il faut au jeu (voir mac/bureau/principal.blood). Rend combien de pas de 1/60 s jouer.
 int32_t ap_debut(float *e, uint64_t n) {
@@ -421,6 +422,7 @@ int32_t ap_debut(float *e, uint64_t n) {
             else if (!strcmp(o->quoi, "souris")) { essai_x = o->x; essai_y = o->y; }
             else if (!strcmp(o->quoi, "clic")) { essai_x = o->x; essai_y = o->y; clic = true; }
             else if (!strcmp(o->quoi, "niveau")) niveau_essai = atoi(o->arg) + 1;
+            else if (!strcmp(o->quoi, "va")) { va_x = o->x; va_y = o->y; }
             else if (!strcmp(o->quoi, "ecris")) for (int k = 0, n; o->arg[k] && nb_tapees < 16; k += n) lettres[nb_tapees++] = GetCodepointNext(o->arg + k, &n);
         }
         image_essai++;
@@ -437,9 +439,9 @@ int32_t ap_debut(float *e, uint64_t n) {
     e[85] = 0;
     if (pas == 0) return 0;
     for (int i = 0; i < 20; i++) { e[20 + i] = vient[i]; e[40 + i] = repete[i]; vient[i] = repete[i] = false; }
-    e[62] = clic; e[64] = molette; e[65] = nb_tapees; e[85] = niveau_essai;
+    e[62] = clic; e[64] = molette; e[65] = nb_tapees; e[85] = niveau_essai; e[86] = va_x; e[87] = va_y;
     for (int i = 0; i < nb_tapees; i++) e[66 + i] = lettres[i];
-    clic = false; molette = 0; nb_tapees = 0; niveau_essai = 0;
+    clic = false; molette = 0; nb_tapees = 0; niveau_essai = 0; va_x = 0;
     return pas;
 }
 

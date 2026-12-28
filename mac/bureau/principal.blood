@@ -210,6 +210,10 @@ pub fn main() -> u8 {
                     if !g.p.ouverte { g.p.nouvelle("Léo", "Mia") }
                     g.va(.Niveau, e[85].to_i32() - 1)
                 }
+                if k == 0 && e[86] > 0.0 && g.ecran == .Niveau {
+                    let y: f64 = e[87].to_f64()
+                    for i in 0..2u64 { g.teleporte(i, e[86].to_f64() + i.to_f64() * 90.0, y) }
+                }
                 g.image()
             }
             if !obeis(mut g) { break }

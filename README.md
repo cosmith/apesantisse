@@ -47,3 +47,13 @@ Pour essayer sur son ordinateur : `npx serve web`, ou n'importe quel petit serve
 ```bash
 npx wrangler deploy
 ```
+
+## Version Mac
+
+`mac/` contient le même jeu réécrit en [Blood](https://github.com/anomalyco/blood) (0.0.25), avec [raylib](https://www.raylib.com) pour la fenêtre, le clavier et le son. Il lit les images et la musique de `web/assets`.
+
+- `mac/construire.sh` fabrique `mac/sortie/Apesantisse.app` (il faut Blood, git, cmake et les outils de développement d'Apple).
+- `mac/jeu/` : toutes les règles et tous les écrans, sans rien qui dépende de l'ordinateur. `mac/bureau/` et `mac/pont/` : la fenêtre, le clavier, le son, les fichiers.
+- `cd mac && blood test` lance les essais, dont un robot qui joue les dix mondes du début à la fin.
+- `mac/jeu/donnees.blood` reprend les données du jeu web : un changement dans `web/src` ne passe pas tout seul dans la version Mac.
+- Pour refaire des captures : `APESANTISSE_ESSAI=fichier APESANTISSE_TAILLE=1920x1080`, un ordre par ligne (`90 photo vue.png`, `10 niveau 3`, `20 bas 10`, `22 haut 10`, `200 fin x`), le premier nombre étant l'image où il a lieu.
