@@ -73,7 +73,7 @@ priv fn RouteProgress.is_way_free(progress: RouteProgress, game: Game, i: u64) -
     let .Some(previous) = progress.previous_step(i) else { return true }
     if previous.kind != .Ground { return true }
     let hero_x = game.level.heroes[i].x
-    for biscuit in game.level.biscuits { if (biscuit.x - hero_x).abs() < 1600.0 && biscuit.cracking_since > 0.0 { return false } }
+    for biscuit in game.level.biscuits { if (biscuit.x - hero_x).abs() < 1600.0 && !biscuit.is_whole() { return false } }
     if i == 0 { other >= mine } else { other > mine }
 }
 

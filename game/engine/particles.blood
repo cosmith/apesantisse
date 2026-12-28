@@ -9,6 +9,7 @@ pub struct Particle {
     life: f64                               // in ms, like `delay`
     delay: f64 = 0.0                        // waits, already visible, before it moves
     easing: core.Easing = .Linear
+    y_easing: Option<core.Easing> = .None   // when it rises or falls in another way than it does the rest
     comes_back: bool = false                // goes to `to` in one life, and back in another
     frames: i32 = 1                         // how many frames of its sheet it plays, once
     words: Option<Words> = .None            // written in the place of a picture
@@ -34,10 +35,11 @@ pub fn Stage.draw_particles(stage: Stage, mut canvas: Canvas) {
 priv fn Particle.picture_at(particle: Particle, age: f64) -> Sprite {
     let elapsed = core.max2(0.0, age - particle.delay)
     let share = if particle.comes_back { sway(elapsed, particle.life, particle.easing) } else { progress(elapsed, particle.life, particle.easing) }
+    let y_share = if particle.y_easing is .Some(easing) { progress(elapsed, particle.life, easing) } else { share }
     let from = particle.from
     let to = particle.to
     Sprite {
-        x: core.lerp(from.x, to.x, share), y: core.lerp(from.y, to.y, share), rotation: core.lerp(from.rotation, to.rotation, share)
+        x: core.lerp(from.x, to.x, share), y: core.lerp(from.y, to.y, y_share), rotation: core.lerp(from.rotation, to.rotation, share)
         scale_x: core.lerp(from.scale_x, to.scale_x, share), scale_y: core.lerp(from.scale_y, to.scale_y, share), alpha: core.lerp(from.alpha, to.alpha, share)
         frame: from.frame + core.min_i32((elapsed / particle.life * particle.frames.to_f64()).floor().to_i32(), particle.frames - 1)
         ..from

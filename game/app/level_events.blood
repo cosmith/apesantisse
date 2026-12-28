@@ -3,8 +3,7 @@ namespace app
 
 fn Game.handle_level_event(mut game: Game, event: events.Event) {
     match event {
-        // the ground, the heroes and what they find
-        .RevealGround(ground) => game.level.grounds[ground].active = true
+        // the heroes and what they find
         .Slash { index, side } => game.level.spawn_slash(mut game.stage, index, side)
         .Bounce(id) => game.stage.tween(engine.Tween { target: id, from_scale_y: 1.55, scale_y: 1.3, duration: 260.0, easing: .BounceOut })
         .RespawnFlightPotion(spot) => game.respawn_flight_potion(spot)

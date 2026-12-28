@@ -2,15 +2,24 @@
 namespace model
 
 // A ground that never moves. You cannot go through a solid one; otherwise you jump up through it and land on it.
-@derive(Copy) pub struct Ground {
+pub struct Ground {
     pub rect: core.Rect = core.Rect {}
     pub active: bool = true
     pub solid: bool = false
     pub is_plank: bool = false
-    pub sprite: events.Handle = events.Handle {}
+    pub picture: GroundPicture = .None
+    pub visibility: Visibility = .Shown
 }
+// None: nothing to see, or something that its own file draws, such as a plank, a biscuit or a bridge.
+pub enum GroundPicture { None, SmallCloud, Cloud { pieces: Vec<CloudPiece> }, Rock, Cliff }
+// A wide cloud is a row of pictures. They are drawn at random once, when the cloud is made.
+@derive(Copy) pub struct CloudPiece { large: bool, flipped: bool }
 
-// A ground that moves: a rock, a boat, the rail of a boat.
+// AppearsAt: the heroes can walk on it from then on, while it fades in. Lit: a lantern shows it, `light` from 0 to 1.
+@derive(Copy) pub enum Visibility { Shown, Hidden, AppearsAt(f64), Lit { light: f64 } }
+
+// A ground that moves. Nothing here says how it looks: what owns it draws it at `rect`. The terrain draws the rocks that
+// patrol, a lift its platform, and a boat its hull.
 @derive(Copy) pub struct Mover {
     pub rect: core.Rect = core.Rect {}
     pub previous_x: f64 = 0.0
@@ -19,19 +28,9 @@ namespace model
     pub vy: f64 = 0.0
     pub active: bool = true
     pub solid: bool = false
-    pub sprite: events.Handle = events.Handle {}
-    // From its corner to the point of its sprite.
-    pub sprite_dx: f64 = 0.0
-    pub sprite_dy: f64 = 0.0
-
-    // A rock that goes back and forth by itself: where it starts, how far it goes, and how long it takes.
-    pub patrols: bool = false
-    pub start_x: f64 = 0.0
-    pub start_y: f64 = 0.0
-    pub travel_x: f64 = 0.0
-    pub travel_y: f64 = 0.0
-    pub ms: f64 = 1.0
+    pub patrol: Option<MoverPlan> = .None   // a rock that goes back and forth by itself
 }
+pub fn mover_at(rect: core.Rect) -> Mover { Mover { rect, previous_x: rect.x, previous_y: rect.y } }
 
 // A slice of `Level.grounds`: `end` is not in it.
 @derive(Copy) pub struct Steps { first: u64, end: u64 }

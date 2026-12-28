@@ -17,7 +17,7 @@ pub fn model.Level.spawn_boss(mut level: model.Level, mut stage: engine.Stage, c
     let shield = stage.spawn(engine.Sprite { x: arena.boss_x, y: arena.boss_y, depth: SHIELD_DEPTH, tint: level.boss_color(catalog), ..stage.clay_model("bouclier") })
     let body = creature_body(creature_index, true, arena.boss_x, arena.boss_y, model.Body { has_weight: false })
     level.boss = model.Boss { id, creature: creature_index, body, x: arena.boss_x, y: arena.boss_y, home_y: arena.boss_y, hp: arena.boss_hp, max_hp: arena.boss_hp, shield }
-    level.boss_crystals = [level.spawn_crystal(mut stage, arena.crystal_a_x, arena.crystal_y, content.CRYSTAL_WINDOW_MS, -1), level.spawn_crystal(mut stage, arena.crystal_b_x, arena.crystal_y, content.CRYSTAL_WINDOW_MS, -1)]
+    level.boss_crystals = [level.place_crystal(arena.crystal_a_x, arena.crystal_y, content.CRYSTAL_WINDOW_MS, .None), level.place_crystal(arena.crystal_b_x, arena.crystal_y, content.CRYSTAL_WINDOW_MS, .None)]
     level.build_arena_walls()
 }
 

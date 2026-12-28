@@ -9,9 +9,6 @@ fn engine.Stage.spawn_glow(mut stage: engine.Stage, x: f64, y: f64, tint: u32, s
 fn glow(x: f64, y: f64, tint: u32, scale: f64, alpha: f64, depth: f64) -> engine.Sprite {
     engine.Sprite { texture: engine.Texture { kind: .Glow }, x, y, tint, additive: true, scale_x: scale, scale_y: scale, alpha, depth }
 }
-fn engine.Stage.pulse(mut stage: engine.Stage, id: events.Handle, alpha: f64, scale: f64) {
-    stage.tween(engine.Tween { target: id, alpha, scale, duration: 800.0, yoyo: true, repeat: -1, easing: .SinInOut })
-}
 
 // The transparent blue outline of something still to build.
 fn engine.Stage.spawn_ghost(mut stage: engine.Stage, sprite: engine.Sprite) -> events.Handle {

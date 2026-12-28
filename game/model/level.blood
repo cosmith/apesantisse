@@ -9,12 +9,11 @@ pub struct Level {
     pub plan: LevelPlan = LevelPlan {}
     pub started_at: f64 = 0.0
 
-    // The terrain. A range (first, last) is a slice of `grounds`; last is not in it.
+    // The terrain, and what changes it.
     pub grounds: Vec<Ground> = []
     pub movers: Vec<Mover> = []
-    pub backdrops: [events.Handle; 4] = [events.Handle {}, events.Handle {}, events.Handle {}, events.Handle {}]
-    // The steps each lever brings.
-    pub lever_steps: Vec<Steps> = []
+    pub planks: Vec<Plank> = []             // from the oldest one
+    pub levers: Vec<Lever> = []
     pub crystal_pairs: Vec<CrystalPair> = []
     pub geysers: Vec<Geyser> = []
     pub mushrooms: Vec<Mushroom> = []
@@ -27,7 +26,6 @@ pub struct Level {
     pub monsters: Vec<Monster> = []
     pub shots: Vec<Shot> = []
     pub pickups: Vec<Pickup> = []
-    pub props: Vec<Prop> = []
     pub breakables: Vec<Breakable> = []
     pub chests: Vec<Chest> = []
     pub crystals: Vec<Crystal> = []

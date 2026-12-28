@@ -16,7 +16,6 @@ namespace events
     Bounce(Handle)
 
     // ---------- a level. A u64 is a rank in one of the level's lists
-    RevealGround(u64)
     Slash { index: u64, side: f64 }
     RespawnFlightPotion(i32)
     PlaceSlice { site: u64, slice: i32 }

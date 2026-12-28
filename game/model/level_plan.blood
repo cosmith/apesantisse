@@ -7,8 +7,7 @@ namespace model
 // What a level teaches. The first ones are shown with keys above the heroes' heads, the others with bluish heroes who mime the gesture.
 @derive(Copy, Eq) pub enum Lesson { Walk, Jump, DoubleJump, Axe, CrystalPair, Boost, Lantern, LiftButton }
 
-// Hidden: a ground without a picture, for the parts of a bridge.
-@derive(Copy, Eq) pub enum GroundKind { Cloud, Rock, Hidden }
+@derive(Copy, Eq) pub enum GroundKind { Cloud, Rock }
 
 // x: its left edge.
 @derive(Copy) pub struct GroundPlan { kind: GroundKind, x: f64, y: f64, w: f64 }
