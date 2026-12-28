@@ -58,7 +58,7 @@ fn Jeu.pose_etal(mut g: Jeu, x: f64, y: f64) {
     g.n.cibles.push(Cible { t: .Etal, zone: Rect { x: x - 150.0, y: y - 300.0, w: 300.0, h: 300.0 } })
 }
 fn Jeu.pose_caisse(mut g: Jeu, x: f64, y: f64) {
-    let id = g.pose(Obj { x, y: y + 8.0, sx: 0.52, sy: 0.52, prof: 6.0, ..g.decor("caisse", 0.95) })
+    let id = g.pose(Obj { x, y: y + 1.0, sx: 0.52, sy: 0.52, prof: 6.0, ..g.decor("caisse", 0.95) })
     g.n.cibles.push(Cible { t: .Caisse, id, e: 0.52 })
 }
 fn Jeu.pose_coffre(mut g: Jeu, x: f64, y: f64, pieces: i32) {

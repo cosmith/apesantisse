@@ -146,7 +146,7 @@ export class CrystalSwitch {
 export class Crate {
   constructor(scene, x, y) {
     this.scene = scene;
-    this.sprite = scene.add.image(x, y + 8, scene.U.id + '_caisse').setOrigin(0.5, 0.95).setScale(0.52).setDepth(6);
+    this.sprite = scene.add.image(x, y + 1, scene.U.id + '_caisse').setOrigin(0.5, 0.95).setScale(0.52).setDepth(6);
     this.base = this.sprite.scale;
     this.hits = 0; this.active = true; this.fresh = true;
   }

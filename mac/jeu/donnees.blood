@@ -44,8 +44,8 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "fond_volcans_3", fichier: "decors/fond_volcans_3.webp", w: 1237, h: 1080, cw: 1237, ch: 1080, groupe: 2 }
         Fiche { nom: "fond_volcans_4", fichier: "decors/fond_volcans_4.webp", w: 1237, h: 1080, cw: 1237, ch: 1080, groupe: 2 }
         Fiche { nom: "bonbons_arbre", fichier: "decors/plateformes/bonbons_arbre.webp", w: 235, h: 444, cw: 235, ch: 444, groupe: 9 }
-        Fiche { nom: "bonbons_caisse", fichier: "decors/plateformes/bonbons_caisse.webp", w: 206, h: 192, cw: 206, ch: 192, groupe: 9 }
-        Fiche { nom: "bonbons_deco_1", fichier: "decors/plateformes/bonbons_deco_1.webp", w: 238, h: 240, cw: 238, ch: 240, groupe: 9 }
+        Fiche { nom: "bonbons_caisse", fichier: "decors/plateformes/bonbons_caisse.webp", w: 196, h: 193, cw: 196, ch: 193, groupe: 9 }
+        Fiche { nom: "bonbons_deco_1", fichier: "decors/plateformes/bonbons_deco_1.webp", w: 216, h: 245, cw: 216, ch: 245, groupe: 9 }
         Fiche { nom: "bonbons_deco_2", fichier: "decors/plateformes/bonbons_deco_2.webp", w: 203, h: 279, cw: 203, ch: 279, groupe: 9 }
         Fiche { nom: "bonbons_deco_3", fichier: "decors/plateformes/bonbons_deco_3.webp", w: 228, h: 178, cw: 228, ch: 178, groupe: 9 }
         Fiche { nom: "bonbons_nuage_grand", fichier: "decors/plateformes/bonbons_nuage_grand.webp", w: 460, h: 169, cw: 460, ch: 169, groupe: 9 }
@@ -55,9 +55,9 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "bonbons_rocher", fichier: "decors/plateformes/bonbons_rocher.webp", w: 400, h: 192, cw: 400, ch: 192, groupe: 9 }
         Fiche { nom: "bonbons_souche", fichier: "decors/plateformes/bonbons_souche.webp", w: 178, h: 150, cw: 178, ch: 150, groupe: 9 }
         Fiche { nom: "chateau_arbre", fichier: "decors/plateformes/chateau_arbre.webp", w: 368, h: 442, cw: 368, ch: 442, groupe: 8 }
-        Fiche { nom: "chateau_caisse", fichier: "decors/plateformes/chateau_caisse.webp", w: 177, h: 192, cw: 177, ch: 192, groupe: 8 }
-        Fiche { nom: "chateau_deco_1", fichier: "decors/plateformes/chateau_deco_1.webp", w: 228, h: 294, cw: 228, ch: 294, groupe: 8 }
-        Fiche { nom: "chateau_deco_2", fichier: "decors/plateformes/chateau_deco_2.webp", w: 157, h: 217, cw: 157, ch: 217, groupe: 8 }
+        Fiche { nom: "chateau_caisse", fichier: "decors/plateformes/chateau_caisse.webp", w: 202, h: 192, cw: 202, ch: 192, groupe: 8 }
+        Fiche { nom: "chateau_deco_1", fichier: "decors/plateformes/chateau_deco_1.webp", w: 227, h: 285, cw: 227, ch: 285, groupe: 8 }
+        Fiche { nom: "chateau_deco_2", fichier: "decors/plateformes/chateau_deco_2.webp", w: 160, h: 217, cw: 160, ch: 217, groupe: 8 }
         Fiche { nom: "chateau_deco_3", fichier: "decors/plateformes/chateau_deco_3.webp", w: 150, h: 192, cw: 150, ch: 192, groupe: 8 }
         Fiche { nom: "chateau_nuage_grand", fichier: "decors/plateformes/chateau_nuage_grand.webp", w: 460, h: 169, cw: 460, ch: 169, groupe: 8 }
         Fiche { nom: "chateau_nuage_moyen", fichier: "decors/plateformes/chateau_nuage_moyen.webp", w: 339, h: 159, cw: 339, ch: 159, groupe: 8 }
@@ -66,9 +66,9 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "chateau_rocher", fichier: "decors/plateformes/chateau_rocher.webp", w: 325, h: 283, cw: 325, ch: 283, groupe: 8 }
         Fiche { nom: "chateau_souche", fichier: "decors/plateformes/chateau_souche.webp", w: 232, h: 164, cw: 232, ch: 164, groupe: 8 }
         Fiche { nom: "ciel_arbre", fichier: "decors/plateformes/ciel_arbre.webp", w: 194, h: 218, cw: 194, ch: 218, groupe: 1 }
-        Fiche { nom: "ciel_caisse", fichier: "decors/plateformes/ciel_caisse.webp", w: 191, h: 192, cw: 191, ch: 192, groupe: 1 }
+        Fiche { nom: "ciel_caisse", fichier: "decors/plateformes/ciel_caisse.webp", w: 197, h: 192, cw: 197, ch: 192, groupe: 1 }
         Fiche { nom: "ciel_chaise", fichier: "decors/plateformes/ciel_chaise.webp", w: 154, h: 213, cw: 154, ch: 213, groupe: 1 }
-        Fiche { nom: "ciel_maison", fichier: "decors/plateformes/ciel_maison.webp", w: 295, h: 279, cw: 295, ch: 279, groupe: 1 }
+        Fiche { nom: "ciel_maison", fichier: "decors/plateformes/ciel_maison.webp", w: 267, h: 290, cw: 267, ch: 290, groupe: 1 }
         Fiche { nom: "ciel_nuage_grand", fichier: "decors/plateformes/ciel_nuage_grand.webp", w: 460, h: 168, cw: 460, ch: 168, groupe: 1 }
         Fiche { nom: "ciel_nuage_moyen", fichier: "decors/plateformes/ciel_nuage_moyen.webp", w: 380, h: 178, cw: 380, ch: 178, groupe: 1 }
         Fiche { nom: "ciel_nuage_petit", fichier: "decors/plateformes/ciel_nuage_petit.webp", w: 300, h: 158, cw: 300, ch: 158, groupe: 1 }
@@ -89,7 +89,7 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "glace_arbre", fichier: "decors/plateformes/glace_arbre.webp", w: 385, h: 495, cw: 385, ch: 495, groupe: 6 }
         Fiche { nom: "glace_caisse", fichier: "decors/plateformes/glace_caisse.webp", w: 171, h: 192, cw: 171, ch: 192, groupe: 6 }
         Fiche { nom: "glace_deco_1", fichier: "decors/plateformes/glace_deco_1.webp", w: 283, h: 195, cw: 283, ch: 195, groupe: 6 }
-        Fiche { nom: "glace_deco_2", fichier: "decors/plateformes/glace_deco_2.webp", w: 264, h: 193, cw: 264, ch: 193, groupe: 6 }
+        Fiche { nom: "glace_deco_2", fichier: "decors/plateformes/glace_deco_2.webp", w: 272, h: 165, cw: 272, ch: 165, groupe: 6 }
         Fiche { nom: "glace_deco_3", fichier: "decors/plateformes/glace_deco_3.webp", w: 171, h: 199, cw: 171, ch: 199, groupe: 6 }
         Fiche { nom: "glace_nuage_grand", fichier: "decors/plateformes/glace_nuage_grand.webp", w: 460, h: 196, cw: 460, ch: 196, groupe: 6 }
         Fiche { nom: "glace_nuage_moyen", fichier: "decors/plateformes/glace_nuage_moyen.webp", w: 379, h: 212, cw: 379, ch: 212, groupe: 6 }
@@ -98,7 +98,7 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "glace_rocher", fichier: "decors/plateformes/glace_rocher.webp", w: 328, h: 199, cw: 328, ch: 199, groupe: 6 }
         Fiche { nom: "glace_souche", fichier: "decors/plateformes/glace_souche.webp", w: 233, h: 151, cw: 233, ch: 151, groupe: 6 }
         Fiche { nom: "jungle_arbre", fichier: "decors/plateformes/jungle_arbre.webp", w: 357, h: 420, cw: 357, ch: 420, groupe: 7 }
-        Fiche { nom: "jungle_caisse", fichier: "decors/plateformes/jungle_caisse.webp", w: 187, h: 192, cw: 187, ch: 192, groupe: 7 }
+        Fiche { nom: "jungle_caisse", fichier: "decors/plateformes/jungle_caisse.webp", w: 200, h: 193, cw: 200, ch: 193, groupe: 7 }
         Fiche { nom: "jungle_deco_1", fichier: "decors/plateformes/jungle_deco_1.webp", w: 160, h: 232, cw: 160, ch: 232, groupe: 7 }
         Fiche { nom: "jungle_deco_2", fichier: "decors/plateformes/jungle_deco_2.webp", w: 274, h: 208, cw: 274, ch: 208, groupe: 7 }
         Fiche { nom: "jungle_deco_3", fichier: "decors/plateformes/jungle_deco_3.webp", w: 220, h: 252, cw: 220, ch: 252, groupe: 7 }
@@ -109,9 +109,9 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "jungle_rocher", fichier: "decors/plateformes/jungle_rocher.webp", w: 400, h: 174, cw: 400, ch: 174, groupe: 7 }
         Fiche { nom: "jungle_souche", fichier: "decors/plateformes/jungle_souche.webp", w: 161, h: 105, cw: 161, ch: 105, groupe: 7 }
         Fiche { nom: "mer_arbre", fichier: "decors/plateformes/mer_arbre.webp", w: 355, h: 408, cw: 355, ch: 408, groupe: 5 }
-        Fiche { nom: "mer_caisse", fichier: "decors/plateformes/mer_caisse.webp", w: 192, h: 192, cw: 192, ch: 192, groupe: 5 }
+        Fiche { nom: "mer_caisse", fichier: "decors/plateformes/mer_caisse.webp", w: 199, h: 193, cw: 199, ch: 193, groupe: 5 }
         Fiche { nom: "mer_deco_1", fichier: "decors/plateformes/mer_deco_1.webp", w: 184, h: 243, cw: 184, ch: 243, groupe: 5 }
-        Fiche { nom: "mer_deco_2", fichier: "decors/plateformes/mer_deco_2.webp", w: 272, h: 247, cw: 272, ch: 247, groupe: 5 }
+        Fiche { nom: "mer_deco_2", fichier: "decors/plateformes/mer_deco_2.webp", w: 251, h: 235, cw: 251, ch: 235, groupe: 5 }
         Fiche { nom: "mer_deco_3", fichier: "decors/plateformes/mer_deco_3.webp", w: 186, h: 270, cw: 186, ch: 270, groupe: 5 }
         Fiche { nom: "mer_nuage_grand", fichier: "decors/plateformes/mer_nuage_grand.webp", w: 460, h: 196, cw: 460, ch: 196, groupe: 5 }
         Fiche { nom: "mer_nuage_moyen", fichier: "decors/plateformes/mer_nuage_moyen.webp", w: 380, h: 191, cw: 380, ch: 191, groupe: 5 }
@@ -120,7 +120,7 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "mer_rocher", fichier: "decors/plateformes/mer_rocher.webp", w: 400, h: 201, cw: 400, ch: 201, groupe: 5 }
         Fiche { nom: "mer_souche", fichier: "decors/plateformes/mer_souche.webp", w: 198, h: 159, cw: 198, ch: 159, groupe: 5 }
         Fiche { nom: "sous_terre_arbre", fichier: "decors/plateformes/sous_terre_arbre.webp", w: 195, h: 234, cw: 195, ch: 234, groupe: 4 }
-        Fiche { nom: "sous_terre_caisse", fichier: "decors/plateformes/sous_terre_caisse.webp", w: 175, h: 192, cw: 175, ch: 192, groupe: 4 }
+        Fiche { nom: "sous_terre_caisse", fichier: "decors/plateformes/sous_terre_caisse.webp", w: 202, h: 193, cw: 202, ch: 193, groupe: 4 }
         Fiche { nom: "sous_terre_deco_1", fichier: "decors/plateformes/sous_terre_deco_1.webp", w: 219, h: 203, cw: 219, ch: 203, groupe: 4 }
         Fiche { nom: "sous_terre_deco_2", fichier: "decors/plateformes/sous_terre_deco_2.webp", w: 292, h: 340, cw: 292, ch: 340, groupe: 4 }
         Fiche { nom: "sous_terre_deco_3", fichier: "decors/plateformes/sous_terre_deco_3.webp", w: 195, h: 200, cw: 195, ch: 200, groupe: 4 }
@@ -131,7 +131,7 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "sous_terre_rocher", fichier: "decors/plateformes/sous_terre_rocher.webp", w: 349, h: 177, cw: 349, ch: 177, groupe: 4 }
         Fiche { nom: "sous_terre_souche", fichier: "decors/plateformes/sous_terre_souche.webp", w: 226, h: 173, cw: 226, ch: 173, groupe: 4 }
         Fiche { nom: "ville_arbre", fichier: "decors/plateformes/ville_arbre.webp", w: 372, h: 521, cw: 372, ch: 521, groupe: 10 }
-        Fiche { nom: "ville_caisse", fichier: "decors/plateformes/ville_caisse.webp", w: 176, h: 192, cw: 176, ch: 192, groupe: 10 }
+        Fiche { nom: "ville_caisse", fichier: "decors/plateformes/ville_caisse.webp", w: 204, h: 193, cw: 204, ch: 193, groupe: 10 }
         Fiche { nom: "ville_deco_1", fichier: "decors/plateformes/ville_deco_1.webp", w: 175, h: 199, cw: 175, ch: 199, groupe: 10 }
         Fiche { nom: "ville_deco_2", fichier: "decors/plateformes/ville_deco_2.webp", w: 155, h: 278, cw: 155, ch: 278, groupe: 10 }
         Fiche { nom: "ville_deco_3", fichier: "decors/plateformes/ville_deco_3.webp", w: 122, h: 180, cw: 122, ch: 180, groupe: 10 }
@@ -142,8 +142,8 @@ pub fn images() -> Vec<Fiche> {
         Fiche { nom: "ville_rocher", fichier: "decors/plateformes/ville_rocher.webp", w: 332, h: 281, cw: 332, ch: 281, groupe: 10 }
         Fiche { nom: "ville_souche", fichier: "decors/plateformes/ville_souche.webp", w: 219, h: 161, cw: 219, ch: 161, groupe: 10 }
         Fiche { nom: "volcans_arbre", fichier: "decors/plateformes/volcans_arbre.webp", w: 209, h: 244, cw: 209, ch: 244, groupe: 2 }
-        Fiche { nom: "volcans_caisse", fichier: "decors/plateformes/volcans_caisse.webp", w: 190, h: 192, cw: 190, ch: 192, groupe: 2 }
-        Fiche { nom: "volcans_deco_1", fichier: "decors/plateformes/volcans_deco_1.webp", w: 279, h: 303, cw: 279, ch: 303, groupe: 2 }
+        Fiche { nom: "volcans_caisse", fichier: "decors/plateformes/volcans_caisse.webp", w: 204, h: 193, cw: 204, ch: 193, groupe: 2 }
+        Fiche { nom: "volcans_deco_1", fichier: "decors/plateformes/volcans_deco_1.webp", w: 304, h: 300, cw: 304, ch: 300, groupe: 2 }
         Fiche { nom: "volcans_deco_2", fichier: "decors/plateformes/volcans_deco_2.webp", w: 171, h: 196, cw: 171, ch: 196, groupe: 2 }
         Fiche { nom: "volcans_deco_3", fichier: "decors/plateformes/volcans_deco_3.webp", w: 189, h: 230, cw: 189, ch: 230, groupe: 2 }
         Fiche { nom: "volcans_nuage_grand", fichier: "decors/plateformes/volcans_nuage_grand.webp", w: 460, h: 165, cw: 460, ch: 165, groupe: 2 }
