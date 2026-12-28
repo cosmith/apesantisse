@@ -13,6 +13,16 @@ pub struct Fiche {
     pub groupe: i32
 }
 
+// Une passerelle de la carte entre deux lieux (-1 : le village) ; x, y : le milieu de son image.
+@derive(Copy) pub struct Passerelle {
+    pub image: i32
+    pub a: i32
+    pub b: i32
+    pub x: f64
+    pub y: f64
+    pub derriere: bool           // elle arrive derrière les maisons du village
+}
+
 @derive(Copy, Eq) pub enum Attaque { Eclair, Pluie, Vague }
 
 pub struct Espece {
