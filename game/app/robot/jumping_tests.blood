@@ -1,0 +1,48 @@
+// The robot jumps to an exact point, corrects itself in the air, and bounces on mushrooms.
+namespace app
+
+// The keys to go to (x, y), with a jump when there is no ground in front of him.
+fn Robot.jump_to(robot: Robot, game: Game, i: u64, x: f64, y: f64) -> RobotKeys {
+    let distance = x - stopping_x(game, i)
+    let direction = if distance > 0.0 { 1.0 } else { -1.0 }
+    let keys = RobotKeys {}
+    if distance.abs() > 18.0 { keys.toward(direction) }
+    if game.level.is_grounded(game.stage, i) { return robot.take_off(game.level.heroes[i], distance, direction, keys) }
+    let hero = game.level.heroes[i]
+    let partner = game.level.heroes[1 - i]
+    let falls_on_partner = hero.body.vy > 0.0 && (hero.x - partner.x).abs() < 80.0 && game.level.is_grounded(game.stage, 1 - i) && partner.body.bottom() > hero.body.bottom() + 20.0
+    if falls_on_partner && distance.abs() < 150.0 {
+        let aside = RobotKeys {}
+        aside.toward(if hero.x >= partner.x { 1.0 } else { -1.0 })
+        return aside
+    }
+    let holds_up = robot.pilots[i].held.up
+    if hero.body.vy < 0.0 { keys.up = holds_up } else if (distance.abs() > 60.0 || hero.body.bottom() > y) && !holds_up && needs_second_jump(game, i, x - direction * 20.0, y) { keys.up = true }
+    keys
+}
+priv fn Robot.take_off(robot: Robot, hero: model.Hero, distance: f64, direction: f64, keys: RobotKeys) -> RobotKeys {
+    if hero.on_partner {
+        if distance.abs() >= 150.0 { return RobotKeys { up: true, ..keys } }
+        // Already there, but on the head of the other hero: he steps down.
+        return RobotKeys { right: true }
+    }
+    let ground_ahead = false
+    for surface in robot.surfaces { if surface.is_under(hero.x + direction * 50.0) && (surface.y - hero.body.bottom()).abs() < 20.0 { ground_ahead = true } }
+    RobotKeys { up: !ground_ahead && distance.abs() > 40.0, ..keys }
+}
+
+// The keys to jump on the cap of the mushroom planted at (x, y).
+fn Robot.jump_on_mushroom(robot: Robot, game: Game, i: u64, x: f64, y: f64) -> RobotKeys {
+    let hero = game.level.heroes[i]
+    if !game.level.is_grounded(game.stage, i) || (hero.body.bottom() - y).abs() > 20.0 { return robot.jump_to(game, i, x, y - systems.MUSHROOM_CAP_H) }
+    let distance = (x - hero.x).abs()
+    let keys = RobotKeys {}
+    if distance < 130.0 {
+        // Too close to come down on it: he takes a step back.
+        keys.toward(hero.x - x)
+        return keys
+    }
+    keys.toward(x - hero.x)
+    keys.up = distance < 260.0
+    keys
+}

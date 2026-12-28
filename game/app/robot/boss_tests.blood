@@ -1,0 +1,65 @@
+// The robot beats a boss: both crystals stun him, then both heroes strike him; then they take his crystal.
+namespace app
+
+// Above this, the arena's crystals are out of reach of a jump.
+const HIGH_CRYSTAL_Y: f64 = 600.0
+
+fn Robot.beat_boss(mut robot: Robot, mut game: Game) {
+    robot.bring_both_to(mut game, "to the boss", game.level.plan.arena.threshold + 60.0, 60.0, 40.0, 60.0)
+    let end = game.stage.now + 240000.0
+    while game.level.boss.state != .Dead {
+        let keys = NO_KEYS
+        for i in 0..2u64 { keys[i] = if game.level.boss.state == .Stunned { robot.strike_boss_keys(game, i) } else { robot.stun_boss_keys(game, i) } }
+        if !robot.play(mut game, keys, end) { break }
+    }
+    robot.report(game, "beat the boss", game.level.boss.state == .Dead)
+    robot.take_boss_crystal(mut game)
+}
+
+priv fn Robot.strike_boss_keys(mut robot: Robot, game: Game, i: u64) -> RobotKeys {
+    let hero_x = game.level.heroes[i].x
+    let boss_x = game.level.boss.x
+    let keys = robot.walk_to(game, i, boss_x + (if hero_x < boss_x { -110.0 } else { 110.0 }), 40.0)
+    if (hero_x - boss_x).abs() < 170.0 { robot.strike(game, i, if boss_x > hero_x { 1.0 } else { -1.0 }, mut keys) }
+    keys
+}
+
+// Each hero climbs next to his crystal, and strikes it when the other is ready too.
+priv fn Robot.stun_boss_keys(mut robot: Robot, game: Game, i: u64) -> RobotKeys {
+    let arena = game.level.plan.arena
+    let crystals_x = [arena.crystal_a_x, arena.crystal_b_x]
+    let x = crystals_x[i] + side_of(i) * 60.0
+    let is_up = is_at_crystal_height(game, i)
+    let keys = if is_up { robot.walk_to(game, i, x, 25.0) } else { robot.climb_to(game, i, x, 25.0, arena.crystal_y) }
+    if arena.crystal_y < HIGH_CRYSTAL_Y && !is_up { keys = robot.launch_keys(game, i, x) }
+    if robot.fight(game, i) is .Some(fight_keys) { return fight_keys }
+    let partner_is_ready = (game.level.heroes[1 - i].x - crystals_x[1 - i]).abs() < 140.0 && is_at_crystal_height(game, 1 - i)
+    if is_up && partner_is_ready && game.level.is_grounded(game.stage, i) && is_in_place(game, i, x, 45.0, inward(i)) { robot.strike(game, i, inward(i), mut keys) }
+    keys
+}
+priv fn is_at_crystal_height(game: Game, i: u64) -> bool { game.level.heroes[i].body.bottom() < game.level.plan.arena.crystal_y + 20.0 }
+
+// To a crystal too high for a jump, by the geyser or the mushroom on his side.
+priv fn Robot.launch_keys(robot: Robot, game: Game, i: u64, x: f64) -> RobotKeys {
+    let arena = game.level.plan.arena
+    let hero = game.level.heroes[i]
+    let launch_x = arena.left + (if i == 0 { 190.0 } else { 1910.0 })
+    let is_launched = hero.body.bottom() < arena.crystal_y + 60.0 && (hero.x - launch_x).abs() < 400.0
+    if is_launched { return robot.jump_to(game, i, x, arena.crystal_y) }
+    if game.level.mushrooms.len() > 0 { robot.jump_on_mushroom(game, i, launch_x, arena.ground_y) } else { robot.jump_to(game, i, launch_x, arena.ground_y) }
+}
+
+priv fn Robot.take_boss_crystal(mut robot: Robot, mut game: Game) {
+    let end = game.stage.now + 25000.0
+    while !game.level.victory_shown {
+        let keys = NO_KEYS
+        for pickup in game.level.pickups {
+            if !pickup.active || pickup.kind != .Crystal { continue }
+            let x = game.stage.sprite(pickup.id).x
+            for i in 0..2u64 { keys[i] = robot.walk_to(game, i, x, 20.0) }
+        }
+        if !robot.play(mut game, keys, end) { break }
+    }
+    robot.report(game, "take the crystal", game.level.victory_shown)
+    robot.release_keys(mut game)
+}

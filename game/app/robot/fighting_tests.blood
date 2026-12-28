@@ -1,0 +1,65 @@
+// The robot turns to things and strikes them, and defends itself against monsters.
+namespace app
+
+const BLOW_INTERVAL_MS: f64 = 380.0
+// After FIGHT_MS without beating a monster, he goes on his way, and fights again from FIGHT_AND_REST_MS.
+const FIGHT_MS: f64 = 3500.0
+const FIGHT_AND_REST_MS: f64 = 6500.0
+
+// Presses the axe key if it is time for a new blow.
+fn Robot.swing(mut robot: Robot, game: Game, i: u64, mut keys: RobotKeys) {
+    if game.stage.now - robot.pilots[i].next_blow_at <= BLOW_INTERVAL_MS || robot.pilots[i].held.axe { return }
+    keys.axe = true
+    robot.pilots[i].next_blow_at = game.stage.now
+}
+
+// Stops walking, turns to a direction, then strikes.
+fn Robot.strike(mut robot: Robot, game: Game, i: u64, direction: f64, mut keys: RobotKeys) {
+    keys.left = false
+    keys.right = false
+    if game.level.heroes[i].facing != direction { keys.toward(direction) } else { robot.swing(game, i, mut keys) }
+}
+
+// Close enough to x to strike in a direction? If he still has to turn, a little closer, because turning moves him.
+fn is_in_place(game: Game, i: u64, x: f64, tolerance: f64, direction: f64) -> bool {
+    let distance = (game.level.heroes[i].x - x).abs()
+    distance <= 25.0 || distance < tolerance && game.level.heroes[i].facing == direction
+}
+
+// The keys to fight the nearest monster, if there is one in reach.
+fn Robot.fight(mut robot: Robot, game: Game, i: u64) -> Option<RobotKeys> {
+    let hero = game.level.heroes[i]
+    if game.stage.now < hero.knocked_out_until || hero.on_partner { return .None }
+    let direction = direction_of_monster(game, hero)
+    if direction == 0.0 {
+        robot.pilots[i].calm_at = game.stage.now
+        return .None
+    }
+    let fight_ms = game.stage.now - robot.pilots[i].calm_at
+    if fight_ms > FIGHT_MS {
+        if fight_ms > FIGHT_AND_REST_MS { robot.pilots[i].calm_at = game.stage.now }
+        return .None
+    }
+    let keys = RobotKeys {}
+    robot.strike(game, i, direction, mut keys)
+    .Some(keys)
+}
+
+// The keys to fight if he stands and a monster is in reach, these keys otherwise.
+fn Robot.fight_first(mut robot: Robot, game: Game, i: u64, keys: RobotKeys) -> RobotKeys {
+    if !game.level.is_grounded(game.stage, i) { return keys }
+    robot.fight(game, i) ?? keys
+}
+
+// Which side the nearest monster in reach is on: 1.0, -1.0, or 0.0 if there is none.
+priv fn direction_of_monster(game: Game, hero: model.Hero) -> f64 {
+    let nearest: f64 = 150.0
+    let direction: f64 = 0.0
+    for monster in game.level.monsters {
+        let distance = (monster.x - hero.x).abs()
+        if !monster.active || monster.y < hero.y - 130.0 || monster.y > hero.y + 90.0 || distance >= nearest { continue }
+        nearest = distance
+        direction = if monster.x > hero.x { 1.0 } else { -1.0 }
+    }
+    direction
+}

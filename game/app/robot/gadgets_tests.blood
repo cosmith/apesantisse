@@ -1,0 +1,121 @@
+// The robot uses what a world brings for one hero at a time: flight potions and lanterns.
+// Geysers, mushrooms and biscuits are in routes_tests.blood.
+namespace app
+
+// ---------- flying
+
+fn Robot.fly_over_void(mut robot: Robot, mut game: Game, potion: model.Spot) {
+    robot.drink_flight_potion(mut game, potion)
+    let shore = first_large_cloud_after(game, potion.x + 1200.0)
+    robot.fly_to(mut game, shore)
+    robot.land_on(mut game, shore)
+}
+priv fn is_anyone_flying(game: Game) -> bool { game.level.is_flying(game.stage, 0) || game.level.is_flying(game.stage, 1) }
+priv fn first_large_cloud_after(game: Game, x: f64) -> model.GroundPlan {
+    let first = model.GroundPlan { kind: .Cloud, x: 1.0e9, y: 0.0, w: 0.0 }
+    for ground in game.level.plan.grounds { if ground.kind == .Cloud && ground.x > x && ground.w >= 700.0 && ground.x < first.x { first = ground } }
+    first
+}
+
+priv fn Robot.drink_flight_potion(mut robot: Robot, mut game: Game, potion: model.Spot) {
+    let end = game.stage.now + 40000.0
+    while !is_anyone_flying(game) {
+        let keys = NO_KEYS
+        for i in 0..2u64 {
+            let wanted = robot.climb_to(game, i, potion.x, 20.0, potion.y)
+            keys[i] = robot.fight_first(game, i, wanted)
+        }
+        if !robot.play(mut game, keys, end) { break }
+    }
+    robot.report(game, "drink the flight potion", is_anyone_flying(game))
+}
+
+priv fn Robot.fly_to(mut robot: Robot, mut game: Game, shore: model.GroundPlan) {
+    let arrival_x = shore.x + 60.0
+    let end = game.stage.now + 40000.0
+    while game.level.heroes[0].x <= arrival_x || game.level.heroes[1].x <= arrival_x {
+        let keys = NO_KEYS
+        for i in 0..2u64 {
+            if game.level.is_flying(game.stage, i) {
+                keys[i] = robot.climb_to(game, i, shore.x + 200.0, 30.0, height_of_next_pickup(game, i, shore))
+                robot.swing(game, i, mut keys[i])
+            } else { keys[i] = robot.walk_to(game, i, shore.x + 200.0, 30.0) }
+        }
+        if !robot.play(mut game, keys, end) { break }
+    }
+    robot.report(game, "fly to the other side", game.level.heroes[0].x > arrival_x && game.level.heroes[1].x > arrival_x)
+}
+// The height of the next coin or wood in front of a flying hero, or a height to land on the shore.
+priv fn height_of_next_pickup(game: Game, i: u64, shore: model.GroundPlan) -> f64 {
+    let next_x = shore.x
+    let y = shore.y - 120.0
+    for pickup in game.level.pickups {
+        if !pickup.active || !(pickup.kind == .Coin || pickup.kind == .Wood) { continue }
+        let sprite = game.stage.sprite(pickup.id)
+        if sprite.x <= game.level.heroes[i].x + 20.0 || sprite.x >= next_x { continue }
+        next_x = sprite.x
+        y = sprite.y
+    }
+    y
+}
+
+priv fn Robot.land_on(mut robot: Robot, mut game: Game, shore: model.GroundPlan) {
+    let end = game.stage.now + 15000.0
+    while is_anyone_flying(game) {
+        let keys = NO_KEYS
+        for i in 0..2u64 { keys[i] = robot.climb_to(game, i, shore.x + 200.0 + i.to_f64() * 60.0, 30.0, shore.y - 80.0) }
+        if !robot.play(mut game, keys, end) { break }
+    }
+    robot.release_keys(mut game)
+}
+
+// ---------- lanterns
+
+// From a lantern to the one on the other side of the void.
+@derive(Copy) struct LanternCrossing {
+    lantern: u64
+    from_x: f64
+    to_x: f64
+    // The flame was high enough when they left together.
+    leaving: bool = false
+    // One stayed behind: until when he runs, after lighting the lantern again.
+    runs_until: f64 = 0.0
+}
+fn LanternCrossing.has_left(crossing: LanternCrossing, hero: model.Hero) -> bool { hero.x > crossing.from_x + 200.0 }
+
+fn Robot.follow_lantern(mut robot: Robot, mut game: Game, lantern: u64) {
+    let crossing = LanternCrossing { lantern, from_x: game.level.plan.lanterns[lantern].x, to_x: game.level.plan.lanterns[lantern + 1].x }
+    robot.bring_both_to(mut game, "to a lantern", crossing.from_x - 60.0, 80.0, 40.0, 45.0)
+    let arrival_x = crossing.to_x - 120.0
+    let end = game.stage.now + 60000.0
+    while game.level.heroes[0].x < arrival_x || game.level.heroes[1].x < arrival_x || !game.level.is_grounded(game.stage, 0) || !game.level.is_grounded(game.stage, 1) {
+        let keys = NO_KEYS
+        let flame = game.level.lanterns[lantern]
+        let is_flame_high = flame.lit_until - game.stage.now > flame.ms - 1500.0
+        let both_here = game.level.heroes[0].x < crossing.from_x + 200.0 && game.level.heroes[1].x < crossing.from_x + 200.0
+        if both_here { crossing.leaving = is_flame_high }
+        for i in 0..2u64 {
+            keys[i] = robot.lantern_keys(game, i, mut crossing, both_here)
+            if !crossing.leaving { keys[i] = robot.fight_first(game, i, keys[i]) }
+        }
+        if !robot.play(mut game, keys, end) { break }
+    }
+    robot.report(game, "cross the void by the light of a lantern", game.level.heroes[0].x >= crossing.to_x - 130.0 && game.level.heroes[1].x >= crossing.to_x - 130.0)
+    robot.release_keys(mut game)
+}
+priv fn Robot.lantern_keys(mut robot: Robot, game: Game, i: u64, mut crossing: LanternCrossing, both_here: bool) -> RobotKeys {
+    let now = game.stage.now
+    if crossing.leaving && both_here || crossing.has_left(game.level.heroes[i]) {
+        return robot.walk_to(game, i, crossing.to_x - (if i == 0 { 90.0 } else { 20.0 }), 25.0)
+    }
+    if both_here && i == 1 { return robot.walk_to(game, i, crossing.from_x + 60.0, 25.0) }
+    // This one lights the lantern: hero 0 for both, or the one who stayed behind for himself, before he runs.
+    let flame = game.level.lanterns[crossing.lantern]
+    let flame_ms = flame.lit_until - now
+    if !both_here && flame_ms > flame.ms - 1500.0 { crossing.runs_until = now + 1400.0 }
+    let strike_x = crossing.from_x - 60.0
+    let keys = robot.walk_to(game, i, if now < crossing.runs_until { crossing.to_x - 20.0 } else { strike_x }, 25.0)
+    let needs_light = flame_ms < 0.0 || !both_here && flame_ms < flame.ms - 3000.0
+    if needs_light && game.level.is_grounded(game.stage, i) && is_in_place(game, i, strike_x, 45.0, 1.0) { robot.strike(game, i, 1.0, mut keys) }
+    keys
+}

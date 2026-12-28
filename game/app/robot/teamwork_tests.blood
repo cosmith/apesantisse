@@ -1,0 +1,163 @@
+// The robot solves what needs two heroes: a pair of crystals, a cliff, a lift.
+namespace app
+
+// ---------- two crystals to hit together
+
+fn Robot.solve_crystal_pair(mut robot: Robot, mut game: Game, pair: u64) {
+    let crystals_x = [game.level.plan.crystal_pairs[pair].a.x, game.level.plan.crystal_pairs[pair].b.x]
+    robot.bring_both_to(mut game, "to a pair of crystals", (crystals_x[0] + crystals_x[1]) / 2.0, 60.0, 40.0, 60.0)
+    let first_step = game.level.crystal_pairs[pair].1
+    let end = game.stage.now + 30000.0
+    while !game.level.grounds[first_step].active {
+        let keys = NO_KEYS
+        for i in 0..2u64 { keys[i] = robot.crystal_keys(game, i, crystals_x) }
+        if !robot.play(mut game, keys, end) { break }
+    }
+    robot.report(game, "light a pair of crystals", game.level.grounds[first_step].active)
+    robot.release_keys(mut game)
+}
+// Each hero stands between the crystals, turned to his own, and strikes when the other is ready.
+priv fn Robot.crystal_keys(mut robot: Robot, game: Game, i: u64, crystals_x: [f64; 2]) -> RobotKeys {
+    let outward = side_of(i)
+    let x = crystals_x[i] - outward * 70.0
+    let keys = robot.walk_to(game, i, x, 25.0)
+    if robot.fight(game, i) is .Some(fight_keys) { return fight_keys }
+    if !is_in_place(game, i, x, 40.0, outward) { return keys }
+    let partner_is_ready = (game.level.heroes[1 - i].x - crystals_x[1 - i]).abs() < 110.0
+    keys.left = false
+    keys.right = false
+    if game.level.heroes[i].facing != outward { keys.toward(outward) } else if partner_is_ready { robot.swing(game, i, mut keys) }
+    keys
+}
+
+// ---------- a cliff: one climbs on the other's head, pulls the lever, and steps appear for the other
+
+fn Robot.climb_cliff(mut robot: Robot, mut game: Game, index: u64) {
+    let cliff = game.level.plan.cliffs[index]
+    robot.bring_both_to(mut game, "to a cliff", cliff.x - 200.0, 150.0, 40.0, 60.0)
+    robot.boost_first_hero(mut game, cliff)
+    robot.pull_lever(mut game, index)
+    robot.climb_lever_steps(mut game, index, cliff)
+}
+
+// How far the jump from the partner's head has got.
+@derive(Copy, Eq) enum BoostPhase { NotStarted, FirstJump, KeyReleased, SecondJump }
+
+priv fn Robot.boost_first_hero(mut robot: Robot, mut game: Game, cliff: core.Rect) {
+    let phase: BoostPhase = .NotStarted
+    let end = game.stage.now + 40000.0
+    while !is_on_cliff(game, cliff) {
+        let second_hero_keys = robot.walk_to(game, 1, cliff.x - 34.0, 8.0)
+        if !robot.play(mut game, [boosted_hero_keys(game, cliff, mut phase), second_hero_keys], end) { break }
+    }
+    robot.report(game, "climb on the other's head", is_on_cliff(game, cliff))
+    robot.release_keys(mut game)
+}
+priv fn is_on_cliff(game: Game, cliff: core.Rect) -> bool { game.level.is_grounded(game.stage, 0) && (game.level.heroes[0].body.bottom() - cliff.y).abs() < 12.0 }
+
+priv fn boosted_hero_keys(game: Game, cliff: core.Rect, mut phase: BoostPhase) -> RobotKeys {
+    let hero = game.level.heroes[0]
+    let partner = game.level.heroes[1]
+    let keys = RobotKeys {}
+    if hero.on_partner {
+        keys.up = true
+        phase = .FirstJump
+        return keys
+    }
+    if game.level.is_grounded(game.stage, 0) {
+        phase = .NotStarted
+        // Next to his partner, he waits for him to be against the cliff.
+        let distance = partner.x - 95.0 - hero.x
+        if distance.abs() > 22.0 { keys.toward(distance) } else if (partner.x - cliff.x + 34.0).abs() < 14.0 { keys.up = true }
+        return keys
+    }
+    let feet = hero.body.bottom()
+    let vy = hero.body.vy
+    if vy < 0.0 { keys.up = true }
+    if (phase == .FirstJump || phase == .KeyReleased) && vy > -150.0 && vy < 200.0 && feet > cliff.y - 5.0 {
+        // A second jump at the top of the first: the key has to be released first.
+        keys.up = phase == .KeyReleased
+        phase = if phase == .FirstJump { .KeyReleased } else { .SecondJump }
+    }
+    let on_the_way_up = phase != .NotStarted
+    let distance = (if on_the_way_up { cliff.x + 120.0 } else { partner.x }) - hero.x
+    if distance.abs() > 10.0 && (!on_the_way_up || feet < cliff.y + 40.0) { keys.toward(distance) }
+    keys
+}
+
+priv fn Robot.pull_lever(mut robot: Robot, mut game: Game, lever: u64) {
+    let x = game.level.plan.levers[lever].x - 60.0
+    let first_step = game.level.lever_steps[lever].0
+    let end = game.stage.now + 25000.0
+    while !game.level.grounds[first_step].active {
+        let keys = robot.walk_to(game, 0, x, 25.0)
+        if robot.fight(game, 0) is .Some(fight_keys) { keys = fight_keys } else if is_in_place(game, 0, x, 40.0, 1.0) { robot.strike(game, 0, 1.0, mut keys) }
+        if !robot.play(mut game, [keys, RobotKeys {}], end) { break }
+    }
+    robot.report(game, "pull the lever", game.level.grounds[first_step].active)
+    robot.release_keys(mut game)
+}
+
+priv fn Robot.climb_lever_steps(mut robot: Robot, mut game: Game, lever: u64, cliff: core.Rect) {
+    let low = game.level.plan.levers[lever].steps[0]
+    let high = game.level.plan.levers[lever].steps[1]
+    let end = game.stage.now + 30000.0
+    let steps_done: i32 = 0
+    while !is_above_cliff(game, cliff) {
+        let feet = game.level.heroes[1].body.bottom()
+        if game.level.is_grounded(game.stage, 1) { steps_done = if feet > low.y + 12.0 { 0 } else if feet > high.y + 12.0 { 1 } else { 2 } }
+        let keys = match steps_done {
+            0 => robot.climb_to(game, 1, low.x + 60.0, 30.0, low.y)
+            1 => robot.climb_to(game, 1, high.x + 60.0, 30.0, high.y)
+            _ => robot.walk_to(game, 1, cliff.x + 100.0, 30.0)
+        }
+        if !robot.play(mut game, [RobotKeys {}, keys], end) { break }
+    }
+    robot.report(game, "climb the steps", is_above_cliff(game, cliff))
+    robot.release_keys(mut game)
+}
+priv fn is_above_cliff(game: Game, cliff: core.Rect) -> bool { game.level.is_grounded(game.stage, 1) && game.level.heroes[1].body.bottom() < cliff.y + 12.0 }
+
+// ---------- a lift: one on the button, the other rides, then the other way round with the button of the far side
+
+fn Robot.take_lift(mut robot: Robot, mut game: Game, index: u64) {
+    let plan = game.level.plan.lifts[index]
+    robot.bring_both_to(mut game, "to a lift", plan.button_a.x - 60.0, 90.0, 40.0, 45.0)
+    let end = game.stage.now + 80000.0
+    while !has_crossed_lift(game, plan, 0) || !has_crossed_lift(game, plan, 1) || !game.level.is_grounded(game.stage, 0) || !game.level.is_grounded(game.stage, 1) {
+        let platform = game.level.movers[game.level.lifts[index].mover].rect
+        let keys = NO_KEYS
+        for i in 0..2u64 {
+            keys[i] = robot.lift_keys(game, i, plan, platform)
+            if !is_riding(game.level.heroes[i], platform) { keys[i] = robot.fight_first(game, i, keys[i]) }
+        }
+        if !robot.play(mut game, keys, end) { break }
+    }
+    robot.report(game, "take a lift", game.level.heroes[0].x > plan.button_b.x - 130.0 && game.level.heroes[1].x > plan.button_b.x - 130.0)
+    robot.release_keys(mut game)
+}
+priv fn has_crossed_lift(game: Game, plan: model.LiftPlan, i: u64) -> bool { game.level.heroes[i].x > plan.button_b.x - 120.0 }
+priv fn platform_middle(platform: core.Rect) -> f64 { platform.x + systems.LIFT_W / 2.0 }
+priv fn is_riding(hero: model.Hero, platform: core.Rect) -> bool { hero.body.carried && (hero.x - platform_middle(platform)).abs() < 150.0 }
+
+priv fn Robot.lift_keys(mut robot: Robot, game: Game, i: u64, plan: model.LiftPlan, platform: core.Rect) -> RobotKeys {
+    let hero = game.level.heroes[i]
+    let partner = game.level.heroes[1 - i]
+    let far_side_x = plan.button_b.x + 60.0
+    if has_crossed_lift(game, plan, i) {
+        // The other one waits below: he presses the button as soon as the lift carries him.
+        return robot.walk_to(game, i, if partner.body.carried { plan.button_b.x } else { plan.button_b.x + 130.0 }, 20.0)
+    }
+    if is_riding(hero, platform) {
+        let lift_has_arrived = core.hypotenuse(platform.x - plan.x - plan.dx, platform.y - plan.y - plan.dy) < 25.0
+        return robot.walk_to(game, i, if lift_has_arrived { far_side_x } else { platform_middle(platform) }, 25.0)
+    }
+    if hero.x > plan.x + plan.dx - 10.0 && (hero.body.bottom() - plan.button_b.y).abs() < 150.0 { return robot.walk_to(game, i, far_side_x, 25.0) }
+    if i == 0 && !has_crossed_lift(game, plan, 1) {
+        // He presses the button only once the other is on the lift, or it would leave empty.
+        let partner_needs_lift = is_riding(partner, platform) || partner.x > plan.button_b.x - 420.0 && (partner.body.bottom() - plan.button_b.y).abs() < 260.0
+        return robot.walk_to(game, i, if partner_needs_lift { plan.button_a.x } else { plan.button_a.x - 150.0 }, 20.0)
+    }
+    let lift_is_here = core.hypotenuse(platform.x - plan.x, platform.y - plan.y) < 8.0
+    robot.walk_to(game, i, if lift_is_here { plan.x + systems.LIFT_W / 2.0 } else { plan.button_a.x + 110.0 }, 20.0)
+}

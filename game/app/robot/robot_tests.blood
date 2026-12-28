@@ -1,0 +1,97 @@
+// A robot that plays the whole game with the real keys, both heroes at once. It proves that each world can be finished.
+// This file: what the robot remembers, how it holds keys and how it reports. The other files of this folder: its skills, one each.
+//
+// A skill is a loop: choose the keys of both heroes from what the game shows, hold them for three frames with `play`, look again,
+// until it is done or the time is over; then `report` says whether it worked.
+namespace app
+
+const FRAMES_PER_STEP: i32 = 3
+const NO_KEYS: [RobotKeys; 2] = [RobotKeys {}, RobotKeys {}]
+
+// Left, right, up, down, axe.
+const ROBOT_KEYS: [[u64; 5]; 2] = [
+    [engine.KEY_A, engine.KEY_D, engine.KEY_W, engine.KEY_S, engine.KEY_TAB]
+    [engine.KEY_LEFT, engine.KEY_RIGHT, engine.KEY_UP, engine.KEY_DOWN, engine.KEY_ENTER]
+]
+@derive(Copy) struct RobotKeys { left: bool = false, right: bool = false, up: bool = false, down: bool = false, axe: bool = false }
+fn RobotKeys.as_array(keys: RobotKeys) -> [bool; 5] { [keys.left, keys.right, keys.up, keys.down, keys.axe] }
+fn RobotKeys.toward(mut keys: RobotKeys, direction: f64) { if direction > 0.0 { keys.right = true } else { keys.left = true } }
+
+struct Robot {
+    pilots: [Pilot; 2] = [Pilot {}, Pilot {}]
+    // All that can be stood on right now.
+    surfaces: Vec<Surface> = []
+    // What it did not manage in time.
+    failures: Vec<str> = []
+    knock_outs: i32 = 0
+}
+
+// What the robot remembers about one hero from one step to the next.
+@derive(Copy) struct Pilot {
+    held: RobotKeys = RobotKeys {}
+    // The jump key stays down while he goes up.
+    holds_jump: bool = false
+    // Where the current jump should end: on a fixed ground, or on a moving one (its place in `surfaces`).
+    landing: Option<Landing> = .None
+    moving_target: Option<u64> = .None
+    // The side by which he leaves the head of the other hero, 1.0 or -1.0; 0.0 when he is not on it.
+    step_off: f64 = 0.0
+    // When he last walked or jumped, to give up waiting.
+    moved_at: f64 = 0.0
+    next_blow_at: f64 = 0.0
+    // When there was last no monster in reach, to give up on one he cannot hit.
+    calm_at: f64 = 0.0
+}
+
+@derive(Copy) struct Surface { left: f64, right: f64, y: f64, moves: bool }
+fn Surface.is_under(surface: Surface, x: f64) -> bool { x > surface.left && x < surface.right }
+fn Surface.middle(surface: Surface) -> f64 { (surface.left + surface.right) / 2.0 }
+// The edge met first when going in a direction.
+fn Surface.near_edge(surface: Surface, direction: f64) -> f64 { if direction > 0.0 { surface.left } else { surface.right } }
+fn Surface.far_edge(surface: Surface, direction: f64) -> f64 { if direction > 0.0 { surface.right } else { surface.left } }
+
+fn Robot.look_around(mut robot: Robot, game: Game) {
+    robot.surfaces = []
+    for ground in game.level.grounds { if ground.active { robot.surfaces.push(surface_of(ground.rect, false)) } }
+    // The narrow movers are the walls of a boat.
+    for mover in game.level.movers { if mover.active && mover.rect.w > 60.0 { robot.surfaces.push(surface_of(mover.rect, true)) } }
+}
+fn surface_of(rect: core.Rect, moves: bool) -> Surface { Surface { left: rect.x, right: rect.x + rect.w, y: rect.y, moves } }
+
+// Holds these keys for one step. False when the time is over.
+fn Robot.play(mut robot: Robot, mut game: Game, keys: [RobotKeys; 2], end: f64) -> bool {
+    for i in 0..2u64 { robot.hold_keys(mut game, i, if game.stage.now < game.level.heroes[i].knocked_out_until { RobotKeys {} } else { keys[i] }) }
+    let hp = [game.level.heroes[0].hp, game.level.heroes[1].hp]
+    game.run_frames(FRAMES_PER_STEP)
+    for i in 0..2u64 { if hp[i] > 0.0 && game.level.heroes[i].hp <= 0.0 { robot.knock_outs += 1 } }
+    // It opens when a hero strikes near the merchant.
+    if game.stage.shop_open { game.tap(engine.KEY_ESCAPE) }
+    robot.look_around(game)
+    game.stage.now < end
+}
+fn Robot.hold_keys(mut robot: Robot, mut game: Game, i: u64, keys: RobotKeys) {
+    let before = robot.pilots[i].held.as_array()
+    let now = keys.as_array()
+    for k in 0..5u64 {
+        game.stage.input.down[ROBOT_KEYS[i][k]] = now[k]
+        if now[k] && !before[k] { game.stage.input.pressed[ROBOT_KEYS[i][k]] = true }
+    }
+    robot.pilots[i].held = keys
+}
+fn Robot.release_keys(mut robot: Robot, mut game: Game) { let _ = robot.play(mut game, NO_KEYS, 0.0) }
+
+fn Robot.report(mut robot: Robot, game: Game, what: str, ok: bool) {
+    if ok { return }
+    let heroes = game.level.heroes
+    let places = "at (${core.round_half_up(heroes[0].x)}, ${core.round_half_up(heroes[0].y)}) and (${core.round_half_up(heroes[1].x)}, ${core.round_half_up(heroes[1].y)})"
+    let failure = "${game.level.world_id}: could not $what, $places, wood ${game.profile.wood}, nails ${game.profile.nails}"
+    let _ = dbg(failure.clone())
+    robot.failures.push(failure)
+}
+
+// ---------- the two heroes stand on each side of what they do
+
+// Hero 0 on the left, hero 1 on the right.
+fn side_of(i: u64) -> f64 { if i == 0 { -1.0 } else { 1.0 } }
+// The way each one faces to look at what is between them.
+fn inward(i: u64) -> f64 { -side_of(i) }

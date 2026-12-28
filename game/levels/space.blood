@@ -1,0 +1,38 @@
+// Space, fifth world: everything weighs less. Huge jumps, and rocks that travel.
+namespace levels
+
+fn build_space(mut level: LevelBuilder) {
+    level.plan.gravity = 880.0
+    level.plan.greeting = "Comme on est légers, ici !"
+
+    level.cloud(0.0, 820.0, 1100.0)
+    level.coin_arc(1080.0, 1700.0, 820.0, 330.0, 6)
+    level.cloud(640.0, 820.0, 500.0)
+    level.coin_arc(level.end_x, level.end_x + 950.0, 820.0, 420.0, 7)
+    level.cloud(950.0, 780.0, 500.0)
+    level.rock(760.0, 620.0, 260.0)
+    level.rock(820.0, 420.0, 260.0)
+    level.coins(level.end_x - 190.0, 340.0, 3)
+    level.monster_field(700.0, 820.0, 1600.0, [0, 0])
+
+    // a rock that goes back and forth, then one that goes up
+    level.mover(gap: 200.0, y: 780.0, w: 300.0, dx: 700.0, ms: 7000.0)
+    level.cloud(260.0, 760.0, 500.0)
+    level.mover(gap: 260.0, y: 800.0, w: 280.0, dy: -420.0, ms: 6000.0)
+    level.cloud(260.0, 420.0, 420.0)
+    level.cloud(1000.0, 780.0, 500.0)
+    level.flyer(1, level.end_x - 900.0, 460.0, 160.0)
+    level.crystal_pair(gap: 700.0, y: 760.0, spacing: 900.0, lit_ms: 2000.0, steps: 6)
+    level.monster_field(60.0, 820.0, 1700.0, [0, 3, 0])
+    level.geyser_row(count: 2, spacing: 1000.0, blow_ms: 3000.0, pause_ms: 1600.0, y: 760.0, w: 600.0)
+    level.rock(900.0, 640.0, 240.0)
+    level.rock(950.0, 480.0, 240.0)
+    level.flyer(1, level.end_x + 450.0, 420.0, 160.0)
+    level.cloud(1050.0, 760.0, 600.0)
+    level.chest(level.end_x - 200.0, 12)
+    level.mover(gap: 300.0, y: 760.0, w: 260.0, dx: 800.0, dy: -200.0, ms: 7000.0)
+    level.cloud(320.0, 640.0, 420.0)
+    level.monster_field(800.0, 820.0, 1800.0, [2, 0, 3, 0])
+
+    level.arena(world: SPACE, lives: 3)
+}

@@ -1,0 +1,48 @@
+// The small scenery on the large clouds, placed at random but always the same for a given level.
+namespace levels
+
+const MIN_CLOUD_W: f64 = 480.0
+// Between a piece of scenery and anything useful.
+const FREE_SPACE: f64 = 210.0
+const TRIES_PER_CLOUD: i32 = 4
+
+// At most one piece on each cloud, never on something useful nor in the arena.
+fn LevelBuilder.add_decor(mut level: LevelBuilder) {
+    // The seed decides the scenery: another text would move everything.
+    let rng = core.Rng.seeded("decors ${level.plan.width}")
+    let taken = level.taken_positions()
+    for ground in level.plan.grounds.clone() {
+        if ground.kind != .Cloud || ground.w < MIN_CLOUD_W || ground.x >= level.plan.arena.left - 10.0 { continue }
+        for _ in 0..TRIES_PER_CLOUD {
+            let x = ground.x + 130.0 + rng.fraction() * (ground.w - 260.0)
+            if !is_free(taken, x) { continue }
+            level.plan.decor.push(model.DecorPlan { picture: rng.int_between(0, 2), x, y: ground.y + 10.0, scale: rng.real_between(0.45, 0.6), origin_y: 0.95 })
+            break
+        }
+    }
+}
+
+priv fn is_free(taken: Vec<f64>, x: f64) -> bool {
+    for position in taken { if (position - x).abs() < FREE_SPACE { return false } }
+    true
+}
+
+// The x of everything that scenery must not hide.
+priv fn LevelBuilder.taken_positions(level: LevelBuilder) -> Vec<f64> {
+    let taken: Vec<f64> = []
+    for spots in [level.plan.trees.clone(), level.plan.crates.clone(), level.plan.mushrooms.clone(), level.plan.chests.clone()] {
+        for spot in spots { taken.push(spot.x) }
+    }
+    for sites in [level.plan.bridges.clone(), level.plan.springboards.clone(), level.plan.campfires.clone()] {
+        for site in sites { taken.push(site.sign_x); taken.push(site.x) }
+    }
+    for boat in level.plan.boats { taken.push(boat.sign_x); taken.push(boat.log_x) }
+    for geyser in level.plan.geysers { taken.push(geyser.x) }
+    for lantern in level.plan.lanterns { taken.push(lantern.x) }
+    for lever in level.plan.levers { taken.push(lever.x) }
+    for pair in level.plan.crystal_pairs { taken.push(pair.a.x); taken.push(pair.b.x) }
+    for lift in level.plan.lifts { taken.push(lift.button_a.x); taken.push(lift.button_b.x) }
+    for demo in level.plan.demos { taken.push(demo.x) }
+    for stall in level.plan.stalls { taken.push(stall.x - 100.0); taken.push(stall.x + 100.0) }
+    taken
+}

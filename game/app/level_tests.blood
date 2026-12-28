@@ -1,142 +1,132 @@
-// Des bouts de partie joués sans écran.
+// Short pieces of levels, played without a screen: one thing to do in each test. The robot plays whole worlds (see robot).
 namespace app
 
-fn test_game(ended: i32) -> Game {
-    let g = new_game("essai")
-    g.profile.reset("Léo", "Mia")
-    g.profile.wood = 50
-    g.profile.nails = 20
-    for k in 0..ended { g.profile.finish_world(k, "") }
-    g
-}
-fn Game.run_frames(mut g: Game, count: i32) {
-    for _ in 0..count {
-        g.frame()
-        g.stage.commands = []
-        g.stage.input.pressed = [false; 20]
+test "the ten levels open and run" {
+    for world in 0..10i32 {
+        let game = test_game(world)
+        game.go_to(.Level, world)
+        game.run_frames(120)
+        assert game.stage.screen == .Level
+        assert game.level.heroes[0].body.grounded && game.level.heroes[1].body.grounded
+        assert game.level.heroes[0].hp > 0.0
     }
-}
-fn Game.tap(mut g: Game, key: u64) {
-    g.stage.input.pressed[key] = true
-    g.run_frames(1)
 }
 
-test "les dix niveaux se montent et tournent" {
-    for world in 0..10i32 {
-        let g = test_game(world)
-        g.go_to(.Level, world)
-        g.run_frames(120)
-        assert g.stage.screen == .Level
-        assert g.level.heroes[0].body.grounded && g.level.heroes[1].body.grounded
-        assert g.level.heroes[0].hp > 0.0
-    }
+test "heroes walk and jump, and the key hints notice it" {
+    let game = test_level(levels.SKY)
+    let start_x = game.level.heroes[0].x
+    game.hold(engine.KEY_D, 30)
+    let walked = game.level.heroes[0].x - start_x
+    assert walked > 190.0 && walked < 220.0
+    let start_y = game.level.heroes[1].y
+    game.hold(engine.KEY_UP, 31)
+    assert game.level.heroes[1].y < start_y - 200.0
+    game.run_frames(60)
+    let learned = game.level.lessons.learned
+    assert learned[0][0] && learned[1][1]
 }
-test "marcher, sauter, frapper, construire" {
-    let g = test_game(0)
-    g.go_to(.Level, 0)
-    g.run_frames(60)
-    let x = g.level.heroes[0].x
-    g.stage.input.down[engine.KEY_D] = true
-    g.run_frames(30)
-    g.stage.input.down[engine.KEY_D] = false
-    assert g.level.heroes[0].x > x + 190.0 && g.level.heroes[0].x < x + 220.0
-    let y = g.level.heroes[1].y
-    g.stage.input.down[engine.KEY_UP] = true
-    g.tap(engine.KEY_UP)
-    g.run_frames(30)
-    g.stage.input.down[engine.KEY_UP] = false
-    assert g.level.heroes[1].y < y - 200.0
-    g.run_frames(60)
-    assert g.level.lessons.learned[0][0] && g.level.lessons.learned[1][1]
-    // dans la Mer, l'arbre le plus proche
-    g.go_to(.Level, 4)
-    g.run_frames(60)
-    let a = g.level.plan.trees[0]
-    g.level.teleport(g.stage, 0, a.x - 70.0, a.y - 80.0)
-    g.run_frames(40)
-    g.level.heroes[0].facing = 1.0
-    g.tap(engine.KEY_TAB)
-    g.run_frames(40)
-    g.tap(engine.KEY_TAB)
-    g.run_frames(60)
-    assert !g.level.props[0].active
-    assert g.profile.wood > 50
-    // la première passerelle
-    let q: u64 = 0
-    let c = g.level.sites[q]
-    assert c.kind == .Bridge
-    g.level.teleport(g.stage, 0, c.sign_x, c.y - 80.0)
-    g.level.teleport(g.stage, 1, c.sign_x - 100.0, c.y - 80.0)
-    g.run_frames(40)
-    let wood = g.profile.wood
-    g.profile.wood = 0
-    g.tap(engine.KEY_TAB)
-    g.run_frames(10)
-    assert !g.level.sites[q].building
-    // un seul appui suffit, et le bois est pris une fois
-    g.profile.wood = wood
-    g.tap(engine.KEY_TAB)
-    g.run_frames(2)
-    assert g.level.sites[q].building
-    assert g.profile.wood == wood - content.BRIDGE_WOOD
-    g.run_frames(240)
-    assert g.level.sites[q].finished
-    for k in 0..c.last_ground { assert g.level.grounds[c.first_ground + k].active }
+
+test "a tree falls in two blows and gives wood" {
+    let game = test_level(levels.SEA)
+    let tree = game.level.plan.trees[0]
+    game.level.teleport(game.stage, 0, tree.x - 70.0, tree.y - 80.0)
+    game.run_frames(40)
+    game.level.heroes[0].facing = 1.0
+    game.tap(engine.KEY_TAB)
+    game.run_frames(40)
+    game.tap(engine.KEY_TAB)
+    game.run_frames(60)
+    assert !game.level.props[0].active
+    assert game.profile.wood > 50
 }
-test "pause et retour" {
-    let g = test_game(0)
-    g.go_to(.Level, 0)
-    g.run_frames(60)
-    let count = g.stage.sprites.len()
-    g.tap(engine.KEY_ESCAPE)
-    assert g.stage.paused && g.level.pause_sprites.len() > 10
-    let t = g.stage.now
-    g.run_frames(30)
-    assert g.stage.now == t
-    g.tap(engine.KEY_ESCAPE)
-    assert !g.stage.paused
+
+test "one press builds a bridge, and takes its wood once" {
+    let game = test_level(levels.SEA)
+    let site: u64 = 0
+    let plan = game.level.sites[site]
+    assert plan.kind == .Bridge
+    game.level.teleport(game.stage, 0, plan.sign_x, plan.y - 80.0)
+    game.level.teleport(game.stage, 1, plan.sign_x - 100.0, plan.y - 80.0)
+    game.run_frames(40)
+
+    game.profile.wood = 0
+    game.tap(engine.KEY_TAB)
+    game.run_frames(10)
+    assert !game.level.sites[site].building
+
+    game.profile.wood = 50
+    game.tap(engine.KEY_TAB)
+    game.run_frames(2)
+    assert game.level.sites[site].building
+    assert game.profile.wood == 50 - content.BRIDGE_WOOD
+    game.run_frames(240)
+    assert game.level.sites[site].finished
+    for k in 0..plan.last_ground { assert game.level.grounds[plan.first_ground + k].active }
 }
-test "le boss se bat à deux et donne son cristal" {
-    let g = test_game(0)
-    g.go_to(.Level, 0)
-    g.run_frames(60)
-    let a = g.level.plan.arena
-    g.profile.level = 30
+
+test "the pause stops time, and the same key ends it" {
+    let game = test_level(levels.SKY)
+    game.tap(engine.KEY_ESCAPE)
+    assert game.stage.paused && game.level.pause_sprites.len() > 10
+    let paused_at = game.stage.now
+    game.run_frames(30)
+    assert game.stage.now == paused_at
+    game.tap(engine.KEY_ESCAPE)
+    assert !game.stage.paused
+}
+
+test "two heroes beat the boss, who gives his crystal and a power" {
+    let game = test_level(levels.SKY)
+    let arena = game.level.plan.arena
+    game.profile.level = 30
     for i in 0..2u64 {
-        g.level.refresh_stats(g.profile, i)
-        g.level.heroes[i].hp = g.level.heroes[i].max_hp
+        game.level.refresh_stats(game.profile, i)
+        game.level.heroes[i].hp = game.level.heroes[i].max_hp
+        game.level.teleport(game.stage, i, beside_crystal(arena, i), arena.ground_y - 80.0)
     }
-    let xs = [a.crystal_a_x - 70.0, a.crystal_b_x + 70.0]
-    for i in 0..2u64 { g.level.teleport(g.stage, i, xs[i], a.ground_y - 80.0) }
-    g.run_frames(30)
-    assert g.level.fight_started
-    let laps: i32 = 0
-    while g.level.boss.state != .Dead && laps < 20 {
-        laps += 1
-        for i in 0..2u64 { g.level.teleport(g.stage, i, xs[i], a.crystal_y - 70.0) }
-        g.level.heroes[0].facing = 1.0
-        g.level.heroes[1].facing = -1.0
-        g.run_frames(20)
-        g.stage.input.pressed[engine.KEY_ENTER] = true
-        g.tap(engine.KEY_TAB)
-        g.run_frames(120)
-        if g.level.boss.state != .Stunned { continue }
-        for _ in 0..20 {
-            for i in 0..2u64 {
-                g.level.teleport(g.stage, i, g.level.boss.x + (if i == 0 { -120.0 } else { 120.0 }), a.ground_y - 70.0)
-                g.level.heroes[i].facing = if i == 0 { 1.0 } else { -1.0 }
-            }
-            g.stage.input.pressed[engine.KEY_ENTER] = true
-            g.tap(engine.KEY_TAB)
-            g.run_frames(24)
-        }
+    game.run_frames(30)
+    assert game.level.fight_started
+
+    for _ in 0..20 {
+        if game.level.boss.state == .Dead { break }
+        strike_both_crystals(mut game)
+        if game.level.boss.state == .Stunned { strike_stunned_boss(mut game) }
     }
-    assert g.level.boss.state == .Dead
-    g.run_frames(200)
-    g.level.teleport(g.stage, 0, g.level.boss.x, a.ground_y - 80.0)
-    g.run_frames(120)
-    assert g.level.finished
-    assert g.level.victory_shown
-    assert g.profile.has_finished(0)
-    assert g.profile.has_power("doubleSaut")
+    assert game.level.boss.state == .Dead
+
+    game.run_frames(200)
+    game.level.teleport(game.stage, 0, game.level.boss.x, arena.ground_y - 80.0)
+    game.run_frames(120)
+    assert game.level.finished
+    assert game.level.victory_shown
+    assert game.profile.has_finished(levels.SKY)
+    assert game.profile.has_power("doubleSaut")
+}
+
+// ---------- helpers
+
+// Hero 0 on the left of the first crystal, hero 1 on the right of the second one.
+priv fn beside_crystal(arena: model.Arena, i: u64) -> f64 { if i == 0 { arena.crystal_a_x - 70.0 } else { arena.crystal_b_x + 70.0 } }
+
+priv fn strike_both_crystals(mut game: Game) {
+    let arena = game.level.plan.arena
+    for i in 0..2u64 { game.level.teleport(game.stage, i, beside_crystal(arena, i), arena.crystal_y - 70.0) }
+    face_each_other(mut game)
+    game.run_frames(20)
+    game.tap_both_axes()
+    game.run_frames(120)
+}
+
+priv fn strike_stunned_boss(mut game: Game) {
+    for _ in 0..20 {
+        for i in 0..2u64 { game.level.teleport(game.stage, i, game.level.boss.x + (if i == 0 { -120.0 } else { 120.0 }), game.level.plan.arena.ground_y - 70.0) }
+        face_each_other(mut game)
+        game.tap_both_axes()
+        game.run_frames(24)
+    }
+}
+
+priv fn face_each_other(mut game: Game) {
+    game.level.heroes[0].facing = 1.0
+    game.level.heroes[1].facing = -1.0
 }

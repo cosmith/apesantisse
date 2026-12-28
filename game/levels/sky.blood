@@ -1,0 +1,51 @@
+// The sky, first world: walk, jump, strike. Then the first thing to do together: the crystals.
+namespace levels
+
+fn build_sky(mut level: LevelBuilder) {
+    level.plan.greeting = "Gravélius a volé la pesanteur ! Retrouvons ses dix cristaux."
+
+    level.cloud(0.0, 820.0, 1300.0)
+    level.lesson(.Walk, 0.0, 900.0)
+    level.coins(740.0, 740.0, 4)
+    level.lesson(.Jump, 1020.0, 2000.0)
+    level.coin_arc(1290.0, 1470.0, 820.0, 90.0, 3)
+    level.cloud(160.0, 820.0, 560.0)
+    level.cloud(190.0, 740.0, 480.0)
+    let x = level.start_x
+    level.coins(x + 160.0, 670.0, 3)
+    level.rock(170.0, 610.0, 220.0)
+    level.coins(level.end_x - 135.0, 540.0, 2)
+    level.cloud(190.0, 700.0, 500.0)
+
+    // a single monster, the slowest
+    level.cloud(200.0, 800.0, 1250.0)
+    let x = level.start_x
+    level.walkers(x + 640.0, 300.0, [1])
+    level.lesson(.Axe, x + 120.0, x + 1250.0)
+    level.life(x + 1150.0)
+    level.cloud(230.0, 680.0, 380.0)
+    level.rock(220.0, 560.0, 240.0)
+    level.coins(level.end_x - 150.0, 490.0, 2)
+    level.cloud(230.0, 700.0, 420.0)
+    level.monster_field(210.0, 800.0, 1500.0, [1, 1])
+
+    // the two crystals, close to each other
+    level.crystal_pair(gap: 200.0, y: 760.0, spacing: 460.0, lit_ms: 4000.0, steps: 3)
+    let x = level.start_x
+    level.demo(.CrystalPair, 0, x + 96.0, 760.0, .Axe, 1.0)
+    level.demo(.CrystalPair, 1, x + 704.0, 760.0, .Axe, -1.0)
+    level.hint(x + 300.0, "Un cristal chacun, et frappez-les en même temps !")
+    level.monster_field(60.0, 780.0, 1600.0, [0, 1])
+    level.cloud(250.0, 640.0, 340.0)
+    level.rock(240.0, 510.0, 220.0)
+    level.cloud(260.0, 660.0, 500.0)
+    level.chest(level.end_x - 160.0, 8)
+
+    // further apart, and they go out sooner
+    level.crystal_pair(gap: 230.0, y: 760.0, spacing: 900.0, lit_ms: 2200.0, steps: 4)
+    let x = level.start_x
+    level.hint(x + 500.0, "Placez-vous chacun devant un cristal, puis frappez ensemble !")
+    level.monster_field(60.0, 800.0, 1700.0, [2, 1, 3])
+
+    level.arena(world: SKY, lives: 2)
+}

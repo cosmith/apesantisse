@@ -1,0 +1,49 @@
+// The volcanoes, fourth world: geysers carry the heroes.
+namespace levels
+
+fn build_volcanoes(mut level: LevelBuilder) {
+    level.plan.greeting = "Ces volcans soufflent très fort. Oserez-vous ?"
+
+    level.cloud(0.0, 820.0, 800.0)
+
+    // this one never stops, and there is no other way
+    level.geyser_climb(gap: 160.0, w: 1000.0, top_w: 700.0)
+    let x = level.start_x
+    level.hint(x + 500.0, "Marchez sur le geyser : il vous porte jusqu'en haut !")
+    level.monster_field(420.0, 820.0, 1500.0, [0, 1])
+
+    // geysers over the void
+    level.geyser_row(count: 2, spacing: 640.0, y: 760.0, w: 600.0)
+
+    // this one rests at times: wait for the right moment
+    level.geyser_climb(gap: 240.0, w: 1100.0, blow_ms: 3200.0, pause_ms: 1800.0, top_w: 600.0)
+    let x = level.start_x
+    level.walkers(x + 350.0, 300.0, [0])
+    level.cloud(480.0, 760.0, 800.0)
+    let x = level.start_x
+    level.campfire(x + 560.0)
+    level.trees([x + 160.0])
+    level.wood(x + 280.0)
+    level.wood(x + 330.0)
+    level.geyser_row(count: 3, spacing: 620.0, blow_ms: 3400.0, pause_ms: 1600.0, y: 780.0, w: 500.0)
+    level.monster_field(260.0, 820.0, 1700.0, [2, 0, 1])
+    level.cliff(gap: 200.0, height: 500.0, approach_w: 900.0)
+    level.geyser_climb(gap: 420.0, w: 1300.0, blow_ms: 2800.0, pause_ms: 2000.0, top_w: 600.0)
+    let x = level.start_x
+    level.walkers(x + 400.0, 400.0, [1, 0])
+    level.crystal_pair(gap: 480.0, y: 700.0, spacing: 900.0, lit_ms: 2000.0, steps: 5)
+    level.cloud(60.0, 800.0, 1700.0)
+    let x = level.start_x
+    level.walkers(x + 400.0, 900.0, [0, 3, 1])
+    level.trees([x + 300.0, x + 800.0, x + 1300.0])
+    level.bridge()
+    level.cloud(100.0, 800.0, 420.0)
+    level.geyser_row(count: 3, spacing: 640.0, blow_ms: 2800.0, pause_ms: 2000.0, y: 760.0, w: 600.0)
+    level.flyer(3, level.end_x - 1700.0, 380.0, 180.0)
+    level.monster_field(280.0, 820.0, 1600.0, [2, 1, 0])
+
+    level.arena(world: VOLCANOES, lives: 3, campfire: true)
+    // wood for the campfire
+    level.trees([level.plan.arena.left - 1000.0, level.plan.arena.left - 240.0])
+    level.raise_crystals_over_geysers()
+}
