@@ -1,10 +1,10 @@
+// The curves a movement can follow. They take the share of the time spent and give the share of the way done.
 namespace core
 
 @derive(Copy, Eq) pub enum Easing { Linear, SinIn, SinOut, SinInOut, QuadIn, QuadOut, CubicIn, BackOut, BounceOut }
 
-// ---------- les courbes des mouvements
-pub fn ease(c: Easing, t: f64) -> f64 {
-    match c {
+pub fn ease(easing: Easing, t: f64) -> f64 {
+    match easing {
         .Linear => t
         .SinIn => if t >= 1.0 { 1.0 } else { 1.0 - (t * std.f64.PI / 2.0).cos() }
         .SinOut => if t >= 1.0 { 1.0 } else { (t * std.f64.PI / 2.0).sin() }
@@ -12,22 +12,22 @@ pub fn ease(c: Easing, t: f64) -> f64 {
         .QuadIn => t * t
         .QuadOut => t * (2.0 - t)
         .CubicIn => t * t * t
-        .BackOut => {
-            let world = t - 1.0
-            world * world * (2.70158 * world + 1.70158) + 1.0
-        }
-        .BounceOut => {
-            if t < 1.0 / 2.75 { 7.5625 * t * t }
-            else if t < 2.0 / 2.75 {
-                let world = t - 1.5 / 2.75
-                7.5625 * world * world + 0.75
-            } else if t < 2.5 / 2.75 {
-                let world = t - 2.25 / 2.75
-                7.5625 * world * world + 0.9375
-            } else {
-                let world = t - 2.625 / 2.75
-                7.5625 * world * world + 0.984375
-            }
-        }
+        .BackOut => back_out(t)
+        .BounceOut => bounce_out(t)
     }
 }
+
+// Goes a little too far, then comes back.
+priv fn back_out(t: f64) -> f64 {
+    let left = t - 1.0
+    left * left * (2.70158 * left + 1.70158) + 1.0
+}
+
+// Falls, then bounces three times, lower and lower.
+priv fn bounce_out(t: f64) -> f64 {
+    if t < 1.0 / 2.75 { 7.5625 * t * t }
+    else if t < 2.0 / 2.75 { bounce(t - 1.5 / 2.75, 0.75) }
+    else if t < 2.5 / 2.75 { bounce(t - 2.25 / 2.75, 0.9375) }
+    else { bounce(t - 2.625 / 2.75, 0.984375) }
+}
+priv fn bounce(from_top: f64, height: f64) -> f64 { 7.5625 * from_top * from_top + height }

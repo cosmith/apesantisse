@@ -1,6 +1,9 @@
+// Rectangles.
 namespace core
 
 @derive(Copy) pub struct Rect { x: f64 = 0.0, y: f64 = 0.0, w: f64 = 0.0, h: f64 = 0.0 }
+
+// Whether two rectangles touch. An empty one touches nothing.
 pub fn overlaps(a: Rect, b: Rect) -> bool {
     a.w > 0.0 && a.h > 0.0 && b.w > 0.0 && b.h > 0.0 && !(a.x + a.w < b.x || a.y + a.h < b.y || a.x > b.x + b.w || a.y > b.y + b.h)
 }

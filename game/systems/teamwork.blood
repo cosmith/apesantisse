@@ -44,7 +44,7 @@ fn model.Level.keep_together(mut level: model.Level, mut stage: engine.Stage) {
     let (l, r): (u64, u64) = if level.heroes[0].x < level.heroes[1].x { (0, 1) } else { (1, 0) }
     let far = level.heroes[r].x - level.heroes[l].x
     if far <= content.LEASH { return }
-    let outline = far - content.JUMP_RELEASE
+    let outline = far - content.AIR_LEASH
     if level.heroes[r].body.vx > 0.0 || level.heroes[l].body.vx >= 0.0 {
         if outline > 0.0 { level.heroes[r].body.x -= outline }
         if (outline > 0.0 || level.is_grounded(stage, r)) && level.heroes[r].body.vx > 0.0 {

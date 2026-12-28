@@ -1,15 +1,21 @@
+// The words the layers use to talk to each other. A lower layer raises an event, `app` hands it to whoever handles it.
 namespace events
 
-// Un objet : sa place dans g.o, et son numéro de série (la place resserre après sa disparition). La place 0 ne sert à personne.
+// A sprite on the stage: its slot, and how many sprites have used this slot. Once the sprite is gone its slot serves
+// again with another generation, so an old handle finds nothing. Slot 0 is never used: the default handle means "none".
 @derive(Copy, Eq, Hash) pub struct Handle { index: u64 = 0, generation: u32 = 0 }
 
 @derive(Copy, Eq) pub enum Screen { Title, Names, Loading, Story, Map, Level, Ending }
 
 @derive(Copy) pub enum Event {
     None
+
+    // ---------- sprites
     Remove(Handle)
     EndFlash(Handle)
-    // dans un niveau
+    Bounce(Handle)
+
+    // ---------- a level. A u64 is a rank in one of the level's lists
     RevealGround(u64)
     Slash { index: u64, side: f64 }
     RespawnFlightPotion(i32)
@@ -17,45 +23,57 @@ namespace events
     RegrowTree(u64)
     RespawnCrate(u64)
     PlaceSlice { site: u64, slice: i32 }
-    Bounce(Handle)
     MastRaised(u64)
     NextSpeech
+    OpenStall
+
+    // ---------- the attacks of a boss
     Lightning(f64)
     FlickerBolt { id: Handle, count: i32 }
     Fireball { x: f64, y: f64 }
     Burst { x: f64, y: f64 }
     Waves
     RollWave(f64)
+
+    // ---------- pausing, leaving and winning a level
     TogglePause
     LeaveLevel
     ShowVictory
     CountCoins
     LeaveVictory
     AfterVictory
-    // les écrans
+
+    // ---------- any screen
     OpenScreen { screen: Screen, argument: i32 }
     ToggleFullscreen
     ToggleMusic
+
+    // ---------- the title and the names
     Start
     FocusField(u64)
     ContinueGame
     NewGame
     RestartGame
     CancelQuestion
+
+    // ---------- the story and the ending
     NextPage
     FinishStory
     GatherCrystals
     ShowGreatCrystal
     NextEndingLine
     ShowScore
+
+    // ---------- the map
     TravelTo { x: f64, y: f64 }
     OpenSettings
     CloseSettings
+
+    // ---------- the shop
     OpenShop { kind: content.ShopKind, between_worlds: bool }
     CloseShop
+    ShopClosed
     SelectShopper(u64)
     SelectAisle(i32)
     TakeItem(i32)
-    OpenStall
-    ShopClosed
 }
