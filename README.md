@@ -9,7 +9,7 @@ Le jeu se développe maintenant en Blood, dans `mac/` : une seule version pour l
 - `mac/` : le jeu en Blood.
 - `web/assets/` : les images et la musique, communes à tout.
 - le reste de `web/` : le premier jeu (HTML + Phaser), remplacé en ligne par la version Blood. Il ne reçoit plus de nouveautés.
-- `tools/` : scripts de préparation des images et de la musique.
+- `tools/` : scripts de préparation des images et de la musique (`falaises.py` : les falaises, à partir de `assets/objets/falaises/`).
 
 ## Organisation du code du premier jeu
 

@@ -39,7 +39,7 @@ fn Jeu.ligne_de(g: Jeu, nom: str) -> f64 {
 }
 fn Jeu.pose_levier(mut g: Jeu, k: u64, x: f64, y: f64) {
     let id = g.pose(Obj { x, y: y + 12.0, oy: 0.86, sx: 0.95, sy: 0.95, prof: 6.0, ..g.icone("levier") })
-    let lueur = g.lueur(x, y - 50.0, C_EAU, 0.55, 0.3, 5.9)
+    let lueur = g.lueur(x, y - 50.0, C_EAU, 0.55, 0.3, P_LUEUR)
     g.palpite(lueur, 0.55, 0.68)
     g.n.cibles.push(Cible { t: .Levier, q: k, id, lueur })
 }
@@ -62,7 +62,7 @@ fn Jeu.pose_caisse(mut g: Jeu, x: f64, y: f64) {
     g.n.cibles.push(Cible { t: .Caisse, id, e: 0.52 })
 }
 fn Jeu.pose_coffre(mut g: Jeu, x: f64, y: f64, pieces: i32) {
-    let lueur = g.lueur(x, y - 50.0, C_OR, 0.7, 0.35, 5.9)
+    let lueur = g.lueur(x, y - 50.0, C_OR, 0.7, 0.35, P_LUEUR)
     g.palpite(lueur, 0.6, 0.85)
     let id = g.pose(Obj { x, y: y + 10.0, oy: 0.9, sx: 0.95, sy: 0.95, prof: 6.0, ..g.icone("coffre") })
     g.n.cibles.push(Cible { t: .Coffre, id, lueur, pieces })
@@ -117,7 +117,7 @@ fn Jeu.frappe_arbre(mut g: Jeu, k: u64) {
 }
 fn Jeu.souche(mut g: Jeu, k: u64) {
     let c = g.n.cibles[k]
-    let s = g.decor("souche", 0.95)
+    let s = g.decor("souche", 1.0)
     g.montre(c.id, s.tex, 0)
     let o = g.ix(c.id)
     g.o[o].oy = s.oy
