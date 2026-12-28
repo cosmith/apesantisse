@@ -56,4 +56,4 @@ npx wrangler deploy
 - `mac/jeu/` : toutes les règles et tous les écrans, sans rien qui dépende de l'ordinateur. `mac/bureau/` et `mac/pont/` : la fenêtre, le clavier, le son, les fichiers.
 - `cd mac && blood test` lance les essais, dont un robot qui joue les dix mondes du début à la fin.
 - `mac/jeu/donnees.blood` reprend les données du jeu web : un changement dans `web/src` ne passe pas tout seul dans la version Mac.
-- Pour refaire des captures : `APESANTISSE_ESSAI=fichier APESANTISSE_TAILLE=1920x1080`, un ordre par ligne (`90 photo vue.png`, `10 niveau 3`, `20 bas 10`, `22 haut 10`, `200 fin x`), le premier nombre étant l'image où il a lieu.
+- Pour refaire des captures : `APESANTISSE_ESSAI=fichier APESANTISSE_TAILLE=1920x1080`, un ordre par ligne (`90 photo vue.png`, `10 niveau 3`, `20 bas 10`, `22 haut 10`, `200 fin x`), le premier nombre étant l'image où il a lieu. `APESANTISSE_SILENCE=1` coupe tout le son, `APESANTISSE_PARTIES=dossier` range la partie ailleurs.

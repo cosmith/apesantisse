@@ -164,6 +164,7 @@ void ap_son_ouvre(void) {
     InitAudioDevice();
     pthread_t f; pthread_create(&f, NULL, fil_musique, NULL); pthread_detach(f);
     if (!IsAudioDeviceReady()) return;
+    if (getenv("APESANTISSE_SILENCE")) SetMasterVolume(0);      // pour les essais, la nuit
     ouvert = true;
     SetAudioStreamBufferSizeDefault(1024);
     flux = LoadAudioStream(HZ, 32, 2);
