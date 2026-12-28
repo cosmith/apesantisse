@@ -273,8 +273,8 @@ fn Jeu.pose_passerelle(mut g: Jeu, p: PlanPont) {
     let o = g.decor("passerelle", g.ligne(4))
     let e = (p.w + 40.0) / g.largeur_de(o.tex)
     let base = Obj { x: p.x - 20.0, y: p.y, ox: 0.0, sx: e, sy: e, ..o }
-    let f = g.fantome(Obj { prof: 7.5, ..base })
-    let img = g.pose(Obj { prof: 8.0, ..base })
+    let f = g.fantome(Obj { prof: P_PONT - 0.1, ..base })
+    let img = g.pose(Obj { prof: P_PONT, ..base })
     let q = g.pose_panneau(Chantier { k: .Passerelle, px: p.panneau, y: p.y, x: p.x, w: p.w, bois: BOIS_PASSERELLE, s0, sn: n, fantomes: [f, Id {}, Id {}], img: [img, Id {}] }, "pont")
     g.coupe_a(q, 0.0)
 }
