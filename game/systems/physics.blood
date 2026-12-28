@@ -21,7 +21,7 @@ priv fn model.Level.move_bodies(mut level: model.Level) {
             hero.body.vx = 0.0
         }
     }
-    for monster in mut level.monsters { if monster.active { monster.body.integrate(gravity) } }
+    for monster in mut level.monsters { if monster.is_alive() { monster.body.integrate(gravity) } }
     level.boss.body.has_weight = false
     level.boss.body.integrate(gravity)
 }
@@ -56,7 +56,7 @@ priv fn model.Level.collide_hero(mut level: model.Level, stage: engine.Stage, he
 }
 priv fn model.Level.collide_monster(mut level: model.Level, monster_index: u64) {
     let body = level.monsters[monster_index].body
-    if !level.monsters[monster_index].active || !body.has_weight { return }
+    if !level.monsters[monster_index].is_alive() || !body.has_weight { return }
     for solid in [false, true] {
         for ground in level.grounds {
             if ground.active && ground.solid == solid && body.push_out(ground.rect, solid, 0.0, 0.0, 0.0, 0.0) { body.grounded = true }
@@ -67,11 +67,11 @@ priv fn model.Level.collide_monster(mut level: model.Level, monster_index: u64) 
 priv fn model.Level.touch_enemies(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, hero_index: u64) {
     for i in 0..level.monsters.len() {
         let monster = level.monsters[i]
-        if monster.active && model.body_overlaps(level.heroes[hero_index].body, monster.body.rect()) {
+        if monster.is_alive() && model.body_overlaps(level.heroes[hero_index].body, monster.body.rect()) {
             level.hurt(mut stage, profile, hero_index, monster.damage, monster.x)
         }
     }
-    if level.boss.state == .Shielded && model.body_overlaps(level.heroes[hero_index].body, level.boss.body.rect()) {
+    if level.boss.state is .Shielded { .. } && model.body_overlaps(level.heroes[hero_index].body, level.boss.body.rect()) {
         level.hurt(mut stage, profile, hero_index, SHIELD_DAMAGE, level.boss.x)
     }
 }

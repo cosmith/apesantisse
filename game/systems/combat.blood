@@ -1,92 +1,83 @@
 // The blows of the heroes: the axe close by, and the shots further away.
 namespace systems
 
-// The blade passes in front of the hero this long after the start of the gesture.
-priv const SLASH_DELAY_MS: f64 = 65.0
-priv const SLASH_DEPTH: f64 = 19.5
-priv const SHOT_DEPTH: f64 = 24.0
-priv const PEBBLE_COLOR: u32 = 0xa09488
+const SLASH_DELAY_MS: f64 = 65.0         // the blade passes in front of the hero this long after the start of the gesture
+
+// ---------- the axe
 
 // What the axe can reach. The "tourbillon" power hits on both sides.
-pub fn model.Level.axe_zone(level: model.Level, profile: save.Profile, i: u64) -> core.Rect {
+fn model.Level.axe_zone(level: model.Level, profile: save.Profile, i: u64) -> core.Rect {
     let hero = level.heroes[i]
     let reach = hero.reach
     let y = hero.y - 110.0
     if profile.has_power("tourbillon") { return core.Rect { x: hero.x - reach + 10.0, y, w: reach * 2.0 - 20.0, h: 190.0 } }
     core.Rect { x: if hero.facing > 0.0 { hero.x - 10.0 } else { hero.x - reach + 10.0 }, y, w: reach, h: 190.0 }
 }
-
-pub fn model.Level.swing_axe(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog, i: u64) {
+fn model.Level.swing_axe(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog, i: u64) {
     let hero = level.heroes[i]
     let zone = level.axe_zone(profile, i)
-    stage.after(SLASH_DELAY_MS, .Slash { index: i, side: hero.facing })
-    if profile.has_power("tourbillon") { stage.after(SLASH_DELAY_MS, .Slash { index: i, side: -hero.facing }) }
+    level.slashes.push(model.Slash { hero: i, side: hero.facing, at: stage.now + SLASH_DELAY_MS })
+    if profile.has_power("tourbillon") { level.slashes.push(model.Slash { hero: i, side: -hero.facing, at: stage.now + SLASH_DELAY_MS }) }
     for monster_index in 0..level.monsters.len() {
         let monster = level.monsters[monster_index]
-        if !monster.active || !core.overlaps(zone, monster.body.rect()) { continue }
+        if !monster.is_alive() || !core.overlaps(zone, monster.body.rect()) { continue }
         stage.play_effect(.Hit, monster.x, monster.y, 0.6)
-        level.hit_monster(mut stage, mut profile, monster_index, hero.damage, hero.x, 1.0)
+        level.hit_monster(mut stage, mut profile, monster_index, Blow { damage: hero.damage, from_x: hero.x, force: 1.0 })
         stage.play_sound(.Hit)
     }
-    if level.is_boss_awake() && core.overlaps(zone, stage.bounds_of(level.boss.id)) && level.hit_boss(mut stage, mut profile, catalog, hero.damage) {
+    if level.boss.is_awake() && core.overlaps(zone, level.boss.zone(stage)) && level.hit_boss(mut stage, mut profile, catalog, hero.damage) {
         stage.play_sound(.Hit)
         stage.play_effect(.Hit, hero.x + hero.facing * 90.0, hero.y - 30.0, 0.8)
     }
     level.hit_props(mut stage, mut profile, i, zone)
 }
-
-pub fn model.Level.spawn_slash(level: model.Level, mut stage: engine.Stage, i: u64, side: f64) {
-    let hero = level.heroes[i]
-    let x = hero.x + side * 58.0
-    let slash = stage.spawn(engine.Sprite { x, y: hero.y - 14.0, scale_x: 0.6, scale_y: 0.72, flip_x: side < 0.0, depth: SLASH_DEPTH, ..stage.clay_model("coup") })
-    stage.tween(engine.Tween { target: slash, scale_x: 0.86, scale_y: 0.9, x: x + side * 30.0, alpha: 0.0, duration: 200.0, easing: .QuadOut, removes: true })
+// The trail of the blade starts from where the hero is by then.
+fn model.Level.update_slashes(mut level: model.Level, mut stage: engine.Stage) {
+    let now = stage.now
+    for slash in level.slashes {
+        if now < slash.at { continue }
+        let hero = level.heroes[slash.hero]
+        let trail = engine.Sprite { x: hero.x + slash.side * 58.0, y: hero.y - 14.0, scale_x: 0.6, scale_y: 0.72, flip_x: slash.side < 0.0, depth: 19.5, ..stage.clay_model("coup") }
+        stage.emit(engine.Particle { from: trail, to: engine.Sprite { x: trail.x + slash.side * 30.0, scale_x: 0.86, scale_y: 0.9, alpha: 0.0, ..trail }, life: 200.0, easing: .QuadOut })
+    }
+    level.slashes.retain { slash => now < slash.at }
 }
 
 // ---------- shots
 
-pub fn model.Level.shoot(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, i: u64, weapon: i32) {
+fn model.Level.shoot(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, i: u64, weapon: i32) {
     let hero = level.heroes[i]
     let item: view content.Item = profile.items[weapon.to_u64()]
-    let boomerang = item.projectile == .Boomerang
-    let id = stage.spawn_projectile(item.projectile, hero.x + hero.facing * 50.0, hero.y - 20.0, hero.facing)
-    level.shots.push(model.Shot { id, hero: i, boomerang, damage: item.damage, pierces: item.pierces, vx: hero.facing * (if boomerang { 900.0 } else { 1150.0 }), born_at: stage.now, lifetime: if boomerang { 1100.0 } else { 700.0 } })
+    let speed = if item.projectile == .Boomerang { 900.0 } else { 1150.0 }
+    let angle = if item.projectile == .Arrow { core.radians(if hero.facing > 0.0 { 45.0 } else { -135.0 }) } else { 0.0 }
+    level.shots.push(model.Shot { projectile: item.projectile, hero: i, x: hero.x + hero.facing * 50.0, y: hero.y - 20.0, angle, vx: hero.facing * speed, damage: item.damage, pierces: item.pierces, born_at: stage.now })
     stage.play_sound(.Axe)
 }
-
-pub fn model.Level.update_shots(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog) {
-    let shots = std.mem.take(mut level.shots)
+fn model.Level.update_shots(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog) {
     let flying: Vec<model.Shot> = []
-    for shot in move shots {
+    for shot in move std.mem.take(mut level.shots) {
         let moved = move shot
-        if level.advance_shot(mut stage, mut profile, catalog, mut moved) { stage.remove(moved.id) } else { flying.push(move moved) }
+        let is_over = level.advance_shot(mut stage, mut profile, catalog, mut moved)
+        if !is_over { flying.push(move moved) }
     }
     level.shots = move flying
 }
-
-priv fn engine.Stage.spawn_projectile(mut stage: engine.Stage, projectile: content.Projectile, x: f64, y: f64, facing: f64) -> events.Handle {
-    let look = match projectile {
-        .Arrow => engine.Sprite { scale_x: 0.45, scale_y: 0.45, rotation: core.radians(if facing > 0.0 { 45.0 } else { -135.0 }), ..stage.icon("fleche") }
-        .Star => engine.Sprite { scale_x: 0.35, scale_y: 0.35, ..stage.icon("etoile") }
-        .Boomerang => engine.Sprite { scale_x: 0.4, scale_y: 0.4, ..stage.icon("boomerang") }
-        .Pebble | .None => engine.Sprite { scale_x: 0.8, scale_y: 0.8, ..stage.bead(x, y, PEBBLE_COLOR) }
-    }
-    let id = stage.spawn(engine.Sprite { x, y, depth: SHOT_DEPTH, ..look })
-    if projectile == .Star { stage.tween(engine.Tween { target: id, angle: 360.0, duration: 500.0, repeat: -1 }) }
-    if projectile == .Boomerang { stage.tween(engine.Tween { target: id, angle: 360.0 * facing, duration: 300.0, repeat: -1 }) }
-    id
-}
-
 // Moves a shot by one frame and hits what it meets. Says whether its flight is over.
 priv fn model.Level.advance_shot(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog, mut shot: model.Shot) -> bool {
     let age = stage.now - shot.born_at
-    // a boomerang slows down, then comes back
-    let vx = if shot.boomerang { shot.vx * (std.f64.PI * age / shot.lifetime).cos() } else { shot.vx }
-    let slot = stage.slot(shot.id)
-    stage.sprites[slot].x += vx * model.DT
-    if shot.boomerang { stage.sprites[slot].y += (level.heroes[shot.hero].y - 20.0 - stage.sprites[slot].y) * 0.05 }
-    let zone = tilted_bounds(stage.sprites[slot])
+    let lifetime = if shot.projectile == .Boomerang { 1100.0 } else { 700.0 }
+    let vx = shot.vx
+    if shot.projectile == .Boomerang {
+        // it slows down, then comes back to the height of its hero
+        vx *= (std.f64.PI * age / lifetime).cos()
+        shot.y += (level.heroes[shot.hero].y - 20.0 - shot.y) * 0.05
+    }
+    shot.x += vx * model.DT
+    // it leaves straight, then turns
+    if age > engine.FRAME_MS * 1.5 { shot.angle += shot.turns_per_ms() * 2.0 * std.f64.PI * engine.FRAME_MS }
+    let zone = shot.zone(stage)
     if level.shoot_monsters(mut stage, mut profile, mut shot, zone, core.sign(vx)) { return true }
-    if age > shot.lifetime {
+    if age > lifetime {
         let _ = level.shoot_crystals(mut stage, mut profile, mut shot, zone)
         return true
     }
@@ -94,34 +85,45 @@ priv fn model.Level.advance_shot(mut level: model.Level, mut stage: engine.Stage
     let stopped_by_crystal = level.shoot_crystals(mut stage, mut profile, mut shot, zone)
     stopped_by_boss || stopped_by_crystal
 }
+priv fn model.Shot.turns_per_ms(shot: model.Shot) -> f64 {
+    match shot.projectile {
+        .Star => 1.0 / 500.0
+        .Boomerang => core.sign(shot.vx) / 300.0
+        .Arrow | .Pebble | .None => 0.0
+    }
+}
+// The upright rectangle around its picture, which turns.
+priv fn model.Shot.zone(shot: model.Shot, stage: engine.Stage) -> core.Rect {
+    let picture = shot.picture(stage)
+    let cos = picture.rotation.cos().abs()
+    let sin = picture.rotation.sin().abs()
+    let core.Rect { w, h, .. } = stage.area_of(picture)
+    core.Rect { x: shot.x - (w * cos + h * sin) / 2.0, y: shot.y - (w * sin + h * cos) / 2.0, w: w * cos + h * sin, h: w * sin + h * cos }
+}
 
 // Says whether a monster stops it. A boomerang goes on.
 priv fn model.Level.shoot_monsters(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, mut shot: model.Shot, zone: core.Rect, direction: f64) -> bool {
-    let from_x = stage.sprite(shot.id).x - direction * 50.0
     for monster_index in 0..level.monsters.len() {
         let monster = level.monsters[monster_index]
-        if !monster.active || !core.overlaps(zone, monster.body.rect()) || shot.hit_monsters.contains(monster.id) { continue }
-        shot.hit_monsters.push(monster.id)
+        if !monster.is_alive() || !core.overlaps(zone, monster.body.rect()) || shot.hit_monsters.contains(monster_index) { continue }
+        shot.hit_monsters.push(monster_index)
         stage.play_effect(.Hit, monster.x, monster.y, 0.5)
-        level.hit_monster(mut stage, mut profile, monster_index, shot.damage, from_x, 0.6)
+        level.hit_monster(mut stage, mut profile, monster_index, Blow { damage: shot.damage, from_x: shot.x - direction * 50.0, force: 0.6 })
         stage.play_sound(.Hit)
-        if !shot.pierces && !shot.boomerang { return true }
+        if !shot.pierces && shot.projectile != .Boomerang { return true }
     }
     false
 }
-
 // Says whether the boss stops it.
 priv fn model.Level.shoot_boss(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog, mut shot: model.Shot, zone: core.Rect) -> bool {
-    if shot.hit_boss || !level.is_boss_awake() || !core.overlaps(zone, stage.bounds_of(level.boss.id)) { return false }
+    if shot.hit_boss || !level.boss.is_awake() || !core.overlaps(zone, level.boss.zone(stage)) { return false }
     shot.hit_boss = true
     if level.hit_boss(mut stage, mut profile, catalog, shot.damage) {
-        let sprite = stage.sprite(shot.id)
         stage.play_sound(.Hit)
-        stage.play_effect(.Hit, sprite.x, sprite.y, 0.7)
+        stage.play_effect(.Hit, shot.x, shot.y, 0.7)
     }
     !shot.pierces
 }
-
 // Says whether a crystal stops it.
 priv fn model.Level.shoot_crystals(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, mut shot: model.Shot, zone: core.Rect) -> bool {
     let stopped = false
@@ -135,11 +137,18 @@ priv fn model.Level.shoot_crystals(mut level: model.Level, mut stage: engine.Sta
     stopped
 }
 
-// The upright rectangle around a sprite that turns.
-priv fn tilted_bounds(sprite: engine.Sprite) -> core.Rect {
-    let cos = sprite.rotation.cos().abs()
-    let sin = sprite.rotation.sin().abs()
-    let w = sprite.w * sprite.scale_x
-    let h = sprite.h * sprite.scale_y
-    core.Rect { x: sprite.x - (w * cos + h * sin) / 2.0, y: sprite.y - (w * sin + h * cos) / 2.0, w: w * cos + h * sin, h: w * sin + h * cos }
+// ---------- the picture
+
+const SHOT_DEPTH: f64 = 24.0
+const PEBBLE_COLOR: u32 = 0xa09488
+
+fn model.Level.draw_shots(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) { for shot in level.shots { canvas.draw(shot.picture(stage)) } }
+priv fn model.Shot.picture(shot: model.Shot, stage: engine.Stage) -> engine.Sprite {
+    let (look, scale): (engine.Sprite, f64) = match shot.projectile {
+        .Arrow => (stage.icon("fleche"), 0.45)
+        .Star => (stage.icon("etoile"), 0.35)
+        .Boomerang => (stage.icon("boomerang"), 0.4)
+        .Pebble | .None => (stage.bead(shot.x, shot.y, PEBBLE_COLOR), 0.8)
+    }
+    engine.Sprite { x: shot.x, y: shot.y, scale_x: scale, scale_y: scale, rotation: shot.angle, depth: SHOT_DEPTH, ..look }
 }

@@ -141,8 +141,8 @@ priv fn model.Level.update_flight_gauge(mut level: model.Level, mut stage: engin
 priv fn model.Level.update_boss_panel(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, below_flight_gauge: bool) {
     let boss = level.boss
     let hud = level.hud
-    let is_visible = level.fight_started && boss.state != .Dead
-    let is_stunned = boss.state == .Stunned
+    let is_visible = boss.is_awake()
+    let is_stunned = boss.state is .Stunned { .. }
     let y = if below_flight_gauge { 262.0 } else { 184.0 }
     stage.set_visible(hud.boss_plate, is_visible)
     stage.set_visible(hud.boss_text, is_visible)

@@ -1,30 +1,67 @@
-// The boss at the end of a level.
+// The boss at the end of a level, and its attacks.
 namespace model
 
-@derive(Copy, Eq) pub enum BossState { Asleep, Shielded, Stunned, Dead }
-@derive(Copy, Eq) pub enum BossPose { Idle, Summon, Attack, Stunned, Dead }
+// `since` is when it became so, on the game's clock. The picture is worked out from it.
+@derive(Copy) pub enum BossState {
+    // Since when a hero has been waiting for the other one in the arena.
+    Asleep { waiting_since: f64 }
+    // When the heroes last heard how to break the shield, or last saw it come back.
+    Shielded { hinted_at: f64 }
+    Stunned { since: f64 }
+    Dead { since: f64 }
+}
+// What it does with its arms while it is awake.
+@derive(Copy, Eq) pub enum BossGesture { Rest, Summon, Attack }
 
 @derive(Copy) pub struct Boss {
-    pub id: events.Handle = events.Handle {}
-    // Its rank in CREATURES.
-    pub creature: u64 = 0
-    pub body: Body = Body {}
-    pub x: f64 = 0.0
-    pub y: f64 = 0.0
-    pub home_y: f64 = 0.0
-    pub hp: f64 = 1.0
-    pub max_hp: f64 = 1.0
-    pub state: BossState = .Asleep
-    pub faces_left: bool = true
-    // The gesture that goes with an attack, and when it ends.
-    pub pose: BossPose = .Idle
-    pub pose_until: f64 = 0.0
-    pub next_attack: f64 = 0.0
-    // How many attacks so far: they come in turn.
-    pub attack_index: u64 = 0
-    pub next_summon: f64 = 0.0
-    // Stunned until then.
-    pub wakes_at: f64 = 0.0
-    pub shield: events.Handle = events.Handle {}
-    pub shield_hit_at: f64 = NEVER
+    creature: u64 = 0                       // its rank in CREATURES
+    color: u32 = 0                          // the colour of its shield and of its attacks
+    state: BossState = .Asleep { waiting_since: 0.0 }
+    body: Body = Body {}
+    x: f64 = 0.0
+    y: f64 = 0.0
+    home_y: f64 = 0.0
+    hp: f64 = 1.0
+    max_hp: f64 = 1.0
+    faces_left: bool = true
+    gesture: BossGesture = .Rest
+    gesture_at: f64 = 0.0                   // when the gesture started
+    next_attack: f64 = 0.0
+    attack_count: u64 = 0                   // its attacks come in turn
+    next_summon: f64 = 0.0
+    hit_at: Option<f64> = .None             // the last blow that hurt it
+    shield_hit_at: Option<f64> = .None
+    has_shown_waves: bool = false           // its first waves show the jump key
 }
+pub fn Boss.is_awake(boss: Boss) -> bool { boss.state is .Shielded { .. } || boss.state is .Stunned { .. } }
+// Stays true once the boss is beaten.
+pub fn Level.has_fight_started(level: Level) -> bool { !(level.boss.state is .Asleep { .. }) }
+
+// ---------- its attacks: each one is announced on the ground before it strikes
+
+@derive(Copy) pub struct Lightning { x: f64, state: LightningState }
+@derive(Copy) pub enum LightningState {
+    Announced { since: f64 }
+    // The point of the boss it comes from.
+    Striking { since: f64, from_x: f64, from_y: f64 }
+}
+
+@derive(Copy) pub struct Fireball { x: f64, y: f64, state: FireballState }
+@derive(Copy) pub enum FireballState {
+    Announced { since: f64, falls_at: f64 }
+    Falling { since: f64, from_y: f64 }
+}
+
+// A wave that rolls on the ground, away from the point where the boss was. `direction` is -1 or 1.
+@derive(Copy) pub struct Wave {
+    direction: f64
+    from_x: f64
+    to_x: f64
+    since: f64
+    duration: f64
+    dust_at: Option<f64> = .None            // its last puff of dust
+}
+pub fn Wave.x(wave: Wave, now: f64) -> f64 { core.lerp(wave.from_x, wave.to_x, engine.progress(now - wave.since, wave.duration, .Linear)) }
+pub fn Wave.is_over(wave: Wave, now: f64) -> bool { now >= wave.since + wave.duration }
+// Where two waves are about to leave.
+@derive(Copy) pub struct WaveWarning { x: f64, since: f64 }

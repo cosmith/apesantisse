@@ -80,7 +80,6 @@ pub fn engine.Stage.set_bar(mut stage: engine.Stage, bar: Bar, share: f64, visib
     }
 }
 pub fn engine.Stage.set_bar_alpha(mut stage: engine.Stage, bar: Bar, alpha: f64) { for id in bar.parts() { stage.set_alpha(id, alpha) } }
-pub fn engine.Stage.remove_bar(mut stage: engine.Stage, bar: Bar) { for id in bar.parts() { stage.remove(id) } }
 
 priv fn Bar.parts(bar: Bar) -> [events.Handle; 4] { [bar.groove, bar.fill, bar.cap, bar.crumb] }
 // Cuts the fill a little before its end: the cap covers the cut.

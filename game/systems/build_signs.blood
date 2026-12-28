@@ -180,7 +180,7 @@ priv fn model.Level.can_afford(level: model.Level, profile: save.Profile, site_i
     profile.wood >= level.sites[site_index].wood && profile.nails >= level.sites[site_index].nails
 }
 priv fn model.Level.has_monster_in(level: model.Level, zone: core.Rect) -> bool {
-    for monster in level.monsters { if monster.active && core.overlaps(zone, monster.body.rect()) { return true } }
+    for monster in level.monsters { if monster.is_alive() && core.overlaps(zone, monster.body.rect()) { return true } }
     false
 }
 priv fn model.Level.has_prop_in(level: model.Level, stage: engine.Stage, zone: core.Rect) -> bool {

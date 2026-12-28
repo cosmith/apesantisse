@@ -21,12 +21,6 @@ pub fn engine.Stage.float_text(mut stage: engine.Stage, x: f64, y: f64, text: st
     let words = engine.Words { text: text.clone(), style: label_style(size, color) }
     stage.emit(engine.Particle { from, to: engine.Sprite { y: y - 70.0, alpha: 0.0, ..from }, words: .Some(words), life: 1100.0, easing: .SinOut })
 }
-// Fills a sprite that has just been hit with its tint, for an instant.
-pub fn engine.Stage.flash_white(mut stage: engine.Stage, id: events.Handle) {
-    let i = stage.slot(id)
-    stage.sprites[i].solid = true
-    stage.after(70.0, .EndFlash(id))
-}
 // Beads that fly in all directions.
 pub fn engine.Stage.burst_beads(mut stage: engine.Stage, x: f64, y: f64, tint: u32, count: i32) {
     for _ in 0..count {

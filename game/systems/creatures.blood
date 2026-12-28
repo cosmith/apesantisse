@@ -2,50 +2,47 @@
 namespace systems
 
 // Four monsters, then the boss.
-priv const CREATURES_PER_WORLD: i32 = 5
-pub const BOSS_SPECIES: i32 = 4
+const CREATURES_PER_WORLD: i32 = 5
+const BOSS_SPECIES: i32 = 4
+const HIT_FLASH_MS: f64 = 70.0
 
 // The rank in CREATURES of a species of this world.
-pub fn model.Level.creature_index(level: model.Level, species: i32) -> u64 { (level.world * CREATURES_PER_WORLD + species).to_u64() }
-
-// `row` is the rank of the animation in the creature's table; it is also the key of the animation.
-pub fn creature_animation(creature_index: u64, row: u64) -> engine.Animation {
-    let frames = content.CREATURES[creature_index].animations[row]
-    engine.Animation { key: row.to_i32(), first: frames[0], count: frames[1], fps: frames[2].to_f64(), loops: frames[3] == 1 }
-}
-
-pub fn engine.Stage.spawn_creature(mut stage: engine.Stage, creature_index: u64, x: f64, y: f64, to_left: bool, depth: f64) -> events.Handle {
-    let creature = content.CREATURES[creature_index]
-    let id = stage.spawn(engine.Sprite { texture: engine.Texture { kind: .Picture, index: creature.picture }, x, y, scale_x: creature.scale, scale_y: creature.scale, depth })
-    stage.face_creature(id, creature_index, to_left)
-    id
-}
-
-// Turns its picture around its anchor. Its body has to turn too: see creature_body.
-pub fn engine.Stage.face_creature(mut stage: engine.Stage, id: events.Handle, creature_index: u64, to_left: bool) {
-    let creature = content.CREATURES[creature_index]
-    let slot = stage.slot(id)
-    stage.sprites[slot].flip_x = to_left
-    stage.sprites[slot].origin_x = if to_left { 1.0 - creature.anchor_x } else { creature.anchor_x }
-    stage.sprites[slot].origin_y = creature.anchor_y + body_center_y(creature) / creature.h
-}
+fn model.Level.creature_index(level: model.Level, species: i32) -> u64 { (level.world * CREATURES_PER_WORLD + species).to_u64() }
 
 // The body of a creature that stands in (x, y) and looks to one side. It keeps the speed and the rest of `before`.
-pub fn creature_body(creature_index: u64, to_left: bool, x: f64, y: f64, before: model.Body) -> model.Body {
+fn creature_body(creature_index: u64, to_left: bool, x: f64, y: f64, before: model.Body) -> model.Body {
     let creature = content.CREATURES[creature_index]
     let left = creature.body[0]
     let width = creature.body[2]
-    let body = before
-    body.w = width * creature.scale
-    body.h = creature.body[3] * creature.scale
-    body.offset_x = (if to_left { left + width } else { -left }) * creature.scale
-    body.offset_y = body.h / 2.0
-    body.x = x - body.offset_x
-    body.y = y - body.offset_y
-    body.previous_x = body.x
-    body.previous_y = body.y
-    body
+    let offset_x = (if to_left { left + width } else { -left }) * creature.scale
+    let h = creature.body[3] * creature.scale
+    let offset_y = h / 2.0
+    model.Body { x: x - offset_x, y: y - offset_y, previous_x: x - offset_x, previous_y: y - offset_y, w: width * creature.scale, h, offset_x, offset_y, ..before }
 }
-
 // How far the middle of the body is under the anchor, in pixels of the sheet.
-pub fn body_center_y(creature: content.Creature) -> f64 { creature.body[1] + creature.body[3] / 2.0 }
+fn body_center_y(creature: content.Creature) -> f64 { creature.body[1] + creature.body[3] / 2.0 }
+
+// ---------- the picture
+
+// A creature stands on its anchor, which stays in place when it turns.
+fn creature_picture(creature_index: u64, x: f64, y: f64, to_left: bool, depth: f64) -> engine.Sprite {
+    let creature = content.CREATURES[creature_index]
+    engine.Sprite {
+        texture: engine.Texture { kind: .Picture, index: creature.picture }, x, y, scale_x: creature.scale, scale_y: creature.scale, flip_x: to_left, depth
+        origin_x: if to_left { 1.0 - creature.anchor_x } else { creature.anchor_x }, origin_y: creature.anchor_y + body_center_y(creature) / creature.h
+    }
+}
+// `row` is the rank of the animation in the creature's table: first frame, count, frames per second, 1 when it loops.
+fn creature_frame(creature_index: u64, row: u64, elapsed: f64) -> i32 {
+    let sheet = content.CREATURES[creature_index].animations[row]
+    let count = sheet[1]
+    let loops = sheet[3] == 1
+    let played = (elapsed * sheet[2].to_f64() / 1000.0).floor().to_i32()
+    sheet[0] + (if loops { played % count } else { core.min_i32(played, count - 1) })
+}
+fn creature_animation_ms(creature_index: u64, row: u64) -> f64 {
+    let sheet = content.CREATURES[creature_index].animations[row]
+    1000.0 * sheet[1].to_f64() / sheet[2].to_f64()
+}
+// White for an instant after a blow.
+fn is_flashing(hit_at: Option<f64>, now: f64) -> bool { if hit_at is .Some(at) { now < at + HIT_FLASH_MS } else { false } }

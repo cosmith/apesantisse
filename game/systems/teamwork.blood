@@ -125,7 +125,7 @@ priv fn model.Level.can_join_partner(level: model.Level, stage: engine.Stage, i:
 // After two falls in a row, the last safe place is not safe any more: the nearest large cloud replaces it.
 priv fn model.Level.safe_place(mut level: model.Level, stage: engine.Stage, i: u64) -> (f64, f64) {
     if stage.now - level.heroes[i].last_rescue < 3000.0 {
-        let (cloud_x, cloud_y) = level.nearest_cloud(level.heroes[i].safe_x, level.fight_started)
+        let (cloud_x, cloud_y) = level.nearest_cloud(level.heroes[i].safe_x, level.has_fight_started())
         level.heroes[i].safe_x = cloud_x
         level.heroes[i].safe_y = cloud_y
     }

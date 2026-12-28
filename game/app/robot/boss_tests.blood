@@ -7,12 +7,12 @@ const HIGH_CRYSTAL_Y: f64 = 600.0
 fn Robot.beat_boss(mut robot: Robot, mut game: Game) {
     robot.bring_both_to(mut game, "to the boss", game.level.plan.arena.threshold + 60.0, 60.0, 40.0, 60.0)
     let end = game.stage.now + 240000.0
-    while game.level.boss.state != .Dead {
+    while !(game.level.boss.state is .Dead { .. }) {
         let keys = NO_KEYS
-        for i in 0..2u64 { keys[i] = if game.level.boss.state == .Stunned { robot.strike_boss_keys(game, i) } else { robot.stun_boss_keys(game, i) } }
+        for i in 0..2u64 { keys[i] = if game.level.boss.state is .Stunned { .. } { robot.strike_boss_keys(game, i) } else { robot.stun_boss_keys(game, i) } }
         if !robot.play(mut game, keys, end) { break }
     }
-    robot.report(game, "beat the boss", game.level.boss.state == .Dead)
+    robot.report(game, "beat the boss", game.level.boss.state is .Dead { .. })
     robot.take_boss_crystal(mut game)
 }
 

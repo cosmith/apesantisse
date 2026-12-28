@@ -57,7 +57,7 @@ priv fn direction_of_monster(game: Game, hero: model.Hero) -> f64 {
     let direction: f64 = 0.0
     for monster in game.level.monsters {
         let distance = (monster.x - hero.x).abs()
-        if !monster.active || monster.y < hero.y - 130.0 || monster.y > hero.y + 90.0 || distance >= nearest { continue }
+        if !monster.is_alive() || monster.y < hero.y - 130.0 || monster.y > hero.y + 90.0 || distance >= nearest { continue }
         nearest = distance
         direction = if monster.x > hero.x { 1.0 } else { -1.0 }
     }

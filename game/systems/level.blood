@@ -8,6 +8,8 @@ pub fn model.Level.update_level(mut level: model.Level, mut stage: engine.Stage,
     if stage.paused { return }
     if level.victory_shown && stage.input.pressed[engine.KEY_ENTER] { level.leave_victory(mut stage) }
 
+    level.update_boss_attacks(mut stage, profile)
+    level.update_slashes(mut stage)
     level.update_breakables(mut stage)
     level.update_physics(mut stage, profile)
     level.update_patrolling_rocks(stage)
@@ -17,11 +19,7 @@ pub fn model.Level.update_level(mut level: model.Level, mut stage: engine.Stage,
     if stage.paused { return level.sync_sprites(mut stage) }
 
     level.update_build_sites(mut stage, mut profile)
-    for i in 0..level.monsters.len() {
-        level.update_monster(mut stage, i)
-        // one that fell under the world leaves without a sound
-        if level.monsters[i].active && level.monsters[i].y > content.FALL_LIMIT + 200.0 { level.kill_monster(mut stage, mut profile, i, true) }
-    }
+    level.update_monsters(mut stage, mut profile)
     level.update_crystals(mut stage)
     level.update_boss(mut stage, profile, catalog)
     level.update_pickups(mut stage, mut profile, catalog)
@@ -41,6 +39,10 @@ pub fn model.Level.update_level(mut level: model.Level, mut stage: engine.Stage,
 pub fn model.Level.draw(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
     level.draw_breakables(stage, mut canvas)
     level.draw_chests(stage, mut canvas)
+    level.draw_monsters(stage, mut canvas)
+    level.draw_boss(stage, mut canvas)
+    level.draw_boss_attacks(stage, mut canvas)
+    level.draw_shots(stage, mut canvas)
 }
 
 // The "regen" power: HP slowly come back on their own.
@@ -62,15 +64,13 @@ priv fn model.Level.sync_sprites(mut level: model.Level, mut stage: engine.Stage
         stage.move_to(hero.id, hero.x, hero.y)
     }
     for monster in mut level.monsters {
-        if !monster.active { continue }
+        if !monster.is_alive() { continue }
         monster.x = monster.body.center_x()
         monster.y = monster.body.center_y()
-        stage.move_to(monster.id, monster.x, monster.y)
     }
-    if level.boss.state != .Dead {
+    if !(level.boss.state is .Dead { .. }) {
         level.boss.x = level.boss.body.center_x()
         level.boss.y = level.boss.body.center_y()
-        stage.move_to(level.boss.id, level.boss.x, level.boss.y)
     }
     for mover in level.movers { stage.move_to(mover.sprite, mover.rect.x + mover.sprite_dx, mover.rect.y + mover.sprite_dy) }
     for boat in level.boats {

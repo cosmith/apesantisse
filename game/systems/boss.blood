@@ -1,76 +1,122 @@
-// The fight at the end of a level.
+// The fight at the end of a level. Its attacks are in boss_attacks.blood.
 // The shield of the boss only falls when each hero hits a crystal at about the same time.
 namespace systems
 
-priv const BOSS_DEPTH: f64 = 14.0
-priv const SHIELD_DEPTH: f64 = 15.0
-// How far from the crystals the boss turns back: it never goes above them.
-priv const CRYSTAL_MARGIN: f64 = 240.0
-priv const MAX_SUMMONED: i32 = 3
-priv const SHIELD_HINT_MS: f64 = 20000.0
+const CRYSTAL_MARGIN: f64 = 240.0        // how far from the crystals the boss turns back: it never goes above them
+const MAX_SUMMONED: u64 = 3
+const SHIELD_HINT_MS: f64 = 20000.0
+const LONE_HERO_CALLS_MS: f64 = 3000.0
+const ATTACK_GESTURE_MS: f64 = 700.0
+const SUMMON_GESTURE_MS: f64 = 1000.0
 
-pub fn model.Level.spawn_boss(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog) {
+fn model.Level.spawn_boss(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog) {
     let arena = level.plan.arena
-    let creature_index = level.creature_index(BOSS_SPECIES)
-    let id = stage.spawn_creature(creature_index, arena.boss_x, arena.boss_y, true, BOSS_DEPTH)
-    stage.play(id, creature_animation(creature_index, boss_animation_row(.Idle)))
-    let shield = stage.spawn(engine.Sprite { x: arena.boss_x, y: arena.boss_y, depth: SHIELD_DEPTH, tint: level.boss_color(catalog), ..stage.clay_model("bouclier") })
-    let body = creature_body(creature_index, true, arena.boss_x, arena.boss_y, model.Body { has_weight: false })
-    level.boss = model.Boss { id, creature: creature_index, body, x: arena.boss_x, y: arena.boss_y, home_y: arena.boss_y, hp: arena.boss_hp, max_hp: arena.boss_hp, shield }
+    let creature = level.creature_index(BOSS_SPECIES)
+    level.boss = model.Boss {
+        creature, color: catalog.worlds[level.world.to_u64()].color, x: arena.boss_x, y: arena.boss_y, home_y: arena.boss_y, hp: arena.boss_hp, max_hp: arena.boss_hp
+        body: creature_body(creature, true, arena.boss_x, arena.boss_y, model.Body { has_weight: false }), gesture_at: stage.now
+    }
     level.boss_crystals = [level.spawn_crystal(mut stage, arena.crystal_a_x, arena.crystal_y, content.CRYSTAL_WINDOW_MS, -1), level.spawn_crystal(mut stage, arena.crystal_b_x, arena.crystal_y, content.CRYSTAL_WINDOW_MS, -1)]
-    level.build_arena_walls()
+    level.arena_walls = [level.build_arena_wall(arena.left - 20.0), level.build_arena_wall(arena.right + 20.0)]
+}
+// An invisible wall, closed when the fight starts. Returns its place in Level.grounds.
+priv fn model.Level.build_arena_wall(mut level: model.Level, x: f64) -> u64 {
+    level.grounds.push(model.Ground { rect: core.Rect { x: x - 20.0, y: -engine.SCREEN_H / 2.0, w: 40.0, h: engine.SCREEN_H * 2.0 }, solid: true, active: false })
+    level.grounds.len() - 1
 }
 
-pub fn model.Level.update_boss(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog) {
-    if level.boss.state == .Dead {
-        level.boss.body.vx = 0.0
-        level.boss.body.vy = 0.0
-        level.play_boss_pose(mut stage, .Dead)
-        return
+fn model.Level.update_boss(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog) {
+    let (goal_x, goal_y) = level.boss_destination(stage.now, catalog)
+    match level.boss.state {
+        .Asleep { .. } => {}
+        .Shielded { hinted_at } => {
+            level.attack_and_summon(mut stage, catalog)
+            if stage.now - hinted_at > SHIELD_HINT_MS {
+                level.boss.state = .Shielded { hinted_at: stage.now }
+                level.say(mut stage, profile, "Chacun va vers un cristal, et frappez-les en même temps !", 3000.0)
+            }
+        }
+        .Stunned { since } => if stage.now > since + content.BOSS_STUNNED_MS { level.raise_shield(mut stage) }
+        .Dead { .. } => return
     }
-    let (target_x, target_y) = level.boss_destination(stage.now, catalog)
-    if level.boss.state == .Shielded {
-        level.attack_and_summon(mut stage, catalog)
-    } else if level.boss.state == .Stunned && stage.now > level.boss.wakes_at {
-        level.raise_shield(mut stage)
-    }
-    level.boss.body.vx = (target_x - level.boss.x) * 2.5
-    level.boss.body.vy = (target_y - level.boss.y) * 2.5
-    level.play_boss_pose(mut stage, if level.boss.state == .Stunned { .Stunned } else if stage.now < level.boss.pose_until { level.boss.pose } else { .Idle })
-    level.turn_boss_to_heroes(mut stage)
-    level.update_shield(mut stage)
-    level.remind_about_crystals(mut stage, profile)
+    level.boss.body.vx = (goal_x - level.boss.x) * 2.5
+    level.boss.body.vy = (goal_y - level.boss.y) * 2.5
+    level.boss.end_gesture(stage.now)
+    level.boss.turn_to((level.heroes[0].x + level.heroes[1].x) / 2.0)
 }
+
+// ---------- the start and the end of the fight
 
 // The fight starts once both heroes are in the arena.
-pub fn model.Level.start_fight(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog) {
-    if level.fight_started || level.is_waiting_for_heroes(mut stage) { return }
+fn model.Level.start_fight(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog) {
+    let .Asleep { waiting_since } = level.boss.state else { return }
+    if level.is_waiting_for_heroes(mut stage, waiting_since) { return }
     let arena = level.plan.arena
-    level.fight_started = true
-    level.shield_hint_at = stage.now
     stage.play_sound(.Roar)
     stage.shake(300.0, 0.004)
-    for wall in level.arena_walls.clone() { level.grounds[wall].active = true }
+    for wall in level.arena_walls { level.grounds[wall].active = true }
     stage.camera.bounds_x = arena.left - 40.0
     stage.camera.bounds_w = arena.right - arena.left + 80.0
-    level.boss.state = .Shielded
+    level.boss.state = .Shielded { hinted_at: stage.now }
     level.boss.next_attack = stage.now + 2200.0
     level.boss.next_summon = stage.now + 9000.0
     stage.play_music("boss_${level.world_id}", 0.3)
     let speech = if level.is_last_world(catalog) { "Gravélius : « Vous ne me prendrez jamais le dernier cristal ! »" } else { "${core.capitalized(level.boss_name(catalog))} se réveille !" }
     level.say(mut stage, profile, speech, 3500.0)
 }
+// After a while, a hero alone in the arena shows the face of the other one.
+priv fn model.Level.is_waiting_for_heroes(mut level: model.Level, mut stage: engine.Stage, waiting_since: f64) -> bool {
+    let threshold = level.plan.arena.threshold
+    let first_is_out = level.heroes[0].x <= threshold
+    let second_is_out = level.heroes[1].x <= threshold
+    if !first_is_out && !second_is_out { return false }
+    let is_alone = first_is_out != second_is_out
+    if is_alone && stage.now - waiting_since < LONE_HERO_CALLS_MS { return true }
+    level.boss.state = .Asleep { waiting_since: stage.now }
+    if is_alone {
+        let missing: u64 = if first_is_out { 0 } else { 1 }
+        let waiting = level.heroes[1 - missing]
+        level.ask_partner(mut stage, missing, waiting.x, waiting.y - 190.0)
+    }
+    true
+}
+
+priv fn model.Level.defeat_boss(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog) {
+    let boss = level.boss
+    level.boss.state = .Dead { since: stage.now }
+    level.boss.body.move_to(boss.x, boss.y)
+    stage.play_sound(.Win)
+    stage.play_music(level.world_id, 1.6)
+    stage.shake(500.0, 0.01)
+    stage.burst_beads(boss.x, boss.y, content.XP_YELLOW, 40)
+    level.scatter_pickups(mut stage, .Coin, boss.x, boss.y, gold_for(boss.max_hp), 220.0)
+    level.give_xp(mut stage, mut profile, boss.max_hp.to_i32(), boss.x, boss.y)
+    for i in 0..level.monsters.len() { level.beat_monster(mut stage, mut profile, i, true) }
+    level.drop_crystal(mut stage, boss.x, boss.y)
+    level.say(mut stage, profile, "Vous avez battu ${level.boss_name(catalog)} !", 5000.0)
+}
+// The crystal of the world comes down from the boss to the ground.
+priv fn model.Level.drop_crystal(mut level: model.Level, mut stage: engine.Stage, x: f64, y: f64) {
+    let crystal = level.spawn_pickup(mut stage, .Crystal, x, y, 1200.0)
+    let rest_y = level.plan.arena.ground_y - 110.0
+    level.pickups[crystal].rest_y = rest_y
+    stage.tween(engine.Tween { target: level.pickups[crystal].id, y: rest_y, duration: 1200.0, easing: .SinOut })
+}
+
+fn model.Level.boss_name(level: model.Level, catalog: content.Catalog) -> str { catalog.worlds[level.world.to_u64()].boss.clone() }
+priv fn model.Level.is_last_world(level: model.Level, catalog: content.Catalog) -> bool { catalog.worlds[level.world.to_u64()].is_last }
+
+// ---------- its shield and its life
 
 // One crystal of the arena has been hit: it calls the other one. Both together break the shield.
-pub fn model.Level.hit_boss_crystal(mut level: model.Level, mut stage: engine.Stage) {
-    if level.boss.state != .Shielded { return }
+fn model.Level.hit_boss_crystal(mut level: model.Level, mut stage: engine.Stage) {
+    if !(level.boss.state is .Shielded { .. }) { return }
     let first = level.boss_crystals[0]
     let second = level.boss_crystals[1]
     let first_is_lit = stage.now < level.crystals[first].lit_until
     let second_is_lit = stage.now < level.crystals[second].lit_until
     if first_is_lit && second_is_lit {
-        level.boss.state = .Stunned
-        level.boss.wakes_at = stage.now + content.BOSS_STUNNED_MS
+        level.boss.state = .Stunned { since: stage.now }
         stage.play_sound(.Shield)
         stage.play_effect(.Magic, level.boss.x, level.boss.y, 1.8)
         stage.flash(200.0, 0xa0fff5)
@@ -80,204 +126,157 @@ pub fn model.Level.hit_boss_crystal(mut level: model.Level, mut stage: engine.St
         level.crystals[if first_is_lit { second } else { first }].signal_at = stage.now + content.CRYSTAL_WINDOW_MS
     }
 }
-
 // Says whether the blow hurt it.
-pub fn model.Level.hit_boss(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog, damage: f64) -> bool {
-    let boss = level.boss
-    if boss.state != .Stunned {
-        level.boss.shield_hit_at = stage.now
+fn model.Level.hit_boss(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog, damage: f64) -> bool {
+    if !(level.boss.state is .Stunned { .. }) {
+        level.boss.shield_hit_at = .Some(stage.now)
         stage.play_sound(.Clink)
         for crystal in level.boss_crystals { level.crystals[crystal].signal_at = stage.now + 600.0 }
         return false
     }
     // it cannot lose more than one part of its life each time it is stunned
-    let lowest_hp = boss.max_hp * (level.boss_parts_left() - 1.0) / content.BOSS_PARTS
-    level.boss.hp = core.max2(lowest_hp, boss.hp - damage)
-    stage.float_text(boss.x, boss.y - 180.0, "-${damage.to_i32()}", content.XP_YELLOW, 34.0)
+    let lowest_hp = level.boss.max_hp * (level.boss_parts_left() - 1.0) / content.BOSS_PARTS
+    level.boss.hp = core.max2(lowest_hp, level.boss.hp - damage)
+    stage.float_text(level.boss.x, level.boss.y - 180.0, "-${damage.to_i32()}", content.XP_YELLOW, 34.0)
     if level.boss.hp <= 0.0 {
-        level.boss.state = .Dead
         level.defeat_boss(mut stage, mut profile, catalog)
         return true
     }
-    stage.flash_white(boss.id)
+    level.boss.hit_at = .Some(stage.now)
     if level.boss.hp <= lowest_hp { level.raise_shield(mut stage) }
     true
 }
-
-pub fn model.Level.boss_name(level: model.Level, catalog: content.Catalog) -> str { catalog.worlds[level.world.to_u64()].boss.clone() }
-pub fn model.Level.boss_color(level: model.Level, catalog: content.Catalog) -> u32 { catalog.worlds[level.world.to_u64()].color }
-pub fn model.Level.is_boss_awake(level: model.Level) -> bool { level.boss.state == .Shielded || level.boss.state == .Stunned }
+priv fn model.Level.raise_shield(mut level: model.Level, mut stage: engine.Stage) {
+    level.boss.state = .Shielded { hinted_at: stage.now }
+    level.boss.start_gesture(.Rest, stage.now)
+    level.boss.next_attack = stage.now + 1500.0
+    // touching a shielded boss hurts: the heroes get time to step away
+    for hero in mut level.heroes { hero.invincible_until = core.max2(hero.invincible_until, stage.now + 1500.0) }
+    stage.play_sound(.Shield)
+}
 // How many parts of its life are left, the one it is losing included.
-pub fn model.Level.boss_parts_left(level: model.Level) -> f64 { (level.boss.hp / level.boss.max_hp * content.BOSS_PARTS - 0.001).ceil() }
+fn model.Level.boss_parts_left(level: model.Level) -> f64 { (level.boss.hp / level.boss.max_hp * content.BOSS_PARTS - 0.001).ceil() }
+// Where an axe or a shot reaches it: its whole picture, larger than the body that hurts the heroes.
+fn model.Boss.zone(boss: model.Boss, stage: engine.Stage) -> core.Rect { stage.area_of(boss.picture()) }
 
-// ---------- the start and the end of the fight
-
-// Invisible walls, closed when the fight starts.
-priv fn model.Level.build_arena_walls(mut level: model.Level) {
-    let arena = level.plan.arena
-    for x in [arena.left - 20.0, arena.right + 20.0] {
-        level.grounds.push(model.Ground { rect: core.Rect { x: x - 20.0, y: -engine.SCREEN_H / 2.0, w: 40.0, h: engine.SCREEN_H * 2.0 }, solid: true, active: false })
-        level.arena_walls.push(level.grounds.len() - 1)
-    }
-}
-
-// After a while, a hero alone in the arena shows the face of the other one.
-priv fn model.Level.is_waiting_for_heroes(mut level: model.Level, mut stage: engine.Stage) -> bool {
-    let threshold = level.plan.arena.threshold
-    let first_is_out = level.heroes[0].x <= threshold
-    let second_is_out = level.heroes[1].x <= threshold
-    if !first_is_out && !second_is_out { return false }
-    if first_is_out && second_is_out {
-        level.lone_since = stage.now
-    } else if stage.now - level.lone_since >= 3000.0 {
-        level.lone_since = stage.now
-        let missing: u64 = if first_is_out { 0 } else { 1 }
-        let waiting = level.heroes[1 - missing]
-        level.ask_partner(mut stage, missing, waiting.x, waiting.y - 190.0)
-    }
-    true
-}
-
-priv fn model.Level.is_last_world(level: model.Level, catalog: content.Catalog) -> bool { catalog.worlds[level.world.to_u64()].is_last }
-
-priv fn model.Level.defeat_boss(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog) {
-    let boss = level.boss
-    stage.play_sound(.Win)
-    stage.play_music(level.world_id, 1.6)
-    stage.shake(500.0, 0.01)
-    stage.burst_beads(boss.x, boss.y, content.XP_YELLOW, 40)
-    level.scatter_pickups(mut stage, .Coin, boss.x, boss.y, gold_for(boss.max_hp), 220.0)
-    level.give_xp(mut stage, mut profile, boss.max_hp.to_i32(), boss.x, boss.y)
-    stage.tween(engine.Tween { target: boss.shield, alpha: 0.0, duration: 400.0 })
-    stage.tween(engine.Tween { target: boss.id, alpha: 0.0, scale: 0.3, delay: 1600.0, duration: 900.0 })
-    for monster_index in 0..level.monsters.len() { level.kill_monster(mut stage, mut profile, monster_index, true) }
-    level.drop_crystal(mut stage, boss.x, boss.y)
-    level.say(mut stage, profile, "Vous avez battu ${level.boss_name(catalog)} !", 5000.0)
-}
-
-// The crystal of the world comes down from the boss to the ground.
-priv fn model.Level.drop_crystal(mut level: model.Level, mut stage: engine.Stage, x: f64, y: f64) {
-    let crystal = level.spawn_pickup(mut stage, .Crystal, x, y, 1200.0)
-    let rest_y = level.plan.arena.ground_y - 110.0
-    level.pickups[crystal].rest_y = rest_y
-    stage.tween(engine.Tween { target: level.pickups[crystal].id, y: rest_y, duration: 1200.0, easing: .SinOut })
-}
-
-// ---------- what the boss does
+// ---------- what it does
 
 priv fn model.Level.boss_destination(level: model.Level, now: f64, catalog: content.Catalog) -> (f64, f64) {
     let boss = level.boss
     let arena = level.plan.arena
     match boss.state {
-        .Asleep => (boss.x, boss.home_y + (now / 600.0).sin() * 20.0)
+        .Asleep { .. } => (boss.x, boss.home_y + (now / 600.0).sin() * 20.0)
         // back and forth between the two crystals
-        .Shielded => {
+        .Shielded { .. } => {
             let leftmost = arena.crystal_a_x + CRYSTAL_MARGIN
             let rightmost = arena.crystal_b_x - CRYSTAL_MARGIN
             let slowness = if level.is_last_world(catalog) { 1700.0 } else { 2300.0 }
             ((leftmost + rightmost) / 2.0 + (now / slowness).sin() * (rightmost - leftmost) / 2.0, boss.home_y + (now / 700.0).sin() * 35.0)
         }
         // down on the ground
-        .Stunned => {
+        .Stunned { .. } => {
             let creature = content.CREATURES[boss.creature]
             (boss.x, arena.ground_y - (creature.bottom - body_center_y(creature)) * creature.scale)
         }
-        .Dead => (boss.x, boss.y)
+        .Dead { .. } => (boss.x, boss.y)
     }
 }
-
 // The further the world and the weaker the boss, the more often it attacks. The first boss knows one attack and calls nobody.
 priv fn model.Level.attack_and_summon(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog) {
     let now = stage.now
     let rank = level.rank.to_f64()
     if now > level.boss.next_attack {
         let attacks: view Vec<content.BossAttack> = catalog.worlds[level.world.to_u64()].attacks
-        let attack = attacks[if level.rank == 0 { 0 } else { level.boss.attack_index % attacks.len() }]
-        level.boss.attack_index += 1
-        level.boss.pose = .Attack
-        level.boss.pose_until = now + 700.0
-        level.launch_attack(mut stage, attack)
+        let attack = attacks[if level.rank == 0 { 0 } else { level.boss.attack_count % attacks.len() }]
+        level.boss.attack_count += 1
+        level.boss.start_gesture(.Attack, now)
+        level.announce_attack(mut stage, attack)
         level.boss.next_attack = now + (4400.0 - rank * 155.0) - (1.0 - level.boss.hp / level.boss.max_hp) * 900.0
     }
     if now > level.boss.next_summon && level.rank > 0 {
-        level.boss.pose = .Summon
-        level.boss.pose_until = now + 1000.0
+        level.boss.start_gesture(.Summon, now)
         level.summon(mut stage, catalog)
         level.boss.next_summon = now + (27000.0 - rank * 1300.0)
     }
 }
-
 // Calls two monsters of this world, walkers if there are any, unless there are already enough of them.
 priv fn model.Level.summon(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog) {
-    let active_count: i32 = 0
-    for monster in level.monsters { if monster.active { active_count += 1 } }
-    if active_count >= MAX_SUMMONED { return }
+    if [monster for monster in level.monsters if monster.is_alive()].len() >= MAX_SUMMONED { return }
     let arena = level.plan.arena
-    let choices: Vec<i32> = []
     let all_species: view Vec<content.Species> = catalog.worlds[level.world.to_u64()].species
-    for i in 0..all_species.len() { if !all_species[i].flies { choices.push(i.to_i32()) } }
-    if choices.len() == 0 { choices = [0, 1, 2, 3] }
+    let choices = [i.to_i32() for i in 0..all_species.len() if !all_species[i].flies]
+    if choices.is_empty() { choices = [0, 1, 2, 3] }
     stage.play_sound(.Roar)
     for x in [arena.left + 450.0, arena.right - 450.0] {
         let species = choices[(stage.random() * choices.len().to_f64()).to_u64() % choices.len()]
-        let height = if content.CREATURES[level.creature_index(species)].flies { 260.0 } else { 80.0 }
-        let monster_index = level.spawn_monster(mut stage, catalog, model.MonsterPlan { species, x, y: arena.ground_y - height, range: 220.0 })
-        stage.burst_beads(level.monsters[monster_index].x, level.monsters[monster_index].y, 0xd7ccff, 10)
+        let height = if all_species[species.to_u64()].flies { 260.0 } else { 80.0 }
+        let monster = level.spawn_monster(mut stage, catalog, model.MonsterPlan { species, x, y: arena.ground_y - height, range: 220.0 })
+        stage.burst_beads(monster.x, monster.y, 0xd7ccff, 10)
     }
 }
-
-priv fn model.Level.raise_shield(mut level: model.Level, mut stage: engine.Stage) {
-    level.boss.state = .Shielded
-    level.boss.next_attack = stage.now + 1500.0
-    // touching a shielded boss hurts: the heroes get time to step away
-    for i in 0..2u64 { level.heroes[i].invincible_until = core.max2(level.heroes[i].invincible_until, stage.now + 1500.0) }
-    level.shield_hint_at = stage.now
-    stage.play_sound(.Shield)
+priv fn model.Boss.start_gesture(mut boss: model.Boss, gesture: model.BossGesture, now: f64) {
+    boss.gesture = gesture
+    boss.gesture_at = now
+}
+priv fn model.Boss.end_gesture(mut boss: model.Boss, now: f64) {
+    let is_over = match boss.gesture { .Rest => false, .Attack => now >= boss.gesture_at + ATTACK_GESTURE_MS, .Summon => now >= boss.gesture_at + SUMMON_GESTURE_MS }
+    if is_over { boss.start_gesture(.Rest, now) }
+}
+// Looks to the side of the heroes, unless they are right in front of it.
+priv fn model.Boss.turn_to(mut boss: model.Boss, x: f64) {
+    let to_left = x < boss.x
+    if (x - boss.x).abs() <= 40.0 || to_left == boss.faces_left { return }
+    boss.faces_left = to_left
+    boss.body = creature_body(boss.creature, to_left, boss.x, boss.y, boss.body)
 }
 
-priv fn model.Level.remind_about_crystals(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
-    if level.boss.state != .Shielded || stage.now - level.shield_hint_at <= SHIELD_HINT_MS { return }
-    level.shield_hint_at = stage.now
-    level.say(mut stage, profile, "Chacun va vers un cristal, et frappez-les en même temps !", 3000.0)
-}
+// ---------- the picture
 
-// ---------- what we see
+const BOSS_DEPTH: f64 = 14.0
+const SHIELD_DEPTH: f64 = 15.0
+const BOSS_STAYS_MS: f64 = 1600.0        // once dead, before it shrinks and fades away
+const BOSS_FADES_MS: f64 = 900.0
+// Rows of the animations of a boss.
+const BOSS_REST_ROW: u64 = 0
+const BOSS_SUMMON_ROW: u64 = 1
+const BOSS_ATTACK_ROW: u64 = 2
+const BOSS_STUNNED_ROW: u64 = 3
+const BOSS_DEAD_ROW: u64 = 4
 
-priv fn boss_animation_row(pose: model.BossPose) -> u64 {
-    match pose {
-        .Idle => 0
-        .Summon => 1
-        .Attack => 2
-        .Stunned => 3
-        .Dead => 4
-    }
-}
-
-priv fn model.Level.play_boss_pose(level: model.Level, mut stage: engine.Stage, pose: model.BossPose) {
-    let row = boss_animation_row(pose)
-    if stage.sprite(level.boss.id).animation.key != row.to_i32() { stage.play(level.boss.id, creature_animation(level.boss.creature, row)) }
-}
-
-priv fn model.Level.turn_boss_to_heroes(mut level: model.Level, mut stage: engine.Stage) {
+fn model.Level.draw_boss(level: model.Level, stage: engine.Stage, mut canvas: engine.Canvas) {
     let boss = level.boss
-    let heroes_x = (level.heroes[0].x + level.heroes[1].x) / 2.0
-    let to_left = heroes_x < boss.x
-    if (heroes_x - boss.x).abs() <= 40.0 || to_left == boss.faces_left { return }
-    level.boss.faces_left = to_left
-    stage.face_creature(boss.id, boss.creature, to_left)
-    level.boss.body = creature_body(boss.creature, to_left, boss.x, boss.y, boss.body)
+    if stage.is_far_off_screen(boss.x) { return }
+    let (row, since) = boss.animation()
+    let standing = engine.Sprite { frame: creature_frame(boss.creature, row, stage.now - since), solid: is_flashing(boss.hit_at, stage.now), ..boss.picture() }
+    match boss.state {
+        .Asleep { .. } | .Shielded { .. } => {
+            canvas.draw(standing)
+            canvas.draw(boss.shield_picture(stage))
+        }
+        .Stunned { .. } => canvas.draw(standing)
+        .Dead { since: died_at } => {
+            let gone = engine.progress(stage.now - died_at - BOSS_STAYS_MS, BOSS_FADES_MS, .Linear)
+            let scale = core.lerp(standing.scale_x, 0.3, gone)
+            canvas.draw(engine.Sprite { scale_x: scale, scale_y: scale, alpha: 1.0 - gone, ..standing })
+        }
+    }
 }
-
-// The shield follows the boss, breathes, and swells for a moment when it is hit.
-priv fn model.Level.update_shield(level: model.Level, mut stage: engine.Stage) {
+priv fn model.Boss.picture(boss: model.Boss) -> engine.Sprite { creature_picture(boss.creature, boss.x, boss.y, boss.faces_left, BOSS_DEPTH) }
+// The row of the animation it plays, and since when.
+priv fn model.Boss.animation(boss: model.Boss) -> (u64, f64) {
+    match boss.state {
+        .Asleep { .. } | .Shielded { .. } => {
+            let row = match boss.gesture { .Rest => BOSS_REST_ROW, .Summon => BOSS_SUMMON_ROW, .Attack => BOSS_ATTACK_ROW }
+            (row, boss.gesture_at)
+        }
+        .Stunned { since } => (BOSS_STUNNED_ROW, since)
+        .Dead { since } => (BOSS_DEAD_ROW, since)
+    }
+}
+// The shield breathes, and swells for a moment when it is hit.
+priv fn model.Boss.shield_picture(boss: model.Boss, stage: engine.Stage) -> engine.Sprite {
     let now = stage.now
-    let boss = level.boss
-    let slot = stage.slot(boss.shield)
-    let scale = 0.88 * (1.0 + (now / 520.0).sin() * 0.02 + core.max2(0.0, 1.0 - (now - boss.shield_hit_at) / 180.0) * 0.08)
-    stage.sprites[slot].x = boss.x
-    stage.sprites[slot].y = boss.y
-    stage.sprites[slot].visible = boss.state == .Shielded || boss.state == .Asleep
-    stage.sprites[slot].alpha = 0.88 + (now / 240.0).sin() * 0.12
-    stage.sprites[slot].scale_x = scale
-    stage.sprites[slot].scale_y = scale
+    let swelling = if boss.shield_hit_at is .Some(at) { 1.0 - engine.progress(now - at, 180.0, .Linear) } else { 0.0 }
+    let scale = 0.88 * (1.0 + (now / 520.0).sin() * 0.02 + swelling * 0.08)
+    engine.Sprite { x: boss.x, y: boss.y, scale_x: scale, scale_y: scale, alpha: 0.88 + (now / 240.0).sin() * 0.12, tint: boss.color, depth: SHIELD_DEPTH, ..stage.clay_model("bouclier") }
 }

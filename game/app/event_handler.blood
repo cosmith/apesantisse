@@ -9,10 +9,6 @@ pub fn Game.handle(mut game: Game, event: events.Event) {
     match event {
         .None => {}
         .Remove(id) => game.stage.remove(id)
-        .EndFlash(id) => {
-            let slot = game.stage.slot(id)
-            game.stage.sprites[slot].solid = false
-        }
 
         // from one screen to another
         .OpenScreen { screen, argument } => game.go_to(screen, argument)
@@ -35,10 +31,9 @@ pub fn Game.handle(mut game: Game, event: events.Event) {
         .OpenShop { .. } | .OpenStall | .CloseShop | .SelectShopper(_) | .SelectAisle(_) | .TakeItem(_) => game.shop.handle(mut game.stage, mut game.profile, event)
 
         // the level
-        .RevealGround(_) | .Slash { .. } | .Bounce(_) => game.handle_level_event(event)
+        .RevealGround(_) | .Bounce(_) => game.handle_level_event(event)
         .RespawnFlightPotion(_) => game.handle_level_event(event)
         .PlaceSlice { .. } | .MastRaised(_) | .NextSpeech => game.handle_level_event(event)
-        .Lightning(_) | .FlickerBolt { .. } | .Fireball { .. } | .Burst { .. } | .Waves | .RollWave(_) => game.handle_level_event(event)
         .TogglePause | .LeaveLevel | .ShowVictory | .CountCoins | .LeaveVictory => game.handle_level_event(event)
     }
 }

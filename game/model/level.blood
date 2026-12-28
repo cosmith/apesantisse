@@ -26,6 +26,7 @@ pub struct Level {
     pub heroes: [Hero; 2] = [Hero {}, Hero {}]
     pub monsters: Vec<Monster> = []
     pub shots: Vec<Shot> = []
+    pub slashes: Vec<Slash> = []
     pub pickups: Vec<Pickup> = []
     pub props: Vec<Prop> = []
     pub breakables: Vec<Breakable> = []
@@ -41,18 +42,13 @@ pub struct Level {
 
     // The fight at the end.
     pub boss: Boss = Boss {}
+    pub lightnings: Vec<Lightning> = []
+    pub fireballs: Vec<Fireball> = []
+    pub wave_warning: Option<WaveWarning> = .None
+    pub waves: Vec<Wave> = []
     // The ranks, in `crystals` and in `grounds`, of what the arena is made of.
     pub boss_crystals: [u64; 2] = [0, 0]
-    pub arena_walls: Vec<u64> = []
-    pub fight_started: bool = false
-    // Since when a hero has been waiting for the other one in the arena.
-    pub lone_since: f64 = 0.0
-    // When the heroes last heard how to break the shield, or last saw it come back.
-    pub shield_hint_at: f64 = 0.0
-    // The first wave of the boss shows the jump key.
-    pub wave_seen: bool = false
-    // The last puff of dust of each wave: left, right.
-    pub dust_at: [f64; 2] = [0.0, 0.0]
+    pub arena_walls: [u64; 2] = [0, 0]
 
     // Powers.
     pub flight_ms: f64 = content.FLIGHT_MS
