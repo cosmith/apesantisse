@@ -1,0 +1,596 @@
+// Un robot qui joue des mondes entiers, à deux, avec les vraies touches : il avance, se bat, ramasse, construit, bat le boss et prend le cristal.
+namespace jeu
+
+const R_T: [[u64; 5]; 2] = [[0, 1, 2, 3, 4], [6, 7, 8, 9, 10]]      // gauche, droite, haut, bas, hache
+@derive(Copy) struct Touches_r { l: bool = false, r: bool = false, u: bool = false, d: bool = false, a: bool = false }
+@derive(Copy) struct Vise { oui: bool = false, sur: i32 = -1, dir: f64 = 1.0, y: f64 = 0.0, but: f64 = 0.0 }
+@derive(Copy) struct Surface { a: f64, b: f64, y: f64, bouge: bool }
+const PORTEE_R: f64 = 0.8
+struct Robot {
+    haut: [bool; 2] = [false; 2]
+    vise: [Vise; 2] = [Vise {}, Vise {}]
+    coup: [f64; 2] = [0.0; 2]
+    tient: [Touches_r; 2] = [Touches_r {}, Touches_r {}]
+    sols: Vec<Surface> = []
+    rate: Vec<str> = []          // ce qu'il n'a pas réussi à temps
+    ko: i32 = 0
+    patience: [f64; 2] = [0.0; 2]
+    quitte: [f64; 2] = [0.0; 2]
+    lutte: [f64; 2] = [0.0; 2]
+}
+fn Touches_r.vers(mut w: Touches_r, dir: f64) { if dir > 0.0 { w.r = true } else { w.l = true } }
+
+fn Robot.regarde(mut r: Robot, g: Jeu) {
+    r.sols = []
+    for s in g.n.sols { if s.actif { r.sols.push(Surface { a: s.r.x, b: s.r.x + s.r.w, y: s.r.y, bouge: false }) } }
+    for m in g.n.mobiles { if m.actif && m.r.w > 60.0 { r.sols.push(Surface { a: m.r.x, b: m.r.x + m.r.w, y: m.r.y, bouge: true }) } }
+}
+// Appuie sur les touches, et laisse passer trois images. Faux quand le temps est écoulé.
+fn Robot.joue(mut r: Robot, mut g: Jeu, w: [Touches_r; 2], fin: f64) -> bool {
+    for i in 0..2u64 {
+        let q = if g.t < g.n.j[i].assomme { Touches_r {} } else { w[i] }
+        let v = r.tient[i]
+        let bas = [q.l, q.r, q.u, q.d, q.a]
+        let av = [v.l, v.r, v.u, v.d, v.a]
+        for k in 0..5u64 {
+            g.e.bas[R_T[i][k]] = bas[k]
+            if bas[k] && !av[k] { g.e.vient[R_T[i][k]] = true }
+        }
+        r.tient[i] = q
+    }
+    let pv = [g.n.j[0].pv, g.n.j[1].pv]
+    g.passe(3)
+    for i in 0..2u64 { if pv[i] > 0.0 && g.n.j[i].pv <= 0.0 { r.ko += 1 } }
+    if g.s.marche { g.tape(T_ECHAP) }
+    r.regarde(g)
+    g.t < fin
+}
+fn Robot.lache(mut r: Robot, mut g: Jeu) { let _ = r.joue(mut g, [Touches_r {}, Touches_r {}], 0.0) }
+fn Robot.dit(mut r: Robot, g: Jeu, quoi: str, ok: bool) {
+    if !ok {
+        r.rate.push("${g.n.uid} : $quoi en ${arrondi(g.n.j[0].x)} et ${arrondi(g.n.j[1].x)}")
+        let _ = dbg("RATÉ ${g.n.uid} $quoi x ${arrondi(g.n.j[0].x)} ${arrondi(g.n.j[1].x)} y ${arrondi(g.n.j[0].y)} ${arrondi(g.n.j[1].y)} bois ${g.p.bois} clous ${g.p.clous}")
+    }
+}
+// Les touches pour aller vers tx. ty : la hauteur voulue (RIEN : peu importe).
+fn Robot.va(mut r: Robot, g: Jeu, i: u64, tx: f64, tol: f64, ty: f64) -> Touches_r {
+    let p = g.n.j[i]
+    let w = Touches_r {}
+    let dx = tx - p.x
+    let dir = if dx > 0.0 { 1.0 } else { -1.0 }
+    let pieds = p.c.bas()
+    let la = dx.abs() <= tol
+    if g.vole(i) {
+        if !la { w.vers(dir) }
+        let y = if ty == ty { ty } else { 480.0 }
+        if p.y - y > 25.0 { w.u = true } else if y - p.y > 25.0 { w.d = true }
+        return w
+    }
+    if !g.au_sol(i) && r.quitte[i] != 0.0 && p.c.vy > 0.0 {
+        if (p.x - g.n.j[1 - i].x).abs() < 62.0 { w.vers(r.quitte[i]) }
+        return w
+    }
+    if !g.au_sol(i) {
+        let v = r.vise[i]
+        if v.sur >= 0 && v.sur.to_u64() < r.sols.len() {
+            // vers le milieu d'un rocher qui bouge
+            let s = r.sols[v.sur.to_u64()]
+            let mi = (s.a + s.b) / 2.0
+            if (mi - p.x).abs() > 25.0 { w.vers(mi - p.x) }
+            if p.c.vy < 0.0 { w.u = true }
+            return w
+        }
+        let oui = !la
+        if v.oui && !la && dir == v.dir && (if dir > 0.0 { p.x > v.but } else { p.x < v.but }) && pieds < v.y + 10.0 { oui = false }
+        if oui { w.vers(dir) }
+        if p.c.vy < 0.0 && r.haut[i] { w.u = true }
+        return w
+    }
+    r.haut[i] = false
+    r.vise[i].oui = false
+    r.vise[i].sur = -1
+    // sur la tête de l'autre : on redescend derrière lui
+    if p.ami && ty != ty {
+        let sol = false
+        for s in r.sols { if p.x - dir * 75.0 > s.a && p.x - dir * 75.0 < s.b && s.y > pieds && s.y < pieds + 200.0 { sol = true } }
+        r.quitte[i] = if sol { -dir } else { dir }
+        w.vers(r.quitte[i])
+        return w
+    }
+    r.quitte[i] = 0.0
+    if la {
+        if ty == ty && ty < pieds - 40.0 {
+            w.u = true
+            r.haut[i] = true
+        }
+        return w
+    }
+    let vide = true
+    let mur = false
+    let dessous = false
+    let mien_bouge = false
+    let trouve = false
+    let mieux = Surface { a: 0.0, b: 0.0, y: 0.0, bouge: false }
+    let rang: i32 = -1
+    let k: i32 = -1
+    for s in r.sols {
+        k += 1
+        let ici = p.x > s.a - 30.0 && p.x < s.b + 30.0 && (s.y - pieds).abs() < 14.0
+        if ici && s.bouge { mien_bouge = true }
+        for d in [45.0f64, 70.0] {
+            let x = p.x + dir * d
+            if x > s.a && x < s.b && s.y > pieds - 30.0 && s.y < pieds + 40.0 { vide = false }
+        }
+        let x = p.x + dir * 200.0
+        if x > s.a && x < s.b && s.y >= pieds { dessous = true }
+        let pres = if dir > 0.0 { s.a - p.x } else { p.x - s.b }
+        let loin = if dir > 0.0 { s.b - p.x } else { p.x - s.a }
+        if !ici && loin > 90.0 && pres < 400.0 && s.y > pieds - 225.0 {
+            if !trouve || (if dir > 0.0 { s.a < mieux.a } else { s.b > mieux.b }) {
+                trouve = true
+                mieux = s
+                rang = k
+            }
+        }
+    }
+    let c = p.c
+    let devant = Rect { x: c.x + dir * 6.0, y: c.y, w: c.w, h: c.h - 6.0 }
+    for s in g.n.sols { if s.actif && s.plein && se_croisent(Corps { x: devant.x, y: devant.y, w: devant.w, h: devant.h }, s.r) { mur = true } }
+    for s in g.n.mobiles { if s.actif && s.plein && se_croisent(Corps { x: devant.x, y: devant.y, w: devant.w, h: devant.h }, s.r) { mur = true } }
+    if !vide && !mur {
+        r.patience[i] = g.t
+        w.vers(dir)
+        return w
+    }
+    // un rocher qui bouge : on attend qu'il soit tout près
+    if trouve && !mur && (mieux.bouge || mien_bouge) && (if dir > 0.0 { mieux.a - p.x } else { p.x - mieux.b }) > p.vitesse * 2.0 * p.saut.abs() / PESANTEUR * PORTEE_R && g.t - r.patience[i] < 9000.0 { return w }
+    r.patience[i] = g.t
+    if trouve || dessous || mur {
+        w.u = true
+        w.vers(dir)
+        r.haut[i] = true
+        if trouve && mieux.bouge { r.vise[i].sur = rang }
+        if trouve && !mieux.bouge && !mien_bouge {
+            let mi = (mieux.a + mieux.b) / 2.0
+            r.vise[i] = Vise { oui: true, dir, y: mieux.y, but: if dir > 0.0 { max2(p.x + 60.0, min2(mieux.a + 110.0, mi)) } else { min2(p.x - 60.0, max2(mieux.b - 110.0, mi)) } }
+        }
+    }
+    w
+}
+fn Robot.frappe(mut r: Robot, g: Jeu, i: u64, mut w: Touches_r) {
+    if g.t - r.coup[i] > 380.0 && !r.tient[i].a {
+        w.a = true
+        r.coup[i] = g.t
+    }
+}
+// Assez près pour frapper vers dir ? S'il faut encore se tourner, un peu plus près, parce que se tourner fait reculer.
+fn en_place(g: Jeu, i: u64, tx: f64, l: f64, dir: f64) -> bool {
+    let d = (g.n.j[i].x - tx).abs()
+    d <= 25.0 || d < l && g.n.j[i].face == dir
+}
+fn Robot.tourne(mut r: Robot, g: Jeu, i: u64, dir: f64, mut w: Touches_r) {
+    w.l = false
+    w.r = false
+    if g.n.j[i].face != dir { w.vers(dir) } else { r.frappe(g, i, mut w) }
+}
+fn Robot.bat(mut r: Robot, g: Jeu, i: u64, mut w: Touches_r) -> bool {
+    let p = g.n.j[i]
+    if g.t < p.assomme || p.ami { return false }
+    let d: f64 = 150.0
+    let dir: f64 = 0.0
+    for m in g.n.m {
+        if !m.actif || m.y < p.y - 130.0 || m.y > p.y + 90.0 || (m.x - p.x).abs() >= d { continue }
+        d = (m.x - p.x).abs()
+        dir = if m.x > p.x { 1.0 } else { -1.0 }
+    }
+    if dir == 0.0 {
+        r.lutte[i] = g.t
+        return false
+    }
+    // un monstre qu'on n'arrive pas à toucher : on passe son chemin un moment
+    if g.t - r.lutte[i] > 3500.0 {
+        if g.t - r.lutte[i] > 6500.0 { r.lutte[i] = g.t }
+        return false
+    }
+    w = Touches_r {}
+    r.tourne(g, i, dir, mut w)
+    true
+}
+// Tous les deux vers x, en se battant.
+fn Robot.deux_vers(mut r: Robot, mut g: Jeu, quoi: str, x: f64, ecart: f64, tol: f64, secs: f64) {
+    let fin = g.t + secs * 1000.0
+    let ok = false
+    while !ok {
+        let w = [Touches_r {}, Touches_r {}]
+        ok = true
+        for i in 0..2u64 {
+            // s'ils se gênent, ils échangent leurs places
+            let cote = if ((fin - g.t) / 10000.0).floor().to_i32() % 2 == (secs / 10.0 - 0.01).floor().to_i32() % 2 { 1.0 } else { -1.0 }
+            let t = x + (if i == 0 { -ecart / 2.0 } else { ecart / 2.0 }) * cote
+            if !(g.au_sol(i) && (g.n.j[i].x - t).abs() < tol + 15.0) { ok = false }
+            w[i] = r.va(g, i, t, tol, RIEN)
+            if g.au_sol(i) { let _ = r.bat(g, i, mut w[i]) }
+        }
+        if !ok && !r.joue(mut g, w, fin) { break }
+    }
+    r.lache(mut g)
+    r.dit(g, quoi, ok)
+}
+fn Robot.casse(mut r: Robot, mut g: Jeu, q: u64, secs: f64) {
+    let fin = g.t + secs * 1000.0
+    let x = g.ob(g.n.cibles[q].id).x
+    while g.n.cibles[q].actif {
+        let w = [Touches_r {}, Touches_r {}]
+        for i in 0..2u64 {
+            let tx = x + (if i == 0 { -75.0 } else { 75.0 })
+            w[i] = r.va(g, i, tx, 25.0, RIEN)
+            if g.au_sol(i) && r.bat(g, i, mut w[i]) { continue }
+            if g.au_sol(i) && en_place(g, i, tx, 45.0, if i == 0 { 1.0 } else { -1.0 }) { r.tourne(g, i, if i == 0 { 1.0 } else { -1.0 }, mut w[i]) }
+        }
+        if !r.joue(mut g, w, fin) { break }
+    }
+    r.dit(g, "casser", !g.n.cibles[q].actif)
+    r.lache(mut g)
+}
+fn Robot.ramasse(mut r: Robot, mut g: Jeu, rayon: f64, or: bool, haut: f64) {
+    let fin = g.t + 8000.0
+    while true {
+        let mx = (g.n.j[0].x + g.n.j[1].x) / 2.0
+        let h = min2(g.n.j[0].c.bas(), g.n.j[1].c.bas()) - haut - 60.0
+        let b = max2(g.n.j[0].c.bas(), g.n.j[1].c.bas()) + 20.0
+        let l: Vec<(f64, f64)> = []
+        for q in g.n.butin {
+            if !q.actif || !(q.k == .Bois || q.k == .Clou || or && q.k == .Piece) { continue }
+            let o = g.ob(q.id)
+            if (o.x - mx).abs() < rayon && o.y > h && o.y < b { l.push((o.x, o.y)) }
+        }
+        if l.len() == 0 { break }
+        let w = [Touches_r {}, Touches_r {}]
+        for i in 0..2u64 {
+            let p = g.n.j[i]
+            let m = l[0]
+            for t in l { if (t.0 - p.x).abs() < (m.0 - p.x).abs() { m = t } }
+            w[i] = r.va(g, i, m.0, 25.0, if m.1 < p.c.bas() - 150.0 { m.1 + 60.0 } else { RIEN })
+            if g.au_sol(i) { let _ = r.bat(g, i, mut w[i]) }
+        }
+        if !r.joue(mut g, w, fin) { break }
+    }
+    r.lache(mut g)
+}
+// Trouve assez de bois et de clous autour de lui.
+fn Robot.cherche(mut r: Robot, mut g: Jeu, c: u64) {
+    for _ in 0..14 {
+        let b = g.n.ch[c].bois - g.n.ch[c].a_bois
+        let n = g.n.ch[c].clous - g.n.ch[c].a_clous
+        if g.p.bois >= b && g.p.clous >= n { return }
+        let t: Truc = if g.p.bois < b { .Arbre } else { .Caisse }
+        let mx = g.n.j[0].x
+        let mieux: i32 = -1
+        let d: f64 = 1600.0
+        for q in 0..g.n.cibles.len() {
+            if g.n.cibles[q].t != t || !g.n.cibles[q].actif { continue }
+            let e = (g.ob(g.n.cibles[q].id).x - mx).abs()
+            if e < d {
+                d = e
+                mieux = q.to_i32()
+            }
+        }
+        if mieux < 0 {
+            // rien autour : on attend que ça repousse
+            for _ in 0..100 { let _ = r.joue(mut g, [Touches_r {}, Touches_r {}], RIEN) }
+            continue
+        }
+        r.casse(mut g, mieux.to_u64(), 40.0)
+        r.ramasse(mut g, 300.0, false, 230.0)
+    }
+    r.dit(g, "trouver du bois ou des clous", false)
+}
+fn Robot.construit(mut r: Robot, mut g: Jeu, c: u64) {
+    let fin = g.t + 30000.0
+    let x = g.n.ch[c].px
+    while !g.n.ch[c].fini && g.n.ch[c].a() < g.n.ch[c].faut() {
+        let w = [Touches_r {}, Touches_r {}]
+        for i in 0..2u64 {
+            let tx = x + (if i == 0 { -50.0 } else { 40.0 })
+            w[i] = r.va(g, i, tx, 25.0, RIEN)
+            if r.bat(g, i, mut w[i]) { continue }
+            if g.au_sol(i) && en_place(g, i, tx, 40.0, 1.0) { r.tourne(g, i, 1.0, mut w[i]) }
+        }
+        if !r.joue(mut g, w, fin) { break }
+    }
+    r.dit(g, "construire", g.n.ch[c].a() >= g.n.ch[c].faut())
+    r.lache(mut g)
+}
+
+fn Robot.duo(mut r: Robot, mut g: Jeu, k: u64) {
+    let pl = [g.n.plan.duos[k].a, g.n.plan.duos[k].b]
+    r.deux_vers(mut g, "vers le duo", pl[0].x + 380.0, 60.0, 40.0, 60.0)
+    let s0 = g.n.duos[k].1
+    let fin = g.t + 30000.0
+    while !g.n.sols[s0].actif {
+        let w = [Touches_r {}, Touches_r {}]
+        for i in 0..2u64 {
+            let tx = pl[i].x + (if i == 0 { 70.0 } else { -70.0 })
+            w[i] = r.va(g, i, tx, 25.0, RIEN)
+            if r.bat(g, i, mut w[i]) { continue }
+            if en_place(g, i, tx, 40.0, if i == 0 { -1.0 } else { 1.0 }) {
+                w[i].l = false
+                w[i].r = false
+                let d = if i == 0 { -1.0 } else { 1.0 }
+                if g.n.j[i].face != d { w[i].vers(d) } else if (g.n.j[1 - i].x - pl[1 - i].x).abs() < 110.0 { r.frappe(g, i, mut w[i]) }
+            }
+        }
+        if !r.joue(mut g, w, fin) { break }
+    }
+    r.dit(g, "duo", g.n.sols[s0].actif)
+    r.lache(mut g)
+}
+// La courte échelle, le levier, puis les marches.
+fn Robot.falaise(mut r: Robot, mut g: Jeu, k: u64) {
+    let f = g.n.plan.falaises[k]
+    r.deux_vers(mut g, "vers la falaise", f.x - 200.0, 150.0, 40.0, 60.0)
+    let lance = false
+    let dj: i32 = 0
+    let fin = g.t + 40000.0
+    let ok = false
+    while !ok {
+        let p1 = g.n.j[0]
+        let p2 = g.n.j[1]
+        let pieds = p1.c.bas()
+        if g.au_sol(0) && (pieds - f.y).abs() < 12.0 {
+            ok = true
+            break
+        }
+        let w1 = Touches_r {}
+        let w2 = r.va(g, 1, f.x - 34.0, 8.0, RIEN)
+        if p1.ami {
+            w1.u = true
+            lance = true
+            dj = 0
+        } else if !g.au_sol(0) {
+            if p1.c.vy < 0.0 { w1.u = true }
+            if lance && dj < 2 && p1.c.vy > -150.0 && p1.c.vy < 200.0 && pieds > f.y - 5.0 {
+                if dj == 0 {
+                    w1.u = false
+                    dj = 1
+                } else {
+                    w1.u = true
+                    dj = 2
+                }
+            }
+            let tx = if lance { f.x + 120.0 } else { p2.x }
+            if (tx - p1.x).abs() > 10.0 && (!lance || pieds < f.y + 40.0) { w1.vers(tx - p1.x) }
+        } else {
+            lance = false
+            let tx = p2.x - 95.0
+            if (p1.x - tx).abs() > 22.0 { w1.vers(tx - p1.x) } else if (p2.x - f.x + 34.0).abs() < 14.0 { w1.u = true }
+        }
+        if !r.joue(mut g, [w1, w2], fin) { break }
+    }
+    r.lache(mut g)
+    r.dit(g, "courte échelle", ok)
+    let lv = Point { x: g.n.plan.leviers[k].x, y: g.n.plan.leviers[k].y }
+    let s0 = g.n.marches[k].0
+    fin = g.t + 25000.0
+    while !g.n.sols[s0].actif {
+        let w = r.va(g, 0, lv.x - 60.0, 25.0, RIEN)
+        if !r.bat(g, 0, mut w) && en_place(g, 0, lv.x - 60.0, 40.0, 1.0) { r.tourne(g, 0, 1.0, mut w) }
+        if !r.joue(mut g, [w, Touches_r {}], fin) { break }
+    }
+    r.lache(mut g)
+    r.dit(g, "levier", g.n.sols[s0].actif)
+    fin = g.t + 30000.0
+    let m: i32 = 0
+    ok = false
+    while !ok {
+        let pieds = g.n.j[1].c.bas()
+        if g.au_sol(1) && pieds < f.y + 12.0 {
+            ok = true
+            break
+        }
+        let a = g.n.plan.leviers[k].marches[0]
+        let b = g.n.plan.leviers[k].marches[1]
+        if g.au_sol(1) { m = if pieds > a.y + 12.0 { 0 } else if pieds > b.y + 12.0 { 1 } else { 2 } }
+        let w = if m == 0 { r.va(g, 1, a.x + 60.0, 30.0, a.y) } else if m == 1 { r.va(g, 1, b.x + 60.0, 30.0, b.y) } else { r.va(g, 1, f.x + 100.0, 30.0, RIEN) }
+        if !r.joue(mut g, [Touches_r {}, w], fin) { break }
+    }
+    r.lache(mut g)
+    r.dit(g, "marches", ok)
+}
+fn Robot.vol(mut r: Robot, mut g: Jeu, v: Point) {
+    let fin = g.t + 40000.0
+    while !g.vole(0) && !g.vole(1) {
+        let w = [Touches_r {}, Touches_r {}]
+        for i in 0..2u64 {
+            w[i] = r.va(g, i, v.x, 20.0, v.y)
+            if g.au_sol(i) { let _ = r.bat(g, i, mut w[i]) }
+        }
+        if !r.joue(mut g, w, fin) { break }
+    }
+    r.dit(g, "potion de vol", g.vole(0) || g.vole(1))
+    let but = PlanSol { t: .Nuage, x: 1.0e9, y: 0.0, w: 0.0 }
+    for s in g.n.plan.sols { if s.t == .Nuage && s.x > v.x + 1200.0 && s.w >= 700.0 && s.x < but.x { but = s } }
+    fin = g.t + 40000.0
+    while g.n.j[0].x <= but.x + 60.0 || g.n.j[1].x <= but.x + 60.0 {
+        let w = [Touches_r {}, Touches_r {}]
+        for i in 0..2u64 {
+            let y = but.y - 120.0
+            let x = but.x
+            if g.vole(i) {
+                for q in g.n.butin {
+                    if !q.actif || !(q.k == .Piece || q.k == .Bois) { continue }
+                    let o = g.ob(q.id)
+                    if o.x > g.n.j[i].x + 20.0 && o.x < x {
+                        x = o.x
+                        y = o.y
+                    }
+                }
+            }
+            w[i] = r.va(g, i, but.x + 200.0, 30.0, if g.vole(i) { y } else { RIEN })
+            if g.vole(i) { r.frappe(g, i, mut w[i]) }
+        }
+        if !r.joue(mut g, w, fin) { break }
+    }
+    r.dit(g, "vol", g.n.j[0].x > but.x + 60.0 && g.n.j[1].x > but.x + 60.0)
+    fin = g.t + 15000.0
+    while g.vole(0) || g.vole(1) {
+        let w = [Touches_r {}, Touches_r {}]
+        for i in 0..2u64 { w[i] = r.va(g, i, but.x + 200.0 + i.to_f64() * 60.0, 30.0, but.y - 80.0) }
+        if !r.joue(mut g, w, fin) { break }
+    }
+    r.lache(mut g)
+}
+fn Robot.bateau(mut r: Robot, mut g: Jeu, c: u64) {
+    let b = g.n.plan.bateaux[g.n.ch[c].bat]
+    r.cherche(mut g, c)
+    r.deux_vers(mut g, "vers le bateau", b.panneau - 40.0, 60.0, 40.0, 60.0)
+    r.construit(mut g, c)
+    r.deux_vers(mut g, "vers le tronc", b.mat_x, 120.0, 30.0, 60.0)
+    let fin = g.t + 30000.0
+    while !g.n.ch[c].fini {
+        g.prend_bateau(c)
+        let w = [r.va(g, 0, b.panneau + 70.0, 20.0, RIEN), r.va(g, 1, b.panneau + 190.0, 20.0, RIEN)]
+        if !r.joue(mut g, w, fin) { break }
+    }
+    r.dit(g, "porter le tronc", g.n.ch[c].fini)
+    fin = g.t + 20000.0
+    g.prend_bateau(c)
+    while g.n.bat.etat != .EnRoute {
+        let x = g.coque_x()
+        let w = [r.va(g, 0, x - 45.0, 25.0, RIEN), r.va(g, 1, x + 45.0, 25.0, RIEN)]
+        if !r.joue(mut g, w, fin) { break }
+        g.prend_bateau(c)
+    }
+    r.dit(g, "embarquer", g.n.bat.etat == .EnRoute)
+    fin = g.t + 25000.0
+    while g.n.bat.etat == .EnRoute {
+        let w = [Touches_r {}, Touches_r {}]
+        for i in 0..2u64 { let _ = r.bat(g, i, mut w[i]) }
+        if !r.joue(mut g, w, fin) { break }
+        g.prend_bateau(c)
+    }
+    r.lache(mut g)
+    g.prend_bateau(c)
+    r.dit(g, "traverser (${g.n.bat.quai})", g.n.bat.etat != .EnRoute && g.n.bat.quai == 1)
+}
+fn Robot.boss(mut r: Robot, mut g: Jeu) {
+    let a = g.n.plan.arene
+    r.deux_vers(mut g, "vers le boss", a.seuil + 60.0, 60.0, 40.0, 60.0)
+    let fin = g.t + 240000.0
+    let xs = [a.c1, a.c2]
+    while g.n.b.etat != .Mort {
+        let w = [Touches_r {}, Touches_r {}]
+        let bx = g.n.b.x
+        for i in 0..2u64 {
+            let p = g.n.j[i]
+            if g.n.b.etat == .Etourdi {
+                w[i] = r.va(g, i, bx + (if p.x < bx { -110.0 } else { 110.0 }), 40.0, RIEN)
+                if (p.x - bx).abs() < 170.0 {
+                    w[i].l = false
+                    w[i].r = false
+                    r.tourne(g, i, if bx > p.x { 1.0 } else { -1.0 }, mut w[i])
+                }
+                continue
+            }
+            let sur = p.c.bas() < a.cy + 20.0
+            let tx = xs[i] + (if i == 0 { -60.0 } else { 60.0 })
+            w[i] = r.va(g, i, tx, 25.0, if sur { RIEN } else { a.cy })
+            if r.bat(g, i, mut w[i]) { continue }
+            let o = g.n.j[1 - i]
+            if sur && g.au_sol(i) && en_place(g, i, tx, 45.0, if i == 0 { 1.0 } else { -1.0 }) && (o.x - xs[1 - i]).abs() < 140.0 && o.c.bas() < a.cy + 20.0 { r.tourne(g, i, if i == 0 { 1.0 } else { -1.0 }, mut w[i]) }
+        }
+        if !r.joue(mut g, w, fin) { break }
+    }
+    r.dit(g, "boss", g.n.b.etat == .Mort)
+    fin = g.t + 25000.0
+    while !g.n.victoire {
+        let w = [Touches_r {}, Touches_r {}]
+        for q in g.n.butin {
+            if !q.actif || q.k != .Cristal { continue }
+            let x = g.ob(q.id).x
+            for i in 0..2u64 { w[i] = r.va(g, i, x, 20.0, RIEN) }
+        }
+        if !r.joue(mut g, w, fin) { break }
+    }
+    r.dit(g, "cristal", g.n.victoire)
+    r.lache(mut g)
+}
+// Tout le monde u, de gauche à droite. Le jeu est sur la carte ou au début.
+fn Robot.monde(mut r: Robot, mut g: Jeu, u: i32) {
+    g.va(.Niveau, u)
+    g.passe(30)
+    r.regarde(g)
+    // ce qu'il y a à faire, dans l'ordre du chemin : (x, sorte, rang)
+    let l: Vec<(f64, i32, u64)> = []
+    for q in 0..g.n.cibles.len() {
+        let t = g.n.cibles[q].t
+        if t == .Arbre || t == .Caisse { l.push((g.ob(g.n.cibles[q].id).x, 0, q)) }
+        if t == .Coffre { l.push((g.ob(g.n.cibles[q].id).x + 1.0, 7, q)) }
+    }
+    for q in 0..g.n.ch.len() { l.push((g.n.ch[q].px, if g.n.ch[q].k == .Bateau { 2 } else { 1 }, q)) }
+    for q in 0..g.n.plan.falaises.len() { l.push((g.n.plan.falaises[q].x, 3, q)) }
+    for q in 0..g.n.plan.vols.len() { if g.n.plan.vols[q].n == 0 { l.push((g.n.plan.vols[q].x, 4, q)) } }
+    for q in 0..g.n.plan.duos.len() { l.push((g.n.plan.duos[q].a.x + 380.0, 5, q)) }
+    let fait: Vec<bool> = []
+    for _ in l { fait.push(false) }
+    for _ in 0..l.len() {
+        let m: i32 = -1
+        for k in 0..l.len() { if !fait[k] && (m < 0 || l[k].0 < l[m.to_u64()].0) { m = k.to_i32() } }
+        let k = m.to_u64()
+        fait[k] = true
+        if r.rate.len() > 0 { return }
+        let (x, sorte, q) = l[k]
+        if sorte == 0 {
+            r.deux_vers(mut g, "vers un arbre ou une caisse", x - 40.0, 60.0, 40.0, 45.0)
+            r.casse(mut g, q, 15.0)
+            r.ramasse(mut g, 350.0, true, 230.0)
+        } else if sorte == 1 {
+            r.cherche(mut g, q)
+            r.deux_vers(mut g, "vers un chantier", x - 40.0, 60.0, 40.0, 60.0)
+            r.construit(mut g, q)
+        } else if sorte == 2 { r.bateau(mut g, q) }
+        else if sorte == 3 { r.falaise(mut g, q) }
+        else if sorte == 4 { r.vol(mut g, g.n.plan.vols[q]) }
+        else if sorte == 5 { r.duo(mut g, q) }
+    }
+    r.boss(mut g)
+    let _ = dbg("${g.n.uid} : ${arrondi((g.t - g.n.debut) / 1000.0)} s, ${g.n.tues} monstres, ${g.n.gagne} pièces, niveau ${g.p.niveau}, ${r.ko} KO, ${r.rate.len()} ratés")
+}
+
+test "le robot joue le Ciel" {
+    let g = partie_de_test(0)
+    g.p.bois = 0
+    g.p.clous = 0
+    let r = Robot {}
+    r.monde(mut g, 0)
+    assert r.rate.len() == 0
+    assert g.p.fini(0)
+}
+// Une partie entière : les dix mondes l'un après l'autre, le marché entre deux, comme les enfants le feront.
+test "le robot joue les dix mondes" {
+    let g = partie_de_test(0)
+    g.p.bois = 0
+    g.p.clous = 0
+    let r = Robot {}
+    for u in 0..10i32 {
+        r.monde(mut g, u)
+        if r.rate.len() > 0 { break }
+        // au marché : le plus cher qu'on peut s'offrir, chacun son tour
+        g.tape(T_ENTREE)
+        g.passe(200)
+        if g.s.marche {
+            for i in 0..2u64 {
+                g.tour_de(i)
+                for o in g.dans_rayon() {
+                    let (a, ok) = g.p.offre(o, i, g.m.budget[i])
+                    if ok && a == .Acheter { g.prend_objet(o) }
+                }
+            }
+            g.ferme_marche()
+        }
+        g.passe(90)
+    }
+    assert r.rate.len() == 0
+    assert g.p.finis.len() == 10
+    assert g.ecran == .Fin
+}

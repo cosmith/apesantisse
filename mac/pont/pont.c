@@ -421,7 +421,7 @@ int32_t ap_debut(float *e, uint64_t n) {
             else if (!strcmp(o->quoi, "souris")) { essai_x = o->x; essai_y = o->y; }
             else if (!strcmp(o->quoi, "clic")) { essai_x = o->x; essai_y = o->y; clic = true; }
             else if (!strcmp(o->quoi, "niveau")) niveau_essai = atoi(o->arg) + 1;
-            else if (!strcmp(o->quoi, "ecris")) for (char *c = o->arg; *c && nb_tapees < 16; c++) lettres[nb_tapees++] = *c;
+            else if (!strcmp(o->quoi, "ecris")) for (int k = 0, n; o->arg[k] && nb_tapees < 16; k += n) lettres[nb_tapees++] = GetCodepointNext(o->arg + k, &n);
         }
         image_essai++;
     }

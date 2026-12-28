@@ -7,7 +7,7 @@ const M_P: f64 = 500.0                   // profondeur : devant tout le reste
 const M_X: f64 = 472.0                   // la partie droite de la fenêtre
 const M_W: f64 = 1330.0
 const M_BAS: f64 = 999.0
-const M_LISTE: f64 = 359.0               // le haut de la liste du marché
+const M_LISTE: f64 = 368.0               // le haut de la liste du marché
 const M_VUE: f64 = M_BAS - M_LISTE
 
 struct Marche {
@@ -239,7 +239,7 @@ fn Jeu.dessine_marche(mut g: Jeu) {
     // en haut : le titre et ce que l'équipe possède
     let titre = g.m.titre.clone()
     let tt = g.titre_tex(titre, 60.0, 0xf6bb45)
-    g.m_pose(Obj { tex: tt, x: M_X - bord_titre(60.0), y: 116.0, ox: 0.0 })
+    g.m_pose(Obj { tex: tt, x: M_X, y: 121.0, ox: 0.0 })
     let droite = M_X + M_W
     let k: i32 = 3
     while k >= 1 {
@@ -249,10 +249,10 @@ fn Jeu.dessine_marche(mut g: Jeu) {
             let l: Vec<Bout> = [image_l(ic, 42.0), mot("$nb", 2, 28.0, C_OR)]
             let w = (large_ligne(l, 6.0) + 40.0).ceil()
             droite -= w
-            let c = g.m_pose(Obj { x: droite + w / 2.0, y: 116.0 })
+            let c = g.m_pose(Obj { x: droite + w / 2.0, y: 121.0 })
             g.pose(Obj { tex: g.pate("plaque_courte_or", w, 62.0), parent: c })
             g.ligne_page(-w / 2.0 + 15.0, 0.0, l, 6.0, 0, Obj { parent: c })
-            if g.m.sursaute == k { g.bouge(Tw { cible: c, y: 104.0, duree: 150.0, retour: true, courbe: .SinInOut, hors_pause: true }) }
+            if g.m.sursaute == k { g.bouge(Tw { cible: c, y: 109.0, duree: 150.0, retour: true, courbe: .SinInOut, hors_pause: true }) }
             droite -= 14.0
         }
         k -= 1
@@ -261,7 +261,7 @@ fn Jeu.dessine_marche(mut g: Jeu) {
     for i in 0..2u64 { g.m_joueur(i) }
 
     // la recherche et les rayons
-    let y = if atelier { 273.0 } else { 333.0 - 48.0 }
+    let y = if atelier { 282.0 } else { 294.0 }
     let x = M_X
     if !atelier {
         g.m_piece(x, y, 400.0, 60.0, "champ_eau")
@@ -294,7 +294,7 @@ fn Jeu.m_joueur(mut g: Jeu, i: u64) {
     let w = 657.0
     let h = if atelier { 96.0 } else { 108.0 }
     let x = M_X + i.to_f64() * 673.0
-    let y = 163.0
+    let y = 172.0
     let c = y + h / 2.0
     let a = if on { 1.0 } else { 0.72 }
     let p = g.m_piece(x, y, w, h, if on { "joueur_${heros_id(i)}" } else { "joueur_ferme" })
@@ -324,7 +324,7 @@ fn Jeu.m_joueur(mut g: Jeu, i: u64) {
 fn Jeu.m_objets(mut g: Jeu) {
     let atelier = g.m.genre == .Atelier
     let l = g.dans_rayon()
-    let haut = if atelier { 355.0 } else { 373.0 }
+    let haut = if atelier { 364.0 } else { 382.0 }
     if l.len() == 0 {
         g.m_texte(M_X + M_W / 2.0, haut + 75.0, 0.5, "Rien ici… Essayez un autre mot !", Style { gras: 0, taille: 26.0, couleur: C_LILAS, page: true })
         g.m.long = 0.0
@@ -431,8 +431,8 @@ fn Jeu.m_fiche(mut g: Jeu, o: i32, x: f64, y: f64, w: f64, h: f64, bord: [f64; 6
 }
 // Rappel de ce qu'on construit dans les mondes, sur les chantiers, à coups de hache.
 fn Jeu.m_plans(mut g: Jeu) {
-    g.m_piece(M_X, 867.0, M_W, 132.0, "bandeau_or")
-    g.m_texte(M_X + 39.0, 906.0, 0.0, "À construire dans les mondes, à coups de hache", Style { taille: 22.0, couleur: C_OR, page: true })
+    g.m_piece(M_X, 865.0, M_W, 132.0, "bandeau_or")
+    g.m_texte(M_X + 39.0, 904.0, 0.0, "À construire dans les mondes, à coups de hache", Style { taille: 22.0, couleur: C_OR, page: true })
     let ics: [i32; 5] = [1000, 1006, 1002, 1043, 3]
     let noms = ["Passerelle", "Tremplin", "Bateau volant", "Feu de camp", "Planche"]
     let c: u32 = 0xe3dcff
@@ -452,9 +452,9 @@ fn Jeu.m_plans(mut g: Jeu) {
     let trou = (M_W - 78.0 - total) / 4.0
     let x = M_X + 39.0
     for k in 0..5u64 {
-        g.m_ligne(x + 27.0, 951.0, [image_l(ics[k], 54.0)], 0.0, 1, 1.0)
-        g.m_texte(x + 64.0, 937.0, 0.0, noms[k], Style { taille: 21.0, couleur: C_BLANC, page: true })
-        g.m_ligne(x + 64.0, 963.0, ds[k], 3.0, 0, 1.0)
+        g.m_ligne(x + 27.0, 949.0, [image_l(ics[k], 54.0)], 0.0, 1, 1.0)
+        g.m_texte(x + 64.0, 935.0, 0.0, noms[k], Style { taille: 21.0, couleur: C_BLANC, page: true })
+        g.m_ligne(x + 64.0, 961.0, ds[k], 3.0, 0, 1.0)
         x += ws[k] + trou
     }
 }

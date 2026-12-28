@@ -21,6 +21,7 @@ struct Niveau {
     ch: Vec<Chantier> = []
     bat: Bateau = Bateau {}
     bat_ch: u64 = 0
+    bats: Vec<Bateau> = []
     traits: Vec<Trait_lance> = []
     butin: Vec<Butin> = []
     d: Dialogue = Dialogue {}
@@ -200,7 +201,7 @@ fn Jeu.recale(mut g: Jeu) {
         g.place(g.n.b.id, g.n.b.x, g.n.b.y)
     }
     for m in g.n.mobiles.clone() { g.place(m.img, m.r.x + m.dx, m.r.y + m.dy) }
-    if g.n.ch.len() > 0 && g.vit(g.n.bat.avant) { g.place(g.n.bat.avant, g.n.mobiles[g.n.bat.m].r.x + g.n.mobiles[g.n.bat.m].dx, g.ob(g.n.bat.avant).y) }
+    for b in g.n.bats.clone() { if g.vit(b.avant) { g.place(b.avant, g.n.mobiles[b.m].r.x + g.n.mobiles[b.m].dx, g.ob(b.avant).y) } }
     g.etiquettes()
 }
 

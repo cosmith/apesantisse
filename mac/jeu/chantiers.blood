@@ -36,6 +36,7 @@ const VOILE_HAUT: f64 = 196.0
     soin: f64 = 0.0
     braise: f64 = 0.0
     lueur: Id = Id {}
+    bat: u64 = 0                   // bateau : lequel
 }
 fn Chantier.faut(c: Chantier) -> i32 { c.bois + c.clous }
 fn Chantier.a(c: Chantier) -> i32 { c.a_bois + c.a_clous }
@@ -143,6 +144,7 @@ fn endroit(c: Chantier, i: i32) -> (f64, f64) {
 fn Jeu.frappe_chantier(mut g: Jeu, q: u64, i: u64) {
     let c = g.n.ch[q]
     if c.fini { return }
+    if c.k == .Bateau { g.prend_bateau(q) }
     if c.a() >= c.faut() {
         g.attend_mat(q)
         return
@@ -408,10 +410,20 @@ fn Jeu.pose_bateau(mut g: Jeu, p: PlanBateau) {
     g.pose(Obj { tex: g.pate("plaque_eau", 236.0, 54.0), parent: b.plaque })
     g.ecris(Obj { parent: b.plaque }, "À deux !", etiquette(24.0, C_BLANC))
     for i in 0..2u64 { b.points[i] = g.pose(Obj { sx: 0.75, sy: 0.75, parent: b.plaque, ..g.bille(if i == 1 { 88.0 } else { -88.0 }, 0.0, PAS_LA) }) }
+    if g.n.bats.len() > 0 { g.range_bateau() }
+    g.n.bats.push(b)
     g.n.bat = b
-    let q = g.pose_panneau(Chantier { k: .Bateau, px: p.panneau, y: p.y, x: p.x0, w: p.w, bois: BOIS_BATEAU, fantomes: [f1, f2, f3], img: [img, b.avant] }, "bateau")
+    let q = g.pose_panneau(Chantier { k: .Bateau, bat: g.n.bats.len() - 1, px: p.panneau, y: p.y, x: p.x0, w: p.w, bois: BOIS_BATEAU, fantomes: [f1, f2, f3], img: [img, b.avant] }, "bateau")
     g.n.bat_ch = q
     g.coupe_a(q, 0.0)
+}
+// Il peut y avoir deux bateaux dans un monde : g.n.bat est celui dont on s'occupe, les autres attendent dans g.n.bats.
+fn Jeu.range_bateau(mut g: Jeu) { g.n.bats[g.n.ch[g.n.bat_ch].bat] = g.n.bat }
+fn Jeu.prend_bateau(mut g: Jeu, q: u64) {
+    if q == g.n.bat_ch { return }
+    g.range_bateau()
+    g.n.bat = g.n.bats[g.n.ch[q].bat]
+    g.n.bat_ch = q
 }
 fn Jeu.attend_mat(mut g: Jeu, q: u64) {
     if g.t - g.n.ch[q].averti < 7000.0 { return }
@@ -424,11 +436,11 @@ fn Jeu.dresse_mat(mut g: Jeu) {
     g.n.bat.mat_mis = true
     g.compte(g.n.bat_ch)
     let b = g.n.bat
-    g.bouge(Tw { cible: b.tronc, x: g.ob(b.mat).x, y: b.y - 160.0, angle: -90.0, duree: 420.0, courbe: .DosOut, efface: true, fin: .MatDresse })
+    g.bouge(Tw { cible: b.tronc, x: g.ob(b.mat).x, y: b.y - 160.0, angle: -90.0, duree: 420.0, courbe: .DosOut, efface: true, fin: .MatDresse(g.n.bat_ch) })
 }
-fn Jeu.mat_dresse(mut g: Jeu) {
+fn Jeu.mat_dresse(mut g: Jeu, q: u64) {
+    g.prend_bateau(q)
     let b = g.n.bat
-    let q = g.n.bat_ch
     g.voir(b.mat, true)
     let f = g.n.ch[q].fantomes[1]
     g.n.ch[q].fantomes[1] = Id {}
@@ -479,6 +491,7 @@ fn Jeu.bastingage(mut g: Jeu) {
     }
 }
 fn Jeu.bateau_vit(mut g: Jeu, q: u64) {
+    g.prend_bateau(q)
     g.bastingage()
     if !g.n.ch[q].fini { return g.tronc_vit() }
     let nb = (if g.est_a_bord(0) { 1 } else { 0 }) + (if g.est_a_bord(1) { 1 } else { 0 })

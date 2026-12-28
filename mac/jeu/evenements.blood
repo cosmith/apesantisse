@@ -15,7 +15,7 @@ namespace jeu
     MarteauPart(Id)
     Deroule(u64)
     Rebond(Id)
-    MatDresse
+    MatDresse(u64)
     ParoleSuivante
     Foudre(f64)
     Zigzag { id: Id, k: i32 }
@@ -74,7 +74,7 @@ fn Jeu.fait(mut g: Jeu, ev: Ev) {
         .MarteauPart(id) => g.bouge(Tw { cible: id, alpha: 0.0, angle: -25.0, duree: 170.0, efface: true })
         .Deroule(q) => g.deroule_a(q, g.val)
         .Rebond(id) => g.bouge(Tw { cible: id, sy0: 1.55, sy: 1.3, duree: 260.0, courbe: .RebondOut })
-        .MatDresse => g.mat_dresse()
+        .MatDresse(q) => g.mat_dresse(q)
         .ParoleSuivante => g.parole_suivante()
         .Foudre(x) => g.foudre(x)
         .Zigzag { id, k } => {
