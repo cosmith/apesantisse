@@ -1,0 +1,342 @@
+// Un niveau : il met tout en place, fait avancer chaque partie du jeu à chaque image,
+// et décide de ce qui arrive (cristal, pause, victoire…). Comme web/src/scenes/LevelScene.js.
+namespace systems
+
+// Vitesse de défilement de chaque couche du décor peint, du ciel (immobile) au premier plan.
+const BACKDROP_SPEEDS: [f64; 4] = [0.0, 0.08, 0.2, 0.4]
+fn model.Level.spawn_backdrops(mut level: model.Level, mut stage: engine.Stage) {
+    // les couches dépassent un peu de l'écran : quand la caméra tremble, on ne voit pas ce qu'il y a derrière leur bord
+    for i in 0..4u64 {
+        let texture = stage.picture("fond_${level.world_id}_${i + 1}")
+        let (_, h) = stage.texture_size(texture)
+        level.backdrops[i] = stage.spawn(engine.Sprite { texture, x: -20.0, y: -11.0, origin_x: 0.0, origin_y: 0.0, depth: -100.0 + i.to_f64(), pinned: true, covers_screen: true, tile_scale: (engine.SCREEN_H + 22.0) / h, crop_w: engine.SCREEN_W + 40.0, crop_h: engine.SCREEN_H + 22.0 })
+    }
+}
+
+pub fn model.Level.open_level(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog, world: i32) {
+    level = model.Level { world, rank: levels.world_rank(world), world_id: catalog.worlds[world.to_u64()].id.clone(), started_at: stage.now, last_regen: stage.now }
+    level.plan = levels.plan_for(catalog.worlds[world.to_u64()])
+    level.flight_ms = content.FLIGHT_MS * (if profile.has_power("volLong") { 1.6 } else { 1.0 })
+    level.magnet_radius = if profile.has_power("aimant") { 420.0 } else { 170.0 }
+    let l = level.plan.width
+    stage.camera = engine.Camera { follows: true, follow_rate: 0.09, bounds_w: l, bounds_h: engine.SCREEN_H }
+
+    // l'ordre compte : à profondeur égale, ce qui est posé en dernier est dessiné devant
+    level.spawn_backdrops(mut stage)
+    for s in level.plan.grounds.clone() { let _ = level.spawn_ground(mut stage, catalog, s, false) }
+    for m in level.plan.movers.clone() { level.spawn_mover(mut stage, catalog, m) }
+    for f in level.plan.cliffs.clone() { level.spawn_cliff(mut stage, f) }
+    for a in level.plan.trees.clone() { level.spawn_tree(mut stage, a.x, a.y) }
+    for p in level.plan.bridges.clone() { level.spawn_bridge_site(mut stage, profile, catalog, p) }
+    for b in level.plan.boats.clone() { level.spawn_boat_site(mut stage, profile, b) }
+    for t in level.plan.springboards.clone() { level.spawn_small_site(mut stage, profile, .Springboard, t) }
+    for f in level.plan.campfires.clone() { level.spawn_small_site(mut stage, profile, .Campfire, f) }
+    for c in level.plan.crates.clone() { level.spawn_crate(mut stage, c.x, c.y) }
+    for c in level.plan.chests.clone() { level.spawn_chest(mut stage, c.x, c.y, c.n) }
+    for k in 0..level.plan.levers.len() {
+        let a = level.grounds.len()
+        for s in level.plan.levers[k].steps.clone() { let _ = level.spawn_ground(mut stage, catalog, s, true) }
+        let b = level.grounds.len()
+        level.lever_steps.push((a, b))
+        level.spawn_lever(mut stage, k, level.plan.levers[k].x, level.plan.levers[k].y)
+    }
+    for k in 0..level.plan.crystal_pairs.len() {
+        let a = level.grounds.len()
+        for s in level.plan.crystal_pairs[k].steps.clone() { let _ = level.spawn_ground(mut stage, catalog, s, true) }
+        let b = level.grounds.len()
+        let c1 = level.plan.crystal_pairs[k].a
+        let c2 = level.plan.crystal_pairs[k].b
+        let ms = level.plan.crystal_pairs[k].ms
+        let q = level.spawn_crystal(mut stage, c1.x, c1.y, ms, k.to_i32())
+        let _ = level.spawn_crystal(mut stage, c2.x, c2.y, ms, k.to_i32())
+        level.crystal_pairs.push((q, a, b))
+    }
+    for m in level.plan.stalls.clone() { level.spawn_stall(mut stage, m.x, m.y) }
+    level.spawn_mechanics(mut stage, catalog)
+    level.spawn_decor(mut stage, catalog)
+    for i in 0..2u64 { level.spawn_hero(mut stage, profile, i) }
+    for m in level.plan.monsters.clone() { let _ = level.spawn_monster(mut stage, catalog, m) }
+    level.spawn_boss(mut stage, catalog)
+    for b in level.plan.wood.clone() { let _ = level.spawn_pickup(mut stage, .Wood, b.x, b.y, 0.0) }
+    for c in level.plan.coins.clone() { for i in 0..c.n { let _ = level.spawn_pickup(mut stage, .Coin, c.x + i.to_f64() * 55.0, c.y, 0.0) } }
+    for v in level.plan.lives.clone() { let _ = level.spawn_pickup(mut stage, .Life, v.x, v.y, 0.0) }
+    for k in 0..level.plan.flight_potions.len() { level.spawn_flight_potion(mut stage, k.to_i32()) }
+    level.spawn_dialogue(mut stage)
+    level.spawn_hud(mut stage, profile)
+    level.spawn_lessons(mut stage, profile)
+    let s = level.plan.greeting.clone()
+    level.say(mut stage, profile, s, 0.0)
+    stage.camera.target_x = (level.heroes[0].x + level.heroes[1].x) / 2.0
+    stage.camera.target_y = engine.SCREEN_H / 2.0
+    stage.look_at(stage.camera.target_x, stage.camera.target_y)
+    stage.fade_in(500.0)
+    stage.play_music(level.world_id.clone(), 0.8)
+    stage.commands.push(.PreloadMusic(stage.track_index("boss_${level.world_id}")))
+    stage.commands.push(.PreloadMusic(stage.track_index("victoire")))
+    level.update_hud(mut stage, profile, catalog)
+}
+
+// ---------- la physique : les corps avancent, puis se cognent
+fn model.Level.update_physics(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
+    let width = level.plan.width
+    let gravity = level.plan.gravity
+    for i in 0..2u64 {
+        let c = level.heroes[i].body
+        c.integrate(gravity)
+        if c.x < 0.0 || c.right() > width {
+            c.x = core.clamp(c.x, 0.0, width - c.w)
+            c.vx = 0.0
+        }
+        level.heroes[i].body = c
+    }
+    for m in mut level.monsters { if m.active { m.body.integrate(gravity) } }
+    level.boss.body.has_weight = false
+    level.boss.body.integrate(gravity)
+    for m in mut level.movers {
+        m.previous_x = m.rect.x
+        m.previous_y = m.rect.y
+        m.rect.x += m.vx * model.DT
+        m.rect.y += m.vy * model.DT
+    }
+    for i in 0..2u64 {
+        let c = level.heroes[i].body
+        for solid in [false, true] {
+            for s in level.grounds {
+                if !s.active || s.solid != solid { continue }
+                if c.push_out(s.rect, solid, 0.0, 0.0, 0.0, 0.0) {
+                    c.grounded = true
+                    if s.is_plank { level.heroes[i].unsafe_until = stage.now + 250.0 }
+                }
+            }
+        }
+        for m in level.movers {
+            if !m.active || !model.body_overlaps(c, m.rect) { continue }
+            if c.push_out(m.rect, m.solid, m.rect.x - m.previous_x, m.rect.y - m.previous_y, m.vx, m.vy) {
+                c.carried = true
+                level.heroes[i].unsafe_until = stage.now + 250.0
+                level.heroes[i].on_mover_until = stage.now + 50.0
+            }
+        }
+        level.heroes[i].body = c
+    }
+    for q in 0..level.monsters.len() {
+        let c = level.monsters[q].body
+        if !level.monsters[q].active || !c.has_weight { continue }
+        for solid in [false, true] {
+            for s in level.grounds { if s.active && s.solid == solid && c.push_out(s.rect, solid, 0.0, 0.0, 0.0, 0.0) { c.grounded = true } }
+        }
+        level.monsters[q].body = c
+    }
+    for i in 0..2u64 {
+        for q in 0..level.monsters.len() {
+            let m = level.monsters[q]
+            if m.active && model.body_overlaps(level.heroes[i].body, m.body.rect()) { level.hurt(mut stage, profile, i, m.damage, m.x) }
+        }
+        if level.boss.state == .Shielded && model.body_overlaps(level.heroes[i].body, level.boss.body.rect()) { level.hurt(mut stage, profile, i, 5.0, level.boss.x) }
+    }
+}
+// Les images rejoignent leurs corps.
+fn model.Level.sync_sprites(mut level: model.Level, mut stage: engine.Stage) {
+    for i in 0..2u64 {
+        level.heroes[i].x = level.heroes[i].body.center_x()
+        level.heroes[i].y = level.heroes[i].body.center_y()
+        stage.move_to(level.heroes[i].id, level.heroes[i].x, level.heroes[i].y)
+    }
+    for q in 0..level.monsters.len() {
+        if !level.monsters[q].active { continue }
+        level.monsters[q].x = level.monsters[q].body.center_x()
+        level.monsters[q].y = level.monsters[q].body.center_y()
+        stage.move_to(level.monsters[q].id, level.monsters[q].x, level.monsters[q].y)
+    }
+    if level.boss.state != .Dead {
+        level.boss.x = level.boss.body.center_x()
+        level.boss.y = level.boss.body.center_y()
+        stage.move_to(level.boss.id, level.boss.x, level.boss.y)
+    }
+    for m in level.movers.clone() { stage.move_to(m.sprite, m.rect.x + m.sprite_dx, m.rect.y + m.sprite_dy) }
+    for b in level.boats.clone() { if stage.is_alive(b.bow) { stage.move_to(b.bow, level.movers[b.mover].rect.x + level.movers[b.mover].sprite_dx, stage.sprite(b.bow).y) } }
+    level.hold_mast_log(mut stage)
+    level.update_name_plates(mut stage)
+}
+
+pub fn model.Level.update_level(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog) {
+    if level.pause_sprites.len() > 0 && stage.input.pressed[engine.KEY_SPACE] { return stage.leave_level() }
+    if stage.input.pressed[engine.KEY_ESCAPE] { level.toggle_pause(mut stage, profile) }
+    if stage.paused { return }
+    if level.victory_shown {
+        if stage.input.pressed[engine.KEY_ENTER] { level.leave_victory(mut stage) }
+        if stage.screen != .Level { return }
+    }
+    level.update_physics(mut stage, profile)
+    level.update_rocks(stage)
+    level.update_mechanics(mut stage)
+    for i in 0..2u64 { level.update_hero(mut stage, mut profile, catalog, i) }
+    if stage.paused {
+        level.sync_sprites(mut stage)
+        return
+    }
+    for q in 0..level.sites.len() { level.update_site(mut stage, mut profile, q) }
+    for q in 0..level.monsters.len() {
+        level.update_monster(mut stage, q)
+        if level.monsters[q].active && level.monsters[q].y > content.FALL_LIMIT + 200.0 { level.kill_monster(mut stage, mut profile, q, true) }
+    }
+    for q in 0..level.crystals.len() { level.update_crystal(mut stage, q) }
+    level.update_boss(mut stage, profile, catalog)
+    level.update_pickups(mut stage, mut profile, catalog)
+    level.update_shots(mut stage, mut profile, catalog)
+    level.update_teamwork(mut stage, profile)
+    level.update_dialogue(mut stage)
+    // pouvoir « Bulle de soin » : les PV remontent tout seuls
+    if profile.has_power("regen") && stage.now - level.last_regen > 3000.0 {
+        level.last_regen = stage.now
+        for i in 0..2u64 { if level.heroes[i].hp > 0.0 { let _ = level.heal(i, 1.0) } }
+    }
+    stage.camera.target_x = (level.heroes[0].x + level.heroes[1].x) / 2.0
+    level.update_lessons(mut stage, profile)
+    level.start_fight(mut stage, profile, catalog)
+    level.update_hud(mut stage, profile, catalog)
+    level.update_danger_music(mut stage)
+    level.sync_sprites(mut stage)
+}
+// Après la caméra : les fonds défilent.
+pub fn model.Level.scroll_backdrops(level: model.Level, mut stage: engine.Stage) {
+    for i in 0..4u64 {
+        let o = stage.slot(level.backdrops[i])
+        stage.sprites[o].tile_scroll = stage.camera.x * BACKDROP_SPEEDS[i]
+    }
+}
+// La musique s'anime quand un monstre est tout près (et encore un peu après), et quand le boss n'a plus son bouclier.
+fn model.Level.update_danger_music(mut level: model.Level, mut stage: engine.Stage) {
+    let v: f64 = 0.0
+    if level.fight_started && level.boss.state != .Dead { v = if level.boss.state == .Stunned { 1.0 } else if level.boss_parts_left() == 1.0 { 0.6 } else { 0.0 } } else {
+        for m in level.monsters {
+            if !m.active { continue }
+            for p in level.heroes { if (p.x - m.x).abs() < 620.0 && (p.y - m.y).abs() < 420.0 { level.danger_until = stage.now + 2500.0 } }
+        }
+        if !level.finished && stage.now < level.danger_until { v = 1.0 }
+    }
+    if v != level.danger_sent {
+        level.danger_sent = v
+        stage.commands.push(.SetDanger(v))
+    }
+}
+
+// ---------- pause
+fn engine.Stage.freeze(mut stage: engine.Stage) {
+    stage.paused = true
+    stage.commands.push(.MuffleMusic(true))
+}
+pub fn model.Level.unfreeze(mut level: model.Level, mut stage: engine.Stage) {
+    stage.paused = false
+    for i in 0..2u64 { level.forget_keys(i) }
+    stage.commands.push(.MuffleMusic(false))
+}
+pub fn model.Level.toggle_pause(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
+    if level.victory_shown || stage.shop_open { return }
+    if level.pause_sprites.len() > 0 {
+        for id in level.pause_sprites.clone() { stage.remove(id) }
+        level.pause_sprites = []
+        level.unfreeze(mut stage)
+        return
+    }
+    stage.freeze()
+    let l: Vec<events.Handle> = []
+    let x = engine.CENTER_X - 620.0
+    let p = ui.KeyRow { depth: 400.0 }
+    l.push(stage.spawn_night_veil(0.72, 400.0))
+    l.push(stage.spawn_panel(engine.CENTER_X, 540.0, 1420.0, 760.0, "panneau", 400.0))
+    l.push(stage.spawn_title(engine.CENTER_X, 254.0, "Pause", 84.0, 400.0))
+    for i in 0..2u64 {
+        let y = 372.0 + i.to_f64() * 146.0
+        l.push(stage.spawn_hud_text(x, y - 52.0, profile.heroes[i].name, engine.label_style(34.0, content.HERO_TINTS[i]), 0.0, 400.0))
+        let (ids, _) = stage.spawn_key_row(x, y, ui.hero_key_help(i), p)
+        for id in ids { l.push(id) }
+    }
+    let (a, _) = stage.spawn_key_row(x, 630.0, ui.plank_key_help("poser une planche (${content.PLANK_WOOD} bois)"), p)
+    let (b, _) = stage.spawn_key_row(x, 712.0, ["M", "=musique", "Échap", "=reprendre"], p)
+    for id in a { l.push(id) }
+    for id in b { l.push(id) }
+    l.push(stage.spawn_button(engine.CENTER_X - 250.0, 836.0, "Reprendre (Échap)", "or", ui.ButtonLook { size: 32.0, depth: 400.0 }, .TogglePause))
+    l.push(stage.spawn_button(engine.CENTER_X + 270.0, 836.0, "Carte (Espace)", "lilas", ui.ButtonLook { size: 32.0, depth: 400.0 }, .LeaveLevel))
+    level.pause_sprites = move l
+}
+pub fn engine.Stage.leave_level(mut stage: engine.Stage) {
+    stage.commands.push(.Save)
+    stage.commands.push(.MuffleMusic(false))
+    stage.go_to(.Map, 0)
+}
+// Marchand ambulant : le jeu s'arrête pendant les achats.
+fn engine.Stage.open_stall(mut stage: engine.Stage) {
+    if stage.paused { return }
+    stage.freeze()
+    stage.raise(.OpenStall)
+}
+
+// ---------- la victoire
+fn model.Level.take_crystal(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, catalog: content.Catalog) {
+    level.finished = true
+    let power = catalog.worlds[level.world.to_u64()].power.clone()
+    profile.finish_world(level.world, power)
+    stage.commands.push(.Save)
+    stage.commands.push(.PlayJingle(stage.track_index("victoire")))
+    stage.after(800.0, .ShowVictory)
+}
+const VICTORY_DEPTH: f64 = 300.0
+// Une pastille de résultat, bien centrée. Rend le texte de la valeur.
+fn engine.Stage.spawn_result(mut stage: engine.Stage, i: f64, picture: engine.Sprite, value: str, word: str) -> events.Handle {
+    let x = engine.CENTER_X - 380.0 + i * 380.0
+    stage.spawn_panel(x, 740.0, 330.0, 96.0, "plaque_or", VICTORY_DEPTH)
+    let v = stage.spawn_hud_text(0.0, 722.0, value, engine.label_style(36.0, content.GOLD), 0.0, VICTORY_DEPTH)
+    let l = stage.spawn_hud_text(0.0, 759.0, word, engine.label_style(20.0, content.LILAC), 0.0, VICTORY_DEPTH)
+    let x0 = x - (68.0 + core.max2(stage.sprite(v).w, stage.sprite(l).w)) / 2.0
+    stage.spawn(engine.Sprite { x: x0 + 27.0, y: 740.0, scale_x: 0.42, scale_y: 0.42, depth: VICTORY_DEPTH, pinned: true, ..picture })
+    for id in [v, l] {
+        let o = stage.slot(id)
+        stage.sprites[o].x = x0 + 68.0
+    }
+    v
+}
+pub fn model.Level.show_victory(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog) {
+    level.victory_shown = true
+    let k = level.world.to_u64()
+    let count = profile.finished_worlds.len()
+    let is_last = count >= 10
+    level.hush(mut stage)
+    let _ = stage.spawn_night_veil(0.8, VICTORY_DEPTH)
+    stage.spawn_panel(engine.CENTER_X, 560.0, 1240.0, 820.0, "panneau", VICTORY_DEPTH)
+    stage.spawn_rays(engine.CENTER_X, 220.0, 0.92, VICTORY_DEPTH)
+    let c = stage.spawn(engine.Sprite { x: engine.CENTER_X, y: 220.0, scale_x: 0.2, scale_y: 0.2, depth: VICTORY_DEPTH, pinned: true, ..stage.icon_at(1000 + catalog.worlds[k].crystal) })
+    stage.tween(engine.Tween { target: c, scale: 1.6, duration: 700.0, easing: .BackOut })
+    stage.tween(engine.Tween { target: c, y: 206.0, duration: 1500.0, yoyo: true, repeat: -1, easing: .SinInOut, delay: 700.0 })
+    stage.spawn_twinkles(30, core.Rect { x: engine.CENTER_X - 600.0, y: 150.0, w: 1200.0, h: 800.0 }, VICTORY_DEPTH + 1.0)
+    let t = stage.spawn_title(engine.CENTER_X, 424.0, "Bravo ${profile.heroes[0].name} et ${profile.heroes[1].name} !", 84.0, VICTORY_DEPTH)
+    stage.fit_width(t, 1160.0)
+    stage.spawn_hud_text(engine.CENTER_X, 500.0, "Cristal de gravité récupéré : ${catalog.worlds[k].name} ($count / 10)", engine.label_style(38.0, content.WATER), 0.5, VICTORY_DEPTH)
+    if catalog.worlds[k].power != "" {
+        // la plaque prend la hauteur du texte (une ou deux lignes)
+        let s = stage.spawn_hud_text(engine.CENTER_X, 606.0, "Nouveau pouvoir : ${catalog.worlds[k].power_name} !\n${catalog.worlds[k].power_text}", engine.TextStyle { wrap_width: 980.0, line_gap: 2.0, ..engine.label_style(28.0, content.WHITE) }, 0.5, VICTORY_DEPTH + 1.0)
+        stage.spawn_panel(engine.CENTER_X, 606.0, 1060.0, core.max2(84.0, stage.sprite(s).h.ceil() + 26.0), "plaque_rose", VICTORY_DEPTH)
+    }
+    let seconds = core.round_half_up((stage.now - level.started_at) / 1000.0).to_i32()
+    // les pièces gagnées dans ce niveau défilent, avec leur son
+    level.coins_text = stage.spawn_result(0.0, stage.icon("piece"), "${level.coins_earned}", "pièces gagnées")
+    stage.set_text(level.coins_text, "0")
+    stage.tween(engine.Tween { value: 1.0, delay: 700.0, duration: 800.0, on_step: .CountCoins })
+    stage.spawn_result(1.0, stage.icon("etoile"), "${level.kills}", "monstres")
+    stage.spawn_result(2.0, stage.clay_model("horloge"), "${seconds / 60} min ${if seconds % 60 < 10 { "0" } else { "" }}${seconds % 60}", "temps")
+    let b = stage.spawn_button(engine.CENTER_X, 872.0, if is_last { "La fin de l'histoire ! (Entrée)" } else { "Au marché ! (Entrée)" }, "or", ui.ButtonLook { size: 36.0, depth: VICTORY_DEPTH }, .LeaveVictory)
+    stage.tween(engine.Tween { target: b, scale: 1.05, duration: 700.0, yoyo: true, repeat: -1, easing: .SinInOut })
+}
+pub fn model.Level.count_coins(mut level: model.Level, mut stage: engine.Stage) {
+    stage.set_text(level.coins_text, "${core.round_half_up(level.coins_earned.to_f64() * stage.tween_value).to_i32()}")
+    if level.coins_earned > 0 && (stage.tween_value * 8.0).floor().to_i32() > level.coin_sounds {
+        level.coin_sounds += 1
+        stage.play_sound(.Coin)
+    }
+}
+pub fn model.Level.leave_victory(mut level: model.Level, mut stage: engine.Stage) {
+    if level.leaving { return }
+    level.leaving = true
+    stage.fade_out(400.0)
+    stage.after(420.0, .AfterVictory)
+}

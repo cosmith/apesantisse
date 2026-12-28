@@ -1,0 +1,62 @@
+// La progression : chaque monde apporte sa nouveauté, et ne demande que ce qu'on a déjà appris.
+namespace app
+
+@derive(Copy, Eq) enum Skill { Crystals, Cliff, Building, Carrying, Geysers, LowGravity, MovingRocks, Ice, Bounce, Flying, Lanterns, CrackingBiscuits, Lifts }
+fn needed_skills(l: model.LevelPlan) -> Vec<Skill> {
+    let r: Vec<Skill> = []
+    if l.crystal_pairs.len() > 0 { r.push(.Crystals) }
+    if l.cliffs.len() > 0 { r.push(.Cliff) }
+    if l.bridges.len() > 0 { r.push(.Building) }
+    if l.boats.len() > 0 { r.push(.Carrying) }
+    if l.geysers.len() > 0 { r.push(.Geysers) }
+    if l.gravity < content.GRAVITY { r.push(.LowGravity) }
+    if l.movers.len() > 0 { r.push(.MovingRocks) }
+    if l.slippery { r.push(.Ice) }
+    if l.mushrooms.len() > 0 { r.push(.Bounce) }
+    if l.flight_potions.len() > 0 { r.push(.Flying) }
+    if l.lanterns.len() > 0 { r.push(.Lanterns) }
+    if l.biscuits.len() > 0 { r.push(.CrackingBiscuits) }
+    if l.lifts.len() > 0 { r.push(.Lifts) }
+    r
+}
+fn has_skill(l: Vec<Skill>, a: Skill) -> bool {
+    for x in l { if x == a { return true } }
+    false
+}
+test "chaque monde apporte une nouveauté, et une seule grande idée à la fois" {
+    let new_sprite: [Vec<Skill>; 10] = [[.Crystals], [.Cliff], [.Building, .Carrying], [.Geysers], [.LowGravity, .MovingRocks], [.Ice], [.Bounce, .Flying], [.Lanterns], [.CrackingBiscuits], [.Lifts]]
+    let su: Vec<Skill> = []
+    let all_worlds = content.worlds()
+    for r in 0..10u64 {
+        let l = levels.plan_for(all_worlds[levels.WORLD_ORDER[r].to_u64()])
+        let wants = needed_skills(l)
+        for a in new_sprite[r].clone() {
+            assert has_skill(wants, a)
+            su.push(a)
+        }
+        for a in wants { assert has_skill(su, a) }
+    }
+}
+test "les mondes sont de plus en plus durs" {
+    let all_worlds = content.worlds()
+    let pv: f64 = 0.0
+    let count: u64 = 0
+    for r in 0..10u64 {
+        let l = levels.plan_for(all_worlds[levels.WORLD_ORDER[r].to_u64()])
+        assert l.arena.boss_hp > pv
+        pv = l.arena.boss_hp
+        if r == 0 { count = l.monsters.len() } else { assert l.monsters.len() > count }
+        // un duo ne laisse jamais plus de temps que le tout premier
+        for d in l.crystal_pairs { assert d.ms <= 4000.0 }
+    }
+}
+test "un monde s'ouvre quand ceux d'avant sont gagnés" {
+    let g = test_game(0)
+    for r in 0..10u64 {
+        for k in 0..g.catalog.places.len() {
+            let world = g.catalog.places[k].world
+            if world >= 0 { assert g.profile.is_place_open(g.catalog, k) == (levels.world_rank(world) <= r.to_i32()) }
+        }
+        g.profile.finish_world(levels.WORLD_ORDER[r], "")
+    }
+}

@@ -1,0 +1,17 @@
+namespace model
+
+@derive(Copy) pub struct Geyser { plan: GeyserPlan, column: events.Handle, blow: f64 = 0.0, open: bool = true }
+@derive(Copy) pub struct Mushroom { x: f64, y: f64, sprite: events.Handle }
+@derive(Copy) pub struct Lantern {
+    x: f64
+    y: f64
+    ms: f64
+    first_step: u64                       // ses marches, dans g.n.sols
+    last_step: u64
+    sprite: events.Handle
+    glow: events.Handle
+    ring: [events.Handle; 16]
+    lit_until: f64 = 0.0            // jusqu'à quand
+}
+@derive(Copy) pub struct Biscuit { ground: u64, sprite: events.Handle, x: f64, y: f64, cracking_since: f64 = 0.0, fallen_at: f64 = 0.0 }
+@derive(Copy) pub struct Lift { plan: LiftPlan, mover: u64, buttons: [events.Handle; 2], pressed: [bool; 2] = [false, false] }

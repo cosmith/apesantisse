@@ -1,0 +1,61 @@
+namespace core
+
+// ---------- typographie
+pub const NO_BREAK_SPACE: u32 = 0xa0
+
+// Pas de « ! » seul en début de ligne, ni de nombre séparé de son unité (« 6 bois »).
+pub fn french_spacing(s: str) -> str {
+    let c: Vec<u32> = []
+    for ch in s.chars() {
+        let z: u32 = ch
+        c.push(z)
+    }
+    let n = c.len()
+    for i in 0..n {
+        if c[i] != 32 { continue }
+        if i + 1 < n {
+            let d = c[i + 1]
+            if d == 33 || d == 63 || d == 58 || d == 59 || d == 0xbb { c[i] = NO_BREAK_SPACE }
+        }
+        if i > 0 {
+            let p = c[i - 1]
+            if p == 0xab { c[i] = NO_BREAK_SPACE }
+            if p >= 48 && p <= 57 && is_unit_at(c, i + 1) { c[i] = NO_BREAK_SPACE }
+        }
+    }
+    text_from(c)
+}
+fn units() -> Vec<str> { ["%", "PV", "XP", "bois", "clous", "clou", "pièces", "pièce", "min", "cristaux", "cristal"] }
+fn is_unit_at(c: Vec<u32>, i: u64) -> bool {
+    for world in units() {
+        let j = i
+        let ok = true
+        for ch in world.chars() {
+            if j >= c.len() || c[j] != ch {
+                ok = false
+                break
+            }
+            j += 1
+        }
+        if ok && (j >= c.len() || !is_letter(c[j])) { return true }
+    }
+    false
+}
+fn is_letter(c: u32) -> bool { (c >= 97 && c <= 122) || (c >= 0xe0 && c <= 0xff) }
+pub fn text_from(c: Vec<u32>) -> str {
+    let r = ""
+    for x in c { r.push(std.text.from_scalar(x)) }
+    r
+}
+
+// Nom d'un monde au milieu d'une phrase : « Le Ciel » devient « le Ciel ».
+pub fn lowercase_first(name: str) -> str {
+    for a in ["Le ", "La ", "Les ", "L'"] {
+        if name.starts_with(a) { return "l${name[1..name.len()]}" }
+    }
+    name.clone()
+}
+// Une majuscule au début d'une phrase : « le Roi Taupe » devient « Le Roi Taupe ».
+pub fn capitalized(s: str) -> str {
+    if s.starts_with("l") { "L${s[1..s.len()]}" } else if s.starts_with("é") { "É${s[2..s.len()]}" } else { s.clone() }
+}

@@ -1,0 +1,232 @@
+// Ce que chaque monde apporte : geysers, champignons, lanternes, biscuits, monte-charge. La pesanteur et la glace sont dans le plan (voir joueur.blood).
+namespace systems
+
+const MECHANIC_SCALE: f64 = 0.5            // les images de ces objets sont deux fois plus grandes qu'à l'écran
+pub const MUSHROOM_CAP_H: f64 = 186.0          // du pied d'un champignon au dessus de son chapeau
+const BISCUIT_W: f64 = 230.0
+const BISCUIT_HOLD_MS: f64 = 900.0
+const BISCUIT_RETURN_MS: f64 = 3000.0
+pub const LIFT_W: f64 = 260.0
+const BLAST_ORANGE: u32 = 0xffb46a
+
+fn model.Level.spawn_mechanics(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog) {
+    for p in level.plan.geysers.clone() {
+        let column = stage.spawn(engine.Sprite { texture: engine.Texture { kind: .Column }, x: p.x, y: p.y - 100.0, origin_y: 1.0, tint: BLAST_ORANGE, additive: true, scale_x: 150.0 / 128.0, scale_y: (p.h - 100.0) / 256.0, alpha: 0.0, depth: 5.4 })
+        stage.spawn(engine.Sprite { texture: stage.picture("monde_event"), x: p.x, y: p.y + 12.0, origin_y: 1.0, scale_x: MECHANIC_SCALE, scale_y: MECHANIC_SCALE, depth: 5.6 })
+        level.geysers.push(model.Geyser { plan: p, column })
+    }
+    for c in level.plan.mushrooms.clone() {
+        let sprite = stage.spawn(engine.Sprite { texture: stage.picture("monde_champignon"), x: c.x, y: c.y + 6.0, origin_y: 1.0, scale_x: MECHANIC_SCALE, scale_y: MECHANIC_SCALE, depth: 6.0 })
+        level.mushrooms.push(model.Mushroom { x: c.x, y: c.y, sprite })
+    }
+    for k in 0..level.plan.lanterns.len() { level.spawn_lantern(mut stage, catalog, k) }
+    for b in level.plan.biscuits.clone() {
+        let sprite = stage.spawn(engine.Sprite { texture: stage.picture("monde_biscuit_0"), x: b.x + BISCUIT_W / 2.0, y: b.y, origin_y: 8.0 / 70.0, scale_x: MECHANIC_SCALE, scale_y: MECHANIC_SCALE, depth: DEPTH_BRIDGE })
+        level.grounds.push(model.Ground { rect: core.Rect { x: b.x, y: b.y, w: BISCUIT_W, h: 30.0 }, sprite })
+        level.biscuits.push(model.Biscuit { ground: level.grounds.len() - 1, sprite, x: b.x + BISCUIT_W / 2.0, y: b.y })
+    }
+    for p in level.plan.lifts.clone() {
+        let r = core.Rect { x: p.x, y: p.y, w: LIFT_W, h: 30.0 }
+        let sprite = stage.spawn(engine.Sprite { texture: stage.picture("monde_plateau"), x: r.x + r.w / 2.0, y: r.y, origin_y: 812.0 / 900.0, scale_x: MECHANIC_SCALE, scale_y: MECHANIC_SCALE, depth: 5.0 })
+        level.movers.push(model.Mover { rect: r, previous_x: r.x, previous_y: r.y, sprite, sprite_dx: r.w / 2.0 })
+        let b = [events.Handle {}, events.Handle {}]
+        let ou = [p.button_a, p.button_b]
+        for k in 0..2u64 { b[k] = stage.spawn(engine.Sprite { texture: stage.picture("monde_bouton_0"), x: ou[k].x, y: ou[k].y + 8.0, origin_y: 1.0, scale_x: MECHANIC_SCALE, scale_y: MECHANIC_SCALE, depth: 6.0 }) }
+        level.lifts.push(model.Lift { plan: p, mover: level.movers.len() - 1, buttons: b })
+    }
+}
+fn model.Level.spawn_lantern(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, k: u64) {
+    let x = level.plan.lanterns[k].x
+    let y = level.plan.lanterns[k].y
+    let a = level.grounds.len()
+    for s in level.plan.lanterns[k].steps.clone() { let _ = level.spawn_ground(mut stage, catalog, s, true) }
+    let b = level.grounds.len()
+    if a == b {
+        // de l'autre côté du vide : les mêmes marches que la lanterne d'avant
+        a = level.lanterns[k - 1].first_step
+        b = level.lanterns[k - 1].last_step
+    }
+    let glow = stage.spawn_glow(x, y - 170.0, content.GOLD, 1.0, 0.0, 5.5)
+    let sprite = stage.spawn(engine.Sprite { texture: stage.picture("monde_lanterne_0"), x, y: y + 8.0, origin_y: 1.0, scale_x: MECHANIC_SCALE, scale_y: MECHANIC_SCALE, depth: 5.8 })
+    let l = model.Lantern { x, y, ms: level.plan.lanterns[k].ms, first_step: a, last_step: b, sprite, glow, ring: [events.Handle {}; 16] }
+    for i in 0..RING_BEADS {
+        let r = (i.to_f64() + 0.5) / RING_BEADS.to_f64() * 6.2831853 - 1.5707963
+        l.ring[i] = stage.spawn(engine.Sprite { scale_x: 0.6, scale_y: 0.6, depth: 7.0, visible: false, ..stage.bead(x + r.cos() * 92.0, y - 150.0 + r.sin() * 92.0, content.GOLD) })
+    }
+    level.lanterns.push(l)
+    level.props.push(model.Prop { kind: .Lantern, index: k, zone: core.Rect { x: x - 62.0, y: y - 225.0, w: 124.0, h: 225.0 } })
+}
+
+fn model.Level.update_mechanics(mut level: model.Level, mut stage: engine.Stage) {
+    for q in 0..level.geysers.len() { level.update_geyser(mut stage, q) }
+    for q in 0..level.mushrooms.len() { level.update_mushroom(mut stage, q) }
+    for q in 0..level.lanterns.len() { level.update_lantern(mut stage, q) }
+    for q in 0..level.biscuits.len() { level.update_biscuit(mut stage, q) }
+    for q in 0..level.lifts.len() { level.update_lift(mut stage, q) }
+}
+fn engine.Stage.is_far_off_screen(stage: engine.Stage, x: f64) -> bool { (x - stage.camera.x - engine.SCREEN_W / 2.0).abs() > engine.SCREEN_W / 2.0 + 300.0 }
+
+// ---------- geysers : dans leur souffle, on monte jusqu'en haut, et on y reste
+pub fn is_blowing(p: model.GeyserPlan, t: f64) -> bool { p.on_ms == 0.0 || (t + p.phase) % (p.on_ms + p.off_ms) < p.on_ms }
+fn model.Level.update_geyser(mut level: model.Level, mut stage: engine.Stage, q: u64) {
+    let y = level.geysers[q]
+    let p = y.plan
+    let on = is_blowing(p, stage.now)
+    let soon = !on && is_blowing(p, stage.now + 550.0)      // il tousse un peu avant de souffler
+    level.geysers[q].open = on
+    if on {
+        for i in 0..2u64 {
+            let c = level.heroes[i].body
+            let top = c.bottom() - (p.y - p.h)
+            if level.is_flying(stage, i) || level.is_knocked_out(stage, i) || (level.heroes[i].x - p.x).abs() > 85.0 || c.bottom() > p.y + 14.0 || top < -30.0 { continue }
+            let aim = -core.min2(780.0, top * 3.2)
+            if c.vy > aim { level.heroes[i].body.vy = c.vy + (aim - c.vy) * 0.17 }
+            level.heroes[i].launched_until = stage.now + 120.0
+            level.heroes[i].air_jumps = 0
+            level.heroes[i].on_partner = false
+            level.heroes[i].fall_speed = 0.0
+        }
+    }
+    if stage.is_far_off_screen(p.x) { return }
+    let o = stage.slot(y.column)
+    let wanted = if on { 0.34 + (stage.now / 90.0).sin() * 0.05 } else { 0.0 }
+    stage.sprites[o].alpha += (wanted - stage.sprites[o].alpha) * 0.15
+    if stage.now < y.blow || !(on || soon) { return }
+    level.geysers[q].blow = stage.now + (if on { 50.0 } else { 130.0 })
+    let x = p.x + stage.random_between(-34.0, 34.0)
+    let e = stage.random_between(0.45, 0.8)
+    let b = stage.spawn(engine.Sprite { x, y: p.y - 122.0, scale_x: e * 0.5, scale_y: e * 0.5, alpha: 0.95, tint: if stage.random() < 0.4 { 0xffd9a8 } else { 0xfff4e6 }, depth: 5.5, ..stage.clay_model("bouffee") })
+    let rising = if on { p.h - 100.0 } else { 90.0 }
+    stage.tween(engine.Tween { target: b, y: p.y - 122.0 - rising * stage.random_between(0.75, 1.0), duration: 620.0, easing: .SinOut })
+    stage.tween(engine.Tween { target: b, x: x + stage.random_between(-40.0, 40.0), scale: e * 1.5, alpha: 0.0, duration: 700.0, easing: .QuadIn, removes: true })
+}
+
+// ---------- champignons : on rebondit sur le chapeau, plus haut si on garde la touche de saut
+fn model.Level.update_mushroom(mut level: model.Level, mut stage: engine.Stage, q: u64) {
+    let c = level.mushrooms[q]
+    for i in 0..2u64 {
+        let p = level.heroes[i]
+        let bottom = p.body.bottom()
+        if level.is_flying(stage, i) || level.is_knocked_out(stage, i) || (p.x - c.x).abs() > 112.0 || p.body.vy <= 0.0 || bottom < c.y - MUSHROOM_CAP_H || bottom > c.y - MUSHROOM_CAP_H + 46.0 { continue }
+        level.heroes[i].body.y = c.y - MUSHROOM_CAP_H - p.body.h
+        level.heroes[i].body.vy = if stage.input.down[HERO_KEYS[i][2]] { -1330.0 } else { -1180.0 }
+        level.heroes[i].launched_until = stage.now + 850.0
+        level.heroes[i].air_jumps = 0
+        level.heroes[i].jump_pressed_at = -9999.0
+        level.heroes[i].grounded_at = -9999.0
+        level.heroes[i].on_partner = false
+        level.heroes[i].fall_speed = 0.0
+        stage.play_sound(.Springboard)
+        stage.play_effect(.Puff, p.x, c.y - MUSHROOM_CAP_H, 0.5)
+        stage.stop_tweens(c.sprite)
+        stage.tween(engine.Tween { target: c.sprite, from_scale_y: MECHANIC_SCALE * 0.72, scale_y: MECHANIC_SCALE, duration: 520.0, easing: .BackOut })
+    }
+}
+
+// ---------- lanternes
+fn model.Level.light_lantern(mut level: model.Level, mut stage: engine.Stage, q: u64) {
+    let l = level.lanterns[q]
+    level.learn_together(.Lantern)
+    stage.play_sound(.Lever)
+    stage.play_effect(.Spark, l.x, l.y - 150.0, 0.8)
+    // les deux lanternes d'un même vide brûlent ensemble
+    for k in 0..level.lanterns.len() { if level.lanterns[k].first_step == l.first_step { level.lanterns[k].lit_until = stage.now + l.ms } }
+}
+fn model.Level.update_lantern(mut level: model.Level, mut stage: engine.Stage, q: u64) {
+    let l = level.lanterns[q]
+    let on = stage.now < l.lit_until
+    let rest = if on { (l.lit_until - stage.now) / l.ms } else { 0.0 }
+    let first = q == 0 || level.lanterns[q - 1].first_step != l.first_step
+    if first {
+        for k in l.first_step..l.last_step {
+            level.grounds[k].active = on
+            let o = stage.slot(level.grounds[k].sprite)
+            // éteinte, on devine à peine les marches ; à la fin, elles tremblent
+            let wanted = if !on { 0.0 } else if rest < 0.28 { 0.55 + (stage.now / 60.0).sin() * 0.35 } else { 1.0 }
+            stage.sprites[o].alpha += (wanted - stage.sprites[o].alpha) * 0.22
+            stage.sprites[o].tint = 0xd6ccff
+        }
+    }
+    if stage.is_far_off_screen(l.x) { return }
+    stage.set_texture(l.sprite, stage.picture(if on { "monde_lanterne_1" } else { "monde_lanterne_0" }), 0)
+    stage.set_alpha(l.glow, if on { 0.55 + (stage.now / 120.0).sin() * 0.08 } else { 0.1 + (stage.now / 380.0).sin() * 0.08 })
+    for i in 0..RING_BEADS {
+        let b = stage.slot(l.ring[i])
+        stage.sprites[b].visible = i.to_f64() < rest * RING_BEADS.to_f64()
+        stage.sprites[b].tint = if rest < 0.3 { content.MISSING_RED } else { content.GOLD }
+    }
+}
+
+// ---------- biscuits : ils craquent, tombent, et reviennent
+fn model.Level.update_biscuit(mut level: model.Level, mut stage: engine.Stage, q: u64) {
+    let b = level.biscuits[q]
+    let t = stage.now
+    if b.fallen_at > 0.0 {
+        if t < b.fallen_at + BISCUIT_RETURN_MS { return }
+        b.fallen_at = 0.0
+        b.cracking_since = 0.0
+        level.biscuits[q] = b
+        level.grounds[b.ground].active = true
+        stage.stop_tweens(b.sprite)
+        stage.set_texture(b.sprite, stage.picture("monde_biscuit_0"), 0)
+        let o = stage.slot(b.sprite)
+        stage.sprites[o].x = b.x
+        stage.sprites[o].y = b.y
+        stage.sprites[o].alpha = 1.0
+        stage.sprites[o].rotation = 0.0
+        stage.tween(engine.Tween { target: b.sprite, from_scale: 0.1, scale: MECHANIC_SCALE, duration: 300.0, easing: .BackOut })
+        return
+    }
+    for i in 0..2u64 {
+        let p = level.heroes[i]
+        if !p.body.grounded || (p.body.bottom() - b.y).abs() > 3.0 || (p.x - b.x).abs() > BISCUIT_W / 2.0 + HERO_BODY_W / 2.0 { continue }
+        level.heroes[i].unsafe_until = t + 250.0
+        if b.cracking_since == 0.0 {
+            b.cracking_since = t
+            stage.set_texture(b.sprite, stage.picture("monde_biscuit_1"), 0)
+            stage.play_sound(.Plank)
+            stage.burst_chips(p.x, b.y + 10.0, 3)
+        }
+    }
+    if b.cracking_since > 0.0 {
+        let o = stage.slot(b.sprite)
+        stage.sprites[o].x = b.x + (t / 22.0).sin() * 3.5 * ((t - b.cracking_since) / BISCUIT_HOLD_MS)
+        if t - b.cracking_since > BISCUIT_HOLD_MS {
+            b.fallen_at = t
+            level.grounds[b.ground].active = false
+            stage.play_sound(.Crate)
+            stage.burst_chips(b.x, b.y + 20.0, 7)
+            stage.tween(engine.Tween { target: b.sprite, y: b.y + 520.0, angle: 24.0, alpha: 0.0, duration: 750.0, easing: .QuadIn })
+        }
+    }
+    level.biscuits[q] = b
+}
+
+// ---------- monte-charge : il avance tant qu'un héros reste sur un bouton, et revient sinon
+fn model.Level.is_button_pressed(level: model.Level, stage: engine.Stage, p: model.Spot) -> bool {
+    for i in 0..2u64 {
+        let j = level.heroes[i]
+        if j.body.grounded && !level.is_flying(stage, i) && (j.x - p.x).abs() < 80.0 && (j.body.bottom() - p.y).abs() < 14.0 { return true }
+    }
+    false
+}
+fn model.Level.update_lift(mut level: model.Level, mut stage: engine.Stage, q: u64) {
+    let c = level.lifts[q]
+    let ou = [c.plan.button_a, c.plan.button_b]
+    for k in 0..2u64 {
+        let on = level.is_button_pressed(stage, ou[k])
+        if on == c.pressed[k] { continue }
+        level.lifts[q].pressed[k] = on
+        stage.set_texture(c.buttons[k], stage.picture(if on { "monde_bouton_1" } else { "monde_bouton_0" }), 0)
+        if on { stage.play_sound(.Place) }
+    }
+    let go_to = level.lifts[q].pressed[0] || level.lifts[q].pressed[1]
+    let m = level.movers[c.mover]
+    let dx = (if go_to { c.plan.x + c.plan.dx } else { c.plan.x }) - m.rect.x
+    let dy = (if go_to { c.plan.y + c.plan.dy } else { c.plan.y }) - m.rect.y
+    let d = core.hypotenuse(dx, dy)
+    let v = if d < 0.5 { 0.0 } else { core.min2(330.0, d * 7.0) / d }
+    level.movers[c.mover].vx = dx * v
+    level.movers[c.mover].vy = dy * v
+    if go_to && d < 30.0 { for i in 0..2u64 { if level.heroes[i].body.carried && (level.heroes[i].x - m.rect.x - m.rect.w / 2.0).abs() < 150.0 { level.learn_together(.LiftButton) } } }
+}

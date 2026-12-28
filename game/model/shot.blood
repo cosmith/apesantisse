@@ -1,0 +1,15 @@
+namespace model
+
+pub struct Shot {
+    id: events.Handle
+    hero: u64
+    boomerang: bool
+    damage: f64
+    pierces: bool
+    vx: f64
+    born_at: f64
+    lifetime: f64
+    hit_monsters: Vec<events.Handle> = []
+    hit_boss: bool = false
+    hit_crystals: Vec<u64> = []
+}

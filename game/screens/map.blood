@@ -1,0 +1,533 @@
+// La carte du monde vue du ciel : les deux héros y voyagent, chacun sur son petit nuage
+// (web/src/scenes/MapScene.js, systems/map/, entities/CloudRider.js, ui/mapBars.js, ui/settings.js).
+namespace screens
+
+const MAP_W: f64 = 3840.0
+const MAP_H: f64 = 2160.0
+const VILLAGE: [f64; 2] = [0.55 * MAP_W, 0.69 * MAP_H]       // le village, au centre
+const ISLAND_SCALE: f64 = 0.68
+const ISLAND_ORIGIN_Y: f64 = 0.42
+const MAP_BRIDGE_SCALE: f64 = 1.0 / 1.5         // les images des passerelles ont 1,5 pixel par pixel de la carte
+const FLOAT_MS: f64 = 3000.0               // îles et passerelles montent et descendent ensemble, pour rester accrochées
+const CLOUD_SPEED: f64 = 520.0                // vitesse des nuages
+const LANDING_GAP: f64 = 85.0                  // de chaque côté d'un point d'arrivée
+const ENTER_DISTANCE: f64 = 330.0                  // à cette distance d'un lieu, on peut y entrer
+const EDGE_LEFT: f64 = 150.0
+const EDGE_RIGHT: f64 = MAP_W - 150.0
+const EDGE_TOP: f64 = 300.0
+const EDGE_BOTTOM: f64 = MAP_H - 110.0
+const PROMPT_H: f64 = 196.0                // hauteur de l'invite au-dessus du lieu
+
+// Un héros sur son nuage.
+@derive(Copy) struct MapCloud {
+    x: f64 = 0.0
+    y: f64 = 0.0
+    vx: f64 = 0.0
+    vy: f64 = 0.0
+    facing: f64 = 1.0
+    time: f64 = 0.0
+    tilt: f64 = 0.0
+    still_since: f64 = 0.0             // depuis combien de temps il ne bouge plus
+    over_land: f64 = 0.0             // 1 au-dessus d'une île
+    trail_at: f64 = 0.0
+    pose: i32 = 0               // 1 flotte, 2 démarre, 3 vole, 4 dort
+    glow: events.Handle = events.Handle {}
+    shadow: events.Handle = events.Handle {}
+    body: events.Handle = events.Handle {}
+    name: events.Handle = events.Handle {}
+    name_w: f64 = 0.0
+    name_y: f64 = 0.0
+}
+@derive(Copy) struct LandArea { x: f64, y: f64, rx: f64, ry: f64 }
+pub struct MapScreen {
+    clouds: [MapCloud; 2] = [MapCloud {}, MapCloud {}]
+    open_places: Vec<bool> = []
+    glows: Vec<events.Handle> = []
+    lands: Vec<LandArea> = []
+    near_place: i32 = -1               // le lieu où l'on peut entrer
+    prompt: events.Handle = events.Handle {}
+    guided: bool = false          // un trajet vers (bx, by), après un clic
+    goal_x: f64 = 0.0
+    goal_y: f64 = 0.0
+    goal_time: f64 = 0.0
+    leaving: bool = false
+    settings: Vec<events.Handle> = []       // l'écran des paramètres, quand il est ouvert
+}
+
+fn place_position(l: content.Place) -> (f64, f64) { (l.x / 100.0 * MAP_W, l.y / 100.0 * MAP_H) }
+// Le premier monde qui reste à gagner, dans l'ordre (-1 : tous sont gagnés).
+fn save.Profile.next_world(profile: save.Profile) -> i32 {
+    for world in levels.WORLD_ORDER { if !profile.has_finished(world) { return world } }
+    -1
+}
+// Ce lieu est-il ouvert ? Un monde s'ouvre quand tous ceux d'avant sont gagnés : on y a appris ce qu'il demande.
+pub fn save.Profile.is_place_open(profile: save.Profile, catalog: content.Catalog, k: u64) -> bool {
+    let l: view content.Place = catalog.places[k]
+    l.world < 0 || profile.has_finished(l.world) || l.world == profile.next_world()
+}
+fn land_area(d: [f64; 4], x: f64, y: f64) -> LandArea {
+    let rx = d[3] * ISLAND_SCALE * 0.94
+    LandArea { x: x + d[2] * ISLAND_SCALE, y: y + (d[1] - ISLAND_ORIGIN_Y * d[0]) * ISLAND_SCALE, rx, ry: rx * 0.4 }
+}
+fn round_up_to_20(w: f64) -> f64 { (w / 20.0).ceil() * 20.0 }
+
+pub fn MapScreen.open_map(mut map: MapScreen, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog, walks: bool) {
+    map = MapScreen {}
+    stage.camera.bounds_w = MAP_W
+    stage.camera.bounds_h = MAP_H
+    stage.spawn(engine.Sprite { texture: stage.picture("carte_fond"), x: MAP_W / 2.0, y: MAP_H / 2.0, depth: -1.0 })
+    let village = stage.picture("ile_village")
+    stage.spawn_island(village, VILLAGE[0], VILLAGE[1], 2.1, true)
+    map.lands.push(land_area(content.VILLAGE_TOP, VILLAGE[0], VILLAGE[1]))
+    for k in 0..catalog.places.len() { map.spawn_place(mut stage, profile, catalog, k) }
+    for p in content.MAP_BRIDGES { map.spawn_map_bridge(mut stage, p) }
+    // départ au dernier lieu visité, sinon au village
+    let x = VILLAGE[0]
+    let y = VILLAGE[1]
+    if profile.last_place >= 0 {
+        let (a, b) = place_position(catalog.places[profile.last_place.to_u64()])
+        x = a
+        y = b + 100.0
+    }
+    for i in 0..2u64 { map.spawn_map_cloud(mut stage, profile, i, x + (if i == 0 { -LANDING_GAP } else { LANDING_GAP }), y) }
+    stage.look_at(x, y)
+    stage.camera.follows = true
+    stage.camera.follow_rate = 0.08
+    stage.camera.target_x = x
+    stage.camera.target_y = y
+    map.prompt = stage.spawn(engine.Sprite { depth: 30.0, visible: false })
+    stage.tween(engine.Tween { target: map.prompt, scale: 1.06, duration: 600.0, yoyo: true, repeat: -1, easing: .SinInOut })
+    stage.spawn_team_banner(profile)
+    stage.spawn_help_banner()
+    let e = stage.spawn(engine.Sprite { x: engine.SCREEN_W - 76.0, y: 70.0, depth: 45.0, pinned: true, ..stage.clay_model("engrenage") })
+    stage.pointer.buttons.push(engine.Button { id: e, w: 120.0, h: 120.0, event: .OpenSettings, hover_scale: 1.1, hover_turn: 45.0 })
+    stage.play_music("carte", 0.8)
+    stage.fade_in(400.0)
+    if walks { stage.after(300.0, .OpenShop { kind: .Market, between_worlds: true }) }
+}
+
+// ---------- le décor
+fn engine.Stage.float_gently(mut stage: engine.Stage, id: events.Handle, y: f64) {
+    stage.tween(engine.Tween { target: id, y: y - 10.0, duration: FLOAT_MS, yoyo: true, repeat: -1, easing: .SinInOut })
+}
+fn engine.Stage.spawn_island(mut stage: engine.Stage, texture: engine.Texture, x: f64, y: f64, depth: f64, open: bool) {
+    let id = stage.spawn(engine.Sprite { texture, x, y, origin_y: ISLAND_ORIGIN_Y, scale_x: ISLAND_SCALE, scale_y: ISLAND_SCALE, depth, tint: if open { content.WHITE } else { 0x7a72a8 } })
+    stage.float_gently(id, y)
+}
+fn MapScreen.spawn_place(mut map: MapScreen, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog, k: u64) {
+    let (x, y) = place_position(catalog.places[k])
+    let world = catalog.places[k].world
+    let open = profile.is_place_open(catalog, k)
+    let done = world >= 0 && profile.has_finished(world)
+    let is_last = world >= 0 && catalog.worlds[world.to_u64()].is_last
+    map.open_places.push(open)
+    let l = stage.spawn(engine.Sprite { texture: engine.Texture { kind: .Glow }, x, y, scale_x: 2.2, scale_y: 2.2, tint: if done { content.GREEN } else if open { content.WATER } else { 0x3a2a6a }, additive: true, depth: 1.0 })
+    map.glows.push(l)
+    map.highlight_place(mut stage, k, false)
+    // le nom du lieu et son état, au-dessus des héros pour rester lisibles
+    let status = catalog.places[k].status.clone()
+    let clay = "lilas"
+    let color = content.LILAC
+    if world >= 0 {
+        if done {
+            status = "Cristal trouvé !"
+            color = content.GREEN
+            clay = "vert"
+        } else if !open {
+            status = if is_last { "Après les 9 autres" } else { "Fermé" }
+            clay = "ferme"
+        } else {
+            status = if is_last { "Gravélius !" } else { "À explorer" }
+            color = content.GOLD
+            clay = "or"
+        }
+    }
+    let name = if world >= 0 { catalog.worlds[world.to_u64()].name.clone() } else { catalog.places[k].name.clone() }
+    let b = stage.spawn(engine.Sprite { x, y: y + catalog.places[k].label_y, depth: 12.0 })
+    let style = engine.label_style(40.0, if open { content.WHITE } else { content.LILAC })
+    let w = (core.max2(230.0, engine.text_width(name, 1, 40.0) + style.outline + 64.0) / 10.0).ceil() * 10.0
+    stage.spawn(engine.Sprite { texture: stage.clay("plaque_$clay", 236.0, 44.0), y: 56.0, parent: b })
+    stage.spawn_text(engine.Sprite { y: 56.0, parent: b }, status, engine.label_style(20.0, color))
+    stage.spawn(engine.Sprite { texture: stage.clay(if done { "plaque_vert" } else if open { "plaque_or" } else { "plaque_ferme" }, w, 68.0), parent: b })
+    stage.spawn_text(engine.Sprite { parent: b }, name, style)
+    if !open { stage.spawn(engine.Sprite { x: -w / 2.0 - 2.0, y: -4.0, scale_x: 0.5, scale_y: 0.5, parent: b, ..stage.icon("cadenas") }) }
+    // l'île
+    let texture = engine.Texture { kind: .Picture, index: catalog.places[k].island }
+    stage.spawn_island(texture, x, y, 2.0, open)
+    if open { map.lands.push(land_area(catalog.places[k].top, x, y)) }
+    if done {
+        let d = stage.spawn(engine.Sprite { texture: stage.picture("drapeau_cristal"), x: x + 170.0, y: y + 40.0, origin_y: 1.0, scale_x: 0.55, scale_y: 0.55, depth: 4.0 })
+        stage.tween(engine.Tween { target: d, angle: 3.0, duration: 1200.0, yoyo: true, repeat: -1, easing: .SinInOut })
+    }
+    // un monde encore fermé est caché sous un voile de nuages
+    if !open {
+        let v = stage.spawn(engine.Sprite { texture: stage.picture("nuages_voile"), x, y: y + 40.0, scale_x: 0.62, scale_y: 0.62, alpha: 0.82, depth: 3.0 })
+        stage.tween(engine.Tween { target: v, x: x + 18.0, duration: 3000.0 + stage.random() * 1500.0, yoyo: true, repeat: -1, easing: .SinInOut })
+    }
+    let z = stage.spawn(engine.Sprite { x, y })
+    stage.add_click_area(z, 420.0, 380.0, .TravelTo { x, y: y + 40.0 })
+}
+// La lueur d'un lieu, plus vive quand un héros est à côté.
+fn MapScreen.highlight_place(map: MapScreen, mut stage: engine.Stage, k: u64, near: bool) {
+    let o = map.open_places[k]
+    stage.set_alpha(map.glows[k], if near { if o { 0.6 } else { 0.2 } } else if o { 0.28 } else { 0.12 })
+}
+// Chaque passerelle a sa propre image, à sa taille : elle n'est ni étirée, ni tournée. Elle n'est là que si ses deux îles sont ouvertes.
+fn MapScreen.spawn_map_bridge(map: MapScreen, mut stage: engine.Stage, p: content.MapBridge) {
+    for k in [p.from, p.to] { if k >= 0 && !map.open_places[k.to_u64()] { return } }
+    let id = stage.spawn(engine.Sprite { texture: engine.Texture { kind: .Picture, index: p.picture }, x: p.x, y: p.y, scale_x: MAP_BRIDGE_SCALE, scale_y: MAP_BRIDGE_SCALE, depth: if p.behind_village { 2.05 } else { 2.2 } })
+    stage.float_gently(id, p.y)
+}
+
+// ---------- les bandeaux
+fn engine.Stage.spawn_team_banner(mut stage: engine.Stage, profile: save.Profile) {
+    let y = 60.0
+    let l: Vec<events.Handle> = []
+    let n = stage.spawn_hud_text(0.0, y, "${profile.heroes[0].name} et ${profile.heroes[1].name}", engine.label_style(28.0, content.WHITE), 0.0, 41.0)
+    let x = stage.sprite(n).w + 44.0
+    l.push(n)
+    let ic = ["cristal", "etoile", "piece", "bois", "clou"]
+    let words = ["${profile.finished_worlds.len()} / 10", "Niveau ${profile.level}", "${profile.gold}", "${profile.wood}", "${profile.nails}"]
+    let cs = [content.WATER, content.WHITE, content.GOLD, content.WOOD_ORANGE, content.NAIL_STEEL]
+    for k in 0..5u64 {
+        l.push(stage.spawn(engine.Sprite { x: x + 20.0, y, scale_x: 0.32, scale_y: 0.32, depth: 41.0, pinned: true, ..stage.icon(ic[k]) }))
+        let t = stage.spawn_hud_text(x + 46.0, y, words[k], engine.label_style(28.0, cs[k]), 0.0, 41.0)
+        x += 46.0 + stage.sprite(t).w + 36.0
+        l.push(t)
+    }
+    let w = x - 36.0
+    for id in l { stage.sprites[stage.slot(id)].x += engine.CENTER_X - w / 2.0 }
+    let _ = stage.spawn_panel(engine.CENTER_X, y, round_up_to_20(w + 96.0), 76.0, "plaque_or", 40.0)
+}
+fn engine.Stage.spawn_help_banner(mut stage: engine.Stage) {
+    let (_, w) = stage.spawn_key_row(engine.CENTER_X, engine.SCREEN_H - 50.0, ["Tab", "ou", "Entrée", "=entrer dans un lieu", "Échap", "=paramètres"], ui.KeyRow { size: 22.0, color: content.WHITE, gap: 36.0, scale: 0.62, depth: 41.0, centered: true })
+    let _ = stage.spawn_panel(engine.CENTER_X, engine.SCREEN_H - 46.0, round_up_to_20(w + 80.0), 64.0, "plaque_lilas", 40.0)
+}
+
+// ---------- l'invite au-dessus du lieu le plus proche : les touches pour entrer, ou ce qu'il faut gagner d'abord
+fn MapScreen.show_prompt(map: MapScreen, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog, k: i32) {
+    let b = map.prompt
+    for i in 1..stage.sprites.len() { if stage.sprites[i].alive && stage.sprites[i].parent == b { stage.remove(stage.handle_at(i)) } }
+    stage.set_visible(b, k >= 0)
+    if k < 0 { return }
+    let q = k.to_u64()
+    let world = catalog.places[q].world
+    if map.open_places[q] {
+        let verb = if world < 0 { catalog.places[q].verb.clone() } else if profile.has_finished(world) { "rejouer" } else { "entrer" }
+        let style = ui.KeyRow { size: 28.0, color: content.WHITE, scale: 0.72, centered: true }
+        // une première fois pour mesurer : la plaque doit être posée avant, derrière
+        let (attempt, w) = stage.spawn_key_row(0.0, -6.0, ["Tab", "ou", "Entrée", "=$verb"], style)
+        for id in attempt { stage.remove(id) }
+        stage.spawn(engine.Sprite { texture: stage.clay("plaque_eau", round_up_to_20(w + 74.0), 80.0), parent: b })
+        let (l, _) = stage.spawn_key_row(0.0, -6.0, ["Tab", "ou", "Entrée", "=$verb"], style)
+        for id in l { stage.sprites[stage.slot(id)].parent = b }
+    } else {
+        let s = "Gagnez d'abord ${core.lowercase_first(catalog.worlds[profile.next_world().to_u64()].name)}"
+        let style = engine.label_style(28.0, content.WHITE)
+        let w = (engine.text_width(core.french_spacing(s), 1, 28.0) + style.outline).ceil()
+        stage.spawn(engine.Sprite { texture: stage.clay("plaque_lilas", round_up_to_20(w + 134.0), 74.0), parent: b })
+        stage.spawn(engine.Sprite { x: -w / 2.0 - 6.0, y: -4.0, scale_x: 0.36, scale_y: 0.36, parent: b, ..stage.icon("cadenas") })
+        stage.spawn_text(engine.Sprite { x: 24.0, y: -2.0, parent: b }, s, style)
+    }
+    let (x, y) = place_position(catalog.places[q])
+    stage.move_to(b, x, y - PROMPT_H)
+}
+
+// ---------- les nuages
+fn MapScreen.spawn_map_cloud(mut map: MapScreen, mut stage: engine.Stage, profile: save.Profile, i: u64, x: f64, y: f64) {
+    let n = MapCloud { x, y, facing: if i == 0 { 1.0 } else { -1.0 }, time: stage.random() * 6.0 }
+    n.glow = stage.spawn(engine.Sprite { texture: engine.Texture { kind: .Glow }, x, y, tint: if i == 0 { 0x4a7dff } else { 0xff9a2e }, additive: true, alpha: 0.0 })
+    n.shadow = stage.spawn(engine.Sprite { texture: engine.Texture { kind: .Shadow }, x, y, alpha: 0.0 })
+    n.body = stage.spawn(engine.Sprite { texture: stage.picture("carte_hero_${ui.hero_picture_id(i)}"), x, y: y + 62.0, origin_y: 0.85, depth: 10.0 })
+    stage.tween(engine.Tween { target: n.body, from_scale: 0.3, scale: 0.6, from_alpha: 0.0, alpha: 1.0, duration: 320.0, easing: .BackOut })
+    let (name, w) = stage.spawn_name_plate(profile.heroes[i].name, i, 13.0)
+    n.name = name
+    n.name_w = w
+    map.clouds[i] = n
+    stage.spawn_puffs(x, y + 50.0, 5, 10.0)
+}
+fn engine.Stage.spawn_puff(mut stage: engine.Stage, x: f64, y: f64, dx: f64, dy: f64, depth: f64) {
+    let k = 0.28 + stage.random() * 0.2
+    let p = stage.spawn(engine.Sprite { x, y, scale_x: k, scale_y: k, alpha: 0.9, rotation: stage.random() * 6.2831853, depth, ..stage.clay_model("bouffee") })
+    stage.tween(engine.Tween { target: p, x: x + dx, y: y + dy, scale: k * 2.1, alpha: 0.0, duration: 520.0 + stage.random() * 180.0, easing: .SinOut, removes: true })
+}
+// Une bouffée ronde autour du nuage, en éventail vers le haut.
+fn engine.Stage.spawn_puffs(mut stage: engine.Stage, x: f64, y: f64, count: i32, depth: f64) {
+    for i in 0..count {
+        let a = std.f64.PI * (1.15 + 0.7 * i.to_f64() / core.max2(1.0, (count - 1).to_f64()))
+        stage.spawn_puff(x + a.cos() * 40.0, y + 10.0 + a.sin() * 10.0, a.cos() * 46.0, a.sin() * 30.0 + 26.0, depth)
+    }
+}
+fn MapScreen.is_over_land(map: MapScreen, x: f64, y: f64) -> bool {
+    for t in map.lands {
+        let dx = (x - t.x) / t.rx
+        let dy = (y - t.y) / t.ry
+        if dx * dx + dy * dy < 1.0 { return true }
+    }
+    false
+}
+fn cloud_animation(pose: i32) -> engine.Animation {
+    match pose {
+        1 => engine.Animation { key: 1, first: 0, count: 12, fps: 5.0, loops: true }
+        2 => engine.Animation { key: 2, first: 12, count: 3, fps: 14.0 }
+        3 => engine.Animation { key: 3, first: 15, count: 8, fps: 10.0, loops: true }
+        _ => engine.Animation { key: 4, first: 23, count: 10, fps: 10.0 / 3.0, loops: true }
+    }
+}
+fn edge_brake(v: f64, position: f64, a: f64, b: f64) -> f64 {
+    if v < 0.0 { v * core.clamp((position - a) / 160.0, 0.0, 1.0) } else if v > 0.0 { v * core.clamp((b - position) / 160.0, 0.0, 1.0) } else { v }
+}
+fn hits_edge(v: f64, position: f64, a: f64, b: f64) -> bool { (position <= a && v < 0.0) || (position >= b && v > 0.0) }
+
+fn MapScreen.update_cloud(mut map: MapScreen, mut stage: engine.Stage, i: u64) {
+    let n = map.clouds[i]
+    let s = engine.FRAME_MS / 1000.0
+    n.time += s
+    let go_to = core.hypotenuse(n.vx, n.vy) > 90.0
+    if n.vx.abs() > 40.0 { n.facing = if n.vx < 0.0 { -1.0 } else { 1.0 } }
+    n.still_since = if go_to { 0.0 } else { n.still_since + engine.FRAME_MS }
+    n.over_land += ((if map.is_over_land(n.x, n.y + 78.0) { 1.0 } else { 0.0 }) - n.over_land) * s * 6.0
+    n.tilt += ((if go_to { core.clamp(n.vx / CLOUD_SPEED, -1.0, 1.0) * 0.1 } else { 0.0 }) - n.tilt) * s * 9.0
+    // le nuage flotte : il monte et descend doucement
+    let floats = (n.time * 2.3).sin() * 5.0 + (n.time * 1.1 + 1.0).sin() * 2.0
+    let bottom = n.y + 62.0
+    let depth = 10.0 + n.y / MAP_H
+    let c = stage.slot(n.body)
+    stage.sprites[c].x = n.x
+    stage.sprites[c].y = bottom + floats
+    stage.sprites[c].flip_x = n.facing < 0.0
+    stage.sprites[c].rotation = n.tilt
+    stage.sprites[c].depth = depth
+    let wants: i32 = if go_to { 3 } else if n.still_since > 6000.0 { 4 } else { 1 }
+    if wants != n.pose && !(wants == 3 && n.pose == 2) {
+        n.pose = if wants == 3 { 2 } else { wants }
+        stage.play(n.body, cloud_animation(n.pose))
+        if wants == 3 { stage.spawn_puffs(n.x - n.facing * 40.0, bottom - 20.0, 3, depth - 0.0002) }
+    } else if n.pose == 2 && !stage.sprites[c].animation.playing {
+        n.pose = 3
+        stage.play(n.body, cloud_animation(3))
+    }
+    // l'ombre ne se pose que sur une île ; au-dessus du vide il reste la lueur du nuage
+    let o = stage.slot(n.shadow)
+    stage.sprites[o].x = n.x
+    stage.sprites[o].y = bottom + 16.0
+    stage.sprites[o].depth = depth - 0.0006
+    stage.sprites[o].alpha = n.over_land * 0.9
+    stage.sprites[o].scale_x = 1.2 - floats * 0.008
+    let l = stage.slot(n.glow)
+    stage.sprites[l].x = n.x
+    stage.sprites[l].y = bottom - 6.0 + floats
+    stage.sprites[l].depth = depth - 0.0004
+    stage.sprites[l].scale_x = 0.66
+    stage.sprites[l].scale_y = 0.2
+    stage.sprites[l].alpha = (0.36 + 0.06 * (n.time * 3.0).sin()) * (1.0 - n.over_land * 0.45)
+    if go_to {
+        n.trail_at -= engine.FRAME_MS
+        if n.trail_at <= 0.0 {
+            n.trail_at = 95.0
+            let x = n.x - n.facing * (92.0 + stage.random() * 26.0) - n.vx * 0.03
+            let y = bottom - 34.0 + stage.random() * 30.0
+            stage.spawn_puff(x, y, -n.vx * 0.1, -n.vy * 0.1 - 12.0, depth - 0.0002)
+            if stage.random() < 0.6 {
+                let q = stage.spawn(engine.Sprite { x: x + (stage.random() - 0.5) * 50.0, y: y + (stage.random() - 0.5) * 40.0, scale_x: 0.0, scale_y: 0.0, tint: content.HERO_TINTS[i], depth: depth - 0.0001, ..stage.clay_model("etoile") })
+                stage.tween(engine.Tween { target: q, scale: 0.3 + stage.random() * 0.35, angle: 90.0, duration: 220.0, yoyo: true, easing: .SinOut, removes: true })
+            }
+        }
+    }
+    map.clouds[i] = n
+}
+// Où veut aller ce nuage, et à quelle vitesse. Une touche annule le trajet guidé. Dit s'il est arrivé.
+fn MapScreen.steer_cloud(mut map: MapScreen, stage: engine.Stage, i: u64, blocked: bool) -> bool {
+    let n = map.clouds[i]
+    let other = map.clouds[1 - i]
+    let t: [u64; 4] = if i == 0 { [engine.KEY_A, engine.KEY_D, engine.KEY_W, engine.KEY_S] } else { [engine.KEY_LEFT, engine.KEY_RIGHT, engine.KEY_UP, engine.KEY_DOWN] }
+    let x: f64 = 0.0
+    let y: f64 = 0.0
+    if !blocked {
+        if stage.input.down[t[0]] { x -= 1.0 }
+        if stage.input.down[t[1]] { x += 1.0 }
+        if stage.input.down[t[2]] { y -= 1.0 }
+        if stage.input.down[t[3]] { y += 1.0 }
+    }
+    let look: f64 = 1.0
+    let soft = false
+    let arrives = false
+    if x != 0.0 || y != 0.0 { map.guided = false }
+    else if map.guided && !blocked {
+        let dx = map.goal_x + (if i == 0 { -LANDING_GAP } else { LANDING_GAP }) - n.x
+        let dy = map.goal_y - n.y
+        let d = core.hypotenuse(dx, dy)
+        if d <= 4.0 {
+            n.vx = 0.0
+            n.vy = 0.0
+            arrives = true
+        } else {
+            x = dx / d
+            y = dy / d
+            let heading = d / (engine.FRAME_MS / 1000.0 * CLOUD_SPEED) * 0.85
+            look = core.min2(1.0, core.min2(d / 150.0 + 0.03, heading))
+            soft = d < 150.0 || heading < 1.0
+        }
+    }
+    let q = core.hypotenuse(x, y)
+    if q == 0.0 { q = 1.0 }
+    let vx = x / q * CLOUD_SPEED * look
+    let vy = y / q * CLOUD_SPEED * look
+    // les deux héros restent assez proches pour être à l'écran ensemble
+    let dx = n.x - other.x
+    let dy = n.y - other.y
+    if dx * vx > 0.0 && dx.abs() > 1500.0 { vx = 0.0 }
+    if dy * vy > 0.0 && dy.abs() > 800.0 { vy = 0.0 }
+    vx = edge_brake(vx, n.x, EDGE_LEFT, EDGE_RIGHT)
+    vy = edge_brake(vy, n.y, EDGE_TOP, EDGE_BOTTOM)
+    // un nuage glisse : il prend et perd sa vitesse en douceur, sauf à l'arrivée d'un trajet guidé
+    let k = if soft { 1.0 } else { 1.0 - (-engine.FRAME_MS / 1000.0 * 8.0).exp() }
+    n.vx += (vx - n.vx) * k
+    n.vy += (vy - n.vy) * k
+    if (vx.abs() < 1.0 && n.vx.abs() < 3.0) || hits_edge(n.vx, n.x, EDGE_LEFT, EDGE_RIGHT) { n.vx = 0.0 }
+    if (vy.abs() < 1.0 && n.vy.abs() < 3.0) || hits_edge(n.vy, n.y, EDGE_TOP, EDGE_BOTTOM) { n.vy = 0.0 }
+    map.clouds[i] = n
+    arrives
+}
+
+pub fn MapScreen.update_map(mut map: MapScreen, mut stage: engine.Stage, mut profile: save.Profile, mut shop: Shop, catalog: content.Catalog) {
+    if map.leaving { return }
+    if map.settings.len() > 0 {
+        if stage.input.pressed[engine.KEY_ESCAPE] { map.close_settings(mut stage) }
+    } else if !stage.shop_open {
+        if stage.input.pressed[engine.KEY_TAB] || stage.input.pressed[engine.KEY_ENTER] || stage.input.pressed[engine.KEY_SPACE] { map.enter_place(mut stage, mut profile, mut shop, catalog) }
+        else if stage.input.pressed[engine.KEY_B] { shop.open_shop(mut stage, profile, "", .Market) }
+        else if stage.input.pressed[engine.KEY_C] { shop.open_shop(mut stage, profile, "", .Workshop) }
+        else if stage.input.pressed[engine.KEY_ESCAPE] { map.open_settings(mut stage, profile) }
+    }
+    if map.leaving { return }
+    let blocked = stage.shop_open || map.settings.len() > 0
+    for i in 0..2u64 {
+        map.clouds[i].x = core.clamp(map.clouds[i].x + map.clouds[i].vx * engine.FRAME_MS / 1000.0, EDGE_LEFT, EDGE_RIGHT)
+        map.clouds[i].y = core.clamp(map.clouds[i].y + map.clouds[i].vy * engine.FRAME_MS / 1000.0, EDGE_TOP, EDGE_BOTTOM)
+    }
+    let la: i32 = 0
+    for i in 0..2u64 {
+        if map.steer_cloud(stage, i, blocked) { la += 1 }
+        map.update_cloud(mut stage, i)
+    }
+    if map.guided {
+        map.goal_time += engine.FRAME_MS
+        // arrivés : les deux enfants se tournent l'un vers l'autre
+        if la == 2 {
+            map.clouds[0].facing = 1.0
+            map.clouds[1].facing = -1.0
+        }
+        if la == 2 || map.goal_time > 12000.0 { map.guided = false }
+    }
+    let a = map.clouds[0]
+    let b = map.clouds[1]
+    // deux prénoms qui se chevauchent : celui du deuxième héros monte d'un cran
+    let obstructed = (a.x - b.x).abs() < (a.name_w + b.name_w) / 2.0 + 8.0 && (a.y - b.y).abs() < 40.0
+    map.clouds[1].name_y = core.lerp(b.name_y, if obstructed { 42.0 } else { 0.0 }, 0.25)
+    for n in map.clouds { stage.move_to(n.name, n.x, n.y - 146.0 - n.name_y) }
+    stage.camera.target_x = (a.x + b.x) / 2.0
+    stage.camera.target_y = (a.y + b.y) / 2.0
+    // le lieu le plus proche
+    let near: i32 = -1
+    let d = ENTER_DISTANCE
+    for k in 0..catalog.places.len() {
+        let (x, y) = place_position(catalog.places[k])
+        for n in map.clouds {
+            let e = core.hypotenuse(n.x - x, n.y - y)
+            if e < d {
+                d = e
+                near = k.to_i32()
+            }
+        }
+    }
+    if near != map.near_place {
+        if map.near_place >= 0 { map.highlight_place(mut stage, map.near_place.to_u64(), false) }
+        if near >= 0 { map.highlight_place(mut stage, near.to_u64(), true) }
+        map.near_place = near
+        map.show_prompt(mut stage, profile, catalog, near)
+    }
+    // l'invite reste sous le bandeau du haut
+    if near >= 0 {
+        let (_, y) = place_position(catalog.places[near.to_u64()])
+        stage.set_y(map.prompt, core.max2(y - PROMPT_H, stage.camera.y + 150.0))
+    }
+}
+// Entre dans le lieu le plus proche : un monde, le marché ou l'atelier.
+fn MapScreen.enter_place(mut map: MapScreen, mut stage: engine.Stage, mut profile: save.Profile, mut shop: Shop, catalog: content.Catalog) {
+    if map.near_place < 0 { return }
+    let k = map.near_place.to_u64()
+    if !map.open_places[k] {
+        stage.shake(150.0, 0.004)
+        return
+    }
+    profile.last_place = map.near_place
+    let world = catalog.places[k].world
+    if world < 0 {
+        shop.open_shop(mut stage, profile, "", if catalog.places[k].is_workshop { .Workshop } else { .Market })
+        return
+    }
+    stage.commands.push(.Save)
+    map.leaving = true
+    let (x, y) = place_position(catalog.places[k])
+    for i in 0..2u64 {
+        let n = map.clouds[i]
+        let tx = x + (if i == 0 { -40.0 } else { 40.0 })
+        let c = stage.slot(n.body)
+        stage.play(n.body, cloud_animation(3))
+        stage.sprites[c].flip_x = tx < stage.sprites[c].x
+        stage.sprites[c].rotation = 0.0
+        stage.spawn_puffs(stage.sprites[c].x, stage.sprites[c].y - 20.0, 4, stage.sprites[c].depth - 0.0002)
+        stage.tween(engine.Tween { target: n.body, x: tx, y: y + 20.0, scale: 0.21, alpha: 0.0, duration: 380.0, easing: .CubicIn })
+        for id in [n.glow, n.shadow, n.name] { stage.tween(engine.Tween { target: id, alpha: 0.0, duration: 190.0 }) }
+    }
+    stage.fade_out(400.0)
+    stage.after(420.0, .OpenScreen { screen: .Level, argument: world })
+}
+pub fn MapScreen.travel_to(mut map: MapScreen, stage: engine.Stage, x: f64, y: f64) {
+    if map.leaving || stage.shop_open || map.settings.len() > 0 { return }
+    map.guided = true
+    map.goal_x = x
+    map.goal_y = y
+    map.goal_time = 0.0
+}
+
+// ---------- les paramètres
+pub fn MapScreen.close_settings(mut map: MapScreen, mut stage: engine.Stage) {
+    for id in map.settings.clone() { stage.remove(id) }
+    map.settings = []
+}
+pub fn MapScreen.open_settings(mut map: MapScreen, mut stage: engine.Stage, profile: save.Profile) {
+    if map.leaving || stage.shop_open { return }
+    map.close_settings(mut stage)
+    let cx = engine.CENTER_X
+    let cy = engine.SCREEN_H / 2.0
+    let left = cx - 610.0
+    let p = 102.0
+    let l: Vec<events.Handle> = []
+    let v = stage.spawn_night_veil(0.72, 100.0)
+    stage.pointer.buttons.push(engine.Button { id: v, w: 1.0, h: 1.0, blocks_clicks: true })
+    l.push(v)
+    l.push(stage.spawn_panel(cx, cy, 1420.0, 840.0, "panneau", 101.0))
+    l.push(stage.spawn_title(cx, cy - 318.0, "Paramètres", 76.0, p))
+    let a = ui.ButtonLook { size: 30.0, h: 76.0, w: 580.0, depth: p }
+    l.push(stage.spawn_button(cx - 310.0, cy - 200.0, "Musique : ${if stage.muted { "coupée" } else { "allumée" }}", "eau", a, .ToggleMusic))
+    l.push(stage.spawn_button(cx + 310.0, cy - 200.0, if stage.input.fullscreen { "Quitter le plein écran" } else { "Plein écran" }, "eau", a, .ToggleFullscreen))
+    l.push(stage.spawn_button(cx - 310.0, cy - 104.0, "Revoir l'histoire", "lilas", a, .OpenScreen { screen: .Story, argument: 0 }))
+    l.push(stage.spawn_button(cx + 310.0, cy - 104.0, "Prénoms ou nouvelle partie", "rose", a, .OpenScreen { screen: .Names, argument: 0 }))
+    // les touches, dessinées comme sur le clavier
+    l.push(stage.spawn_title(cx, cy - 12.0, "Les touches", 42.0, p))
+    let style = ui.KeyRow { size: 22.0, gap: 16.0, scale: 0.72, depth: p }
+    for i in 0..2u64 {
+        let y = cy + 58.0 + i.to_f64() * 74.0
+        let n = stage.spawn_hud_text(left, y + 4.0, profile.heroes[i].name, engine.label_style(28.0, content.HERO_TINTS[i]), 0.0, p)
+        stage.fit_width(n, 206.0)
+        l.push(n)
+        let (ids, _) = stage.spawn_key_row(left + 222.0, y, ui.hero_key_help(i), style)
+        for id in ids { l.push(id) }
+    }
+    let (ids, _) = stage.spawn_key_row(left, cy + 206.0, ["S", "+", "Tab", "ou", "↓", "+", "Entrée", "=poser une planche", "M", "=musique", "Échap", "=pause"], ui.KeyRow { gap: 30.0, ..style })
+    for id in ids { l.push(id) }
+    l.push(stage.spawn_button(cx, cy + 322.0, "Fermer (Échap)", "or", ui.ButtonLook { size: 32.0, h: 78.0, depth: p }, .CloseSettings))
+    map.settings = move l
+}

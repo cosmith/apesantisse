@@ -1,0 +1,280 @@
+// Le plan d'un niveau : des nombres. Les dix mondes sont dessinés à la main dans mondes_1.blood et mondes_2.blood, avec l'atelier d'ici.
+// « y » d'un sol : son dessus. Coordonnées en pixels, pour un écran de 1920 sur 1080.
+namespace levels
+// L'ordre des mondes : chacun apporte une seule nouveauté, et ne se sert que de celles des mondes d'avant (voir plans_tests.blood).
+// Plus un monde est loin, plus ses monstres et son boss sont forts.
+pub const WORLD_ORDER: [i32; 10] = [0, 3, 4, 1, 2, 5, 6, 7, 8, 9]
+pub fn world_rank(world: i32) -> i32 {
+    for k in 0..10u64 { if WORLD_ORDER[k] == world { return k.to_i32() } }
+    0
+}
+pub const START_POSITIONS: [f64; 3] = [160.0, 320.0, 700.0]     // x du premier héros, x du second, y
+
+// L'atelier où se dessine un plan, de gauche à droite. x, y : la fin du dernier sol posé.
+struct LevelBuilder {
+    plan: model.LevelPlan = model.LevelPlan {}
+    flyers: Vec<bool> = []
+    x: f64 = 0.0
+    y: f64 = 820.0
+}
+// Un sol, « trou » pixels après le précédent. Rend son bord gauche.
+fn LevelBuilder.add_ground(mut f: LevelBuilder, t: model.GroundKind, gap: f64, y: f64, w: f64) -> f64 {
+    let x = f.x + gap
+    f.plan.grounds.push(model.GroundPlan { kind: t, x, y, w })
+    f.x = x + w
+    f.y = y
+    x
+}
+fn LevelBuilder.cloud(mut f: LevelBuilder, gap: f64, y: f64, w: f64) -> f64 { f.add_ground(.Cloud, gap, y, w) }
+fn LevelBuilder.rock(mut f: LevelBuilder, gap: f64, y: f64, w: f64) -> f64 { f.add_ground(.Rock, gap, y, w) }
+// Un rocher en plus, à côté du chemin.
+fn LevelBuilder.islet(mut f: LevelBuilder, x: f64, y: f64, w: f64) { f.plan.grounds.push(model.GroundPlan { kind: .Rock, x, y, w }) }
+fn LevelBuilder.coins(mut f: LevelBuilder, x: f64, y: f64, n: i32) { f.plan.coins.push(model.Spot { x, y, n }) }
+// Des pièces en arc de cercle : elles montrent un saut.
+fn LevelBuilder.coin_arc(mut f: LevelBuilder, x0: f64, x1: f64, y: f64, h: f64, n: i32) {
+    for i in 0..n {
+        let k = (i.to_f64() + 0.5) / n.to_f64()
+        f.coins(x0 + (x1 - x0) * k, y - 60.0 - h * 4.0 * k * (1.0 - k), 1)
+    }
+}
+fn LevelBuilder.is_flyer(f: LevelBuilder, k: i32) -> bool { f.flyers[k.to_u64()] }
+// Des monstres répartis sur le dernier sol posé.
+fn LevelBuilder.walkers(mut f: LevelBuilder, x: f64, w: f64, ks: Vec<i32>) {
+    let n = ks.len().to_f64()
+    for i in 0..ks.len() {
+        let k = ks[i]
+        let mx = x + (i.to_f64() + 0.5) * w / n
+        f.plan.monsters.push(model.MonsterPlan { species: k, x: mx, y: if f.is_flyer(k) { f.y - 260.0 } else { f.y - 60.0 }, range: core.min2(160.0, core.max2(50.0, w / n / 2.0 - 40.0)) })
+    }
+}
+fn LevelBuilder.flyer(mut f: LevelBuilder, k: i32, x: f64, y: f64, range: f64) { f.plan.monsters.push(model.MonsterPlan { species: k, x, y, range }) }
+// Un grand sol où l'on se bat : deux rochers pour prendre de la hauteur, et de quoi se soigner au bout.
+fn LevelBuilder.monster_field(mut f: LevelBuilder, gap: f64, y: f64, w: f64, ks: Vec<i32>) -> f64 {
+    let x = f.cloud(gap, y, w)
+    f.walkers(x + 260.0, w - 380.0, ks)
+    f.islet(x + w * 0.45, y - 200.0, 180.0)
+    f.coins(x + w * 0.45 + 35.0, y - 270.0, 3)
+    f.plan.lives.push(model.Spot { x: x + w - 90.0, y: y - 70.0 })
+    x
+}
+fn LevelBuilder.lesson(mut f: LevelBuilder, k: model.Lesson, x0: f64, x1: f64) { f.plan.lessons.push(model.LessonPlan { lesson: k, x0, x1 }) }
+fn LevelBuilder.demo(mut f: LevelBuilder, k: model.Lesson, i: u64, x: f64, y: f64, pose: model.Pose, facing: f64) { f.plan.demos.push(model.DemoPlan { lesson: k, x, y: y - model.HIP_H, hero: i, pose, facing }) }
+fn LevelBuilder.hint(mut f: LevelBuilder, x: f64, s: str) { f.plan.hints.push(model.Speech { x, text: s.clone() }) }
+fn LevelBuilder.trees(mut f: LevelBuilder, xs: Vec<f64>) { for x in xs { f.plan.trees.push(model.Spot { x, y: f.y }) } }
+fn LevelBuilder.crate(mut f: LevelBuilder, x: f64) { f.plan.crates.push(model.Spot { x, y: f.y }) }
+fn LevelBuilder.route(mut f: LevelBuilder, x: f64, step: Vec<model.RouteStep>) { f.plan.routes.push(model.Route { x, steps: step.clone() }) }
+
+// ---------- les passages, un par mécanique
+// Deux cristaux à frapper ensemble, puis un pont de n marches. ecart : entre les deux cristaux ; ms : combien de temps ils restent allumés.
+fn LevelBuilder.crystal_pair(mut f: LevelBuilder, gap: f64, y: f64, spacing: f64, ms: f64, n: i32) -> f64 {
+    let w = spacing + 340.0
+    let x = f.cloud(gap, y, w)
+    let steps: Vec<model.GroundPlan> = []
+    for i in 0..n { steps.push(model.GroundPlan { kind: .Cloud, x: x + w + 60.0 + i.to_f64() * 260.0, y: y - (if i % 2 == 1 { 40.0 } else { 0.0 }), w: 200.0 }) }
+    f.plan.crystal_pairs.push(model.CrystalPairPlan { a: model.Spot { x: x + 170.0, y }, b: model.Spot { x: x + 170.0 + spacing, y }, ms, steps: move steps })
+    f.x = x + w + 60.0 + n.to_f64() * 260.0
+    x
+}
+// Une falaise trop haute pour un héros seul, et son levier. Rend le bord de la falaise.
+fn LevelBuilder.cliff(mut f: LevelBuilder, gap: f64, h: f64, w: f64) -> f64 {
+    let x = f.cloud(gap, 860.0, w)
+    let cx = x + w
+    let top = 860.0 - h
+    f.plan.cliffs.push(core.Rect { x: cx, y: top, w: 700.0, h: 1100.0 - top })
+    f.plan.levers.push(model.LeverPlan {
+        x: cx + 300.0, y: top
+        steps: [model.GroundPlan { kind: .Cloud, x: cx - 320.0, y: 860.0 - h / 3.0, w: 170.0 }, model.GroundPlan { kind: .Cloud, x: cx - 170.0, y: 860.0 - h * 2.0 / 3.0, w: 170.0 }]
+    })
+    f.coins(cx + 420.0, top - 90.0, 4)
+    f.x = cx + 700.0
+    f.y = top
+    cx
+}
+// Une passerelle à construire au bout du dernier sol. Trop longue pour être sautée, même deux fois ; à cette largeur, son image garde sa taille.
+const BRIDGE_W: f64 = 920.0
+fn LevelBuilder.bridge(mut f: LevelBuilder) {
+    f.plan.bridges.push(model.BridgePlan { x: f.x, y: f.y, w: BRIDGE_W, sign_x: f.x - 70.0 })
+    f.x += BRIDGE_W
+}
+fn LevelBuilder.boat(mut f: LevelBuilder, gap: f64, y: f64) -> f64 {
+    let x = f.cloud(gap, y, 1000.0)
+    f.trees([x + 110.0, x + 640.0, x + 790.0])
+    f.plan.boats.push(model.BoatPlan { sign_x: x + 930.0, y, dock_a: x + 1000.0, dock_b: x + 1000.0 + 1320.0, w: 380.0, log_x: x + 370.0, log_y: y })
+    f.x = x + 1000.0 + 1700.0
+    x
+}
+// Un geyser qui monte jusqu'à un sol trop haut pour y sauter.
+fn LevelBuilder.geyser_climb(mut f: LevelBuilder, gap: f64, w: f64, walks: f64, pause_ms: f64, w2: f64) -> f64 {
+    let x = f.cloud(gap, 860.0, w)
+    let gx = x + w - 130.0
+    let q = f.plan.geysers.len()
+    f.plan.geysers.push(model.GeyserPlan { x: gx, y: 860.0, h: 720.0, on_ms: walks, off_ms: pause_ms })
+    f.coins(gx, 640.0, 1)
+    f.coins(gx, 480.0, 1)
+    f.coins(gx, 320.0, 1)
+    let _ = f.cloud(60.0, 285.0, w2)
+    f.route(x + 150.0, [model.RouteStep { x: x + 200.0, y: 860.0 }, model.RouteStep { x: gx, y: 860.0, kind: 1, index: q }, model.RouteStep { x: x + w + 200.0, y: 285.0 }])
+    x
+}
+// Des geysers au-dessus du vide, à passer de l'un à l'autre.
+fn LevelBuilder.geyser_row(mut f: LevelBuilder, n: i32, step: f64, walks: f64, pause_ms: f64, y: f64, w: f64) -> f64 {
+    let l: Vec<model.RouteStep> = [model.RouteStep { x: f.x - 160.0, y: f.y }]
+    let x0 = f.x
+    for i in 0..n {
+        let gx = x0 + 280.0 + i.to_f64() * step
+        l.push(model.RouteStep { x: gx, y: 1010.0, kind: 1, index: f.plan.geysers.len() })
+        f.plan.geysers.push(model.GeyserPlan { x: gx, y: 1010.0, h: 1010.0 - core.min2(f.y, y) + 200.0, on_ms: walks, off_ms: pause_ms, phase: if i % 2 == 1 { (walks + pause_ms) / 2.0 } else { 0.0 } })
+        f.islet(gx - 110.0, 1010.0, 220.0)
+        f.coins(gx, core.min2(f.y, y) - 120.0, 1)
+    }
+    f.x = x0 + 280.0 + (n - 1).to_f64() * step
+    let x = f.cloud(300.0, y, w)
+    l.push(model.RouteStep { x: x + 160.0, y })
+    f.route(x0 - 200.0, l)
+    x
+}
+// Un champignon qui envoie sur un sol trop haut pour y sauter.
+fn LevelBuilder.mushroom_climb(mut f: LevelBuilder, gap: f64, w: f64, w2: f64) -> f64 {
+    let x = f.cloud(gap, 860.0, w)
+    let mx = x + w - 170.0
+    let q = f.plan.mushrooms.len()
+    f.plan.mushrooms.push(model.Spot { x: mx, y: 860.0 })
+    f.coin_arc(mx, x + w + 200.0, 420.0, 90.0, 4)
+    let _ = f.cloud(80.0, 270.0, w2)
+    f.route(x + 150.0, [model.RouteStep { x: x + 220.0, y: 860.0 }, model.RouteStep { x: mx, y: 860.0, kind: 2, index: q }, model.RouteStep { x: x + w + 230.0, y: 270.0 }])
+    x
+}
+// Des champignons sur leurs pierres, au-dessus du vide.
+fn LevelBuilder.mushroom_row(mut f: LevelBuilder, n: i32, step: f64, y: f64, w: f64) -> f64 {
+    let l: Vec<model.RouteStep> = [model.RouteStep { x: f.x - 160.0, y: f.y }]
+    let x0 = f.x
+    for i in 0..n {
+        let mx = x0 + 330.0 + i.to_f64() * step
+        l.push(model.RouteStep { x: mx, y: 960.0, kind: 2, index: f.plan.mushrooms.len() })
+        f.plan.mushrooms.push(model.Spot { x: mx, y: 960.0 })
+        f.islet(mx - 120.0, 960.0, 240.0)
+        if i > 0 { f.coin_arc(mx - step, mx, 620.0, 180.0, 4) }
+    }
+    f.x = x0 + 330.0 + (n - 1).to_f64() * step
+    let x = f.cloud(420.0, y, w)
+    l.push(model.RouteStep { x: x + 160.0, y })
+    f.route(x0 - 200.0, l)
+    x
+}
+// Une lanterne : tant qu'elle brûle, on voit les marches du fantôme, et on peut marcher dessus. Une autre attend de l'autre côté.
+fn LevelBuilder.lantern_path(mut f: LevelBuilder, ms: f64, n: i32, dy: f64, w: f64) -> f64 {
+    let x0 = f.x
+    let y0 = f.y
+    let gap = n.to_f64() * 330.0 + 130.0
+    let a: Vec<model.GroundPlan> = []
+    for i in 0..n { a.push(model.GroundPlan { kind: .Rock, x: x0 + 130.0 + i.to_f64() * 330.0, y: y0 + dy * (i.to_f64() + 1.0) / (n.to_f64() + 1.0) - (if i % 2 == 1 { 30.0 } else { 0.0 }), w: 210.0 }) }
+    let x = f.cloud(gap, y0 + dy, w)
+    f.plan.lanterns.push(model.LanternPlan { x: x0 - 190.0, y: y0, ms, steps: a.clone() })
+    f.plan.lanterns.push(model.LanternPlan { x: x + 190.0, y: y0 + dy, ms, steps: [] })      // la même magie, vue de l'autre côté
+    x
+}
+// Des biscuits qui cassent sous les pieds. Dans une longue file, un rocher sur trois : celui de devant peut y attendre l'autre.
+fn LevelBuilder.biscuit_row(mut f: LevelBuilder, n: i32, step: f64, dy: f64, y: f64, w: f64) -> f64 {
+    let l: Vec<model.RouteStep> = [model.RouteStep { x: f.x - 160.0, y: f.y }]
+    let x0 = f.x
+    for i in 0..n {
+        let bx = x0 + 90.0 + i.to_f64() * step
+        let by = core.clamp(f.y + dy * (i.to_f64() + 1.0), 480.0, 880.0) - (if i % 2 == 1 { 50.0 } else { 0.0 })
+        f.coins(bx + 115.0, by - 90.0, 1)
+        if n > 4 && i % 3 == 2 {
+            f.islet(bx + 10.0, by, 210.0)
+            l.push(model.RouteStep { x: bx + 115.0, y: by })
+        } else {
+            f.plan.biscuits.push(model.Spot { x: bx, y: by })
+            l.push(model.RouteStep { x: bx + 115.0, y: by, kind: 3 })
+        }
+    }
+    f.x = x0 + 90.0 + (n - 1).to_f64() * step + 230.0
+    let x = f.cloud(130.0, y, w)
+    l.push(model.RouteStep { x: x + 160.0, y })
+    f.route(x0 - 200.0, l)
+    x
+}
+// Un monte-charge vers un sol trop haut, ou de l'autre côté du vide : un bouton de chaque côté.
+fn LevelBuilder.lift(mut f: LevelBuilder, empty: f64, y: f64, w2: f64) -> f64 {
+    let x0 = f.x
+    let y0 = f.y
+    let x = f.cloud(empty + 300.0, y, w2)
+    f.plan.lifts.push(model.LiftPlan { x: x0 + 20.0, y: y0, dx: empty, dy: y - y0, button_a: model.Spot { x: x0 - 190.0, y: y0 }, button_b: model.Spot { x: x + 190.0, y } })
+    x
+}
+// Un rocher qui va et vient de (dx, dy).
+fn LevelBuilder.mover(mut f: LevelBuilder, gap: f64, y: f64, w: f64, dx: f64, dy: f64, ms: f64) {
+    f.plan.movers.push(model.MoverPlan { x: f.x + gap, y, w, dx, dy, ms })
+    f.x += gap + w + dx
+    f.y = y + dy
+}
+fn LevelBuilder.flight_stretch(mut f: LevelBuilder, gap: f64, y: f64, ks: Vec<i32>) -> f64 {
+    let _ = f.cloud(gap, y, 600.0)
+    f.plan.flight_potions.push(model.Spot { x: f.x - 180.0, y: y - 80.0 })
+    let x = f.x
+    for i in 0..9 { f.coins(x + 150.0 + i.to_f64() * 210.0, 420.0 + (i.to_f64() / 1.4).sin() * 180.0, 2) }
+    for i in 0..ks.len() { f.flyer(ks[i], x + 500.0 + i.to_f64() * 600.0, 380.0 + (i % 2).to_f64() * 260.0, 200.0) }
+    f.plan.decor.push(model.DecorPlan { picture: 0, x: x + 1000.0, y: 320.0, scale: 0.5, floats: true })
+    f.islet(x + 950.0, 760.0, 180.0)       // petite île pour se poser si la potion s'arrête, et son trésor
+    f.plan.chests.push(model.Spot { x: x + 1040.0, y: 760.0, n: 8 })
+    f.cloud(2000.0, 760.0, 800.0)
+}
+fn LevelBuilder.merchant(mut f: LevelBuilder, gap: f64) {
+    let x = f.cloud(gap, f.y, 900.0)
+    f.plan.stalls.push(model.Spot { x: x + 450.0, y: f.y })
+}
+// Un tremplin à construire, et un coffre sur une île trop haute pour y sauter sans lui.
+fn LevelBuilder.treasure(mut f: LevelBuilder, x: f64) {
+    f.plan.springboards.push(model.BridgePlan { x, y: f.y, sign_x: x - 140.0 })
+    f.islet(x - 115.0, f.y - 490.0, 230.0)
+    f.plan.chests.push(model.Spot { x, y: f.y - 490.0, n: 12 })
+}
+// Le dernier repos avant le boss, puis son arène.
+fn LevelBuilder.arena(mut f: LevelBuilder, world: i32, lives: i32, campfire: bool) {
+    let x = f.cloud(180.0, 760.0, 1000.0)
+    for i in 0..lives { f.plan.lives.push(model.Spot { x: x + 200.0 + i.to_f64() * 100.0, y: 690.0 }) }
+    if campfire { f.plan.campfires.push(model.BridgePlan { x: x + 760.0, y: 760.0, sign_x: x + 620.0 }) }
+    let x0 = f.cloud(120.0, 860.0, 2100.0)
+    f.islet(x0 + 350.0, 650.0, 250.0)
+    f.islet(x0 + 1500.0, 650.0, 250.0)
+    let r = world_rank(world).to_f64()
+    f.plan.arena = model.Arena { left: x0, right: x0 + 2100.0, threshold: x0 + 280.0, ground_y: 860.0, boss_x: x0 + 1050.0, boss_y: 420.0, boss_hp: 75.0 + r * 18.0, crystal_a_x: x0 + 475.0, crystal_b_x: x0 + 1625.0, crystal_y: 650.0 }
+    f.plan.width = x0 + 2100.0
+}
+// Une arène où les deux cristaux sont trop hauts pour y sauter : il faut un geyser, ou un champignon.
+fn LevelBuilder.high_arena(mut f: LevelBuilder, with_mushrooms: bool) {
+    let x0 = f.plan.arena.left
+    let n = f.plan.grounds.len()
+    for k in n - 2..n { f.plan.grounds[k].y = 400.0 }
+    f.plan.arena.crystal_y = 400.0
+    for x in [x0 + 190.0, x0 + 1910.0] {
+        if with_mushrooms { f.plan.mushrooms.push(model.Spot { x, y: 860.0 }) } else { f.plan.geysers.push(model.GeyserPlan { x, y: 860.0, h: 620.0 }) }
+    }
+}
+// Un petit décor sur les grands sols, là où il ne gêne rien.
+fn LevelBuilder.add_decor(mut f: LevelBuilder) {
+    let h = core.Rng.seeded("decors ${f.plan.width}")
+    let taken: Vec<f64> = []
+    for l in [f.plan.trees.clone(), f.plan.crates.clone(), f.plan.mushrooms.clone(), f.plan.chests.clone()] { for p in l { taken.push(p.x) } }
+    for l in [f.plan.bridges.clone(), f.plan.springboards.clone(), f.plan.campfires.clone()] { for p in l { taken.push(p.sign_x); taken.push(p.x) } }
+    for p in f.plan.boats { taken.push(p.sign_x); taken.push(p.log_x) }
+    for p in f.plan.geysers { taken.push(p.x) }
+    for p in f.plan.lanterns { taken.push(p.x) }
+    for p in f.plan.levers { taken.push(p.x) }
+    for p in f.plan.crystal_pairs { taken.push(p.a.x); taken.push(p.b.x) }
+    for p in f.plan.lifts { taken.push(p.button_a.x); taken.push(p.button_b.x) }
+    for p in f.plan.demos { taken.push(p.x) }
+    for p in f.plan.stalls { taken.push(p.x - 100.0); taken.push(p.x + 100.0) }
+    for s in f.plan.grounds.clone() {
+        if s.kind != .Cloud || s.w < 480.0 || s.x >= f.plan.arena.left - 10.0 { continue }
+        for _ in 0..4 {
+            let x = s.x + 130.0 + h.fraction() * (s.w - 260.0)
+            let free = true
+            for p in taken { if (p - x).abs() < 210.0 { free = false } }
+            if !free { continue }
+            f.plan.decor.push(model.DecorPlan { picture: h.int_between(0, 2), x, y: s.y + 10.0, scale: h.real_between(0.45, 0.6), origin_y: 0.95 })
+            break
+        }
+    }
+}

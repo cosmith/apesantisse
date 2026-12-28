@@ -1,0 +1,30 @@
+namespace model
+
+@derive(Copy, Eq) pub enum PropKind { Tree, Lever, Stall, Crate, Chest, Crystal, BuildSite, Lantern }
+@derive(Copy) pub struct Prop {
+    kind: PropKind
+    index: u64 = 0                  // chantier ou cristal : lequel ; levier : son rang dans le plan
+    id: events.Handle = events.Handle {}
+    glow: events.Handle = events.Handle {}
+    zone: core.Rect = core.Rect {}
+    texture: engine.Texture = engine.Texture {}
+    ground_line: f64 = 0.5
+    scale: f64 = 1.0
+    hits: i32 = 0
+    coins: i32 = 0
+    fresh: bool = true
+    active: bool = true
+}
+@derive(Copy) pub struct Crystal {
+    x: f64
+    y: f64
+    ms: f64
+    pair: i32                     // le pont qu'il ouvre (-1 : chez le boss)
+    zone: core.Rect
+    sprite: events.Handle
+    glow: events.Handle
+    ring: [events.Handle; 16]
+    lit_until: f64 = 0.0            // jusqu'à quand
+    signal_at: f64 = 0.0
+    active: bool = true
+}

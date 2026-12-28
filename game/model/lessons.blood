@@ -1,0 +1,16 @@
+namespace model
+
+struct Lessons {
+    learned: [[bool; 4]; 2] = [[false; 4]; 2]      // marcher, sauter, sauter deux fois, frapper : chaque héros apprend pour lui
+    learned_together: Vec<Lesson> = []                         // ce qu'on apprend à deux
+    shown: [i32; 2] = [-1, -1]                      // ce qui est montré au-dessus de chacun
+    since: [f64; 2] = [0.0, 0.0]
+    bubbles: [events.Handle; 2] = [events.Handle {}, events.Handle {}]
+    demos: Vec<events.Handle> = []
+    pose_at: f64 = 0.0
+    reminder_until: f64 = 0.0                             // montre la touche de saut, jusqu'à quand (la vague d'un boss)
+    farthest_x: f64 = 0.0                               // jusqu'où ils sont allés, et quand
+    progress_at: f64 = 0.0
+    told: Vec<bool> = []
+    partner_asked_at: f64 = -99999.0
+}

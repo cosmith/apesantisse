@@ -1,0 +1,6 @@
+namespace content
+
+pub struct Catalog {
+    worlds: Vec<World> = []
+    places: Vec<Place> = []
+}

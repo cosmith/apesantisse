@@ -1,0 +1,14 @@
+namespace model
+
+@derive(Copy) struct HeroPanel { hp_text: events.Handle = events.Handle {}, hp_bar: ui.Bar = ui.Bar {}, portrait: events.Handle = events.Handle {}, potion: events.Handle = events.Handle {}, potion_count: events.Handle = events.Handle {} }
+@derive(Copy) pub struct Hud {
+    heroes: [HeroPanel; 2] = [HeroPanel {}, HeroPanel {}]
+    counts: [events.Handle; 4] = [events.Handle {}, events.Handle {}, events.Handle {}, events.Handle {}]      // or, bois, clous, cristaux
+    level: events.Handle = events.Handle {}
+    xp: ui.Bar = ui.Bar {}
+    flight_text: events.Handle = events.Handle {}
+    flight_bar: ui.Bar = ui.Bar {}
+    boss: events.Handle = events.Handle {}
+    boss_text: events.Handle = events.Handle {}
+    boss_bar: ui.Bar = ui.Bar {}
+}

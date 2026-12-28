@@ -1,0 +1,13 @@
+namespace model
+
+@derive(Copy, Eq) pub enum PickupKind { Coin, Wood, Nail, Life, Flight, Crystal }
+@derive(Copy) pub struct Pickup {
+    id: events.Handle
+    kind: PickupKind
+    rest_y: f64
+    phase: f64
+    ready_at: f64
+    potion_spot: i32 = -1            // potion de vol : sa place dans le plan, où elle revient plus tard
+    for_hero: i32 = -1             // potion d'un héros à 0 PV : lequel
+    active: bool = true
+}

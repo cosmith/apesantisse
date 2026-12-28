@@ -4,28 +4,30 @@ One game, written in [Blood](https://github.com/anomalyco/blood), for the Mac an
 
 ## Layers
 
-A layer only knows the layers above it in this table. `game/scripts/check-layers.sh` enforces it, and CI refuses a change that breaks it.
+Each layer is a folder of `game/` and a namespace of the same name. A layer may use the ones listed before it, never the ones after it. `game/scripts/check-layers.py` checks this, and a change that breaks it is not published.
 
-| Layer | Folder and namespace | What it holds | May use |
-| --- | --- | --- | --- |
-| Core | `game/core` | Maths, random numbers, easing, rectangles, French typography. Pure functions. | nothing |
-| Content | `game/content` | What the game is made of: worlds, creatures, items, prices, pictures, music, tuning values, colours. Data, no behaviour. | core |
-| Events | `game/events` | The words the layers use to talk to each other: `Event`, `Screen`. Plain data. | core, content |
-| Engine | `game/engine` | The stage: objects, text, tweens, timers, animation, camera, input, sounds, the list of things to draw. Knows nothing about heroes or monsters. | core, content, events |
-| Profile | `game/profile` | The saved game: gold, wood, equipment, powers, shop rules, save format. | core, content |
-| UI | `game/ui` | Panels, buttons, bars, key hints, visual effects. | all of the above |
-| World | `game/world` | The state of a level as plain data: heroes, monsters, boss, terrain, pickups. No rules. | all of the above |
-| Level | `game/level` | The systems that move a level forward, one file per system, run in a fixed order. | all of the above |
-| Screens | `game/screens` | Title, names, story, map, market, level, ending. | all of the above |
-| App | `game/app` | The `Game` struct, the frame loop, the event dispatcher, changing screens. | all of the above |
-| Platform | `game/platform` | Feeds input to the game, shows its drawing list, obeys its commands. The host side is C in `game/native` (Mac) and JavaScript in `game/web`. | app, engine, profile, content |
+| Layer | What it holds |
+| --- | --- |
+| `core` | Maths, geometry, random numbers, easing, French typography. Pure functions. |
+| `content` | What the game is made of: worlds, creatures, items, prices, places, music, pictures, tuning values, colours. Data, no behaviour. |
+| `events` | The words the layers use to talk to each other: `Handle`, `Event`, `Screen`. Plain data. |
+| `engine` | The stage: sprites, text, tweens, timers, animation, camera, input, sounds, the list of things to draw. Knows nothing about heroes or monsters. |
+| `save` | The saved game: gold, wood, equipment, powers, shop rules, save format. |
+| `ui` | Panels, buttons, bars, key hints, visual effects. |
+| `model` | The state of a level as plain data: heroes, monsters, boss, terrain, pickups. No rules. |
+| `levels` | The layout of the ten levels, and the builder that draws them. |
+| `systems` | What moves a level forward, one file per subject, run in a fixed order by `systems/level.blood`. |
+| `screens` | Title, names, story, map, shop, ending. |
+| `app` | The `Game` struct, the frame loop, the event handler, changing screens. |
+| `platform` | Feeds input to the game, shows its drawing list, obeys its commands. The host side is C in `game/native` (Mac) and JavaScript in `game/web`. |
 
 ## Rules
 
-- **Data and behaviour are separate.** Structs live in `world`; systems in `level` read and write them. This keeps the useful half of an entity component system without its machinery: a level has two heroes, one boss and a few dozen other things.
-- **Lower layers never call upwards.** They emit an `Event`; `app` decides who handles it. Timers and tweens carry events too.
+- **Data and behaviour are separate.** Structs live in `model`; `systems` read and write them. This keeps the useful half of an entity component system without its machinery: a level has two heroes, one boss and a few dozen other things.
+- **Lower layers never call upwards.** They raise an `Event`; `app` decides who handles it. Timers and tweens carry events too.
+- **A function takes only the parts it needs.** `level.hurt(mut stage, profile, i, …)` says that it changes the level and the stage, and only reads the profile. Nothing below `app` receives the whole `Game`.
 - **The game never touches the machine.** It reads `engine.Input` and pushes `engine.Command`. That is why tests can play whole levels with no window.
-- **The game is deterministic.** Same inputs, same frames. Randomness comes from seeded generators in `core`.
+- **The game is deterministic.** Same inputs, same frames. Randomness comes from the seeded generators of `core`.
 - **One frame is 1/60 s.** Time is in milliseconds, distances in pixels of a 1920 × 1080 picture.
 - **Save data keeps its names.** Keys and ids in a saved game (`or`, `bois`, `hache_fer`, `ciel`…) never change, or players lose their game. World ids are also part of picture file names.
 

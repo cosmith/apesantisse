@@ -1,0 +1,107 @@
+// Les bruitages : de petites notes calculées (web/src/sfx.js).
+namespace engine
+pub fn Stage.toggle_music(mut stage: Stage) {
+    stage.muted = !stage.muted
+    stage.commands.push(.SetMuted(stage.muted))
+}
+
+@derive(Copy, Eq) enum Sound {
+    Jump, Axe, Hit, Hurt, Coin, Wood, Chop, Potion, Place, Hammer, Built, Together, Refused, Crate, Nail, Springboard, Plank, Lift, Campfire, Horn
+    Lever, Lightning, Shield, Land, Puff, Clink, Thud, Warning, Roar, Plume, Win
+}
+
+fn Stage.play_note(mut stage: Stage, f: f64, d: f64, wave: Waveform, flight: f64, slide: f64, delay: f64) {
+    stage.commands.push(.PlayNote { frequency: f, duration: d, wave, volume: flight, slide, delay })
+}
+fn Stage.play_arpeggio(mut stage: Stage, l: Vec<f64>, d: f64, wave: Waveform, flight: f64, step: f64) {
+    for i in 0..l.len() { stage.play_note(l[i], d, wave, flight, 0.0, i.to_f64() * step) }
+}
+pub fn Stage.play_sound(mut stage: Stage, s: Sound) {
+    match s {
+        .Jump => stage.play_note(380.0, 0.15, .Sine, 0.05, 320.0, 0.0)
+        .Axe => stage.play_note(220.0, 0.08, .Triangle, 0.04, -120.0, 0.0)
+        .Hit => stage.play_note(160.0, 0.12, .Sawtooth, 0.05, -80.0, 0.0)
+        .Hurt => stage.play_note(330.0, 0.25, .Sawtooth, 0.05, -220.0, 0.0)
+        .Coin => stage.play_coin()
+        .Wood => stage.play_note(520.0, 0.08, .Triangle, 0.06, 0.0, 0.0)
+        .Chop => stage.play_note(120.0, 0.1, .Square, 0.05, -40.0, 0.0)
+        .Potion => {
+            stage.play_note(600.0, 0.12, .Sine, 0.05, 400.0, 0.0)
+            stage.play_note(900.0, 0.15, .Sine, 0.04, 500.0, 0.1)
+        }
+        .Place => stage.play_note(300.0, 0.09, .Square, 0.04, 120.0, 0.0)
+        .Hammer => stage.play_hammer(0.0)
+        .Built => stage.play_arpeggio([523.0, 659.0, 784.0, 1047.0], 0.16, .Triangle, 0.05, 0.09)
+        .Together => {
+            stage.play_note(784.0, 0.08, .Sine, 0.05, 0.0, 0.0)
+            stage.play_note(1175.0, 0.14, .Sine, 0.05, 0.0, 0.07)
+        }
+        .Refused => {
+            stage.play_note(180.0, 0.09, .Square, 0.04, -30.0, 0.0)
+            stage.play_note(140.0, 0.14, .Square, 0.04, -30.0, 0.1)
+        }
+        .Crate => {
+            stage.play_note(110.0, 0.12, .Sawtooth, 0.06, -50.0, 0.0)
+            stage.play_note(240.0, 0.07, .Square, 0.04, -100.0, 0.03)
+        }
+        .Nail => stage.play_note(1480.0, 0.07, .Triangle, 0.035, 300.0, 0.0)
+        .Springboard => stage.play_note(240.0, 0.28, .Sine, 0.06, 700.0, 0.0)
+        .Plank => {
+            stage.play_note(260.0, 0.06, .Square, 0.04, 60.0, 0.0)
+            stage.play_note(390.0, 0.09, .Triangle, 0.05, 80.0, 0.05)
+        }
+        .Lift => stage.play_note(200.0, 0.2, .Triangle, 0.05, 180.0, 0.0)
+        .Campfire => stage.play_note(420.0, 0.3, .Sine, 0.04, 260.0, 0.0)
+        .Horn => {
+            stage.play_note(196.0, 0.35, .Triangle, 0.06, 0.0, 0.0)
+            stage.play_note(294.0, 0.45, .Triangle, 0.05, 0.0, 0.12)
+        }
+        .Lever => {
+            stage.play_note(200.0, 0.1, .Square, 0.05, 0.0, 0.0)
+            stage.play_note(400.0, 0.15, .Square, 0.05, 0.0, 0.1)
+        }
+        .Lightning => stage.play_note(90.0, 0.35, .Sawtooth, 0.07, 500.0, 0.0)
+        .Shield => stage.play_note(1200.0, 0.3, .Sine, 0.05, -900.0, 0.0)
+        .Land => stage.play_note(150.0, 0.07, .Sine, 0.035, -60.0, 0.0)
+        .Puff => {
+            stage.play_note(420.0, 0.12, .Triangle, 0.05, 260.0, 0.0)
+            stage.play_note(700.0, 0.16, .Triangle, 0.045, 400.0, 0.08)
+        }
+        .Clink => stage.play_note(1250.0, 0.09, .Triangle, 0.045, -350.0, 0.0)
+        .Thud => stage.play_note(110.0, 0.16, .Sine, 0.07, -50.0, 0.0)
+        .Warning => {
+            stage.play_note(520.0, 0.1, .Sine, 0.04, 0.0, 0.0)
+            stage.play_note(520.0, 0.1, .Sine, 0.04, 0.0, 0.18)
+        }
+        .Roar => {
+            stage.play_note(85.0, 0.7, .Sawtooth, 0.06, 45.0, 0.0)
+            stage.play_note(127.0, 0.7, .Triangle, 0.05, 60.0, 0.05)
+        }
+        .Plume => stage.play_note(500.0, 0.2, .Sine, 0.045, 350.0, 0.0)
+        .Win => stage.play_arpeggio([523.0, 659.0, 784.0, 1047.0, 1319.0], 0.28, .Square, 0.04, 0.14)
+    }
+}
+// Coup de marteau : de plus en plus aigu quand le chantier avance (k de 0 à 1).
+pub fn Stage.play_hammer(mut stage: Stage, k: f64) {
+    stage.play_note(150.0, 0.05, .Square, 0.05, -40.0, 0.0)
+    stage.play_note(330.0 + k * 330.0, 0.09, .Triangle, 0.06, 60.0, 0.03)
+}
+// Des pièces ramassées à la suite montent la gamme, et ne sonnent jamais toutes en même temps.
+const COIN_SCALE: [f64; 8] = [1.0, 1.122462, 1.259921, 1.498307, 1.681793, 2.0, 2.244924, 2.519842]
+fn Stage.play_coin(mut stage: Stage) {
+    let here = stage.frame_count.to_f64() / 60.0
+    let waits = core.max2(0.0, stage.pointer.coin_sound_at + 0.06 - here)
+    if waits > 0.5 { return }
+    stage.pointer.coin_note = if here - stage.pointer.coin_sound_at > 0.8 { 0 } else { core.min_i32(stage.pointer.coin_note + 1, 7) }
+    stage.pointer.coin_sound_at = here + waits
+    let k = COIN_SCALE[stage.pointer.coin_note.to_u64()]
+    stage.play_note(784.0 * k, 0.06, .Square, 0.03, 0.0, waits)
+    stage.play_note(1047.0 * k, 0.1, .Square, 0.03, 0.0, waits + 0.05)
+}
+
+// ---------- la musique : un morceau par son nom
+pub fn Stage.track_index(stage: Stage, name: str) -> i32 {
+    for i in 0..stage.tracks.len() { if stage.tracks[i].name == name { return i.to_i32() } }
+    -1
+}
+pub fn Stage.play_music(mut stage: Stage, name: str, blend: f64) { stage.commands.push(.PlayMusic { track: stage.track_index(name), fade: blend }) }

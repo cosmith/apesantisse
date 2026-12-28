@@ -1,0 +1,259 @@
+// Ce qu'on frappe avec la hache, en dehors des monstres. Les chantiers ont leur touche à part (batir.blood) (web/src/systems/Interactables.js).
+namespace systems
+
+fn engine.Stage.spawn_glow(mut stage: engine.Stage, x: f64, y: f64, tint: u32, e: f64, alpha: f64, depth: f64) -> events.Handle {
+    stage.spawn(engine.Sprite { texture: engine.Texture { kind: .Glow }, x, y, tint, additive: true, scale_x: e, scale_y: e, alpha, depth })
+}
+fn engine.Stage.pulse(mut stage: engine.Stage, id: events.Handle, alpha: f64, scale: f64) { stage.tween(engine.Tween { target: id, alpha, scale, duration: 800.0, yoyo: true, repeat: -1, easing: .SinInOut }) }
+
+fn model.Level.spawn_tree(mut level: model.Level, mut stage: engine.Stage, x: f64, y: f64) {
+    let o = level.decor_sprite(stage, "arbre", 0.5)
+    o.origin_y =ground_line_of("arbre")
+    let (_, h) = stage.texture_size(o.texture)
+    let e = if h * 0.95 > 420.0 { 420.0 / h } else { 0.95 }
+    let id = stage.spawn(engine.Sprite { x, y: y + 10.0, scale_x: e, scale_y: e, depth: 5.0, ..o })
+    level.props.push(model.Prop { kind: .Tree, id, texture: o.texture, ground_line: o.origin_y, scale: e })
+}
+// La hauteur, dans l'image, du pied d'un décor.
+fn ground_line_of(name: str) -> f64 {
+    match name {
+        "arbre" => 0.97
+        _ => 0.95
+    }
+}
+fn model.Level.spawn_lever(mut level: model.Level, mut stage: engine.Stage, k: u64, x: f64, y: f64) {
+    let id = stage.spawn(engine.Sprite { x, y: y + 12.0, origin_y: 0.86, scale_x: 0.95, scale_y: 0.95, depth: 6.0, ..stage.icon("levier") })
+    let glow = stage.spawn_glow(x, y - 50.0, content.WATER, 0.55, 0.3, DEPTH_GLOW)
+    stage.pulse(glow, 0.55, 0.68)
+    level.props.push(model.Prop { kind: .Lever, index: k, id, glow })
+}
+fn model.Level.spawn_stall(mut level: model.Level, mut stage: engine.Stage, x: f64, y: f64) {
+    stage.spawn(engine.Sprite { texture: stage.picture("etal"), x, y: y + 6.0, origin_y: 1.0, depth: 4.8 })
+    // il salue derrière son comptoir, et cligne des yeux une boucle sur trois
+    let m = stage.spawn(engine.Sprite { texture: stage.picture("marchand"), x, y: y - 154.0, depth: 4.9 })
+    stage.play(m, engine.Animation { key: 0, first: 0, count: 8, fps: 8.0, loops: true, blinks: true })
+    stage.spawn(engine.Sprite { texture: stage.picture("comptoir"), x, y: y + 6.0, origin_y: 1.0, depth: 5.0 })
+    stage.spawn(engine.Sprite { x: x - 96.0, y: y - 130.0, scale_x: 0.5, scale_y: 0.5, depth: 5.1, ..stage.icon("sac") })
+    stage.spawn(engine.Sprite { x: x + 96.0, y: y - 132.0, scale_x: 0.42, scale_y: 0.42, depth: 5.1, ..stage.icon("vie") })
+    let c = stage.spawn(engine.Sprite { x, y: y - 352.0, depth: 6.0 })
+    stage.spawn(engine.Sprite { texture: stage.clay("plaque_or", 230.0, 56.0), parent: c })
+    stage.spawn_text(engine.Sprite { parent: c }, "Marchand", engine.label_style(28.0, content.GOLD))
+    stage.tween(engine.Tween { target: c, y: y - 360.0, duration: 900.0, yoyo: true, repeat: -1, easing: .SinInOut })
+    level.props.push(model.Prop { kind: .Stall, zone: core.Rect { x: x - 150.0, y: y - 300.0, w: 300.0, h: 300.0 } })
+}
+fn model.Level.spawn_crate(mut level: model.Level, mut stage: engine.Stage, x: f64, y: f64) {
+    let id = stage.spawn(engine.Sprite { x, y: y + 1.0, scale_x: 0.52, scale_y: 0.52, depth: 6.0, ..level.decor_sprite(stage, "caisse", 0.95) })
+    level.props.push(model.Prop { kind: .Crate, id, scale: 0.52 })
+}
+fn model.Level.spawn_chest(mut level: model.Level, mut stage: engine.Stage, x: f64, y: f64, coins: i32) {
+    let glow = stage.spawn_glow(x, y - 50.0, content.GOLD, 0.7, 0.35, DEPTH_GLOW)
+    stage.pulse(glow, 0.6, 0.85)
+    let id = stage.spawn(engine.Sprite { x, y: y + 10.0, origin_y: 0.9, scale_x: 0.95, scale_y: 0.95, depth: 6.0, ..stage.icon("coffre") })
+    level.props.push(model.Prop { kind: .Chest, id, glow, coins })
+}
+
+fn model.Level.prop_zone(level: model.Level, stage: engine.Stage, c: model.Prop) -> core.Rect {
+    match c.kind {
+        .Stall | .Lantern => c.zone
+        .Crystal => level.crystals[c.index].zone
+        .BuildSite => core.Rect {}
+        _ => stage.bounds_of(c.id)
+    }
+}
+fn model.Level.is_prop_active(level: model.Level, c: model.Prop) -> bool {
+    match c.kind {
+        .Crystal => level.crystals[c.index].active
+        .BuildSite => !level.sites[c.index].finished
+        _ => c.active
+    }
+}
+fn model.Level.hit_props(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, i: u64, z: core.Rect) {
+    for k in 0..level.props.len() {
+        let c = level.props[k]
+        if c.kind == .BuildSite || !level.is_prop_active(c) || !core.overlaps(z, level.prop_zone(stage, c)) { continue }
+        match c.kind {
+            .Tree => level.chop_tree(mut stage, profile, k)
+            .Lever => level.pull_lever(mut stage, k, i)
+            .Stall => stage.open_stall()
+            .Crate => level.hit_crate(mut stage, profile, k)
+            .Chest => level.open_chest(mut stage, k)
+            .Crystal => level.hit_crystal(mut stage, mut profile, c.index)
+            .BuildSite => {}
+            .Lantern => level.light_lantern(mut stage, c.index)
+        }
+    }
+}
+// Les arbres ou les caisses les plus proches remuent et brillent : c'est là qu'il faut frapper.
+fn model.Level.signal_prop(level: model.Level, mut stage: engine.Stage, t: model.PropKind, x: f64) {
+    for k in 0..level.props.len() {
+        let c = level.props[k]
+        if c.kind != t || !c.active { continue }
+        let o = stage.sprite(c.id)
+        if (o.x - x).abs() > 1400.0 { continue }
+        stage.tween(engine.Tween { target: c.id, from_angle: -5.0, angle: 5.0, duration: 110.0, yoyo: true, repeat: 3, easing: .SinInOut })
+        let l = stage.spawn_glow(o.x, o.y - 110.0, content.GOLD, 1.3, 0.7, DEPTH_GLOW)
+        stage.tween(engine.Tween { target: l, alpha: 0.0, duration: 1300.0, removes: true })
+    }
+}
+
+// Arbre : deux coups de hache (un seul avec la scie) et il donne des bûches. Il repousse un peu plus tard.
+fn model.Level.chop_tree(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, k: u64) {
+    let saw = profile.has_tool("scie")
+    level.props[k].hits += 1
+    let c = level.props[k]
+    let s = stage.sprite(c.id)
+    stage.play_sound(.Chop)
+    stage.tween(engine.Tween { target: c.id, from_angle: -6.0, angle: 0.0, duration: 160.0, easing: .SinOut })
+    stage.play_effect(.Hit, s.x, s.y - 100.0, 0.5)
+    stage.burst_chips(s.x, s.y - 90.0, 4)
+    if c.hits < (if saw { 1 } else { 2 }) { return }
+    level.props[k].active = false
+    level.scatter_pickups(mut stage, .Wood, s.x, s.y - 140.0, if saw { 3 } else { 2 }, 80.0)
+    stage.tween(engine.Tween { target: c.id, alpha: 0.0, angle: 80.0, duration: 400.0, on_end: .ShowStump(k) })
+    stage.after(24000.0, .RegrowTree(k))
+}
+pub fn model.Level.show_stump(level: model.Level, mut stage: engine.Stage, k: u64) {
+    let c = level.props[k]
+    let s = level.decor_sprite(stage, "souche", 1.0)
+    stage.set_texture(c.id, s.texture, 0)
+    let o = stage.slot(c.id)
+    stage.sprites[o].origin_y = s.origin_y
+    stage.sprites[o].rotation = 0.0
+    stage.sprites[o].alpha = 1.0
+    stage.set_scale(c.id, 0.55)
+}
+pub fn model.Level.regrow_tree(mut level: model.Level, mut stage: engine.Stage, k: u64) {
+    let c = level.props[k]
+    stage.set_texture(c.id, c.texture, 0)
+    let o = stage.slot(c.id)
+    stage.sprites[o].origin_y = c.ground_line
+    stage.sprites[o].rotation = 0.0
+    stage.sprites[o].alpha = 1.0
+    stage.tween(engine.Tween { target: c.id, from_scale: c.scale * 0.2, scale: c.scale, duration: 700.0, easing: .BackOut })
+    stage.play_effect(.Spark, stage.sprites[o].x, stage.sprites[o].y - 120.0, 0.7)
+    level.props[k].hits = 0
+    level.props[k].active = true
+}
+
+// En haut de la courte échelle : le levier fait apparaître des marches.
+fn model.Level.pull_lever(mut level: model.Level, mut stage: engine.Stage, k: u64, i: u64) {
+    let c = level.props[k]
+    level.props[k].active = false
+    stage.tween(engine.Tween { target: c.id, scale_x: -0.95, duration: 160.0, easing: .BackOut })
+    stage.stop_tweens(c.glow)
+    let l = stage.slot(c.glow)
+    stage.sprites[l].tint = content.GREEN
+    stage.sprites[l].alpha = 0.7
+    stage.tween(engine.Tween { target: c.glow, alpha: 0.0, scale: 1.4, duration: 700.0 })
+    level.play_pose(mut stage, i, .Lever)
+    stage.play_sound(.Lever)
+    let (a, b) = level.lever_steps[c.index]
+    for r in a..b { level.reveal_ground(mut stage, r, (r - a).to_f64() * 250.0) }
+    level.learn_together(.Boost)
+}
+
+// Caisse : deux coups de hache, et elle lâche des clous et un peu d'or. Une nouvelle caisse arrive plus tard.
+fn model.Level.hit_crate(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, k: u64) {
+    level.props[k].hits += 1
+    let c = level.props[k]
+    let s = stage.sprite(c.id)
+    stage.play_sound(.Crate)
+    stage.burst_chips(s.x, s.y - 50.0, 4)
+    stage.tween(engine.Tween { target: c.id, from_angle: if c.hits % 2 == 1 { -7.0 } else { 7.0 }, angle: 0.0, from_scale: c.scale * 1.08, scale: c.scale, duration: 180.0, easing: .SinOut })
+    if c.hits < 2 { return }
+    level.props[k].active = false
+    stage.burst_chips(s.x, s.y - 50.0, 8)
+    stage.play_effect(.Puff, s.x, s.y - 50.0, 0.7)
+    level.scatter_pickups(mut stage, .Nail, s.x, s.y - 90.0, if profile.has_tool("sac") { 4 } else { 2 }, 100.0)
+    level.scatter_pickups(mut stage, .Coin, s.x, s.y - 40.0, if c.fresh { 2 } else { 1 }, 60.0)
+    stage.set_visible(c.id, false)
+    stage.after(40000.0, .RespawnCrate(k))
+}
+pub fn model.Level.respawn_crate(mut level: model.Level, mut stage: engine.Stage, k: u64) {
+    level.props[k].hits = 0
+    level.props[k].fresh = false
+    level.props[k].active = true
+    let c = level.props[k]
+    let o = stage.slot(c.id)
+    let y = stage.sprites[o].y
+    stage.sprites[o].visible = true
+    stage.sprites[o].rotation = 0.0
+    stage.sprites[o].alpha = 0.0
+    stage.set_scale(c.id, c.scale)
+    stage.tween(engine.Tween { target: c.id, alpha: 1.0, from_y: y - 120.0, y, duration: 700.0, easing: .BounceOut })
+}
+
+fn model.Level.open_chest(mut level: model.Level, mut stage: engine.Stage, k: u64) {
+    let c = level.props[k]
+    let s = stage.sprite(c.id)
+    level.props[k].active = false
+    stage.play_sound(.Built)
+    stage.play_effect(.Spark, s.x, s.y - 60.0, 1.2)
+    level.scatter_pickups(mut stage, .Coin, s.x, s.y - 70.0, c.coins, 150.0)
+    level.scatter_pickups(mut stage, .Nail, s.x, s.y - 120.0, 3, 110.0)
+    let _ = level.spawn_pickup_from(mut stage, .Life, s.x, s.y - 190.0, s.x, s.y - 60.0, 500.0)
+    stage.tween(engine.Tween { target: c.id, y: s.y - 30.0, scale: 1.15, duration: 160.0, yoyo: true, easing: .QuadOut })
+    for id in [c.id, c.glow] { stage.tween(engine.Tween { target: id, alpha: 0.0, delay: 900.0, duration: 500.0, removes: true }) }
+}
+
+// ---------- les cristaux à frapper à deux (chez le boss, ou pour ouvrir un pont) : ils restent allumés un moment
+const RING_BEADS: u64 = 16
+fn model.Level.spawn_crystal(mut level: model.Level, mut stage: engine.Stage, x: f64, y: f64, ms: f64, pair: i32) -> u64 {
+    stage.spawn(engine.Sprite { texture: stage.picture("socle"), x, y: y + 8.0, origin_y: 1.0, depth: 6.0 })
+    let glow = stage.spawn_glow(x, y - 108.0, content.WATER, 0.7, 0.0, 6.1)
+    let sprite = stage.spawn(engine.Sprite { x, y: y - 50.0, origin_y: 1.0, scale_x: 0.92, scale_y: 0.92, depth: 6.2, ..stage.icon("cristal") })
+    let c = model.Crystal { x, y, ms, pair, zone: core.Rect { x: x - 62.0, y: y - 170.0, w: 124.0, h: 170.0 }, sprite, glow, ring: [events.Handle {}; 16] }
+    for i in 0..RING_BEADS {
+        let a = (i.to_f64() + 0.5) / RING_BEADS.to_f64() * 6.2831853 - 1.5707963
+        c.ring[i] = stage.spawn(engine.Sprite { scale_x: 0.6, scale_y: 0.6, depth: 7.0, visible: false, ..stage.bead(x + a.cos() * 80.0, y - 108.0 + a.sin() * 80.0, content.MAGIC_TEAL) })
+    }
+    level.crystals.push(c)
+    let q = level.crystals.len() - 1
+    level.props.push(model.Prop { kind: .Crystal, index: q })
+    q
+}
+fn model.Level.hit_crystal(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, q: u64) {
+    let c = level.crystals[q]
+    level.crystals[q].lit_until = stage.now + c.ms
+    stage.play_sound(.Lever)
+    stage.play_effect(.Spark, c.x, c.y - 110.0, 0.7)
+    stage.tween(engine.Tween { target: c.sprite, from_scale: 1.15, scale: 0.92, duration: 220.0, easing: .BackOut })
+    if c.pair < 0 { level.hit_boss_crystal(mut stage) } else { level.hit_paired_crystal(mut stage, mut profile, c.pair.to_u64()) }
+}
+fn model.Level.update_crystal(level: model.Level, mut stage: engine.Stage, q: u64) {
+    let c = level.crystals[q]
+    let t = stage.now
+    let on = t < c.lit_until
+    // éteint : sombre et immobile. Allumé : brillant, avec un halo et un anneau de billes qui s'en vont une à une.
+    let o = stage.slot(c.sprite)
+    stage.sprites[o].tint = if on { 0xffffff } else { 0x7a70b0 }
+    stage.sprites[o].y = c.y - 50.0 + (if on { (t / 130.0).sin() * 5.0 } else { (t / 600.0 + c.x).sin() * 3.0 })
+    stage.set_alpha(c.glow, if on { 0.6 + (t / 110.0).sin() * 0.2 } else if t < c.signal_at { 0.75 } else if c.active { 0.22 + (t / 320.0).sin() * 0.12 } else { 0.0 })
+    let rest = if on { (c.lit_until - t) / c.ms } else { 0.0 }
+    for i in 0..RING_BEADS {
+        let b = stage.slot(c.ring[i])
+        stage.sprites[b].visible = i.to_f64() < rest * RING_BEADS.to_f64()
+        stage.sprites[b].tint = if rest < 0.3 { content.MISSING_RED } else { content.MAGIC_TEAL }
+    }
+}
+// Un des deux cristaux d'un pont vient d'être frappé.
+fn model.Level.hit_paired_crystal(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, d: u64) {
+    let (qa, a, b) = level.crystal_pairs[d]
+    let c1 = level.crystals[qa]
+    let c2 = level.crystals[qa + 1]
+    if stage.now >= c1.lit_until || stage.now >= c2.lit_until {
+        // l'autre cristal appelle
+        level.crystals[if stage.now < c1.lit_until { qa + 1 } else { qa }].signal_at = stage.now + c1.ms
+        return
+    }
+    for q in [qa, qa + 1] {
+        level.crystals[q].active = false
+        level.crystals[q].lit_until = 0.0
+        stage.play_effect(.Magic, level.crystals[q].x, level.crystals[q].y - 100.0, 0.9)
+    }
+    level.learn_together(.CrystalPair)
+    for r in a..b { level.reveal_ground(mut stage, r, (r - a).to_f64() * 180.0) }
+    stage.play_sound(.Built)
+    stage.float_text((c1.x + c2.x) / 2.0, c1.y - 260.0, "Ensemble !", content.GOLD, 48.0)
+    level.give_xp(mut stage, mut profile, 5, c2.x, c2.y - 100.0)
+}

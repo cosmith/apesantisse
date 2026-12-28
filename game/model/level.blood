@@ -1,0 +1,53 @@
+namespace model
+
+pub struct Level {
+    world: i32 = 0                         // l'univers
+    world_id: str = ""
+    rank: i32 = 0                      // sa place dans l'ordre des mondes (difficulté)
+    plan: LevelPlan = LevelPlan {}
+    grounds: Vec<Ground> = []
+    movers: Vec<Mover> = []
+    heroes: [Hero; 2] = [Hero {}, Hero {}]
+    monsters: Vec<Monster> = []
+    boss: Boss = Boss {}
+    boss_crystals: [u64; 2] = [0, 0]          // les deux cristaux du boss
+    arena_walls: Vec<u64> = []
+    props: Vec<Prop> = []
+    crystals: Vec<Crystal> = []
+    lever_steps: Vec<(u64, u64)> = []      // les marches de chaque levier, dans sols
+    crystal_pairs: Vec<(u64, u64, u64)> = []    // premier cristal, et marches
+    sites: Vec<BuildSite> = []
+    boat: Boat = Boat {}
+    boat_site: u64 = 0
+    boats: Vec<Boat> = []
+    shots: Vec<Shot> = []
+    pickups: Vec<Pickup> = []
+    dialogue: Dialogue = Dialogue {}
+    hud: Hud = Hud {}
+    backdrops: [events.Handle; 4] = [events.Handle {}, events.Handle {}, events.Handle {}, events.Handle {}]
+    geysers: Vec<Geyser> = []
+    mushrooms: Vec<Mushroom> = []
+    lanterns: Vec<Lantern> = []
+    biscuits: Vec<Biscuit> = []
+    lifts: Vec<Lift> = []
+    lessons: Lessons = Lessons {}
+    kills: i32 = 0
+    coins_earned: i32 = 0                     // pièces ramassées dans ce niveau
+    started_at: f64 = 0.0
+    finished: bool = false                 // le cristal est pris
+    victory_shown: bool = false
+    pause_sprites: Vec<events.Handle> = []                // l'écran de pause
+    flight_ms: f64 = content.FLIGHT_MS
+    magnet_radius: f64 = 170.0
+    last_regen: f64 = 0.0
+    danger_until: f64 = 0.0
+    danger_sent: f64 = -1.0
+    fight_started: bool = false               // le combat du boss a commencé
+    lone_since: f64 = 0.0
+    shield_at: f64 = 0.0
+    wave_seen: bool = false            // la première vague du boss montre la touche de saut
+    dust_at: [f64; 2] = [0.0, 0.0]
+    coin_sounds: i32 = 0               // l'écran de victoire
+    coins_text: events.Handle = events.Handle {}
+    leaving: bool = false
+}

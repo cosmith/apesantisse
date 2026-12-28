@@ -1,0 +1,65 @@
+// Tout ce qui se règle dans le jeu : vitesses, PV, dégâts, coûts. Les mêmes valeurs que web/src/config.js.
+namespace content
+
+pub const HERO_SCALE: f64 = 134.0 / 227.7
+pub const GRAVITY: f64 = 1500.0
+pub const WALK_SPEED: f64 = 430.0
+pub const ICE_SPEED_FACTOR: f64 = 1.35
+pub const ICE_GROUND_GRIP: f64 = 0.045
+pub const ICE_AIR_GRIP: f64 = 0.06
+pub const JUMP_SPEED: f64 = 880.0
+pub const SHORT_JUMP_SPEED: f64 = 520.0
+pub const COYOTE_MS: f64 = 120.0
+pub const JUMP_BUFFER_MS: f64 = 140.0
+pub const LEDGE_REACH: f64 = 26.0
+pub const LANDING_MS: f64 = 150.0
+pub const FLIGHT_TOP: f64 = 200.0
+pub const FLIGHT_SPEED: f64 = 470.0
+pub const FLIGHT_MS: f64 = 10000.0
+pub const BASE_HP: f64 = 50.0
+pub const INVINCIBLE_MS: f64 = 1000.0
+pub const KNOCKED_OUT_MS: f64 = 1200.0
+pub const LEASH: f64 = 1500.0
+pub const JUMP_RELEASE: f64 = 1850.0
+pub const LIFE_POTION_HP: f64 = 20.0
+pub const BAG_POTIONS: i32 = 5
+pub const BAG_POTION_HP: f64 = 25.0
+pub const KNOCK_OUT_POTIONS: i32 = 5
+pub const AXE_COOLDOWN_MS: f64 = 340.0
+pub const AXE_BUFFER_MS: f64 = 250.0
+pub const AXE_REACH: f64 = 160.0
+pub const FALL_LIMIT: f64 = 1150.0
+pub const RESCUE_WAIT_MS: f64 = 450.0
+pub const RESCUE_FAR: f64 = 700.0
+pub const REVIVE_REACH: f64 = 110.0
+pub const CRYSTAL_WINDOW_MS: f64 = 4000.0
+pub const BOSS_PARTS: f64 = 3.0
+pub const BOSS_STUNNED_MS: f64 = 9000.0
+
+pub const PLANK_WOOD: i32 = 2
+pub const BRIDGE_WOOD: i32 = 6
+pub const SPRINGBOARD_WOOD: i32 = 3
+pub const SPRINGBOARD_NAILS: i32 = 2
+pub const BOAT_WOOD: i32 = 8
+pub const CAMPFIRE_WOOD: i32 = 3
+pub const MAX_PLANKS: u64 = 12
+
+const HERO_COLORS: [u32; 2] = [0x4a7dff, 0xff9a2e]
+
+// ---------- couleurs de l'interface (web/src/ui/theme.js)
+pub const INK: u32 = 0x2b1450
+pub const NIGHT: u32 = 0x1c0e3e
+pub const WATER: u32 = 0x8decdf
+pub const GOLD: u32 = 0xffd675
+pub const PINK: u32 = 0xffb0dc
+pub const LILAC: u32 = 0xd8caff
+pub const WHITE: u32 = 0xffffff
+pub const GREEN: u32 = 0x98ecb2
+pub const HERO_TINTS: [u32; 2] = [0x8db4ff, 0xffb866]
+pub const XP_YELLOW: u32 = 0xffe08a
+pub const HEAL_GREEN: u32 = 0x9cf5ae
+pub const HURT_RED: u32 = 0xff8295
+pub const MISSING_RED: u32 = 0xffb0b8
+pub const MAGIC_TEAL: u32 = 0xb0f7ee
+pub const WOOD_ORANGE: u32 = 0xffcf9a
+pub const NAIL_STEEL: u32 = 0xdfe6ff

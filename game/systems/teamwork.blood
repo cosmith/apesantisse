@@ -1,0 +1,94 @@
+// Ce que les deux héros font ensemble : courte échelle, rester à portée l'un de l'autre, et Plume qui rattrape ceux qui tombent (web/src/systems/Teamwork.js).
+namespace systems
+
+fn model.Level.update_teamwork(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile) {
+    for i in 0..2u64 { level.grab_ledge(stage, i) }
+    for i in 0..2u64 { level.stand_on_head(stage, i, 1 - i) }
+    level.keep_together(mut stage)
+    for i in 0..2u64 { level.revive(mut stage, profile, i, 1 - i) }
+    for i in 0..2u64 { level.heroes[i].previous_x = level.heroes[i].body.x }
+    for i in 0..2u64 { if level.heroes[i].y > content.FALL_LIMIT { level.rescue(mut stage, i, 1 - i) } }
+}
+// Un saut trop court de quelques pixels : le héros qui redescend est posé sur le bord au lieu de passer au travers.
+fn model.Level.grab_ledge(mut level: model.Level, stage: engine.Stage, i: u64) {
+    let c = level.heroes[i].body
+    if level.is_flying(stage, i) || level.is_grounded(stage, i) || c.vy < 0.0 { return }
+    let top: f64 = engine.UNSET
+    for s in level.grounds { if top != top && s.active && !s.solid && is_almost_on(c, s.rect) { top = s.rect.y } }
+    for m in level.movers { if top != top && m.active && !m.solid && is_almost_on(c, m.rect) { top = m.rect.y } }
+    if top != top { return }
+    level.heroes[i].body.y = top - c.h
+    level.heroes[i].body.vy = 0.0
+}
+fn is_almost_on(c: model.Body, r: core.Rect) -> bool {
+    let below = c.bottom() - r.y
+    below > 0.0 && below <= content.LEDGE_REACH && core.min2(c.right(), r.x + r.w) - core.max2(c.x, r.x) >= 6.0
+}
+// Courte échelle : un joueur peut se tenir debout sur la tête de l'autre.
+fn model.Level.stand_on_head(mut level: model.Level, stage: engine.Stage, i: u64, k: u64) {
+    level.heroes[i].on_partner = false
+    if level.is_flying(stage, i) || level.is_flying(stage, k) { return }
+    let a = level.heroes[i].body
+    let b = level.heroes[k].body
+    if core.min2(a.right(), b.right()) - core.max2(a.x, b.x) <= 24.0 || a.vy < 0.0 || a.bottom() < b.y - 6.0 || a.bottom() > b.y + 28.0 { return }
+    let dx = b.x - level.heroes[k].previous_x
+    if dx.abs() < 40.0 { level.heroes[i].body.x += dx }        // celui du dessous le porte (sauf si Plume vient de le déplacer)
+    level.heroes[i].body.y = b.y - a.h
+    level.heroes[i].body.vy = 0.0
+    level.heroes[i].on_partner = true
+    level.heroes[k].carries_partner_until = stage.now + 120.0
+}
+// Les deux joueurs ne peuvent pas trop s'éloigner : au sol, le plus en avant ne peut plus avancer.
+// En l'air, il a un peu plus de marge, pour qu'un grand saut ne soit pas coupé au-dessus du vide.
+fn model.Level.keep_together(mut level: model.Level, mut stage: engine.Stage) {
+    let (l, r): (u64, u64) = if level.heroes[0].x < level.heroes[1].x { (0, 1) } else { (1, 0) }
+    let far = level.heroes[r].x - level.heroes[l].x
+    if far <= content.LEASH { return }
+    let outline = far - content.JUMP_RELEASE
+    if level.heroes[r].body.vx > 0.0 || level.heroes[l].body.vx >= 0.0 {
+        if outline > 0.0 { level.heroes[r].body.x -= outline }
+        if (outline > 0.0 || level.is_grounded(stage, r)) && level.heroes[r].body.vx > 0.0 {
+            level.heroes[r].body.x = level.heroes[r].body.previous_x
+            level.heroes[r].body.vx = 0.0
+        }
+    } else if outline > 0.0 || level.is_grounded(stage, l) {
+        if outline > 0.0 { level.heroes[l].body.x += outline }
+        level.heroes[l].body.x = core.max2(level.heroes[l].body.x, level.heroes[l].body.previous_x)
+        level.heroes[l].body.vx = 0.0
+    }
+    // celui qui est retenu voit le portrait de celui qu'il attend
+    let q = level.heroes[r]
+    if q.push > 0.0 { level.ask_partner(mut stage, l, q.x, q.y - 190.0) }
+}
+// Un héros à 0 PV est relevé par son ami qui vient le toucher (les potions restent là pour ceux qui préfèrent).
+fn model.Level.revive(mut level: model.Level, mut stage: engine.Stage, profile: save.Profile, i: u64, k: u64) {
+    let p = level.heroes[i]
+    let q = level.heroes[k]
+    if p.hp > 0.0 || level.is_knocked_out(stage, i) || q.hp <= 0.0 || core.hypotenuse(p.x - q.x, p.y - q.y) > content.REVIVE_REACH { return }
+    let _ = level.heal(i, content.LIFE_POTION_HP)
+    stage.play_sound(.Potion)
+    stage.play_effect(.Spark, p.x, p.y, 0.9)
+    stage.float_text(p.x, p.y - 140.0, "Merci ${profile.heroes[k].name} !", content.HEAL_GREEN, 34.0)
+}
+// Pas de chute dans le vide : Plume rattrape le héros tombé, et le repose à côté de l'autre
+// s'il est sur du solide (et pas loin derrière), sinon au dernier endroit sûr.
+fn model.Level.rescue(mut level: model.Level, mut stage: engine.Stage, i: u64, k: u64) {
+    let q = level.heroes[k]
+    let x: f64 = q.x
+    let y: f64 = q.y - 160.0
+    if !(level.is_grounded(stage, k) && !level.is_flying(stage, k) && q.y < content.FALL_LIMIT - 150.0 && q.x > level.heroes[i].x - content.RESCUE_FAR) {
+        // deux chutes de suite : cet endroit n'est plus sûr, on prend le grand nuage le plus proche
+        if stage.now - level.heroes[i].last_rescue < 3000.0 {
+            let (a, b) = level.nearest_cloud(level.heroes[i].safe_x, level.fight_started)
+            level.heroes[i].safe_x = a
+            level.heroes[i].safe_y = b
+        }
+        level.heroes[i].last_rescue = stage.now
+        x = level.heroes[i].safe_x
+        y = level.heroes[i].safe_y
+    }
+    level.teleport(stage, i, x, y)
+    level.heroes[i].waits_until = stage.now + content.RESCUE_WAIT_MS
+    stage.play_sound(.Plume)
+    stage.play_effect(.Puff, x, y, 0.8)
+}

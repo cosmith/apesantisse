@@ -1,0 +1,30 @@
+namespace model
+
+@derive(Copy) pub struct Monster {
+    id: events.Handle = events.Handle {}
+    creature: u64 = 0                 // sa place dans CREATURES
+    body: Body = Body {}
+    x: f64 = 0.0
+    y: f64 = 0.0
+    hp: f64 = 0.0
+    max_hp: f64 = 0.0
+    damage: f64 = 0.0
+    speed: f64 = 0.0
+    direction: f64 = 1.0
+    home_x: f64 = 0.0              // sa place, et jusqu'où il va
+    home_y: f64 = 0.0
+    range: f64 = 0.0
+    phase: f64 = 0.0
+    recoil_until: f64 = 0.0          // il recule encore d'un coup, jusqu'à quand
+    dive: f64 = 0.0
+    lunge: f64 = 0.0
+    attack_at: f64 = 0.0
+    attack_until: f64 = 0.0
+    next_attack: f64 = 0.0
+    momentum: f64 = 0.0
+    attack_side: f64 = 0.0            // le côté gardé pendant toute l'attaque (0 : pas d'attaque)
+    faces_left: bool = false
+    bar: ui.Bar = ui.Bar {}
+    has_bar: bool = false
+    active: bool = true
+}

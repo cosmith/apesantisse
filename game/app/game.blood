@@ -1,0 +1,123 @@
+// D'un écran à l'autre, et la boucle du jeu : une image tous les soixantièmes de seconde.
+namespace app
+
+pub struct Game {
+    stage: engine.Stage = engine.Stage {}
+    profile: save.Profile = save.Profile {}
+    level: model.Level = model.Level {}
+    map: screens.MapScreen = screens.MapScreen {}
+    shop: screens.Shop = screens.Shop {}
+    story: screens.Story = screens.Story {}
+    title: screens.TitleScreen = screens.TitleScreen {}
+    loader: SceneLoader = SceneLoader {}
+    catalog: content.Catalog = content.Catalog {}
+}
+
+pub fn new_game(seed: str) -> Game {
+    let g = Game { stage: engine.Stage { pictures: content.pictures(), clay_pieces: content.clay_pieces(), tracks: content.tracks(), rng: core.Rng.seeded(seed) }, catalog: content.Catalog { worlds: content.worlds(), places: content.places() } }
+    g.profile.items = content.items()
+    for i in 0..g.stage.pictures.len() { g.stage.picture_ranks.insert(g.stage.pictures[i].name.clone(), i.to_i32()) }
+    for i in 0..g.stage.clay_pieces.len() { g.stage.clay_ranks.insert(g.stage.clay_pieces[i].name.clone(), i.to_i32()) }
+    g.stage.sprites.push(engine.Sprite {})
+    g.stage.texts.push(engine.TextBlock {})
+    g
+}
+
+pub struct SceneLoader {
+    next: events.Screen = .Title        // l'écran qu'on prépare pendant que ses images arrivent
+    argument: i32 = 0
+    bar: ui.Bar = ui.Bar {}
+    waited: i32 = 0
+}
+pub fn Game.go_to(mut g: Game, screen: events.Screen, argument: i32) {
+    // la musique de la carte continue après l'histoire ; ailleurs, l'ancienne s'efface
+    if g.stage.screen != .Story && !(g.stage.screen == .Map && screen == .Map) { g.stage.commands.push(.StopMusic(0.6)) }
+    g.stage.clear()
+    g.stage.pointer.buttons = []
+    g.loader.next = screen
+    g.loader.argument = argument
+    g.stage.shop_open = false
+    g.loader.waited = 0
+    g.stage.screen = .Loading
+    g.stage.picture_groups = match screen {
+        .Level => [0, argument + 1]
+        .Story | .Ending => [0, 20]
+        .Title | .Names => [0, 21]
+        _ => [0]
+    }
+    if screen == .Level {
+        g.stage.spawn(engine.Sprite { texture: g.stage.picture("fond_chargement"), x: engine.SCREEN_W / 2.0, y: engine.SCREEN_H / 2.0, covers_screen: true, pinned: true })
+        let i = g.stage.sprites.len() - 1
+        let _ = g.stage.spawn_title(engine.SCREEN_W / 2.0, engine.SCREEN_H / 2.0 - 70.0, g.catalog.worlds[argument.to_u64()].name, 76.0, 1.0)
+        g.loader.bar = g.stage.spawn_bar(engine.SCREEN_W / 2.0 - 400.0, engine.SCREEN_H / 2.0 + 20.0, 800.0, 34.0, "boudin_eau", 1.0, true, 1.0, true)
+        g.stage.set_bar(g.loader.bar, 0.0, true)
+    }
+}
+fn Game.update_loading(mut g: Game) {
+    g.loader.waited += 1
+    if g.loader.next == .Level { g.stage.set_bar(g.loader.bar, g.stage.input.loaded, true) }
+    // la première image laisse à l'ordinateur le temps de voir ce qu'on demande
+    if g.loader.waited < 3 || g.stage.input.loaded < 1.0 { return }
+    let e = g.loader.next
+    let k = g.loader.argument
+    g.stage.clear()
+    g.stage.screen = e
+    match e {
+        .Title => g.stage.open_title(g.profile)
+        .Names => g.title.open_names(mut g.stage, g.profile)
+        .Story => g.story.open_story(mut g.stage, mut g.profile)
+        .Map => g.map.open_map(mut g.stage, g.profile, g.catalog, k == 1)
+        .Level => g.level.open_level(mut g.stage, g.profile, g.catalog, k)
+        .Ending => g.story.open_ending(mut g.stage, g.profile, g.catalog)
+        .Loading => {}
+    }
+}
+
+// Une image du jeu.
+fn Game.frame(mut g: Game) {
+    g.stage.frame_count += 1
+    if !g.stage.paused {
+        g.stage.now += engine.FRAME_MS
+        g.stage.run_timers()
+        g.drain()
+    }
+    g.stage.run_tweens(engine.FRAME_MS)
+    g.drain()
+    if !g.stage.paused { g.stage.run_animations(engine.FRAME_MS) }
+    g.stage.update_pointer()
+    g.drain()
+    // M mutes or unmutes the music, except while someone is typing
+    if g.stage.input.pressed[engine.KEY_M] && !g.is_typing() { g.stage.toggle_music() }
+    if g.stage.shop_open { g.shop.update_shop(mut g.stage, g.profile) }
+    g.drain()
+    g.update_screen()
+    g.drain()
+    g.stage.update_camera(engine.FRAME_MS)
+    if g.stage.screen == .Level { g.level.scroll_backdrops(mut g.stage) }
+}
+fn Game.update_screen(mut g: Game) {
+    match g.stage.screen {
+        .Loading => g.update_loading()
+        .Title => g.stage.update_title(g.profile)
+        .Names => g.title.update_names(mut g.stage, mut g.profile)
+        .Story => g.story.update_story(mut g.stage, mut g.profile)
+        .Map => g.map.update_map(mut g.stage, mut g.profile, mut g.shop, g.catalog)
+        .Level => g.level.update_level(mut g.stage, mut g.profile, g.catalog)
+        .Ending => g.story.update_ending(mut g.stage)
+    }
+}
+// Les lettres du clavier servent-elles à écrire ?
+pub fn Game.is_typing(g: Game) -> bool { g.stage.screen == .Names || g.stage.shop_open && g.shop.kind == .Market }
+
+// Handles what the last step raised, and whatever that raises in turn.
+fn Game.drain(mut g: Game) {
+    while g.stage.raised.len() > 0 {
+        let batch: Vec<engine.Raised> = []
+        std.mem.swap(mut batch, mut g.stage.raised)
+        for r in batch {
+            g.stage.tween_value = r.value
+            g.stage.tween_target = r.target
+            g.handle(r.event)
+        }
+    }
+}

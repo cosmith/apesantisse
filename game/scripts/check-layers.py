@@ -9,7 +9,7 @@ import pathlib
 import subprocess
 import sys
 
-LAYERS = ["core", "content", "events", "engine", "profile", "ui", "world", "level", "screens", "app", "platform"]
+LAYERS = ["core", "content", "events", "engine", "save", "ui", "model", "levels", "systems", "screens", "app", "platform"]
 GAME = pathlib.Path(__file__).resolve().parent.parent
 
 

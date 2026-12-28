@@ -1,0 +1,256 @@
+// Entre le jeu et la machine, Mac ou navigateur : donne au jeu ce que font les joueurs, montre et fait entendre ce qu'il demande.
+namespace platform
+
+// What the machine does for the game: a window or a page, pictures, letters, sound, input and storage.
+// native/ provides it in C, web/ in JavaScript. Both use the same names and the same rules.
+extern service Host {
+    // the window and the input. begin_frame fills the array laid out by the INPUT_* constants and returns how many steps of 1/60 s to play
+    fn open(title: std.ffi.CStr) = "host_open"
+    fn close() = "host_close"
+    fn toggle_fullscreen() = "host_toggle_fullscreen"
+    fn set_hand_cursor(hand: i32) = "host_set_hand_cursor"
+    fn begin_frame(mut input: [f32]) -> i32 = "host_begin_frame"
+    fn draw(quads: [f32], @ptr clip: [f32], background: u32) = "host_draw"
+    fn is_script_done() -> i32 = "host_is_script_done"
+
+    // pictures. options: 1 keeps the pixels for read_pixels, 2 repeats, 4 is smooth when shrunk
+    fn register_picture(@ptr file: [u8], options: i32) -> i32 = "host_register_picture"
+    fn want_picture(index: i32, wanted: i32) = "host_want_picture"
+    fn is_picture_ready(index: i32) -> i32 = "host_is_picture_ready"
+    fn read_pixels(index: i32, mut pixels: [u8]) -> i32 = "host_read_pixels"
+    fn upload_bitmap(w: i32, h: i32, pixels: [u8]) -> i32 = "host_upload_bitmap"
+    // box receives the width, height, left and top of the letter; returns the size for read_glyph_pixels
+    fn measure_glyph(code: u32, size: f32, grow: f32, @ptr mut box: [i32]) -> i32 = "host_measure_glyph"
+    fn read_glyph_pixels(mut pixels: [u8]) = "host_read_glyph_pixels"
+
+    // storage. read_file returns how many bytes were read, -1 when there is no such file
+    fn write_file(@ptr name: [u8], data: [u8]) -> i32 = "host_write_file"
+    fn read_file(@ptr name: [u8], mut data: [u8]) -> i32 = "host_read_file"
+
+    // sound
+    fn register_track(@ptr name: [u8], seconds: f32, has_danger: i32) -> i32 = "host_register_track"
+    fn play_note(frequency: f32, duration: f32, waveform: i32, volume: f32, change: f32, delay: f32) = "host_play_note"
+    fn play_music(track: i32, fade: f32) = "host_play_music"
+    fn stop_music(fade: f32) = "host_stop_music"
+    fn set_danger(level: f32) = "host_set_danger"
+    fn muffle_music(on: i32) = "host_muffle_music"
+    fn preload_music(track: i32) = "host_preload_music"
+    fn play_jingle(track: i32) = "host_play_jingle"
+    fn set_muted(on: i32) = "host_set_muted"
+}
+const MAX_KEYS: u64 = 128
+
+// Un texte tel que le C le lit : fini par un zéro.
+fn c_string(s: str) -> Vec<u8> {
+    let v = std.bytes.of_str(s)
+    v.push(0)
+    v
+}
+fn zero_bytes(n: u64) -> Vec<u8> {
+    let v: Vec<u8> = []
+    for _ in 0..n { v.push(0) }
+    v
+}
+
+// Ce que le bureau garde : quelle texture montre quoi.
+struct Presenter {
+    wanted: Vec<bool> = []
+    textures: Map<engine.Texture, i32> = []
+    quads: Vec<f32> = []
+    hand_cursor: bool = false       // la souris montre une main
+}
+
+fn Presenter.prepare(mut b: Presenter, g: app.Game) needs { Host } {
+    for f in g.stage.pictures {
+        // les pièces en pâte gardent leurs pixels, pour être recousues ; les fonds se répètent ; ce qui est souvent rétréci l'est en douceur
+        let o: i32 = (if f.name.starts_with("pate_") { 1 } else { 0 }) + (if f.name.starts_with("fond_") { 2 } else { 0 }) + (if f.group == 0 && f.w == f.frame_w || f.name.starts_with("icones") || f.name == "portraits" { 4 } else { 0 })
+        let _ = Host.register_picture(c_string(f.file), o)
+        b.wanted.push(false)
+    }
+    for m in g.stage.tracks { let _ = Host.register_track(c_string(m.name), m.seconds.to_f32(), if m.has_danger_layer { 1 } else { 0 }) }
+}
+// Les images à garder chargées : celles des groupes dont l'écran a besoin.
+fn Presenter.load_pictures(mut b: Presenter, g: app.Game) needs { Host } {
+    for i in 0..g.stage.pictures.len() {
+        let on = false
+        for q in g.stage.picture_groups { if g.stage.pictures[i].group == q { on = true } }
+        if on != b.wanted[i] {
+            b.wanted[i] = on
+            Host.want_picture(i.to_i32(), if on { 1 } else { 0 })
+        }
+    }
+}
+
+fn upload(d: engine.Bitmap) -> i32 needs { Host } { Host.upload_bitmap(d.w, d.h, d.pixels) }
+// Le rang d'une texture ; la fabrique la première fois. -1 : pas encore prête.
+fn Presenter.texture(mut b: Presenter, g: app.Game, t: engine.Texture) -> i32 needs { Host } {
+    if t.kind == .Picture { return t.index }
+    if b.textures.get_view(t) is .Some(r) { return r.to_owned() }
+    let r: i32 = match t.kind {
+        .Clay | .ClayRightCap | .ClayLeftCap => {
+            let p: view content.ClayPiece = g.stage.clay_pieces[t.index.to_u64()]
+            if Host.is_picture_ready(p.picture) == 0 { return -1 }
+            let f: view content.Picture = g.stage.pictures[p.picture.to_u64()]
+            let px = zero_bytes((f.w * f.h * 4).to_u64())
+            let _ = Host.read_pixels(p.picture, mut px)
+            let source = engine.Bitmap { w: f.w, h: f.h, pixels: move px }
+            if t.kind == .Clay { upload(engine.stitch_clay(p, source, t.w, t.h)) } else { upload(engine.stitch_cap(p, source, t.w, t.h, t.kind == .ClayRightCap)) }
+        }
+        .Title => {
+            let q: view engine.Title = g.stage.titles[t.index.to_u64()]
+            let size = q.size * 2.0          // deux fois plus grand, pour rester net
+            let l: Vec<engine.Bitmap> = []
+            for c in q.text.chars() {
+                let z: u32 = c
+                let k: Vec<i32> = [0, 0, 0, 0]
+                let n = Host.measure_glyph(z, size.to_f32(), (size * 0.0425).to_f32(), mut k)
+                let px = zero_bytes(n.to_u64())
+                Host.read_glyph_pixels(mut px)
+                l.push(engine.Bitmap { w: k[0], h: k[1], x: k[2].to_f64(), y: k[3].to_f64(), pixels: move px })
+            }
+            upload(engine.make_title(q.text, size, q.color, l))
+        }
+        .White => Host.upload_bitmap(1, 1, [255, 255, 255, 255])
+        _ => upload(engine.make_glow(t.kind))
+    }
+    b.textures.insert(t, r)
+    r
+}
+
+fn channel(c: u32, de: u32) -> f32 { ((c >> de) & 255).to_f32() / 255.0 }
+fn Presenter.present(mut b: Presenter, g: app.Game) needs { Host } {
+    b.quads.clear()
+    for q in g.stage.draw_list() {
+        let k: i32 = -1
+        if q.texture.kind != .Glyph {
+            k = b.texture(g, q.texture)
+            if k < 0 { continue }
+        }
+        let mode: f32 = (if q.solid { 1.0f32 } else { 0.0 }) + (if q.clipped { 2.0f32 } else { 0.0 }) + (if q.additive { 4.0f32 } else { 0.0 })
+        for v in [q.a, q.b, q.c, q.d, q.e, q.f] { if b.quads.len() % 20 == 0 {
+            b.quads.push(k.to_f32())
+            b.quads.push(mode)
+        }
+            b.quads.push(v.to_f32())
+        }
+        if q.texture.kind == .Glyph { for v in [q.texture.index.to_f64(), q.texture.w.to_f64(), q.texture.h.to_f64(), 0.0] { b.quads.push(v.to_f32()) } }
+        else { for v in [q.x0, q.y0, q.x1, q.y1] { b.quads.push(v.to_f32()) } }
+        for v in [q.u0, q.v0, q.u1, q.v1] { b.quads.push(v.to_f32()) }
+        for de in [16u32, 8, 0] { b.quads.push(channel(q.tint, de)) }
+        b.quads.push(q.alpha.to_f32())
+    }
+    let m = g.stage.clip
+    Host.draw(b.quads, [m.x.to_f32(), m.y.to_f32(), m.w.to_f32(), m.h.to_f32()], g.stage.background)
+}
+
+fn load_profile(mut g: app.Game) needs { Host } {
+    let d = zero_bytes(65536)
+    let n = Host.read_file(c_string("partie.json"), mut d)
+    if n > 0 {
+        d.truncate(n.to_u64())
+        if (try std.text.from_utf8(d)).ok() is .Some(s) { let _ = g.profile.load_json(s, g.catalog.worlds, g.catalog.places) }
+    }
+    if !g.profile.started {
+        // rien encore ici : une partie commencée dans le premier jeu, en JavaScript, continue (l'ancienne n'est pas touchée)
+        let a = zero_bytes(65536)
+        let n = Host.read_file(c_string("ancienne.json"), mut a)
+        if n > 0 {
+            a.truncate(n.to_u64())
+            if (try std.text.from_utf8(a)).ok() is .Some(s) { let _ = g.profile.load_legacy_json(s, g.catalog.worlds, g.catalog.places) }
+        }
+    }
+    g.stage.muted = Host.read_file(c_string("muet"), mut d) > 0
+}
+fn obey(mut g: app.Game) -> bool needs { Host } {
+    let la: Vec<engine.Command> = []
+    std.mem.swap(mut la, mut g.stage.commands)
+    for o in la {
+        match o {
+            .PlayNote { frequency: f, duration: d, wave, volume: flight, slide, delay } => {
+                let k: i32 = match wave {
+                    .Sine => 0
+                    .Square => 1
+                    .Triangle => 2
+                    .Sawtooth => 3
+                }
+                Host.play_note(f.to_f32(), d.to_f32(), k, flight.to_f32(), slide.to_f32(), delay.to_f32())
+            }
+            .PlayMusic { track: id, fade: blend } => Host.play_music(id, blend.to_f32())
+            .StopMusic(s) => Host.stop_music(s.to_f32())
+            .SetDanger(v) => Host.set_danger(v.to_f32())
+            .MuffleMusic(on) => Host.muffle_music(if on { 1 } else { 0 })
+            .PlayJingle(m) => Host.play_jingle(m)
+            .PreloadMusic(m) => Host.preload_music(m)
+            .SetMuted(on) => {
+                Host.set_muted(if on { 1 } else { 0 })
+                let _ = if on { Host.write_file(c_string("muet"), [49]) } else { Host.write_file(c_string("muet"), []) }
+            }
+            .ToggleFullscreen => Host.toggle_fullscreen()
+            .Save => {
+                let _ = Host.write_file(c_string("partie.json"), std.bytes.of_str(g.profile.to_json(g.catalog.worlds, g.catalog.places)))
+            }
+            .Quit => return false
+        }
+    }
+    true
+}
+
+// Ouvre le jeu à l'accueil, avec la partie gardée.
+fn start(ou: str) -> (Presenter, app.Game) needs { Host } {
+    let g = app.new_game(ou)
+    let b = Presenter {}
+    b.prepare(g)
+    load_profile(mut g)
+    if g.stage.muted { Host.set_muted(1) }
+    g.go_to(.Title, 0)
+    (b, g)
+}
+fn input_slots() -> Vec<f32> {
+    let e: Vec<f32> = []
+    for _ in 0..MAX_KEYS { e.push(0.0) }
+    e
+}
+// Une image : lit ce que font les joueurs, joue le temps passé, montre. Rend false quand le jeu demande à s'arrêter.
+fn Presenter.frame(mut b: Presenter, mut g: app.Game, mut e: [f32]) -> bool needs { Host } {
+    b.load_pictures(g)
+    let step = Host.begin_frame(mut e)
+    for k in 0..step {
+        for i in 0..engine.KEY_COUNT {
+            g.stage.input.down[i] = e[i] > 0.0
+            g.stage.input.pressed[i] = k == 0 && e[20 + i] > 0.0
+            g.stage.input.repeated[i] = k == 0 && e[40 + i] > 0.0
+        }
+        g.stage.input.x = e[60].to_f64()
+        g.stage.input.y = e[61].to_f64()
+        g.stage.input.clicked = k == 0 && e[62] > 0.0
+        g.stage.input.held = e[63] > 0.0
+        g.stage.input.wheel = if k == 0 { e[64].to_f64() } else { 0.0 }
+        g.stage.input.typed = []
+        if k == 0 { for i in 0..e[65].to_u64() { g.stage.input.typed.push(e[66 + i].to_u32()) } }
+        g.stage.input.loaded = e[82].to_f64()
+        g.stage.input.fullscreen = e[83] > 0.0
+        g.stage.input.overscan = e[88].to_f64()
+        if k == 0 && e[85] > 0.0 {
+            if !g.profile.started { g.profile.reset("Léo", "Mia") }
+            g.go_to(.Level, e[85].to_i32() - 1)
+        }
+        if k == 0 && e[86] > 0.0 && g.stage.screen == .Level {
+            let y: f64 = e[87].to_f64()
+            for i in 0..2u64 { g.level.teleport(g.stage, i, e[86].to_f64() + i.to_f64() * 90.0, y) }
+        }
+        g.frame()
+    }
+    if !obey(mut g) { return false }
+    if g.stage.pointer.hand_cursor != b.hand_cursor {
+        b.hand_cursor = g.stage.pointer.hand_cursor
+        Host.set_hand_cursor(if b.hand_cursor { 1 } else { 0 })
+    }
+    b.present(g)
+    true
+}
+fn save_on_exit(mut g: app.Game) needs { Host } {
+    if g.profile.started {
+        g.stage.commands.push(.Save)
+        let _ = obey(mut g)
+    }
+}

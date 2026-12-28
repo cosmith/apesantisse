@@ -1,0 +1,81 @@
+namespace model
+
+@derive(Copy, Eq) pub enum StructureKind { Bridge, Boat, Springboard, Campfire }
+@derive(Copy, Eq) enum BoatState { Building, Docked, Sailing }
+
+@derive(Copy) pub struct BuildSite {
+    kind: StructureKind
+    sign_x: f64                        // le panneau, et le sol
+    y: f64
+    x: f64 = 0.0                   // l'objet
+    w: f64 = 0.0
+    wood: i32 = 0                  // ce qu'il faut
+    nails: i32 = 0
+    finished: bool = false
+    built: bool = false             // le nuage a fini ; un bateau attend encore son mât
+    warned_at: f64 = -99999.0
+    ghosts: [events.Handle; 3] = [events.Handle {}, events.Handle {}, events.Handle {}]
+    sprites: [events.Handle; 2] = [events.Handle {}, events.Handle {}]
+    sign: events.Handle = events.Handle {}                // le panneau, son plan, ses nombres et ce qui est écrit au-dessus
+    blueprint: events.Handle = events.Handle {}
+    counts: [events.Handle; 2] = [events.Handle {}, events.Handle {}]
+    shown_counts: [i32; 2] = [-1, -1]
+    prompt: events.Handle = events.Handle {}
+    prompt_key: i32 = 0
+    building: bool = false         // la construction : voir batir.blood
+    started_at: f64 = 0.0
+    progress: f64 = 0.0
+    helpers: [bool; 2] = [false, false]
+    dust_cloud: events.Handle = events.Handle {}
+    tools: [events.Handle; 2] = [events.Handle {}, events.Handle {}]
+    next_blow: f64 = 0.0
+    next_throw: f64 = 0.0
+    thrown: i32 = 0
+    placed: i32 = 0
+    first_ground: u64 = 0                    // passerelle : ses morceaux de sol
+    last_ground: u64 = 0
+    ready_at: [f64; 2] = [0.0, 0.0]   // tremplin : quand chacun peut resauter
+    heal_at: f64 = 0.0
+    ember_at: f64 = 0.0
+    glow: events.Handle = events.Handle {}
+    boat: u64 = 0                   // bateau : lequel
+}
+
+// ---------- le bateau volant : la coque en bois, puis le mât, un grand tronc qu'il faut porter à deux.
+// Il part quand les deux héros sont à bord et revient les chercher s'ils sont restés à quai.
+@derive(Copy) pub struct Boat {
+    mover: u64 = 0                     // sa coque dans g.n.mobiles ; ses deux murs la suivent
+    w: f64 = 0.0
+    y: f64 = 0.0
+    sign_x: f64 = 0.0
+    docks: [f64; 2] = [0.0, 0.0]
+    bow: events.Handle = events.Handle {}
+    mast: events.Handle = events.Handle {}
+    has_mast: bool = false
+    sail: events.Handle = events.Handle {}
+    propeller: events.Handle = events.Handle {}
+    propeller_frame: f64 = 0.0                // la case de l'hélice
+    lamp: events.Handle = events.Handle {}
+    glow: events.Handle = events.Handle {}
+    state: BoatState = .Building
+    dock: u64 = 0
+    destination: u64 = 0
+    armed: bool = true
+    aboard_since: f64 = 0.0              // depuis quand
+    empty_since: f64 = 0.0
+    left_at: f64 = 0.0
+    advice_at: f64 = -99999.0
+    // le tronc
+    log: events.Handle = events.Handle {}
+    carried: bool = false
+    taken_at: f64 = 0.0                // depuis quand ils le portent
+    delivered: bool = false
+    home_x: f64 = 0.0
+    home_y: f64 = 0.0
+    dropped_at: f64 = 0.0
+    blocked_since: f64 = 0.0
+    too_far: bool = false
+    phase: f64 = 0.0
+    log_plate: events.Handle = events.Handle {}
+    log_beads: [events.Handle; 2] = [events.Handle {}, events.Handle {}]
+}

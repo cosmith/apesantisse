@@ -1,0 +1,142 @@
+// Des bouts de partie joués sans écran.
+namespace app
+
+fn test_game(ended: i32) -> Game {
+    let g = new_game("essai")
+    g.profile.reset("Léo", "Mia")
+    g.profile.wood = 50
+    g.profile.nails = 20
+    for k in 0..ended { g.profile.finish_world(k, "") }
+    g
+}
+fn Game.run_frames(mut g: Game, count: i32) {
+    for _ in 0..count {
+        g.frame()
+        g.stage.commands = []
+        g.stage.input.pressed = [false; 20]
+    }
+}
+fn Game.tap(mut g: Game, key: u64) {
+    g.stage.input.pressed[key] = true
+    g.run_frames(1)
+}
+
+test "les dix niveaux se montent et tournent" {
+    for world in 0..10i32 {
+        let g = test_game(world)
+        g.go_to(.Level, world)
+        g.run_frames(120)
+        assert g.stage.screen == .Level
+        assert g.level.heroes[0].body.grounded && g.level.heroes[1].body.grounded
+        assert g.level.heroes[0].hp > 0.0
+    }
+}
+test "marcher, sauter, frapper, construire" {
+    let g = test_game(0)
+    g.go_to(.Level, 0)
+    g.run_frames(60)
+    let x = g.level.heroes[0].x
+    g.stage.input.down[engine.KEY_D] = true
+    g.run_frames(30)
+    g.stage.input.down[engine.KEY_D] = false
+    assert g.level.heroes[0].x > x + 190.0 && g.level.heroes[0].x < x + 220.0
+    let y = g.level.heroes[1].y
+    g.stage.input.down[engine.KEY_UP] = true
+    g.tap(engine.KEY_UP)
+    g.run_frames(30)
+    g.stage.input.down[engine.KEY_UP] = false
+    assert g.level.heroes[1].y < y - 200.0
+    g.run_frames(60)
+    assert g.level.lessons.learned[0][0] && g.level.lessons.learned[1][1]
+    // dans la Mer, l'arbre le plus proche
+    g.go_to(.Level, 4)
+    g.run_frames(60)
+    let a = g.level.plan.trees[0]
+    g.level.teleport(g.stage, 0, a.x - 70.0, a.y - 80.0)
+    g.run_frames(40)
+    g.level.heroes[0].facing = 1.0
+    g.tap(engine.KEY_TAB)
+    g.run_frames(40)
+    g.tap(engine.KEY_TAB)
+    g.run_frames(60)
+    assert !g.level.props[0].active
+    assert g.profile.wood > 50
+    // la première passerelle
+    let q: u64 = 0
+    let c = g.level.sites[q]
+    assert c.kind == .Bridge
+    g.level.teleport(g.stage, 0, c.sign_x, c.y - 80.0)
+    g.level.teleport(g.stage, 1, c.sign_x - 100.0, c.y - 80.0)
+    g.run_frames(40)
+    let wood = g.profile.wood
+    g.profile.wood = 0
+    g.tap(engine.KEY_TAB)
+    g.run_frames(10)
+    assert !g.level.sites[q].building
+    // un seul appui suffit, et le bois est pris une fois
+    g.profile.wood = wood
+    g.tap(engine.KEY_TAB)
+    g.run_frames(2)
+    assert g.level.sites[q].building
+    assert g.profile.wood == wood - content.BRIDGE_WOOD
+    g.run_frames(240)
+    assert g.level.sites[q].finished
+    for k in 0..c.last_ground { assert g.level.grounds[c.first_ground + k].active }
+}
+test "pause et retour" {
+    let g = test_game(0)
+    g.go_to(.Level, 0)
+    g.run_frames(60)
+    let count = g.stage.sprites.len()
+    g.tap(engine.KEY_ESCAPE)
+    assert g.stage.paused && g.level.pause_sprites.len() > 10
+    let t = g.stage.now
+    g.run_frames(30)
+    assert g.stage.now == t
+    g.tap(engine.KEY_ESCAPE)
+    assert !g.stage.paused
+}
+test "le boss se bat à deux et donne son cristal" {
+    let g = test_game(0)
+    g.go_to(.Level, 0)
+    g.run_frames(60)
+    let a = g.level.plan.arena
+    g.profile.level = 30
+    for i in 0..2u64 {
+        g.level.refresh_stats(g.profile, i)
+        g.level.heroes[i].hp = g.level.heroes[i].max_hp
+    }
+    let xs = [a.crystal_a_x - 70.0, a.crystal_b_x + 70.0]
+    for i in 0..2u64 { g.level.teleport(g.stage, i, xs[i], a.ground_y - 80.0) }
+    g.run_frames(30)
+    assert g.level.fight_started
+    let laps: i32 = 0
+    while g.level.boss.state != .Dead && laps < 20 {
+        laps += 1
+        for i in 0..2u64 { g.level.teleport(g.stage, i, xs[i], a.crystal_y - 70.0) }
+        g.level.heroes[0].facing = 1.0
+        g.level.heroes[1].facing = -1.0
+        g.run_frames(20)
+        g.stage.input.pressed[engine.KEY_ENTER] = true
+        g.tap(engine.KEY_TAB)
+        g.run_frames(120)
+        if g.level.boss.state != .Stunned { continue }
+        for _ in 0..20 {
+            for i in 0..2u64 {
+                g.level.teleport(g.stage, i, g.level.boss.x + (if i == 0 { -120.0 } else { 120.0 }), a.ground_y - 70.0)
+                g.level.heroes[i].facing = if i == 0 { 1.0 } else { -1.0 }
+            }
+            g.stage.input.pressed[engine.KEY_ENTER] = true
+            g.tap(engine.KEY_TAB)
+            g.run_frames(24)
+        }
+    }
+    assert g.level.boss.state == .Dead
+    g.run_frames(200)
+    g.level.teleport(g.stage, 0, g.level.boss.x, a.ground_y - 80.0)
+    g.run_frames(120)
+    assert g.level.finished
+    assert g.level.victory_shown
+    assert g.profile.has_finished(0)
+    assert g.profile.has_power("doubleSaut")
+}

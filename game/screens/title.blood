@@ -1,0 +1,192 @@
+// L'image titre et l'écran des prénoms (web/index.html, src/splash.js, src/main.js, styles/accueil.css).
+namespace screens
+
+pub struct TitleScreen {
+    halos: Vec<events.Handle> = []
+    names: [str; 2] = ["", ""]
+    field: u64 = 0                // celui où l'on écrit
+    texts: [events.Handle; 2] = [events.Handle {}, events.Handle {}]
+    caret: events.Handle = events.Handle {}             // le petit trait qui clignote
+    question: Vec<events.Handle> = []        // « on recommence ? »
+}
+
+// Le titre du jeu, avec son ombre, qui flotte.
+fn engine.Stage.spawn_logo(mut stage: engine.Stage, y: f64, e: f64, top: f64, duration: f64) {
+    let c = stage.spawn(engine.Sprite { x: engine.CENTER_X, y, scale_x: e, scale_y: e, depth: 2.0, pinned: true })
+    let l = stage.picture("logo")
+    for q in [4.0f64, 9.0, 14.0] { stage.spawn(engine.Sprite { texture: l, y: q, solid: true, tint: content.INK, alpha: 0.09, parent: c }) }
+    stage.spawn(engine.Sprite { texture: l, parent: c })
+    stage.tween(engine.Tween { target: c, y: y + top, duration, yoyo: true, repeat: -1, easing: .SinInOut })
+}
+fn engine.Stage.spawn_fullscreen_button(mut stage: engine.Stage) {
+    let _ = stage.spawn_line_button(engine.SCREEN_W - 27.0, engine.SCREEN_H - 27.0 - 28.0, 2, [ui.float_text("Plein écran", 1, 23.4, content.INK)], 56.0, 28.0, "bouton_lilas", 5.0, .ToggleFullscreen)
+}
+pub fn engine.Stage.open_title(mut stage: engine.Stage, profile: save.Profile) {
+    stage.spawn(engine.Sprite { texture: stage.picture("splash"), x: engine.CENTER_X, y: engine.SCREEN_H / 2.0, covers_screen: true, pinned: true })
+    stage.spawn_logo(197.0, 0.8374, 9.7, 2500.0)
+    let (b, _) = stage.spawn_line_button(engine.CENTER_X, 976.0, 1, [ui.float_text(if profile.started { "Appuie sur Entrée pour continuer" } else { "Appuie sur Entrée pour commencer" }, 1, 43.9, content.INK)], 100.0, 75.0, "bouton_or", 3.0, .Start)
+    stage.tween(engine.Tween { target: b, y: 959.0, duration: 800.0, yoyo: true, repeat: -1, easing: .SinInOut })
+    if profile.started { let _ = stage.spawn_line_button(27.0, engine.SCREEN_H - 54.0, 0, [ui.float_text("Nouvelle partie ou changer les prénoms", 1, 22.6, 0xe7dcff)], 54.0, 32.0, "plaque_ferme", 3.0, .OpenScreen { screen: .Names, argument: 0 }) }
+    stage.spawn_fullscreen_button()
+    stage.fade_in(600.0)
+}
+pub fn engine.Stage.update_title(mut stage: engine.Stage, profile: save.Profile) { if stage.input.pressed[engine.KEY_ENTER] || stage.input.pressed[engine.KEY_SPACE] || stage.input.clicked { stage.start(profile) } }
+pub fn engine.Stage.start(mut stage: engine.Stage, profile: save.Profile) {
+    if profile.started { stage.go_to(if profile.story_seen { .Map } else { .Story }, 0) } else { stage.go_to(.Names, 0) }
+}
+
+// ---------- les prénoms
+pub fn TitleScreen.open_names(mut title: TitleScreen, mut stage: engine.Stage, profile: save.Profile) {
+    title = TitleScreen {}
+    if profile.started { for i in 0..2u64 { title.names[i] = profile.heroes[i].name.clone() } }
+    stage.spawn(engine.Sprite { texture: stage.picture("fond_chargement"), x: engine.CENTER_X, y: engine.SCREEN_H / 2.0, covers_screen: true, pinned: true })
+    stage.spawn_logo(127.0, 0.4348, -8.0, 2000.0)
+    let s = "Le méchant magicien a volé la pesanteur ! À deux, rapportez les 10 cristaux de gravité pour la rendre au monde."
+    let _ = stage.spawn_line_button(engine.CENTER_X, 260.0, 1, [ui.float_text(s, 2, 28.0, content.WHITE)], 66.0, 40.0, "plaque_ferme", 2.0, .None)
+    for i in 0..2u64 { title.spawn_hero_card(mut stage, i) }
+    // continuer ou commencer
+    let n = profile.finished_worlds.len()
+    let new_sprite = if profile.started { "Nouvelle partie" } else { "Jouer !" }
+    let l2: Vec<ui.Inline> = [ui.float_text(new_sprite, 1, 44.0, content.INK)]
+    if profile.started {
+        let l1: Vec<ui.Inline> = [ui.float_text("Continuer ($n ${if n > 1 { "cristaux" } else { "cristal" }} sur 10)", 1, 44.0, content.INK)]
+        let w1 = (ui.line_width(l1, 0.0) + 140.0).ceil()
+        let w2 = (ui.line_width(l2, 0.0) + 140.0).ceil()
+        let x = engine.CENTER_X - (w1 + w2 + 30.0) / 2.0
+        let _ = stage.spawn_line_button(x, 913.0, 0, l1, 92.0, 70.0, "bouton_eau", 2.0, .ContinueGame)
+        let _ = stage.spawn_line_button(x + w1 + 30.0, 913.0, 0, l2, 92.0, 70.0, "bouton_or", 2.0, .NewGame)
+    } else { let _ = stage.spawn_line_button(engine.CENTER_X, 913.0, 1, l2, 92.0, 70.0, "bouton_or", 2.0, .NewGame) }
+    let note: Vec<ui.Inline> = [ui.key_inline("Échap", 40.0), ui.gap_inline(7.0), ui.float_text("pause,", 1, 23.0, content.WHITE), ui.gap_inline(11.0), ui.key_inline("M", 40.0), ui.gap_inline(7.0), ui.float_text("couper la musique. La partie est sauvegardée toute seule.", 1, 23.0, content.WHITE)]
+    for b in mut note { if b.kind == .Text { b.style.outline = 4.0 } }
+    stage.spawn_line(engine.CENTER_X, 1005.0, note, 0.0, 1, engine.Sprite { depth: 2.0, pinned: true })
+    title.caret = stage.spawn(engine.Sprite { texture: engine.Texture { kind: .White }, scale_x: 3.0, scale_y: 44.0, tint: content.INK, depth: 4.0, pinned: true })
+    stage.spawn_fullscreen_button()
+    title.show_names(mut stage)
+}
+fn TitleScreen.spawn_hero_card(mut title: TitleScreen, mut stage: engine.Stage, i: u64) {
+    let x = engine.CENTER_X + (if i == 0 { -882.0 } else { 22.0 })
+    let y = 323.0
+    let id = ui.hero_picture_id(i)
+    stage.spawn_panel(x + 430.0, y + 253.0, 860.0, 506.0, "panneau_$id", 1.0)
+    let t = stage.spawn_title_in(x + 561.0, y + 79.0, if i == 0 { "Joueur 1 : le garçon" } else { "Joueur 2 : la fille" }, 42.0, content.HERO_TINTS[i], 2.0)
+    stage.fit_width(t, 560.0)
+    let h = stage.spawn(engine.Sprite { texture: stage.picture("accueil_$id"), x: x + 178.0, y: y + 200.0, depth: 2.0, pinned: true })
+    stage.play(h, engine.Animation { count: 12, fps: 5.0, loops: true })
+    stage.spawn_text(engine.Sprite { x: x + 561.0, y: y + 188.5, depth: 2.0, pinned: true }, "Ton prénom", engine.TextStyle { weight: 2, size: 26.0, color: content.LILAC, page_metrics: true })
+    // un halo doré autour du champ où l'on écrit
+    for k in 0..4u64 {
+        let h = stage.spawn_panel(x + 561.0, y + 252.0, 466.0 + k.to_f64() * 7.0, 82.0 + k.to_f64() * 7.0, "champ_$id", 2.0)
+        let o = stage.slot(h)
+        stage.sprites[o].solid = true
+        stage.sprites[o].tint = content.GOLD
+        stage.sprites[o].alpha = 0.3
+        title.halos.push(h)
+    }
+    let c = stage.spawn_panel(x + 561.0, y + 252.0, 460.0, 76.0, "champ_$id", 2.0)
+    stage.add_click_area(c, 460.0, 76.0, .FocusField(i))
+    title.texts[i] = stage.spawn_text(engine.Sprite { x: x + 561.0, y: y + 254.0, depth: 3.0, pinned: true }, " ", engine.TextStyle { weight: 1, size: 40.0, color: content.INK, page_metrics: true })
+    // les touches, sur trois colonnes
+    let words = if i == 0 {
+        [["A", "D", "marcher"], ["W", "", "sauter"], ["S", "", "descendre"], ["Tab", "", "hache"], ["Q", "", "tirer"], ["S", "+Tab", "planche"]]
+    } else {
+        [["←", "→", "marcher"], ["↑", "", "sauter"], ["↓", "", "descendre"], ["Entrée", "", "hache"], ["Maj droite", "", "tirer"], ["↓", "+Entrée", "planche"]]
+    }
+    let l: Vec<Vec<ui.Inline>> = []
+    for k in 0..6u64 {
+        let b: Vec<ui.Inline> = [ui.key_inline(words[k][0], 46.0)]
+        let both = words[k][1].clone()
+        if both.starts_with("+") {
+            b.push(ui.float_text("+", 1, 23.0, content.LILAC))
+            b.push(ui.key_inline(both[1..both.len()].clone(), 46.0))
+        } else if both != "" { b.push(ui.key_inline(both, 46.0)) }
+        b.push(ui.float_text(words[k][2], 1, 23.0, 0xe7dcff))
+        l.push(move b)
+    }
+    let ws: [f64; 3] = [0.0, 0.0, 0.0]
+    for k in 0..6u64 { ws[k % 3] = core.max2(ws[k % 3], ui.line_width(l[k], 7.0)) }
+    let total = ws[0] + ws[1] + ws[2] + 60.0
+    for k in 0..6u64 {
+        let cx = x + 430.0 - total / 2.0
+        for q in 0..k % 3 { cx += ws[q] + 30.0 }
+        stage.spawn_line(cx, y + (if k < 3 { 376.0 } else { 434.0 }), l[k], 7.0, 0, engine.Sprite { depth: 2.0, pinned: true })
+    }
+}
+fn TitleScreen.show_names(title: TitleScreen, mut stage: engine.Stage) {
+    for i in 0..2u64 {
+        let empty = title.names[i] == ""
+        let t = title.texts[i]
+        stage.set_text(t, if empty { if title.field == i { " " } else { "Prénom" } } else { title.names[i] })
+        stage.set_text_color(t, if empty { 0xa898cc } else { content.INK })
+    }
+    for k in 0..title.halos.len() { stage.set_visible(title.halos[k], k / 4 == title.field) }
+    let t = stage.sprite(title.texts[title.field])
+    let w = if title.names[title.field] == "" { 0.0 } else { t.w }
+    stage.move_to(title.caret, t.x + w / 2.0 + 3.0, t.y - 2.0)
+}
+pub fn TitleScreen.update_names(mut title: TitleScreen, mut stage: engine.Stage, mut profile: save.Profile) {
+    if title.question.len() > 0 {
+        // la réponse sans risque : on ne recommence pas
+        if stage.input.pressed[engine.KEY_ESCAPE] || stage.input.pressed[engine.KEY_ENTER] { title.cancel_question(mut stage) }
+        return
+    }
+    stage.set_visible(title.caret, !core.blinks(stage.now, 530.0))
+    let k = title.field
+    let s = title.names[k].clone()
+    if stage.type_into(mut s, 12) {
+        title.names[k] = move s
+        title.show_names(mut stage)
+    }
+    if stage.input.pressed[engine.KEY_TAB] || (stage.input.pressed[engine.KEY_ENTER] && k == 0 && title.names[1] == "") { title.focus_field(mut stage, 1 - k) }
+    else if stage.input.pressed[engine.KEY_ENTER] { title.new_profile(mut stage, mut profile) }
+}
+pub fn TitleScreen.focus_field(mut title: TitleScreen, mut stage: engine.Stage, i: u64) {
+    if title.question.len() > 0 { return }
+    title.field = i
+    title.show_names(mut stage)
+}
+fn TitleScreen.chosen_names(title: TitleScreen) -> [str; 2] {
+    let a = title.names[0].trim().clone()
+    let b = title.names[1].trim().clone()
+    [if a == "" { "Joueur 1" } else { move a }, if b == "" { "Joueur 2" } else { move b }]
+}
+pub fn TitleScreen.continue_game(title: TitleScreen, mut stage: engine.Stage, mut profile: save.Profile) {
+    let n = title.chosen_names()
+    for i in 0..2u64 { profile.heroes[i].name = n[i].clone() }
+    stage.commands.push(.Save)
+    stage.go_to(if profile.story_seen { .Map } else { .Story }, 0)
+}
+pub fn TitleScreen.new_profile(mut title: TitleScreen, mut stage: engine.Stage, mut profile: save.Profile) {
+    if profile.started && profile.finished_worlds.len() > 0 { return title.ask_restart(mut stage) }
+    title.restart_game(mut stage, mut profile)
+}
+pub fn TitleScreen.restart_game(title: TitleScreen, mut stage: engine.Stage, mut profile: save.Profile) {
+    let n = title.chosen_names()
+    profile.reset(n[0], n[1])
+    stage.commands.push(.Save)
+    stage.go_to(.Story, 0)
+}
+fn TitleScreen.ask_restart(mut title: TitleScreen, mut stage: engine.Stage) {
+    let l: Vec<events.Handle> = []
+    let v = stage.spawn_night_veil(0.78, 20.0)
+    stage.block_clicks_below(v)
+    l.push(v)
+    l.push(stage.spawn_panel(engine.CENTER_X, 540.0, 1000.0, 380.0, "panneau_question", 21.0))
+    let t = stage.spawn_title_in(engine.CENTER_X, 464.0, "Recommencer une nouvelle partie ?", 48.0, content.GOLD, 22.0)
+    stage.fit_width(t, 920.0)
+    l.push(t)
+    l.push(stage.spawn_text(engine.Sprite { x: engine.CENTER_X, y: 521.0, depth: 22.0, pinned: true }, "Les cristaux déjà gagnés seront perdus.", engine.TextStyle { size: 28.0, color: 0xe7dcff, page_metrics: true }))
+    let no: Vec<ui.Inline> = [ui.float_text("Non, on continue", 1, 33.0, content.INK)]
+    let on: Vec<ui.Inline> = [ui.float_text("Oui, on recommence", 1, 33.0, content.INK)]
+    let w1 = (ui.line_width(no, 0.0) + 88.0).ceil()
+    let w2 = (ui.line_width(on, 0.0) + 88.0).ceil()
+    let x = engine.CENTER_X - (w1 + w2 + 30.0) / 2.0
+    let (a, _) = stage.spawn_line_button(x, 608.0, 0, no, 76.0, 44.0, "bouton_eau", 22.0, .CancelQuestion)
+    let (b, _) = stage.spawn_line_button(x + w1 + 30.0, 608.0, 0, on, 76.0, 44.0, "bouton_or", 22.0, .RestartGame)
+    l.push(a)
+    l.push(b)
+    title.question = move l
+}
+pub fn TitleScreen.cancel_question(mut title: TitleScreen, mut stage: engine.Stage) {
+    for id in title.question.clone() { stage.remove(id) }
+    title.question = []
+}

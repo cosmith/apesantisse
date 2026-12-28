@@ -1,0 +1,180 @@
+// Ce qu'il y a à dessiner : une liste d'images à plat, du fond vers l'avant. Le dossier pont n'a plus qu'à les poser.
+namespace engine
+
+// Une image à poser : le rectangle (x0, y0) à (x1, y1), passé par la matrice (a c e / b d f), montre la partie (u0, v0) à (u1, v1) de sa texture.
+// u et v vont de 0 à 1, plus pour une image qui se répète. Une lettre (Sorte.Lettre) n'a que sa matrice : son dessin commence à son pied.
+@derive(Copy) struct Quad {
+    texture: Texture = Texture {}
+    a: f64 = 1.0
+    b: f64 = 0.0
+    c: f64 = 0.0
+    d: f64 = 1.0
+    e: f64 = 0.0
+    f: f64 = 0.0
+    x0: f64 = 0.0
+    y0: f64 = 0.0
+    x1: f64 = 0.0
+    y1: f64 = 0.0
+    u0: f64 = 0.0
+    v0: f64 = 0.0
+    u1: f64 = 1.0
+    v1: f64 = 1.0
+    tint: u32 = 0xffffff
+    alpha: f64 = 1.0
+    additive: bool = false
+    solid: bool = false
+    clipped: bool = false
+}
+@derive(Copy) struct DrawKey { depth: f64, root_order: u64, order: u64, index: u64, transform: Transform }
+@derive(Copy) struct Transform { a: f64 = 1.0, b: f64 = 0.0, c: f64 = 0.0, d: f64 = 1.0, e: f64 = 0.0, f: f64 = 0.0, alpha: f64 = 1.0 }
+
+fn local_transform(o: Sprite) -> Transform {
+    let co = if o.rotation == 0.0 { 1.0 } else { o.rotation.cos() }
+    let si = if o.rotation == 0.0 { 0.0 } else { o.rotation.sin() }
+    Transform { a: co * o.scale_x, b: si * o.scale_x, c: -si * o.scale_y, d: co * o.scale_y, e: o.x, f: o.y, alpha: o.alpha }
+}
+fn compose(p: Transform, q: Transform) -> Transform {
+    Transform {
+        a: p.a * q.a + p.c * q.b, b: p.b * q.a + p.d * q.b, c: p.a * q.c + p.c * q.d, d: p.b * q.c + p.d * q.d
+        e: p.a * q.e + p.c * q.f + p.e, f: p.b * q.e + p.d * q.f + p.f, alpha: p.alpha * q.alpha
+    }
+}
+
+// La matrice d'un objet dans l'écran, avec celles de ses parents. Rien s'il est caché.
+pub fn Stage.screen_transform(stage: Stage, i: u64) -> Option<(Transform, u64)> {
+    let o = stage.sprites[i]
+    if !o.visible { return .None }
+    let m = local_transform(o)
+    let r = i
+    while stage.sprites[r].parent.index != 0 {
+        r = stage.sprites[r].parent.index
+        if !stage.sprites[r].visible { return .None }
+        m = compose(local_transform(stage.sprites[r]), m)
+    }
+    if !stage.sprites[r].pinned {
+        m.e -= stage.camera.x
+        m.f -= stage.camera.y
+    }
+    if stage.sprites[r].covers_screen && stage.input.overscan > 0.0 {
+        let k = 1.0 + 2.0 * stage.input.overscan / SCREEN_H
+        m = compose(Transform { a: k, d: k, e: SCREEN_W / 2.0 * (1.0 - k), f: SCREEN_H / 2.0 * (1.0 - k) }, m)
+    }
+    m.e += stage.camera.offset_x
+    m.f += stage.camera.offset_y
+    .Some((m, r))
+}
+
+pub fn Stage.draw_list(stage: Stage) -> Vec<Quad> {
+    let l: Vec<DrawKey> = []
+    for i in 1..stage.sprites.len() {
+        if !stage.sprites[i].alive || (stage.sprites[i].texture.kind == .None && !stage.sprites[i].is_text) { continue }
+        let .Some(q) = stage.screen_transform(i) else { continue }
+        let (m, r) = q
+        if m.alpha <= 0.002 { continue }
+        let o = stage.sprites[i]
+        // hors de l'écran : rien à faire
+        let far = (o.w + o.h) * core.max2(core.max2(m.a.abs(), m.b.abs()), core.max2(m.c.abs(), m.d.abs())) * 1.5
+        if o.tile_scale == 0.0 && (m.e + far < 0.0 || m.e - far > SCREEN_W || m.f + far < -stage.input.overscan || m.f - far > SCREEN_H + stage.input.overscan) { continue }
+        l.push(DrawKey { depth: stage.sprites[r].depth, root_order: stage.sprites[r].order, order: o.order, index: i, transform: m })
+    }
+    l.sort_by { a, b => if a.depth < b.depth { Ordering.Less } else if a.depth > b.depth { Ordering.Greater } else if a.root_order != b.root_order { a.root_order.cmp(b.root_order) } else { a.order.cmp(b.order) } }
+    let t: Vec<Quad> = []
+    for q in l {
+        if stage.sprites[q.index].is_text { stage.push_text(q.index, q.transform, mut t) } else { stage.push_picture(q.index, q.transform, mut t) }
+    }
+    if stage.camera.fade_alpha > 0.0 { t.push(Quad { texture: Texture { kind: .White }, y0: -stage.input.overscan, x1: SCREEN_W, y1: SCREEN_H + stage.input.overscan, tint: stage.camera.fade_color, alpha: stage.camera.fade_alpha }) }
+    t
+}
+
+fn Stage.push_picture(stage: Stage, i: u64, m: Transform, mut t: Vec<Quad>) {
+    let o = stage.sprites[i]
+    let q = Quad {
+        texture: o.texture, a: m.a, b: m.b, c: m.c, d: m.d, e: m.e, f: m.f, x0: -o.origin_x * o.w, y0: -o.origin_y * o.h
+        tint: o.tint, alpha: m.alpha, additive: o.additive, solid: o.solid, clipped: o.clipped
+    }
+    q.x1 = q.x0 + o.w
+    q.y1 = q.y0 + o.h
+    let tw = o.w                         // taille de la texture entière
+    let th = o.h
+    let px: f64 = 0.0                    // coin de la case
+    let py: f64 = 0.0
+    if o.texture.kind == .Picture {
+        let f: view content.Picture = stage.pictures[o.texture.index.to_u64()]
+        let count = core.max_i32(1, f.w / f.frame_w)
+        px = ((o.frame % count) * f.frame_w).to_f64()
+        py = ((o.frame / count) * f.frame_h).to_f64()
+        tw = f.w.to_f64()
+        th = f.h.to_f64()
+    }
+    if o.tile_scale > 0.0 {
+        // un fond qui se répète : un écran, un peu plus large que l'écran
+        q.x1 = q.x0 + o.crop_w
+        q.y1 = q.y0 + o.crop_h
+        q.u0 = o.tile_scroll / tw
+        q.u1 = q.u0 + o.crop_w / o.tile_scale / tw
+        t.push(q)
+        return
+    }
+    let cx: f64 = 0.0
+    let cy: f64 = 0.0
+    let cw = o.w
+    let ch = o.h
+    if o.cropped {
+        cx = o.crop_x
+        cy = o.crop_y
+        cw = o.crop_w
+        ch = o.crop_h
+        q.x0 += cx
+        q.y0 += cy
+        q.x1 = q.x0 + cw
+        q.y1 = q.y0 + ch
+    }
+    q.u0 = (px + cx) / tw
+    q.u1 = (px + cx + cw) / tw
+    q.v0 = (py + cy) / th
+    q.v1 = (py + cy + ch) / th
+    if o.flip_x {
+        let z = q.u0
+        q.u0 = q.u1
+        q.u1 = z
+    }
+    if o.flip_y {
+        let z = q.v0
+        q.v0 = q.v1
+        q.v1 = z
+    }
+    t.push(q)
+}
+
+// Le nom d'un dessin de lettre : a, la lettre ; w, sa graisse et son contour (en quarts de pixel) ; h, sa taille (en quarts).
+fn glyph_texture(c: u32, weight: u8, size: f64, outline: f64) -> Texture {
+    Texture { kind: .Glyph, index: c.to_i32(), w: weight.to_i32() + 4 * core.round_half_up(outline * 4.0).to_i32(), h: core.round_half_up(size * 4.0).to_i32() }
+}
+fn Stage.push_text(stage: Stage, i: u64, m: Transform, mut t: Vec<Quad>) {
+    let o = stage.sprites[i]
+    let x: view TextBlock = stage.texts[i]
+    let style = x.style
+    for pass in 0..2 {
+        if pass == 0 && style.outline <= 0.0 { continue }
+        let y = -o.origin_y * o.h + style.outline / 2.0 + ascent(style)
+        for l in x.lines {
+            let rest = o.w - style.outline - l.width
+            let px = -o.origin_x * o.w + style.outline / 2.0 + (if style.align == 0 { 0.0 } else if style.align == 1 { rest / 2.0 } else { rest })
+            let before: i32 = -1
+            for c in l.text.chars() {
+                let r = glyph_index(c)
+                px += kerning(style.weight, before, r) * style.size
+                if c != 32 && c != core.NO_BREAK_SPACE {
+                    t.push(Quad {
+                        texture: glyph_texture(c, style.weight, style.size, if pass == 0 { style.outline } else { 0.0 }), a: m.a, b: m.b, c: m.c, d: m.d
+                        e: m.a * px + m.c * y + m.e, f: m.b * px + m.d * y + m.f, tint: if pass == 0 { content.INK } else { style.color }
+                        alpha: m.alpha, clipped: o.clipped
+                    })
+                }
+                px += advance_at(style.weight, r) * style.size
+                before = r
+            }
+            y += line_height(style)
+        }
+    }
+}

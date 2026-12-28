@@ -1,0 +1,184 @@
+// Les monstres (web/src/entities/Monster.js) : quatre par univers, dans CREATURES.
+namespace systems
+
+const MONSTER_FEET: f64 = 43.0
+const MONSTER_BAR_W: f64 = 84.0
+fn body_center_y(m: content.Creature) -> f64 { m.body[1] + m.body[3] / 2.0 }
+fn creature_animation(k: u64, n: u64) -> engine.Animation {
+    let a = content.CREATURES[k].animations[n]
+    engine.Animation { key: n.to_i32(), first: a[0], count: a[1], fps: a[2].to_f64(), loops: a[3] == 1 }
+}
+// Tourne une créature : l'image est retournée autour de son ancre, et le corps avec elle.
+fn engine.Stage.face_creature(mut stage: engine.Stage, id: events.Handle, k: u64, to_left: bool) {
+    let m = content.CREATURES[k]
+    let i = stage.slot(id)
+    stage.sprites[i].flip_x = to_left
+    stage.sprites[i].origin_x = if to_left { 1.0 - m.anchor_x } else { m.anchor_x }
+    stage.sprites[i].origin_y = m.anchor_y + body_center_y(m) / m.h
+}
+fn creature_body(k: u64, to_left: bool, x: f64, y: f64, before: model.Body) -> model.Body {
+    let m = content.CREATURES[k]
+    let c = before
+    c.w = m.body[2] * m.scale
+    c.h = m.body[3] * m.scale
+    c.offset_x = (if to_left { m.body[0] + m.body[2] } else { -m.body[0] }) * m.scale
+    c.offset_y = c.h / 2.0
+    c.x = x - c.offset_x
+    c.y = y - c.offset_y
+    c.previous_x = c.x
+    c.previous_y = c.y
+    c
+}
+
+fn model.Level.spawn_monster(mut level: model.Level, mut stage: engine.Stage, catalog: content.Catalog, d: model.MonsterPlan) -> u64 {
+    let k = (level.world * 5 + d.species).to_u64()
+    let e = content.CREATURES[k]
+    let s: view content.Species = catalog.worlds[level.world.to_u64()].species[d.species.to_u64()]
+    let r = level.rank.to_f64()
+    let m = model.Monster { creature: k, x: d.x, y: d.y, home_x: d.x, range: d.range, speed: s.speed, max_hp: core.round_half_up(s.hp * (1.0 + r * 0.12)), damage: s.damage + (r / 2.0).floor(), lunge: stage.now }
+    m.hp = m.max_hp
+    m.direction = if stage.random() < 0.5 { -1.0 } else { 1.0 }
+    m.faces_left = m.direction < 0.0
+    if !e.flies { m.y += MONSTER_FEET - e.body[3] / 2.0 * e.scale }
+    m.home_y = m.y
+    m.phase = stage.random() * 6.0
+    m.id = stage.spawn(engine.Sprite { texture: engine.Texture { kind: .Picture, index: e.picture }, x: m.x, y: m.y, scale_x: e.scale, scale_y: e.scale, depth: 15.0 })
+    stage.face_creature(m.id, k, m.faces_left)
+    m.body = creature_body(k, m.faces_left, m.x, m.y, model.Body { has_weight: !e.flies })
+    stage.play(m.id,creature_animation(k, 0))
+    stage.sprites[stage.slot(m.id)].animation.time = stage.random() * 1000.0
+    level.monsters.push(m)
+    level.monsters.len() - 1
+}
+
+fn model.Level.update_monster(mut level: model.Level, mut stage: engine.Stage, q: u64) {
+    let m = level.monsters[q]
+    if !m.active { return }
+    let t = stage.now
+    let e = content.CREATURES[m.creature]
+    let dt = core.min2(100.0, t - m.lunge)
+    m.lunge = t
+    if t >= m.recoil_until {
+        if e.flies {
+            // il descend vers le héros tout proche, pour qu'on puisse le frapper
+            let prey: f64 = engine.UNSET
+            for i in 0..2u64 {
+                let p = level.heroes[i]
+                if prey != prey && !level.is_knocked_out(stage, i) && !level.is_flying(stage, i) && (p.x - m.x).abs() < 320.0 && p.y > m.y - 60.0 && p.y - m.home_y < 330.0 { prey = p.y }
+            }
+            let aim = if prey == prey { core.max2(0.0, prey - 45.0 - m.home_y) } else { 0.0 }
+            m.dive += (aim - m.dive) * (1.0 - (-dt / 550.0).exp())
+            let tx = m.home_x + (t / 1000.0 * (m.speed / 90.0) + m.phase).sin() * m.range
+            let ty = m.home_y + m.dive + (t / 380.0 + m.phase).sin() * (if prey == prey { 20.0 } else { 45.0 })
+            m.body.vx = (tx - m.x) * 3.0
+            m.body.vy = (ty - m.y) * 3.0
+        } else {
+            if m.x > m.home_x + m.range { m.direction = -1.0 }
+            if m.x < m.home_x - m.range { m.direction = 1.0 }
+            m.body.vx = m.direction * m.speed
+        }
+    } else if e.flies {
+        m.body.vx *= 0.92
+        m.body.vy *= 0.92
+    } else if (m.x - m.home_x) * core.sign(m.body.vx) > m.range + 60.0 { m.body.vx = 0.0 }
+
+    // il attaque dès qu'un héros est tout près
+    let far: f64 = 1e18
+    let cx: f64 = 0.0
+    let cy: f64 = 0.0
+    for i in 0..2u64 {
+        let p = level.heroes[i]
+        if level.is_knocked_out(stage, i) || (p.y - m.y).abs() >= 170.0 { continue }
+        if (p.x - m.x).abs() < far {
+            far = (p.x - m.x).abs()
+            cx = p.x
+            cy = p.y
+        }
+    }
+    let target = far < 1e17
+    let key_b = t < m.recoil_until
+    let a =creature_animation(m.creature, 1)
+    if target && far < 175.0 && (cy - m.y).abs() < 130.0 && t > m.next_attack && !key_b {
+        m.attack_at = t
+        let ms = 1000.0 * a.count.to_f64() / a.fps
+        let whole = core.max2(ms, 720.0)
+        m.attack_until = t + whole
+        m.next_attack = m.attack_until + 1150.0
+        m.momentum = 0.0
+        stage.play(m.id, engine.Animation { speed: ms / whole, ..a })
+    } else if t >= m.attack_until && stage.sprite(m.id).animation.key != 0 { stage.play(m.id,creature_animation(m.creature, 0)) }
+    let attack = t < m.attack_until
+    if !attack { m.attack_side = 0.0 }
+    let left = if m.body.vx.abs() > 5.0 { m.body.vx < 0.0 } else { m.faces_left }
+    if attack {
+        if m.attack_side == 0.0 { m.attack_side = if (if target { cx < m.x } else { m.faces_left }) { -1.0 } else { 1.0 } }
+        left = m.attack_side < 0.0
+    } else if e.flies && target && far < 450.0 { left = cx < m.x }
+    if key_b { left = m.faces_left }
+    if left != m.faces_left {
+        m.faces_left = left
+        stage.face_creature(m.id, m.creature, left)
+        m.body = creature_body(m.creature, left, m.x, m.y, m.body)
+    }
+    if attack && !key_b {
+        // un pas en arrière, puis l'élan, qui va jusqu'au héros
+        let ms = t - m.attack_at
+        let side = if left { -1.0 } else { 1.0 }
+        if ms >= 350.0 && m.momentum == 0.0 { m.momentum = core.clamp(((if target { far } else { 100.0 }) - 35.0) / 170.0 * 1000.0, if e.flies { 250.0 } else { 120.0 }, if e.flies { 1000.0 } else { 520.0 }) }
+        let v = if ms < 350.0 { if ms > 160.0 { 0.0 } else if e.flies { -170.0 } else { -70.0 } } else if ms < 520.0 { m.momentum } else { 0.0 }
+        if !e.flies && (m.x + side * v * 0.05 - m.home_x).abs() > m.range + 40.0 { v = 0.0 }
+        m.body.vx = side * v
+    }
+    if m.hp < m.max_hp {
+        let x = m.x - MONSTER_BAR_W / 2.0
+        let y = m.y + (e.top - body_center_y(e)) * e.scale - 24.0
+        if !m.has_bar {
+            m.has_bar = true
+            m.bar = stage.spawn_bar(x, y, MONSTER_BAR_W, 14.0, "boudin_rouge", 1.0, true, 16.0, false)
+        }
+        m.bar.x = x
+        m.bar.y = y
+        stage.set_bar(m.bar, m.hp / m.max_hp, true)
+    }
+    level.monsters[q] = m
+}
+
+// Un coup, venu de x.
+fn model.Level.hit_monster(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, q: u64, blow: f64, x: f64, force: f64) {
+    let m = level.monsters[q]
+    m.hp -= blow
+    m.recoil_until = stage.now + 260.0
+    m.body.vx = (if m.x < x { -1.0 } else { 1.0 }) * 380.0 * force
+    m.body.vy = if content.CREATURES[m.creature].flies { -120.0 } else { -320.0 }
+    level.monsters[q] = m
+    stage.flash_white(m.id)
+    stage.float_text(m.x, m.y - 70.0, "-${blow.to_i32()}", content.XP_YELLOW, 26.0)
+    if m.hp <= 0.0 { level.kill_monster(mut stage, mut profile, q, false) }
+}
+fn gold_for(pv: f64) -> i32 { (pv / 5.0).ceil().to_i32() }
+
+fn model.Level.kill_monster(mut level: model.Level, mut stage: engine.Stage, mut profile: save.Profile, q: u64, silently: bool) {
+    let m = level.monsters[q]
+    if !m.active { return }
+    level.monsters[q].active = false
+    let e = content.CREATURES[m.creature]
+    // assommé : il monte doucement et disparaît
+    let knock_out = stage.spawn(engine.Sprite { texture: engine.Texture { kind: .Picture, index: e.picture }, x: m.x, y: m.y, scale_x: e.scale, scale_y: e.scale, depth: 15.0 })
+    stage.face_creature(knock_out, m.creature, m.faces_left)
+    stage.play(knock_out,creature_animation(m.creature, 2))
+    if !silently {
+        stage.flash_white(knock_out)
+        stage.tween(engine.Tween { target: knock_out, from_scale: e.scale * 1.25, scale: e.scale, duration: 260.0, easing: .BackOut })
+    }
+    stage.tween(engine.Tween { target: knock_out, y: m.y - 60.0, duration: 1500.0, easing: .SinOut })
+    stage.tween(engine.Tween { target: knock_out, alpha: 0.0, delay: 1000.0, duration: 500.0, removes: true })
+    stage.remove(m.id)
+    if m.has_bar { stage.remove_bar(m.bar) }
+    level.kills += 1
+    profile.kills += 1
+    if silently { return }
+    stage.play_sound(.Puff)
+    stage.play_effect(.Puff, m.x, m.y, 0.8)
+    level.scatter_pickups(mut stage, .Coin, m.x, m.y, gold_for(m.max_hp), 80.0)
+    level.give_xp(mut stage, mut profile, m.max_hp.to_i32(), m.x, m.y)
+}

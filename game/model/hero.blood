@@ -1,0 +1,61 @@
+namespace model
+pub const HERO_BODY_H: f64 = 110.4
+pub const HIP_H: f64 = 64.8        // hauteur de son point (x, y) au-dessus de ses pieds
+
+// Ses animations : [planche B, première case, nombre, images par seconde, en boucle] (web/src/heroAnims.js).
+@derive(Copy, Eq) pub enum Pose { Run, Jump, Axe, Fly, Idle, Hurt, Drink, Bow, Wand, Lever, KnockedOut, Carry, CarryRun, Hammer }
+
+@derive(Copy) pub struct Hero {
+    id: events.Handle = events.Handle {}
+    body: Body = Body {}
+    x: f64 = 0.0                 // son point à l'écran ; il suit le corps à la fin de chaque image
+    y: f64 = 0.0
+    hp: f64 = 0.0
+    max_hp: f64 = 0.0
+    damage: f64 = 0.0
+    reach: f64 = 0.0
+    armor: f64 = 0.0
+    speed: f64 = 0.0
+    jump_speed: f64 = 0.0
+    ranged_weapon: i32 = -1               // son arme à distance
+    facing: f64 = 1.0
+    invincible_until: f64 = 0.0        // jusqu'à quand
+    knocked_out_until: f64 = 0.0
+    knockback_until: f64 = 0.0
+    flying_until: f64 = 0.0
+    launched_until: f64 = 0.0              // lancé par un tremplin
+    last_swing: f64 = -9999.0
+    last_shot: f64 = -9999.0
+    last_plank: f64 = -9999.0
+    safe_x: f64 = 0.0             // dernier endroit sûr
+    safe_y: f64 = 0.0
+    unsafe_until: f64 = 0.0           // debout sur quelque chose qui peut partir, jusqu'à quand
+    last_rescue: f64 = -99999.0
+    on_partner: bool = false            // debout sur la tête de l'autre
+    air_jumps: i32 = 0
+    pose_until: f64 = 0.0
+    tilt: f64 = 0.0
+    landed_at: f64 = -1.0          // quand il a touché le sol (-1 : il est en l'air)
+    on_mover_until: f64 = 0.0            // posé sur un rocher qui bouge ou un bateau
+    last_direction: f64 = 1.0
+    push: f64 = 0.0            // la direction demandée (sur la glace, il glisse encore sans pousser)
+    waits_until: f64 = 0.0            // reposé par Plume : il attend un peu avant de repartir
+    air_since: f64 = 0.0
+    fall_speed: f64 = 0.0
+    jump_pressed_at: f64 = -9999.0
+    axe_pressed_at: f64 = -9999.0
+    grounded_at: f64 = -9999.0
+    slowdown: f64 = 1.0            // il porte quelque chose de lourd
+    carries_partner_until: f64 = 0.0
+    carries_log_until: f64 = 0.0
+    log_h: f64 = 0.0           // l'épaisseur du tronc qu'il porte
+    previous_x: f64 = 0.0
+    working_on: i32 = -1              // le chantier auquel il travaille
+    once_pose: i32 = -1           // le dernier geste joué une seule fois, et quand il a commencé
+    once_at: f64 = 0.0
+    name_plate: events.Handle = events.Handle {}
+    name_plate_w: f64 = 0.0
+    name_plate_y: f64 = 0.0
+    badge: events.Handle = events.Handle {}
+    stars: [events.Handle; 3] = [events.Handle {}, events.Handle {}, events.Handle {}]
+}

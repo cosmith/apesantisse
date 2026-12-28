@@ -1,0 +1,71 @@
+namespace model
+
+// Ce qu'on apprend : les quatre premières se montrent avec des touches, les autres avec des héros bleutés qui font le geste.
+@derive(Copy, Eq) pub enum Lesson { Walk, Jump, DoubleJump, Axe, CrystalPair, Boost, Lantern, LiftButton }
+@derive(Copy, Eq) pub enum GroundKind { Cloud, Rock, Hidden }
+@derive(Copy) pub struct GroundPlan { kind: GroundKind, x: f64, y: f64, w: f64 }
+@derive(Copy) pub struct DecorPlan { picture: i32, x: f64, y: f64, scale: f64 = 1.0, origin_y: f64 = 0.5, floats: bool = false }
+@derive(Copy) pub struct MoverPlan { x: f64, y: f64, w: f64, dx: f64, dy: f64, ms: f64 }
+pub struct LeverPlan { x: f64, y: f64, steps: Vec<GroundPlan> }
+@derive(Copy) pub struct BridgePlan { x: f64, y: f64, w: f64 = 0.0, sign_x: f64 }
+@derive(Copy) pub struct BoatPlan { sign_x: f64, y: f64, dock_a: f64, dock_b: f64, w: f64, log_x: f64, log_y: f64 }
+@derive(Copy) pub struct Spot { x: f64 = 0.0, y: f64 = 0.0, n: i32 = 0 }
+@derive(Copy) pub struct MonsterPlan { species: i32, x: f64, y: f64, range: f64 }     // k : son rang dans son univers
+pub struct Speech { x: f64, text: str }
+pub struct CrystalPairPlan { a: Spot, b: Spot, ms: f64, steps: Vec<GroundPlan> }
+@derive(Copy) pub struct GeyserPlan { x: f64, y: f64, h: f64, on_ms: f64 = 0.0, off_ms: f64 = 0.0, phase: f64 = 0.0 }   // marche 0 : il ne s'arrête jamais
+pub struct LanternPlan { x: f64, y: f64, ms: f64, steps: Vec<GroundPlan> }
+// Un monte-charge : il part de (x, y), et va de (dx, dy) plus loin tant qu'un héros reste sur un de ses deux boutons.
+@derive(Copy) pub struct LiftPlan { x: f64, y: f64, dx: f64, dy: f64, button_a: Spot, button_b: Spot }
+@derive(Copy) pub struct LessonPlan { lesson: Lesson, x0: f64, x1: f64 }
+@derive(Copy) pub struct DemoPlan { lesson: Lesson, x: f64, y: f64, hero: u64, pose: Pose, facing: f64 }
+// Un passage difficile, point par point : pour le robot des essais. sorte : 0 le sol, 1 un geyser, 2 un champignon, 3 un biscuit.
+@derive(Copy) pub struct RouteStep { x: f64, y: f64, kind: i32 = 0, index: u64 = 0 }
+pub struct Route { x: f64, steps: Vec<RouteStep> }
+@derive(Copy) pub struct Arena {
+    left: f64 = 0.0
+    right: f64 = 0.0
+    threshold: f64 = 0.0          // le combat commence quand les deux héros l'ont passé
+    ground_y: f64 = 0.0
+    boss_x: f64 = 0.0
+    boss_y: f64 = 0.0
+    boss_hp: f64 = 0.0
+    crystal_a_x: f64 = 0.0             // les deux cristaux
+    crystal_b_x: f64 = 0.0
+    crystal_y: f64 = 0.0
+}
+pub struct LevelPlan {
+    width: f64 = 0.0
+    gravity: f64 = content.GRAVITY
+    slippery: bool = false
+    grounds: Vec<GroundPlan> = []
+    decor: Vec<DecorPlan> = []
+    movers: Vec<MoverPlan> = []
+    cliffs: Vec<core.Rect> = []
+    levers: Vec<LeverPlan> = []
+    bridges: Vec<BridgePlan> = []
+    springboards: Vec<BridgePlan> = []
+    campfires: Vec<BridgePlan> = []
+    boats: Vec<BoatPlan> = []
+    stalls: Vec<Spot> = []
+    chests: Vec<Spot> = []
+    crates: Vec<Spot> = []
+    trees: Vec<Spot> = []
+    wood: Vec<Spot> = []
+    coins: Vec<Spot> = []
+    lives: Vec<Spot> = []
+    flight_potions: Vec<Spot> = []
+    crystal_pairs: Vec<CrystalPairPlan> = []
+    geysers: Vec<GeyserPlan> = []
+    mushrooms: Vec<Spot> = []
+    lanterns: Vec<LanternPlan> = []
+    biscuits: Vec<Spot> = []
+    lifts: Vec<LiftPlan> = []
+    monsters: Vec<MonsterPlan> = []
+    greeting: str = ""                 // ce que Plume dit en arrivant
+    lessons: Vec<LessonPlan> = []     // où montrer quelles touches
+    demos: Vec<DemoPlan> = []       // des héros bleutés qui montrent le geste
+    hints: Vec<Speech> = []         // une phrase, seulement si les héros n'avancent plus
+    routes: Vec<Route> = []
+    arena: Arena = Arena {}
+}
