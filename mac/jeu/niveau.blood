@@ -202,6 +202,7 @@ fn Jeu.recale(mut g: Jeu) {
     }
     for m in g.n.mobiles.clone() { g.place(m.img, m.r.x + m.dx, m.r.y + m.dy) }
     for b in g.n.bats.clone() { if g.vit(b.avant) { g.place(b.avant, g.n.mobiles[b.m].r.x + g.n.mobiles[b.m].dx, g.ob(b.avant).y) } }
+    g.tient_tronc()
     g.etiquettes()
 }
 

@@ -71,6 +71,7 @@ fn rang_geste(q: Geste) -> u64 {
     freine: f64 = 1.0            // il porte quelque chose de lourd
     porte_ami: f64 = 0.0
     porte_tronc: f64 = 0.0
+    tronc_h: f64 = 0.0           // l'épaisseur du tronc qu'il porte
     avant_x: f64 = 0.0
     seul_cle: i32 = -1           // le dernier geste joué une seule fois, et quand il a commencé
     seul_a: f64 = 0.0
@@ -251,7 +252,9 @@ fn Jeu.etiquettes(mut g: Jeu) {
         // les deux étiquettes ne se recouvrent jamais : la seconde monte d'un cran
         let a = g.n.j[0]
         let serre2 = i == 1 && (a.x - p.x).abs() < (a.plaque_w + p.plaque_w) / 2.0 + 8.0 && (a.y - p.y).abs() < 60.0
-        let haut = p.plaque_haut + ((if serre2 { 44.0 } else { 0.0 }) - p.plaque_haut) * 0.25
+        // au-dessus de ce qu'il porte : le tronc, ou l'ami et son étiquette
+        let charge = if g.t < p.porte_ami { CORPS_H + 40.0 } else if g.t < p.porte_tronc { p.tronc_h - 26.0 } else { 0.0 }
+        let haut = p.plaque_haut + ((if serre2 { 44.0 } else { 0.0 }) + charge - p.plaque_haut) * 0.25
         g.n.j[i].plaque_haut = haut
         g.place(p.plaque, p.x, y - 20.0 - haut)
         g.place(p.insigne, p.x + p.plaque_w / 2.0 + 22.0, y - 22.0 - haut)
@@ -314,10 +317,11 @@ fn Jeu.anime(mut g: Jeu, i: u64, marche: bool) {
     let sol = g.au_sol(i)
     if g.vole(i) || !sol { g.n.j[i].atterri = -1.0 }
     if g.vole(i) { return g.joue_boucle(i, .Vol) }
+    // il garde les bras levés tant qu'il porte, même s'il saute
+    if t < max2(p.porte_ami, p.porte_tronc) { return g.joue_boucle(i, if marche && sol { .PorteCourse } else { .Porte }) }
     // en l'air, la vitesse choisit l'image ; à l'arrivée, il plie les genoux s'il ne court pas
     if !sol { return g.case_saut(i, min2(15.0, (p.c.vy + VITESSE_SAUT) / 110.5 + 0.5)) }
     if g.n.j[i].atterri < 0.0 { g.n.j[i].atterri = t }
-    if t < max2(p.porte_ami, p.porte_tronc) { return g.joue_boucle(i, if marche { .PorteCourse } else { .Porte }) }
     if marche { return g.joue_boucle(i, .Course) }
     let d = t - g.n.j[i].atterri
     if d < 295.0 { return g.case_saut(i, 16.0 + d / 73.7) }

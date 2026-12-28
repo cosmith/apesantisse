@@ -362,6 +362,7 @@ fn Jeu.feu_vit(mut g: Jeu, q: u64) {
     // le tronc
     tronc: Id = Id {}
     porte: bool = false
+    pris: f64 = 0.0                // depuis quand ils le portent
     livre: bool = false
     hx: f64 = 0.0
     hy: f64 = 0.0
@@ -606,6 +607,7 @@ fn Jeu.tronc_vit(mut g: Jeu) {
     g.place(b.plaque, x, y - 62.0)
     if pret[0] && pret[1] && t > b.bloque {
         g.n.bat.porte = true
+        g.n.bat.pris = t
         g.voir(b.plaque, false)
         g.son(.Leve)
         g.mot(x, y - 80.0, "Ho hisse !", C_OR, 36.0)
@@ -619,7 +621,7 @@ fn Jeu.tronc_vit(mut g: Jeu) {
         g.bouge(Tw { cible: b.tronc, x: b.hx, y: b.hy, angle: 0.0, duree: 900.0, courbe: .SinInOut })
     }
 }
-// Porté : au-dessus des têtes, entre les deux héros, penché si l'un est plus haut que l'autre.
+// Porté à deux : lâché s'ils s'écartent trop, livré près du bateau.
 fn Jeu.porte_tronc(mut g: Jeu) {
     let b = g.n.bat
     let o = g.ix(b.tronc)
@@ -636,18 +638,33 @@ fn Jeu.porte_tronc(mut g: Jeu) {
         g.son(.Non)
         return
     }
-    let (l, r) = if p.x <= q.x { (p, q) } else { (q, p) }
-    g.o[o].x += ((p.x + q.x) / 2.0 - g.o[o].x) * 0.4
-    g.o[o].y += ((p.y + q.y) / 2.0 - 100.0 - g.o[o].y) * 0.4
-    let a = borne((r.y - l.y).atan2(max2(60.0, r.x - l.x)), -0.6, 0.6)
-    g.o[o].rot += (a - g.o[o].rot) * 0.3
     for i in 0..2u64 {
         g.n.j[i].freine = 0.78
         g.n.j[i].porte_tronc = g.t + 120.0
+        g.n.j[i].tronc_h = g.o[o].h
     }
     if (g.o[o].x - (b.px + 150.0)).abs() >= 230.0 { return }
     g.n.bat.porte = false
     g.n.bat.livre = true
     g.efface(b.plaque)
     g.dresse_mat()
+}
+// Porté : posé dans leurs mains, au-dessus des têtes, penché si l'un est plus haut que l'autre.
+const MAINS: f64 = 48.0             // hauteur du dessous du tronc au-dessus du point (x, y) d'un héros, bras levés : les doigts passent devant
+fn Jeu.tient_tronc(mut g: Jeu) {
+    if g.n.bats.len() == 0 { return }
+    g.range_bateau()
+    for b in g.n.bats.clone() { if b.porte { g.tronc_en_main(b) } }
+}
+fn Jeu.tronc_en_main(mut g: Jeu, b: Bateau) {
+    let o = g.ix(b.tronc)
+    let p = g.n.j[0]
+    let q = g.n.j[1]
+    let (l, r) = if p.x <= q.x { (p, q) } else { (q, p) }
+    // il arrive dans leurs mains en douceur, puis ne les quitte plus, même quand ils sautent
+    let suit = borne((g.t - b.pris) / 250.0, 0.4, 1.0)
+    g.o[o].x += ((p.x + q.x) / 2.0 - g.o[o].x) * suit
+    g.o[o].y += ((p.y + q.y) / 2.0 - MAINS - g.o[o].h / 2.0 - g.o[o].y) * suit
+    let a = borne((r.y - l.y).atan2(max2(40.0, r.x - l.x)), -1.3, 1.3)
+    g.o[o].rot += (a - g.o[o].rot) * suit
 }
