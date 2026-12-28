@@ -1,0 +1,66 @@
+// Imports the saves of the first game, which was written in JavaScript: the same things under other names.
+// A browser may still hold one, so players keep their progress.
+namespace save
+
+@derive(std.Json) struct LegacyHero {
+    name: str
+    melee: str
+    ranged: Option<str>
+    armor: Option<str>
+    helmet: Option<str>
+    outfit: Option<str>
+    owned: Vec<str>
+    potions: i32
+}
+
+// The fields with a default are missing from the oldest saves.
+@derive(std.Json) struct LegacyProfile {
+    players: Vec<LegacyHero>
+    gold: i32
+    @std.Json(default: true) wood: i32
+    @std.Json(default: true) nails: i32
+    xp: i32
+    level: i32
+    done: Vec<str>
+    powers: Vec<str>
+    @std.Json(default: true) tools: Vec<str>
+    @std.Json(default: true, rename: "introSeen") story_seen: bool
+    @std.Json(default: true) kills: i32
+    @std.Json(default: true, rename: "lastPlace") last_place: Option<str>
+}
+
+// Returns false, and changes nothing, when the text is not a save of the first game.
+pub fn Profile.load_legacy_json(mut profile: Profile, text: str, worlds: Vec<content.World>, places: Vec<content.Place>) -> bool {
+    let legacy = try { std.json.decode<LegacyProfile>(text)? } catch { std.json.Bad { .. } => return false }
+    let saved = SavedProfile {
+        version: FORMAT_VERSION
+        heroes: [converted_hero(hero) for hero in legacy.players]
+        gold: legacy.gold
+        wood: legacy.wood
+        nails: legacy.nails
+        xp: legacy.xp
+        level: legacy.level
+        finished_worlds: legacy.done.clone()
+        powers: legacy.powers.clone()
+        tools: legacy.tools.clone()
+        story_seen: legacy.story_seen
+        kills: legacy.kills
+        last_place: or_empty(legacy.last_place)
+    }
+    profile.restore(saved, worlds, places)
+}
+
+priv fn converted_hero(hero: LegacyHero) -> SavedHero {
+    SavedHero {
+        name: hero.name.clone()
+        melee: hero.melee.clone()
+        ranged: or_empty(hero.ranged)
+        armor: or_empty(hero.armor)
+        helmet: or_empty(hero.helmet)
+        outfit: or_empty(hero.outfit)
+        owned: hero.owned.clone()
+        potions: hero.potions
+    }
+}
+
+priv fn or_empty(text: Option<str>) -> str { if text is .Some(value) { value.clone() } else { "" } }

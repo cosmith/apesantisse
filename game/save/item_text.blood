@@ -1,0 +1,36 @@
+// What the shops write about an item. The search box looks in these words too.
+namespace save
+
+pub fn slot_label(slot: content.Slot) -> str {
+    match slot {
+        .Melee => "Arme"
+        .Ranged => "Arme à distance"
+        .Armor => "Armure"
+        .Helmet => "Casque"
+        .Outfit => "Habit"
+        .Potion => "Potion"
+        .Nails => "Clous"
+        .Tool => "Outil d'équipe"
+    }
+}
+
+// What an item does, in one sentence.
+pub fn item_effect(item: content.Item) -> str {
+    if item.text != "" { return item.text.clone() }
+    if item.damage > 0.0 {
+        let piercing = if item.pierces { ", traverse les monstres" } else { "" }
+        let reach = if item.reach > 0.0 { ", longue portée" } else { "" }
+        return "Dégâts ${item.damage.to_i32()}$piercing$reach"
+    }
+    if item.armor > 0.0 { return "Protège de ${percent(item.armor)} % des coups" }
+    if item.hp > 0.0 { return "+${item.hp.to_i32()} PV max" }
+    if item.speed > 0.0 { return "Pour être beau, et +${percent(item.speed)} % de vitesse" }
+    match item.slot {
+        .Outfit => "Pour être beau ou belle !"
+        .Potion => "Bue toute seule quand il reste peu de PV (+${content.BAG_POTION_HP.to_i32()} PV). ${content.BAG_POTIONS} au plus."
+        .Nails => "Pour construire dans les niveaux et fabriquer à l'atelier"
+        _ => ""
+    }
+}
+
+priv fn percent(share: f64) -> i32 { core.round_half_up(share * 100.0).to_i32() }

@@ -1,18 +1,24 @@
-// La partie : prénoms, or commun, expérience, cristaux, pouvoirs, équipement de chacun. Et les règles du marché et de l'atelier.
+// The players' progress: names, shared gold and materials, experience, finished worlds, powers,
+// and what each hero owns and wears.
 namespace save
 
-// Les objets portés et possédés sont notés par leur rang dans donnees.blood (-1 : rien).
+// Items are kept by their rank in `Profile.items`.
+const NO_ITEM: i32 = -1
+const FIRST_AXE: i32 = 0
+
 struct HeroProfile {
     name: str = ""
-    melee: i32 = 0
-    ranged: i32 = -1
-    armor: i32 = -1
-    helmet: i32 = -1
-    outfit: i32 = -1
-    owned: Vec<i32> = [0]
+    melee: i32 = FIRST_AXE
+    ranged: i32 = NO_ITEM
+    armor: i32 = NO_ITEM
+    helmet: i32 = NO_ITEM
+    outfit: i32 = NO_ITEM
+    owned: Vec<i32> = [FIRST_AXE]
     potions: i32 = 0
 }
+
 pub struct Profile {
+    // False until the players have chosen their names.
     started: bool = false
     heroes: [HeroProfile; 2] = [HeroProfile {}, HeroProfile {}]
     gold: i32 = 0
@@ -20,379 +26,60 @@ pub struct Profile {
     nails: i32 = 0
     xp: i32 = 0
     level: i32 = 1
-    finished_worlds: Vec<i32> = []          // rangs des univers gagnés
+    // Ranks in `content.worlds()`, in the order they were won.
+    finished_worlds: Vec<i32> = []
     powers: Vec<str> = []
     tools: Vec<str> = []
-    story_seen: bool = false        // l'histoire du début a été vue
+    story_seen: bool = false
     kills: i32 = 0
-    last_place: i32 = -1                // dernier lieu visité sur la carte
+    // The last place visited on the map: a rank in `content.places()`, or -1.
+    last_place: i32 = -1
+    // Everything the shops sell. Not part of the saved game.
     items: Vec<content.Item> = []
 }
 
-pub fn Profile.reset(mut p: Profile, a: str, b: str) {
-    p.heroes[0] = HeroProfile { name: a.clone() }
-    p.heroes[1] = HeroProfile { name: b.clone() }
-    p.gold = 0
-    p.wood = 0
-    p.nails = 0
-    p.xp = 0
-    p.level = 1
-    p.finished_worlds = []
-    p.powers = []
-    p.tools = []
-    p.story_seen = false
-    p.kills = 0
-    p.last_place = -1
-    p.started = true
+// Starts a new game.
+pub fn Profile.reset(mut profile: Profile, first_name: str, second_name: str) {
+    profile.heroes[0] = HeroProfile { name: first_name.clone() }
+    profile.heroes[1] = HeroProfile { name: second_name.clone() }
+    profile.gold = 0
+    profile.wood = 0
+    profile.nails = 0
+    profile.xp = 0
+    profile.level = 1
+    profile.finished_worlds = []
+    profile.powers = []
+    profile.tools = []
+    profile.story_seen = false
+    profile.kills = 0
+    profile.last_place = -1
+    profile.started = true
 }
 
-pub fn Profile.xp_needed(p: Profile) -> i32 { 60 + (p.level - 1) * 45 }
-// Ajoute de l'expérience. Dit combien de niveaux sont gagnés.
-pub fn Profile.gain_xp(mut p: Profile, n: i32) -> i32 {
-    let rising: i32 = 0
-    p.xp += n
-    while p.xp >= p.xp_needed() {
-        p.xp -= p.xp_needed()
-        p.level += 1
-        rising += 1
+// ---------- experience
+
+pub fn Profile.xp_needed(profile: Profile) -> i32 { 60 + (profile.level - 1) * 45 }
+
+// Returns how many levels the heroes gained.
+pub fn Profile.gain_xp(mut profile: Profile, amount: i32) -> i32 {
+    let levels_gained: i32 = 0
+    profile.xp += amount
+    while profile.xp >= profile.xp_needed() {
+        profile.xp -= profile.xp_needed()
+        profile.level += 1
+        levels_gained += 1
     }
-    rising
-}
-fn has_word(v: Vec<str>, id: str) -> bool {
-    for x in v { if x == id { return true } }
-    false
-}
-pub fn Profile.has_power(p: Profile, power: str) -> bool { has_word(p.powers, power) }
-pub fn Profile.has_tool(p: Profile, id: str) -> bool { has_word(p.tools, id) }
-pub fn Profile.has_finished(p: Profile, world: i32) -> bool {
-    for x in p.finished_worlds { if x == world { return true } }
-    false
-}
-pub fn Profile.finish_world(mut p: Profile, world: i32, power: str) {
-    if !p.has_finished(world) { p.finished_worlds.push(world) }
-    if power != "" && !p.has_power(power) { p.powers.push(power.clone()) }
+    levels_gained
 }
 
-// ----- les forces d'un joueur (0 ou 1)
-pub fn Profile.max_hp(p: Profile, i: u64) -> f64 {
-    let c = p.heroes[i].helmet
-    content.BASE_HP + ((p.level - 1) * 5).to_f64() + (if c >= 0 { p.items[c.to_u64()].hp } else { 0.0 })
-}
-pub fn Profile.damage(p: Profile, i: u64) -> f64 { p.items[p.heroes[i].melee.to_u64()].damage + (if p.has_power("hacheFeu") { 5.0 } else { 0.0 }) }
-pub fn Profile.reach(p: Profile, i: u64) -> f64 {
-    let r = p.items[p.heroes[i].melee.to_u64()].reach
-    if r > 0.0 { r } else { content.AXE_REACH }
-}
-pub fn Profile.armor(p: Profile, i: u64) -> f64 {
-    let a = p.heroes[i].armor
-    core.min2(0.7, (if a >= 0 { p.items[a.to_u64()].armor } else { 0.0 }) + (if p.has_power("peau") { 0.15 } else { 0.0 }))
-}
-pub fn Profile.speed(p: Profile, i: u64) -> f64 {
-    let h = p.heroes[i].outfit
-    content.WALK_SPEED * (1.0 + (if p.has_power("vitesse") { 0.15 } else { 0.0 }) + (if h >= 0 { p.items[h.to_u64()].speed } else { 0.0 }))
-}
+// ---------- worlds, powers and tools
 
-// ---------- le marché et l'atelier
-@derive(Copy, Eq) enum Offer { Craft, Buy, Equip, Worn, InBag, Full }
+pub fn Profile.has_power(profile: Profile, id: str) -> bool { profile.powers.contains(id) }
+pub fn Profile.has_tool(profile: Profile, id: str) -> bool { profile.tools.contains(id) }
+pub fn Profile.has_finished(profile: Profile, world: i32) -> bool { profile.finished_worlds.contains(world) }
 
-fn Profile.item_worn(p: Profile, i: u64, slot: content.Slot) -> i32 {
-    match slot {
-        .Melee => p.heroes[i].melee
-        .Ranged => p.heroes[i].ranged
-        .Armor => p.heroes[i].armor
-        .Helmet => p.heroes[i].helmet
-        .Outfit => p.heroes[i].outfit
-        _ => -1
-    }
-}
-fn Profile.owns(p: Profile, i: u64, o: i32) -> bool {
-    for x in p.heroes[i].owned { if x == o { return true } }
-    false
-}
-// Ce que le joueur i peut faire de cet objet, et s'il en a les moyens. budget : ce qu'il peut dépenser à cette visite.
-pub fn Profile.offer(p: Profile, o: i32, i: u64, budget: i32) -> (Offer, bool) {
-    let item: view content.Item = p.items[o.to_u64()]
-    if item.slot == .Tool && p.has_tool(item.id) { return (.InBag, false) }
-    if p.owns(i, o) { return if p.item_worn(i, item.slot) == o { (.Worn, false) } else { (.Equip, true) } }
-    if item.shop == .Workshop { return (.Craft, p.wood >= item.wood && p.nails >= item.nails) }
-    if item.slot == .Potion && p.heroes[i].potions >= content.BAG_POTIONS { return (.Full, false) }
-    (.Buy, budget >= item.price)
-}
-// Le joueur i achète, fabrique ou met l'objet.
-pub fn Profile.take(mut p: Profile, o: i32, i: u64, mut budget: i32) -> Option<Offer> {
-    let (action, ok) = p.offer(o, i, budget)
-    if !ok { return .None }
-    let k = o.to_u64()
-    let slot = p.items[k].slot
-    if action == .Craft {
-        p.wood -= p.items[k].wood
-        p.nails -= p.items[k].nails
-    }
-    if action == .Buy {
-        budget -= p.items[k].price
-        p.gold -= p.items[k].price
-    }
-    match slot {
-        .Tool => {
-            let id = p.items[k].id.clone()
-            p.tools.push(move id)
-        }
-        .Potion => p.heroes[i].potions += 1
-        .Nails => p.nails += p.items[k].count
-        _ => {
-            if action != .Equip { p.heroes[i].owned.push(o) }
-            match slot {
-                .Melee => p.heroes[i].melee = o
-                .Ranged => p.heroes[i].ranged = o
-                .Armor => p.heroes[i].armor = o
-                .Helmet => p.heroes[i].helmet = o
-                _ => p.heroes[i].outfit = o
-            }
-        }
-    }
-    .Some(action)
-}
-
-pub fn slot_label(p: content.Slot) -> str {
-    match p {
-        .Melee => "Arme"
-        .Ranged => "Arme à distance"
-        .Armor => "Armure"
-        .Helmet => "Casque"
-        .Outfit => "Habit"
-        .Potion => "Potion"
-        .Nails => "Clous"
-        .Tool => "Outil d'équipe"
-    }
-}
-fn percent(v: f64) -> i32 { core.round_half_up(v * 100.0).to_i32() }
-// Ce que fait un objet, en une phrase.
-pub fn play_effect(item: content.Item) -> str {
-    if item.text != "" { return item.text.clone() }
-    if item.damage > 0.0 { return "Dégâts ${item.damage.to_i32()}${if item.pierces { ", traverse les monstres" } else { "" }}${if item.reach > 0.0 { ", longue portée" } else { "" }}" }
-    if item.armor > 0.0 { return "Protège de ${percent(item.armor)} % des coups" }
-    if item.hp > 0.0 { return "+${item.hp.to_i32()} PV max" }
-    if item.speed > 0.0 { return "Pour être beau, et +${percent(item.speed)} % de vitesse" }
-    match item.slot {
-        .Outfit => "Pour être beau ou belle !"
-        .Potion => "Bue toute seule quand il reste peu de PV (+${content.BAG_POTION_HP.to_i32()} PV). ${content.BAG_POTIONS} au plus."
-        .Nails => "Pour construire dans les niveaux et fabriquer à l'atelier"
-        _ => ""
-    }
-}
-
-// ---------- la recherche : sans accents ni majuscules, mots partiels
-fn strip_accent(c: u32) -> u32 {
-    if c >= 65 && c <= 90 { return c + 32 }
-    if (c >= 97 && c <= 122) || (c >= 48 && c <= 57) { return c }
-    if (c >= 0xc0 && c <= 0xc5) || (c >= 0xe0 && c <= 0xe5) { return 97 }
-    if c == 0xc7 || c == 0xe7 { return 99 }
-    if (c >= 0xc8 && c <= 0xcb) || (c >= 0xe8 && c <= 0xeb) { return 101 }
-    if (c >= 0xcc && c <= 0xcf) || (c >= 0xec && c <= 0xef) { return 105 }
-    if c == 0xd1 || c == 0xf1 { return 110 }
-    if (c >= 0xd2 && c <= 0xd6) || (c >= 0xf2 && c <= 0xf6) { return 111 }
-    if (c >= 0xd9 && c <= 0xdc) || (c >= 0xf9 && c <= 0xfc) { return 117 }
-    32
-}
-fn normalized(s: str) -> str {
-    let r = ""
-    for c in s.chars() { r.push(std.text.from_scalar(strip_accent(c))) }
-    r
-}
-fn words(q: str) -> Vec<str> {
-    let r: Vec<str> = []
-    let clean = normalized(q)
-    for m in clean.split(" ") {
-        let n = m.len()
-        if n < 2 { continue }
-        r.push(if m.ends_with("s") { m[0..n - 1].clone() } else { m.clone() })
-    }
-    r
-}
-pub fn Profile.search(p: Profile, q: str) -> Vec<i32> {
-    let m = words(q)
-    let r: Vec<i32> = []
-    for i in 0..p.items.len() {
-        let item: view content.Item = p.items[i]
-        if item.shop != .Market || item.hidden { continue }
-        if m.len() == 0 {
-            r.push(i.to_i32())
-            continue
-        }
-        let bobbing = normalized("${item.name} ${item.keywords} ${slot_label(item.slot)}")
-        let on = false
-        for w in m { if bobbing.contains(w) { on = true } }
-        if on { r.push(i.to_i32()) }
-    }
-    r
-}
-
-// ---------- la sauvegarde
-@derive(std.Json, Default) struct SavedHero { @std.Json(rename: "nom") name: str, melee: str, @std.Json(rename: "distance") ranged: str, @std.Json(rename: "armure") armor: str, @std.Json(rename: "casque") helmet: str, @std.Json(rename: "habit") outfit: str, @std.Json(rename: "a") owned: Vec<str>, potions: i32 }
-@derive(std.Json, Default) struct SavedProfile {
-    @std.Json(rename: "v") version: i32
-    @std.Json(rename: "h") heroes: Vec<SavedHero>
-    @std.Json(rename: "or") gold: i32
-    @std.Json(rename: "bois") wood: i32
-    @std.Json(rename: "clous") nails: i32
-    xp: i32
-    @std.Json(rename: "niveau") level: i32
-    @std.Json(rename: "finis") finished_worlds: Vec<str>
-    @std.Json(rename: "pouvoirs") powers: Vec<str>
-    @std.Json(rename: "outils") tools: Vec<str>
-    @std.Json(rename: "histoire") story_seen: bool
-    @std.Json(rename: "vaincus") kills: i32
-    @std.Json(rename: "lieu") last_place: str
-}
-
-fn Profile.item_index(p: Profile, id: str) -> i32 {
-    for i in 0..p.items.len() { if p.items[i].id == id { return i.to_i32() } }
-    -1
-}
-fn Profile.item_id(p: Profile, o: i32) -> str { if o < 0 { "" } else { p.items[o.to_u64()].id.clone() } }
-fn world_index(worlds: Vec<content.World>, id: str) -> i32 {
-    for i in 0..worlds.len() { if worlds[i].id == id { return i.to_i32() } }
-    -1
-}
-
-pub fn Profile.to_json(p: Profile, worlds: Vec<content.World>, places: Vec<content.Place>) -> str {
-    let hs: Vec<SavedHero> = []
-    for i in 0..2u64 {
-        let h: view HeroProfile = p.heroes[i]
-        hs.push(SavedHero {
-            name: h.name.clone(), melee: p.item_id(h.melee), ranged: p.item_id(h.ranged), armor: p.item_id(h.armor)
-            helmet: p.item_id(h.helmet), outfit: p.item_id(h.outfit), owned: [p.item_id(x) for x in h.owned], potions: h.potions
-        })
-    }
-    std.json.encode(SavedProfile {
-        version: 1, heroes: move hs, gold: p.gold, wood: p.wood, nails: p.nails, xp: p.xp, level: p.level, finished_worlds: [worlds[x.to_u64()].id.clone() for x in p.finished_worlds]
-        powers: p.powers.clone(), tools: p.tools.clone(), story_seen: p.story_seen, kills: p.kills
-        last_place: if p.last_place < 0 { "" } else { places[p.last_place.to_u64()].id.clone() }
-    })
-}
-// Reprend une partie sauvegardée. Dit si elle était lisible (sinon, la partie ne change pas).
-pub fn Profile.load_json(mut p: Profile, text: str, worlds: Vec<content.World>, places: Vec<content.Place>) -> bool {
-    let e = try { std.json.decode<SavedProfile>(text)? } catch { std.json.Bad { .. } => return false }
-    p.restore(e, worlds, places)
-}
-fn Profile.restore(mut p: Profile, e: SavedProfile, worlds: Vec<content.World>, places: Vec<content.Place>) -> bool {
-    if e.heroes.len() != 2 || e.level < 1 { return false }
-    p.reset(e.heroes[0].name, e.heroes[1].name)
-    for i in 0..2u64 {
-        let h: view SavedHero = e.heroes[i]
-        p.heroes[i].melee = core.max_i32(0, p.item_index(h.melee))
-        p.heroes[i].ranged = p.item_index(h.ranged)
-        p.heroes[i].armor = p.item_index(h.armor)
-        p.heroes[i].helmet = p.item_index(h.helmet)
-        p.heroes[i].outfit = p.item_index(h.outfit)
-        p.heroes[i].potions = h.potions
-        p.heroes[i].owned = []
-        for x in h.owned {
-            let r = p.item_index(x)
-            if r >= 0 { p.heroes[i].owned.push(r) }
-        }
-        if !p.owns(i, 0) { p.heroes[i].owned.push(0) }
-    }
-    p.gold = e.gold
-    p.wood = e.wood
-    p.nails = e.nails
-    p.xp = e.xp
-    p.level = e.level
-    for x in e.finished_worlds {
-        let r = world_index(worlds, x)
-        if r >= 0 { p.finished_worlds.push(r) }
-    }
-    p.powers = e.powers.clone()
-    p.tools = e.tools.clone()
-    p.story_seen = e.story_seen
-    p.kills = e.kills
-    for i in 0..places.len() { if places[i].id == e.last_place { p.last_place = i.to_i32() } }
-    true
-}
-
-// Les parties du premier jeu, écrit en JavaScript : les mêmes choses, sous d'autres noms.
-@derive(std.Json) struct LegacyHero {
-    name: str
-    melee: str
-    ranged: Option<str>
-    armor: Option<str>
-    helmet: Option<str>
-    outfit: Option<str>
-    owned: Vec<str>
-    potions: i32
-}
-@derive(std.Json) struct LegacyProfile {
-    players: Vec<LegacyHero>
-    gold: i32
-    @std.Json(default: true) wood: i32
-    @std.Json(default: true) nails: i32
-    xp: i32
-    level: i32
-    done: Vec<str>
-    powers: Vec<str>
-    @std.Json(default: true, rename: "tools") tools: Vec<str>
-    @std.Json(default: true, rename: "introSeen") story_seen: bool
-    @std.Json(default: true) kills: i32
-    @std.Json(default: true, rename: "lastPlace") last_place: Option<str>
-}
-fn or_empty(s: Option<str>) -> str { if s is .Some(x) { x.clone() } else { "" } }
-pub fn Profile.load_legacy_json(mut p: Profile, text: str, worlds: Vec<content.World>, places: Vec<content.Place>) -> bool {
-    let a = try { std.json.decode<LegacyProfile>(text)? } catch { std.json.Bad { .. } => return false }
-    let hs: Vec<SavedHero> = []
-    for h in a.players {
-        hs.push(SavedHero {
-            name: h.name.clone(), melee: h.melee.clone(), ranged: or_empty(h.ranged), armor: or_empty(h.armor)
-            helmet: or_empty(h.helmet), outfit: or_empty(h.outfit), owned: h.owned.clone(), potions: h.potions
-        })
-    }
-    p.restore(SavedProfile {
-        version: 1, heroes: move hs, gold: a.gold, wood: a.wood, nails: a.nails, xp: a.xp, level: a.level, finished_worlds: a.done.clone()
-        powers: a.powers.clone(), tools: a.tools.clone(), story_seen: a.story_seen, kills: a.kills, last_place: or_empty(a.last_place)
-    }, worlds, places)
-}
-
-test "une partie du premier jeu se reprend" {
-    let all_worlds = content.worlds()
-    let all_places = content.places()
-    let p = Profile { items: content.items() }
-    assert p.load_legacy_json("{\"v\":1,\"names\":[\"Zoé\",\"Tom\"],\"gold\":37,\"wood\":4,\"nails\":6,\"xp\":12,\"level\":3,\"done\":[\"ciel\",\"volcans\"],\"powers\":[\"hacheFeu\"],\"tools\":[\"scie\"],\"players\":[{\"name\":\"Zoé\",\"melee\":\"hache_fer\",\"ranged\":\"arc\",\"armor\":null,\"helmet\":\"bonnet\",\"outfit\":null,\"owned\":[\"hache\",\"hache_fer\",\"arc\",\"bonnet\"],\"potions\":2},{\"name\":\"Tom\",\"melee\":\"hache\",\"ranged\":null,\"armor\":null,\"helmet\":null,\"outfit\":null,\"owned\":[\"hache\"],\"potions\":0}],\"introSeen\":true,\"kills\":40,\"lastPlace\":\"marche\"}", all_worlds, all_places)
-    assert p.started && p.heroes[0].name == "Zoé" && p.heroes[1].name == "Tom" && p.gold == 37 && p.wood == 4 && p.nails == 6 && p.level == 3 && p.xp == 12
-    assert p.heroes[0].melee == p.item_index("hache_fer") && p.heroes[0].ranged == p.item_index("arc") && p.heroes[0].armor == -1 && p.heroes[0].potions == 2
-    assert p.heroes[0].owned.len() == 4 && p.heroes[1].owned.len() == 1 && p.has_finished(0) && p.has_finished(1) && p.has_power("hacheFeu") && p.has_tool("scie") && p.story_seen && p.kills == 40
-    assert all_places[p.last_place.to_u64()].id == "marche"
-    // une partie d'avant l'atelier : ni bois, ni clous, ni outils
-    assert p.load_legacy_json("{\"v\":1,\"names\":[\"A\",\"B\"],\"gold\":5,\"xp\":0,\"level\":1,\"done\":[],\"powers\":[],\"players\":[{\"name\":\"A\",\"melee\":\"hache\",\"ranged\":null,\"armor\":null,\"helmet\":null,\"outfit\":null,\"owned\":[\"hache\"],\"potions\":0},{\"name\":\"B\",\"melee\":\"hache\",\"ranged\":null,\"armor\":null,\"helmet\":null,\"outfit\":null,\"owned\":[\"hache\"],\"potions\":0}],\"introSeen\":false,\"kills\":0}", all_worlds, all_places)
-    assert p.gold == 5 && p.nails == 0 && p.last_place == -1
-    assert !p.load_legacy_json("null", all_worlds, all_places)
-}
-
-test "une partie sauvegardée revient pareille" {
-    let all_worlds = content.worlds()
-    let all_places = content.places()
-    let p = Profile { items: content.items() }
-    p.reset("Zoé", "Tom \"T\"")
-    p.gold = 37
-    p.heroes[1].owned.push(3)
-    p.heroes[1].melee = 3
-    p.finish_world(1, "hacheFeu")
-    let t = p.to_json(all_worlds, all_places)
-    let q = Profile { items: content.items() }
-    assert q.load_json(t, all_worlds, all_places)
-    assert q.gold == 37 && q.heroes[1].melee == 3 && q.has_finished(1) && q.has_power("hacheFeu") && q.heroes[0].name == "Zoé"
-    assert q.to_json(all_worlds, all_places) == t
-    assert !q.load_json("abîmé", all_worlds, all_places)
-}
-
-test "les achats et la recherche" {
-    let p = Profile { items: content.items() }
-    p.reset("Ana", "Bob")
-    p.gold = 100
-    let b: i32 = 50
-    let r = p.search("Épées haches")
-    assert r.len() == 3
-    assert p.take(r[0], 0, mut b) is .Some(o) && o == .Buy
-    assert b == 10 && p.gold == 60 && p.heroes[0].melee == r[0]
-    assert p.take(r[0], 0, mut b) is .None
-    assert p.gain_xp(70) == 1 && p.max_hp(1) == 55.0
-    assert core.french_spacing("Il faut 6 bois !") == "Il faut 6\u{a0}bois\u{a0}!"
+// `power` is what the world's boss gives, or "".
+pub fn Profile.finish_world(mut profile: Profile, world: i32, power: str) {
+    if !profile.has_finished(world) { profile.finished_worlds.push(world) }
+    if power != "" && !profile.has_power(power) { profile.powers.push(power.clone()) }
 }

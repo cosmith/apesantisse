@@ -36,7 +36,7 @@ fn aisles_of(kind: content.ShopKind) -> Vec<str> {
     if kind == .Market { ["Tout", "Armes", "À distance", "Armures", "Casques", "Habits", "Potions, clous"] } else { ["Tout", "Outils", "Objets en bois"] }
 }
 pub fn Shop.items_in_aisle(shop: Shop, profile: save.Profile) -> Vec<i32> {
-    if shop.kind == .Market && shop.search.trim() != "" { return profile.search(shop.search) }
+    if shop.kind == .Market && shop.search.trim() != "" { return profile.search_market(shop.search) }
     let r: Vec<i32> = []
     // à l'atelier, les outils d'abord
     for lap in 0..2i32 {
@@ -103,7 +103,7 @@ pub fn Shop.update_shop(mut shop: Shop, mut stage: engine.Stage, profile: save.P
         if stage.type_into(mut s, 24) {
             shop.search = move s
             let q = shop.search.trim().clone()
-            let n = profile.search(q).len()
+            let n = profile.search_market(q).len()
             if q == "" { shop.merchant_says(stage, "Tapez ce que vous cherchez !", 0) }
             else if n > 0 { shop.merchant_says(stage, "Voilà ce que j'ai pour « $q » !", 1) }
             else { shop.merchant_says(stage, "Je n'ai pas de « $q », mais regardez mes autres trésors !", 2) }
@@ -162,7 +162,7 @@ pub fn Shop.select_aisle(mut shop: Shop, mut stage: engine.Stage, profile: save.
 pub fn Shop.take_item(mut shop: Shop, mut stage: engine.Stage, mut profile: save.Profile, o: i32) {
     let i = shop.shopper
     let b = shop.budget[i]
-    let .Some(done) = profile.take(o, i, mut b) else { return }
+    let .Some(done) = profile.take_item(o, i, mut b) else { return }
     shop.budget[i] = b
     let n = profile.heroes[i].name.clone()
     let name = profile.items[o.to_u64()].name.clone()
@@ -345,7 +345,7 @@ fn Shop.draw_market_items(mut shop: Shop, mut stage: engine.Stage, profile: save
                 if k >= l.len() { break }
                 let item: view content.Item = profile.items[l[k].to_u64()]
                 let ln = engine.wrap_lines(core.french_spacing(item.name), page_style(2, 25.0, content.WHITE, w - 2.0 * outline[1] - outline[4] - 14.0, 1.08, 0)).len()
-                let le = engine.wrap_lines(core.french_spacing(save.play_effect(item)), page_style(0, 20.0, content.WHITE, w - 2.0 * outline[1] - 2.0, 1.22, 0)).len()
+                let le = engine.wrap_lines(core.french_spacing(save.item_effect(item)), page_style(0, 20.0, content.WHITE, w - 2.0 * outline[1] - 2.0, 1.22, 0)).len()
                 head = core.max2(head, ln.to_f64() * 27.0 + 26.0)
                 words = core.max2(words, le.to_f64() * 24.4)
             }
@@ -400,7 +400,7 @@ fn Shop.draw_item_card(mut shop: Shop, mut stage: engine.Stage, profile: save.Pr
     let ty = gy + head / 2.0 - (nl * 27.0 + 26.0) / 2.0
     stage.spawn_text(engine.Sprite { x: tx, y: ty + nl * 13.5, origin_x: 0.0, ..base }, name, name_style)
     stage.spawn_text(engine.Sprite { x: tx, y: ty + nl * 27.0 + 14.0, origin_x: 0.0, ..base }, save.slot_label(profile.items[k].slot), engine.TextStyle { weight: 0, size: 18.0, color: content.LILAC, page_metrics: true })
-    let e = save.play_effect(profile.items[k])
+    let e = save.item_effect(profile.items[k])
     let effect_style = page_style(0, 20.0, 0xebe5ff, w - 2.0 * outline[1] - 2.0, 1.22, 0)
     let el = engine.wrap_lines(core.french_spacing(e), effect_style).len().to_f64() * 24.4
     stage.spawn_text(engine.Sprite { x: gx, y: gy + head + outline[3] + el / 2.0, origin_x: 0.0, ..base }, e, effect_style)

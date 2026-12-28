@@ -1,0 +1,58 @@
+// The market's search box: it ignores accents, capitals and plurals, and finds parts of words.
+namespace save
+
+const SPACE: u32 = 32
+const SHORTEST_WORD: u64 = 2
+
+// The ranks of the market's items that match at least one word. An empty search finds them all.
+pub fn Profile.search_market(profile: Profile, query: str) -> Vec<i32> {
+    let words = search_words(query)
+    let found: Vec<i32> = []
+    for i in 0..profile.items.len() {
+        let item: view content.Item = profile.items[i]
+        if item.shop != .Market || item.hidden { continue }
+        if words.len() == 0 || matches_any(item, words) { found.push(i.to_i32()) }
+    }
+    found
+}
+
+priv fn matches_any(item: content.Item, words: Vec<str>) -> bool {
+    let searched = without_accents("${item.name} ${item.keywords} ${slot_label(item.slot)}")
+    for word in words { if searched.contains(word) { return true } }
+    false
+}
+
+priv fn search_words(query: str) -> Vec<str> {
+    let words: Vec<str> = []
+    let plain = without_accents(query)
+    for word in plain.split(" ") {
+        let length = word.len()
+        if length < SHORTEST_WORD { continue }
+        words.push(if word.ends_with("s") { word[0..length - 1].clone() } else { word.clone() })
+    }
+    words
+}
+
+priv fn without_accents(text: str) -> str {
+    let plain = ""
+    for letter in text.chars() { plain.push(std.text.from_scalar(plain_letter(letter))) }
+    plain
+}
+
+// The lower case letter without its accent. Anything but a letter or a digit becomes a space.
+priv fn plain_letter(letter: u32) -> u32 {
+    if letter >= 'A' && letter <= 'Z' { return letter + 32 }
+    if (letter >= 'a' && letter <= 'z') || (letter >= '0' && letter <= '9') { return letter }
+    // Accented letters are in the same order in both cases, 0x20 apart, from 0xc0 (À) and 0xe0 (à).
+    if letter < 0xc0 || letter > 0xff { return SPACE }
+    match letter | 0x20 {
+        0xe0 | 0xe1 | 0xe2 | 0xe3 | 0xe4 | 0xe5 => 'a'
+        0xe7 => 'c'
+        0xe8 | 0xe9 | 0xea | 0xeb => 'e'
+        0xec | 0xed | 0xee | 0xef => 'i'
+        0xf1 => 'n'
+        0xf2 | 0xf3 | 0xf4 | 0xf5 | 0xf6 => 'o'
+        0xf9 | 0xfa | 0xfb | 0xfc => 'u'
+        _ => SPACE
+    }
+}
