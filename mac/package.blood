@@ -1,10 +1,10 @@
 Package {
     name: "apesantisse"
     entry: "bureau.main"
+    // le navigateur n'a pas de partie en C : ses fonctions « ap_… » viennent de navigateur/pont.js
     ffi: Ffi {
-        symbols: ["ap_*"]
-        common: Link { c_sources: ["pont/pont.c", "pont/son.c"], include_dirs: ["lib/include"], c_flags: ["-O2"], lib_dirs: ["lib"], libs: ["raylib", "webpdecoder"] }
-        linux: Link { libs: ["GL", "m", "pthread", "dl", "rt", "X11"] }
-        macos: Link { frameworks: ["CoreVideo", "IOKit", "Cocoa", "OpenGL"] }
+        symbols: ["ap_*", "page_*"]
+        linux: Link { c_sources: ["pont/pont.c", "pont/son.c"], include_dirs: ["lib/include"], c_flags: ["-O2"], lib_dirs: ["lib"], libs: ["raylib", "webpdecoder", "GL", "m", "pthread", "dl", "rt", "X11"] }
+        macos: Link { c_sources: ["pont/pont.c", "pont/son.c"], include_dirs: ["lib/include"], c_flags: ["-O2"], lib_dirs: ["lib"], libs: ["raylib", "webpdecoder"], frameworks: ["CoreVideo", "IOKit", "Cocoa", "OpenGL"] }
     }
 }

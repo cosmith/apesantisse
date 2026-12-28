@@ -63,7 +63,7 @@ fn Jeu.image(mut g: Jeu) {
     if !g.pause { g.animations(PAS) }
     g.souris()
     // M coupe ou remet la musique, sauf quand on écrit
-    if g.e.vient[T_M] && g.ecran != .Prenoms && !(g.s.marche && g.m.genre == .Vente) { g.coupe_musique() }
+    if g.e.vient[T_M] && !g.ecrit_on() { g.coupe_musique() }
     if g.s.marche { g.marche_vit() }
     match g.ecran {
         .Charge => g.charge_vit()
@@ -81,3 +81,5 @@ fn Jeu.coupe_musique(mut g: Jeu) {
     g.muet = !g.muet
     g.ordres.push(.Muet(g.muet))
 }
+// Les lettres du clavier servent-elles à écrire ?
+fn Jeu.ecrit_on(g: Jeu) -> bool { g.ecran == .Prenoms || g.s.marche && g.m.genre == .Vente }
