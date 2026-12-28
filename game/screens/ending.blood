@@ -6,13 +6,11 @@ const ENDING_LINE_MS: f64 = 4500.0
 const SCORE_AFTER_MS: f64 = 18000.0
 const FULL_TURN: f64 = 6.2831853
 
-pub struct EndingScreen {
-    line: i32 = -1
-    caption: events.Handle = events.Handle {}
-    caption_box: events.Handle = events.Handle {}
-    crystals: Vec<events.Handle> = []
-    // True once the score is shown: Enter then goes back to the map.
-    can_leave: bool = false
+// Everything follows from the time: the line that is told, the dance of the crystals, the score at the end.
+@derive(Copy) pub struct EndingScreen {
+    opened_at: f64 = 0.0
+    // When the crystals became a single one.
+    united_at: Option<f64> = .None
 }
 
 priv fn ending_lines() -> [str; 4] {
@@ -24,67 +22,58 @@ priv fn ending_lines() -> [str; 4] {
     ]
 }
 
-pub fn EndingScreen.open(mut ending: EndingScreen, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog) {
-    ending = EndingScreen {}
-    stage.spawn(engine.Sprite { texture: stage.picture("intro_1"), x: engine.CENTER_X, y: engine.SCREEN_H / 2.0, covers_screen: true, alpha: 0.95, pinned: true })
-    for i in 0..10u64 {
-        // 1000 and up: the second icon sheet.
-        let icon = stage.icon_at(1000 + catalog.worlds[i].crystal)
-        ending.crystals.push(stage.spawn(engine.Sprite { x: engine.CENTER_X, y: 160.0, scale_x: 0.8, scale_y: 0.8, pinned: true, ..icon }))
-    }
-    stage.tween(engine.Tween { value: 1.0, duration: GATHERING_MS, on_step: .GatherCrystals, on_end: .ShowGreatCrystal })
-    ending.caption = stage.spawn_text(engine.Sprite { x: engine.CENTER_X, depth: 2.0, pinned: true }, " ", caption_style(44.0))
-    ending.next_line(mut stage, profile)
-    stage.every(ENDING_LINE_MS, 3, .NextEndingLine)
-    stage.after(SCORE_AFTER_MS, .ShowScore)
+pub fn EndingScreen.open(mut ending: EndingScreen, mut stage: engine.Stage) {
+    ending = EndingScreen { opened_at: stage.now }
     stage.play_music("fin", 0.8)
 }
 
-pub fn EndingScreen.update(ending: EndingScreen, mut stage: engine.Stage) {
-    if ending.can_leave && stage.input.pressed[engine.KEY_ENTER] { stage.go_to(.Map, 0) }
-}
-
-pub fn EndingScreen.handle(mut ending: EndingScreen, mut stage: engine.Stage, profile: save.Profile, event: events.Event) {
-    match event {
-        .GatherCrystals => ending.gather_crystals(mut stage, stage.tween_value)
-        .ShowGreatCrystal => ending.show_great_crystal(mut stage)
-        .NextEndingLine => ending.next_line(mut stage, profile)
-        .ShowScore => ending.show_score(mut stage, profile)
-        _ => {}
+pub fn EndingScreen.update(mut ending: EndingScreen, mut stage: engine.Stage) {
+    if ending.united_at is .None && stage.now >= ending.opened_at + GATHERING_MS {
+        ending.united_at = .Some(stage.now)
+        stage.flash(500.0, 0xfff0c8)
     }
+    if ending.shows_score(stage) && stage.input.pressed[engine.KEY_ENTER] { stage.go_to(.Map, 0) }
 }
 
-priv fn EndingScreen.next_line(mut ending: EndingScreen, mut stage: engine.Stage, profile: save.Profile) {
-    ending.line += 1
+// Enter then goes back to the map.
+priv fn EndingScreen.shows_score(ending: EndingScreen, stage: engine.Stage) -> bool { stage.now >= ending.opened_at + SCORE_AFTER_MS }
+
+// ---------- the picture
+
+pub fn EndingScreen.draw(ending: EndingScreen, stage: engine.Stage, mut canvas: engine.Canvas, profile: save.Profile, catalog: content.Catalog) {
+    let elapsed = stage.now - ending.opened_at
+    canvas.draw(engine.Sprite { alpha: 0.95, ..stage.full_picture("intro_1") })
+    match ending.united_at {
+        .None => canvas.draw_crystals(stage, catalog, elapsed / GATHERING_MS)
+        .Some(at) => {
+            let scale = core.lerp(0.3, 2.0, engine.progress(stage.now - at, 900.0, .BackOut))
+            canvas.draw(engine.Sprite { x: engine.CENTER_X, y: 330.0, scale_x: scale, scale_y: scale, pinned: true, ..stage.icon("cristaux") })
+        }
+    }
     let lines = ending_lines()
-    stage.remove(ending.caption_box)
-    stage.set_text(ending.caption, profile.with_names(lines[ending.line.to_u64()]))
-    ending.caption_box = stage.spawn_caption_box(ending.caption, engine.SCREEN_H - 60.0, 1.0)
+    let line = std.num.min((elapsed / ENDING_LINE_MS).floor().to_u64(), lines.len() - 1)
+    canvas.draw_caption(stage, profile.with_names(lines[line]), CaptionLook { size: 44.0, bottom: engine.SCREEN_H - 60.0, depth: 1.0 })
+    if ending.shows_score(stage) { canvas.draw_score(stage, profile) }
 }
 
 // The crystals turn in the sky, then come down and meet between the two heroes. `progress` goes from 0 to 1.
-priv fn EndingScreen.gather_crystals(ending: EndingScreen, mut stage: engine.Stage, progress: f64) {
+priv fn engine.Canvas.draw_crystals(mut canvas: engine.Canvas, stage: engine.Stage, catalog: content.Catalog, progress: f64) {
     let radius = 440.0 * (1.0 - progress * 0.85)
     let y = 150.0 + 180.0 * progress * progress
-    for i in 0..ending.crystals.len() {
+    for i in 0..catalog.worlds.len() {
         let angle = i.to_f64() / 10.0 * FULL_TURN + progress * 8.0
-        stage.move_to(ending.crystals[i], engine.CENTER_X + angle.cos() * radius, y + angle.sin() * radius * 0.22)
+        // 1000 and up: the second icon sheet.
+        let icon = stage.icon_at(1000 + catalog.worlds[i].crystal)
+        canvas.draw(engine.Sprite { x: engine.CENTER_X + angle.cos() * radius, y: y + angle.sin() * radius * 0.22, scale_x: 0.8, scale_y: 0.8, pinned: true, ..icon })
     }
 }
 
-priv fn EndingScreen.show_great_crystal(mut ending: EndingScreen, mut stage: engine.Stage) {
-    for id in ending.crystals { stage.remove(id) }
-    ending.crystals = []
-    let crystal = stage.spawn(engine.Sprite { x: engine.CENTER_X, y: 330.0, scale_x: 0.3, scale_y: 0.3, pinned: true, ..stage.icon("cristaux") })
-    stage.tween(engine.Tween { target: crystal, scale: 2.0, duration: 900.0, easing: .BackOut })
-    stage.flash(500.0, 0xfff0c8)
-}
-
-priv fn EndingScreen.show_score(mut ending: EndingScreen, mut stage: engine.Stage, profile: save.Profile) {
+priv fn engine.Canvas.draw_score(mut canvas: engine.Canvas, stage: engine.Stage, profile: save.Profile) {
     let y = 66.0
     let score = "Monstres vaincus : ${profile.kills}   ·   Niveau ${profile.level}   ·   ${profile.gold} pièces d'or"
-    let text = stage.spawn_hud_text(engine.CENTER_X, y, score, ui.label_style(32.0, content.GOLD), 0.5, 2.0)
-    stage.spawn_panel(engine.CENTER_X, y, stage.sprite(text).w.ceil() + 90.0, 72.0, "plaque_or", 1.0)
-    stage.spawn_button(engine.CENTER_X, 158.0, "Retour à la carte (Entrée)", "or", ui.ButtonLook { size: 34.0, depth: 2.0 }, .OpenScreen { screen: .Map, argument: 0 })
-    ending.can_leave = true
+    let style = ui.label_style(32.0, content.GOLD)
+    let (w, _) = engine.text_box(score, style)
+    canvas.draw(stage.panel(engine.CENTER_X, y, w.ceil() + 90.0, 72.0, "plaque_or", 1.0))
+    canvas.write(engine.Sprite { x: engine.CENTER_X, y, depth: 2.0, pinned: true }, score, style)
+    canvas.draw_button(stage, engine.CENTER_X, 158.0, "Retour à la carte (Entrée)", "or", ui.ButtonLook { size: 34.0, depth: 2.0 }, .OpenScreen { screen: .Map, argument: 0 })
 }

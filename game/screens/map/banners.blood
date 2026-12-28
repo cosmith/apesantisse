@@ -1,0 +1,43 @@
+// The two banners of the map: what the team owns at the top, the keys at the bottom.
+namespace screens
+
+const BANNER_DEPTH: f64 = 40.0
+const COUNTER_GAP: f64 = 36.0
+
+struct Counter { icon: str, text: str, color: u32 }
+
+fn engine.Canvas.draw_team_banner(mut canvas: engine.Canvas, stage: engine.Stage, profile: save.Profile) {
+    let y = 60.0
+    let names = "${profile.heroes[0].name} et ${profile.heroes[1].name}"
+    let names_style = ui.label_style(28.0, content.WHITE)
+    let counters: Vec<Counter> = [
+        Counter { icon: "cristal", text: "${profile.finished_worlds.len()} / 10", color: content.WATER }
+        Counter { icon: "etoile", text: "Niveau ${profile.level}", color: content.WHITE }
+        Counter { icon: "piece", text: "${profile.gold}", color: content.GOLD }
+        Counter { icon: "bois", text: "${profile.wood}", color: content.WOOD_ORANGE }
+        Counter { icon: "clou", text: "${profile.nails}", color: content.NAIL_STEEL }
+    ]
+    let (names_w, _) = engine.text_box(names, names_style)
+    let w = names_w + 44.0 + counters.fold(0.0) { sum, counter => sum + counter.width() } - COUNTER_GAP
+    canvas.draw(stage.panel(engine.CENTER_X, y, round_up_to_20(w + 96.0), 76.0, "plaque_or", BANNER_DEPTH))
+    let x = engine.CENTER_X - w / 2.0
+    let words = engine.Sprite { y, origin_x: 0.0, depth: BANNER_DEPTH + 1.0, pinned: true }
+    canvas.write(engine.Sprite { x, ..words }, names, names_style)
+    x += names_w + 44.0
+    for counter in counters {
+        canvas.draw(engine.Sprite { x: x + 20.0, y, scale_x: 0.32, scale_y: 0.32, depth: BANNER_DEPTH + 1.0, pinned: true, ..stage.icon(counter.icon) })
+        canvas.write(engine.Sprite { x: x + 46.0, ..words }, counter.text, ui.label_style(28.0, counter.color))
+        x += counter.width()
+    }
+}
+// With the gap after it.
+priv fn Counter.width(counter: Counter) -> f64 {
+    let (text_w, _) = engine.text_box(counter.text, ui.label_style(28.0, counter.color))
+    46.0 + text_w + COUNTER_GAP
+}
+
+fn engine.Canvas.draw_help_banner(mut canvas: engine.Canvas, stage: engine.Stage) {
+    let row = ui.KeyRow { size: 22.0, color: content.WHITE, gap: 36.0, scale: 0.62, depth: BANNER_DEPTH + 1.0, centered: true }
+    let w = canvas.draw_key_row(stage, engine.CENTER_X, engine.SCREEN_H - 50.0, ["Tab", "ou", "Entrée", "=entrer dans un lieu", "Échap", "=paramètres"], row)
+    canvas.draw(stage.panel(engine.CENTER_X, engine.SCREEN_H - 46.0, round_up_to_20(w + 80.0), 64.0, "plaque_lilas", BANNER_DEPTH))
+}

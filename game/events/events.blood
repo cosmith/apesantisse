@@ -49,13 +49,8 @@ namespace events
     RestartGame
     CancelQuestion
 
-    // ---------- the story and the ending
-    NextPage
+    // ---------- the story
     FinishStory
-    GatherCrystals
-    ShowGreatCrystal
-    NextEndingLine
-    ShowScore
 
     // ---------- the map
     TravelTo { x: f64, y: f64 }

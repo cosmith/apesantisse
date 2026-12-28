@@ -1,24 +1,20 @@
 // The little cartoon at the beginning: six pictures with a caption, which turn by themselves or with a key.
 namespace screens
 
-const PAGE_COUNT: i32 = 6
-const LAST_PAGE: i32 = PAGE_COUNT - 1
+const PAGE_COUNT: u64 = 6
+const LAST_PAGE: u64 = PAGE_COUNT - 1
 const SHORTEST_PAGE_MS: f64 = 6000.0
 const READING_MS_PER_LETTER: f64 = 75.0
 const TOP_BANNER_Y: f64 = 60.0
 
-pub struct StoryScreen {
-    page: i32 = -1
-    pictures: Vec<events.Handle> = []
-    caption: events.Handle = events.Handle {}
-    caption_box: events.Handle = events.Handle {}
-    // One bead for each page, to show how far the story is.
-    beads: Vec<events.Handle> = []
-    key_help: Vec<events.Handle> = []
-    // The timer that turns the page.
-    page_timer: u64 = 0
+@derive(Copy) pub struct StoryScreen {
+    page: StoryPage = StoryPage {}
+    // Still seen under the new page, which fades in over it.
+    page_before: Option<StoryPage> = .None
+    // The screen fades out: the pages do not turn any more.
     is_finished: bool = false
 }
+@derive(Copy) struct StoryPage { number: u64 = 0, since: f64 = 0.0 }
 
 // The last picture has no caption: the logo takes its place.
 priv fn story_lines() -> [str; 6] {
@@ -32,44 +28,32 @@ priv fn story_lines() -> [str; 6] {
     ]
 }
 
-pub fn StoryScreen.open(mut story: StoryScreen, mut stage: engine.Stage, mut profile: save.Profile) {
+pub fn StoryScreen.open(mut story: StoryScreen, mut stage: engine.Stage) {
     story = StoryScreen {}
-    story.caption = stage.spawn_text(engine.Sprite { x: engine.CENTER_X, y: engine.SCREEN_H - 120.0, depth: 11.0, pinned: true }, " ", engine.TextStyle { line_gap: 2.0, ..caption_style(42.0) })
-    story.spawn_top_banners(mut stage)
     for name in ["magicien", "carte"] { stage.commands.push(.PreloadMusic(stage.track_index(name))) }
-    story.next_page(mut stage, mut profile)
+    story.open_page(mut stage, 0)
 }
 
 pub fn StoryScreen.update(mut story: StoryScreen, mut stage: engine.Stage, mut profile: save.Profile) {
     if story.is_finished { return }
+    if story.page.number < LAST_PAGE && stage.now >= story.page.since + reading_time(story.page.caption(profile)) { story.next_page(mut stage, mut profile) }
     if stage.input.pressed[engine.KEY_ESCAPE] { return story.finish(mut stage, mut profile) }
     if stage.input.pressed[engine.KEY_ENTER] || stage.input.pressed[engine.KEY_SPACE] || stage.input.clicked { story.next_page(mut stage, mut profile) }
 }
 
 pub fn StoryScreen.handle(mut story: StoryScreen, mut stage: engine.Stage, mut profile: save.Profile, event: events.Event) {
-    match event {
-        .NextPage => story.next_page(mut stage, mut profile)
-        .FinishStory => story.finish(mut stage, mut profile)
-        _ => {}
-    }
+    if event is .FinishStory { story.finish(mut stage, mut profile) }
 }
 
 priv fn StoryScreen.next_page(mut story: StoryScreen, mut stage: engine.Stage, mut profile: save.Profile) {
-    if story.page >= LAST_PAGE { return story.finish(mut stage, mut profile) }
-    story.page += 1
-    let page = story.page
-    stage.play_music(if page == 0 { "village" } else if page < 4 { "magicien" } else { "carte" }, 1.2)
-    stage.cancel_timer(story.page_timer)
-    story.show_picture(mut stage)
-    let lines = story_lines()
-    let line = profile.with_names(lines[page.to_u64()])
-    story.show_caption(mut stage, line)
-    story.show_progress(mut stage)
-    if page == LAST_PAGE { story.show_logo(mut stage, profile) } else {
-        let letters: f64 = 0.0
-        for _ in line.chars() { letters += 1.0 }
-        story.page_timer = stage.schedule(core.max2(SHORTEST_PAGE_MS, letters * READING_MS_PER_LETTER), .NextPage)
-    }
+    if story.page.number == LAST_PAGE { return story.finish(mut stage, mut profile) }
+    story.page_before = .Some(story.page)
+    story.open_page(mut stage, story.page.number + 1)
+}
+
+priv fn StoryScreen.open_page(mut story: StoryScreen, mut stage: engine.Stage, number: u64) {
+    story.page = StoryPage { number, since: stage.now }
+    stage.play_music(if number == 0 { "village" } else if number < 4 { "magicien" } else { "carte" }, 1.2)
 }
 
 priv fn StoryScreen.finish(mut story: StoryScreen, mut stage: engine.Stage, mut profile: save.Profile) {
@@ -81,85 +65,86 @@ priv fn StoryScreen.finish(mut story: StoryScreen, mut stage: engine.Stage, mut 
     stage.after(520.0, .OpenScreen { screen: .Map, argument: 0 })
 }
 
-// ---------- drawing
-
-// Top right, the keys; top left, how far the story is.
-priv fn StoryScreen.spawn_top_banners(mut story: StoryScreen, mut stage: engine.Stage) {
-    let style = ui.KeyRow { size: 22.0, color: content.WHITE, gap: 26.0, scale: 0.62, depth: 12.0 }
-    let (keys, keys_w) = stage.spawn_key_row(0.0, 55.0, ["Entrée", "=suite", "Échap", "=passer"], style)
-    let banner_w = round_up_to_20(keys_w + 72.0)
-    let banner_x = engine.SCREEN_W - 40.0 - banner_w / 2.0
-    story.key_help.push(stage.spawn_panel(banner_x, TOP_BANNER_Y, banner_w, 68.0, "plaque_eau", 11.0))
-    for id in keys {
-        stage.sprites[stage.slot(id)].x += banner_x - keys_w / 2.0
-        story.key_help.push(id)
-    }
-    let beads_x = 176.0
-    stage.spawn_panel(beads_x, TOP_BANNER_Y, 272.0, 68.0, "plaque_lilas", 11.0)
-    for i in 0..PAGE_COUNT { story.beads.push(stage.spawn(engine.Sprite { x: beads_x + (i.to_f64() - 2.5) * 36.0, y: 59.0, depth: 12.0, pinned: true, ..stage.clay_model("point_encre") })) }
+priv fn StoryPage.caption(page: StoryPage, profile: save.Profile) -> str {
+    let lines = story_lines()
+    profile.with_names(lines[page.number])
 }
 
-// The new picture fades in over the last one, and grows slowly, as if a camera moved forward.
-priv fn StoryScreen.show_picture(mut story: StoryScreen, mut stage: engine.Stage) {
-    let page = story.page
-    let picture = stage.spawn(engine.Sprite { texture: stage.picture("intro_${page + 1}"), x: engine.CENTER_X, y: engine.SCREEN_H / 2.0, covers_screen: true, alpha: 0.0, depth: page.to_f64(), pinned: true })
-    stage.tween(engine.Tween { target: picture, alpha: 1.0, duration: 700.0 })
-    stage.tween(engine.Tween { target: picture, scale: 1.07, duration: 9000.0, easing: .SinOut })
+// How long a page stays when nobody turns it.
+priv fn reading_time(caption: str) -> f64 { core.max2(SHORTEST_PAGE_MS, core.letter_count(caption) * READING_MS_PER_LETTER) }
+
+// ---------- the picture
+
+pub fn StoryScreen.draw(story: StoryScreen, stage: engine.Stage, mut canvas: engine.Canvas, profile: save.Profile) {
+    if story.page_before is .Some(page) { canvas.draw(page.picture(stage)) }
+    canvas.draw(story.page.picture(stage))
+    canvas.draw_progress(stage, story.page.number)
+    let elapsed = stage.now - story.page.since
+    if story.page.number == LAST_PAGE {
+        canvas.draw_settled_logo(stage, elapsed)
+        canvas.draw_call_to_play(stage, profile, elapsed)
+        return
+    }
+    let alpha = engine.progress(elapsed - 300.0, 500.0, .Linear)
+    canvas.draw_caption(stage, story.page.caption(profile), CaptionLook { size: 42.0, line_gap: 2.0, bottom: engine.SCREEN_H - 44.0, depth: 10.0, alpha })
+    canvas.draw_story_keys(stage)
+}
+
+// It fades in over the last one, and grows slowly, as if a camera moved forward.
+priv fn StoryPage.picture(page: StoryPage, stage: engine.Stage) -> engine.Sprite {
+    let elapsed = stage.now - page.since
+    let scale = core.lerp(1.0, 1.07, engine.progress(elapsed, 9000.0, .SinOut))
     // The picture where everything starts to float sways.
-    if page == 2 { stage.tween(engine.Tween { target: picture, from_angle: -1.5, angle: 1.5, duration: 1200.0, yoyo: true, repeat: -1, easing: .SinInOut }) }
-    story.pictures.push(picture)
-    // Two are enough for the fade.
-    if story.pictures.len() > 2 { stage.remove(story.pictures[story.pictures.len() - 3]) }
+    let angle = if page.number == 2 { core.lerp(-1.5, 1.5, engine.sway(elapsed, 1200.0, .SinInOut)) } else { 0.0 }
+    let alpha = engine.progress(elapsed, 700.0, .Linear)
+    engine.Sprite { scale_x: scale, scale_y: scale, rotation: core.radians(angle), alpha, depth: page.number.to_f64(), ..stage.full_picture("intro_${page.number + 1}") }
 }
 
-priv fn StoryScreen.show_caption(mut story: StoryScreen, mut stage: engine.Stage, line: str) {
-    stage.remove(story.caption_box)
-    stage.set_visible(story.caption, line != "")
-    if line == "" { return }
-    stage.set_text(story.caption, line)
-    story.caption_box = stage.spawn_caption_box(story.caption, engine.SCREEN_H - 44.0, 10.0)
-    for id in [story.caption, story.caption_box] {
-        stage.stop_tweens(id)
-        stage.set_alpha(id, 0.0)
-        stage.tween(engine.Tween { target: id, alpha: 1.0, duration: 500.0, delay: 300.0 })
-    }
-}
-
-priv fn StoryScreen.show_progress(story: StoryScreen, mut stage: engine.Stage) {
+// Top left: one bead for each page, to show how far the story is.
+priv fn engine.Canvas.draw_progress(mut canvas: engine.Canvas, stage: engine.Stage, page: u64) {
+    let x = 176.0
+    canvas.draw(stage.panel(x, TOP_BANNER_Y, 272.0, 68.0, "plaque_lilas", 11.0))
     for i in 0..PAGE_COUNT {
-        let bead = story.beads[i.to_u64()]
-        let picture = if i == story.page { "pate_point_or" } else if i < story.page { "pate_point_eau" } else { "pate_point_encre" }
-        stage.set_texture(bead, stage.picture(picture), 0)
-        stage.set_scale(bead, if i == story.page { 0.95 } else { 0.62 })
+        let bead = stage.clay_model(if i == page { "point_or" } else if i < page { "point_eau" } else { "point_encre" })
+        let scale = if i == page { 0.95 } else { 0.62 }
+        canvas.draw(engine.Sprite { x: x + (i.to_f64() - 2.5) * 36.0, y: 59.0, scale_x: scale, scale_y: scale, depth: 12.0, pinned: true, ..bead })
     }
 }
 
-// The last picture: the logo and the call to play settle at the bottom, on the clouds.
-priv fn StoryScreen.show_logo(story: StoryScreen, mut stage: engine.Stage, profile: save.Profile) {
-    for id in story.key_help { stage.set_visible(id, false) }
-    let logo = stage.spawn(engine.Sprite { texture: stage.picture("logo"), x: 600.0, y: 920.0, depth: 12.0, pinned: true, alpha: 0.0 })
-    stage.tween(engine.Tween { target: logo, from_scale: 0.372, scale: 0.62, alpha: 1.0, duration: 900.0, easing: .BackOut })
-    stage.tween(engine.Tween { target: logo, y: 930.0, duration: 1800.0, yoyo: true, repeat: -1, easing: .SinInOut, delay: 900.0 })
-    stage.spawn_call_to_play(profile)
+// Top right: the keys.
+priv fn engine.Canvas.draw_story_keys(mut canvas: engine.Canvas, stage: engine.Stage) {
+    let keys: Vec<str> = ["Entrée", "=suite", "Échap", "=passer"]
+    let row = ui.KeyRow { size: 22.0, color: content.WHITE, gap: 26.0, scale: 0.62, depth: 12.0, centered: true }
+    let w = round_up_to_20(ui.key_row_width(keys, row) + 72.0)
+    let x = engine.SCREEN_W - 40.0 - w / 2.0
+    canvas.draw(stage.panel(x, TOP_BANNER_Y, w, 68.0, "plaque_eau", 11.0))
+    let _ = canvas.draw_key_row(stage, x, 55.0, keys, row)
 }
 
-priv fn engine.Stage.spawn_call_to_play(mut stage: engine.Stage, profile: save.Profile) {
+// The last picture: the logo settles at the bottom, on the clouds, then floats.
+priv fn engine.Canvas.draw_settled_logo(mut canvas: engine.Canvas, stage: engine.Stage, elapsed: f64) {
+    let arrival = engine.progress(elapsed, 900.0, .BackOut)
+    let scale = core.lerp(0.372, 0.62, arrival)
+    let y = 920.0 + 10.0 * engine.sway(core.max2(0.0, elapsed - 900.0), 1800.0, .SinInOut)
+    canvas.draw(engine.Sprite { texture: stage.picture("logo"), x: 600.0, y, scale_x: scale, scale_y: scale, alpha: arrival, depth: 12.0, pinned: true })
+}
+
+priv fn engine.Canvas.draw_call_to_play(mut canvas: engine.Canvas, stage: engine.Stage, profile: save.Profile, elapsed: f64) {
     let x = 1580.0
     let w = 600.0
-    let hidden = engine.Sprite { x, depth: 12.0, pinned: true, alpha: 0.0 }
-    let call = stage.spawn_text(hidden, profile.with_names("À vous de jouer,\n{p1} et {p2} !"), engine.TextStyle { wrap_width: w - 80.0, line_gap: 2.0, ..ui.label_style(42.0, content.GOLD) })
-    let goal = stage.spawn_text(hidden, "Rapportez les 10 cristaux\nde gravité !", engine.TextStyle { line_gap: 2.0, ..ui.label_style(34.0, content.WHITE) })
-    let call_h = stage.sprite(call).h
-    let goal_h = stage.sprite(goal).h
+    let call = profile.with_names("À vous de jouer,\n{p1} et {p2} !")
+    let goal = "Rapportez les 10 cristaux\nde gravité !"
+    let call_style = engine.TextStyle { wrap_width: w - 80.0, line_gap: 2.0, ..ui.label_style(42.0, content.GOLD) }
+    let goal_style = engine.TextStyle { line_gap: 2.0, ..ui.label_style(34.0, content.WHITE) }
+    let (_, call_h) = engine.text_box(call, call_style)
+    let (_, goal_h) = engine.text_box(goal, goal_style)
     let h = (call_h + goal_h).ceil() + 220.0
     let top = engine.SCREEN_H - 20.0 - h
-    stage.set_y(call, top + 46.0 + call_h / 2.0)
-    stage.set_y(goal, top + 46.0 + call_h + 14.0 + goal_h / 2.0)
-    let panel = stage.spawn_panel(x, top + h / 2.0, w, h, "cartouche_or", 11.0)
-    let button = stage.spawn_button(x, top + h - 86.0, "C'est parti ! (Entrée)", "or", ui.ButtonLook { size: 36.0, w: 480.0, depth: 12.0 }, .FinishStory)
-    for id in [call, goal, panel, button] {
-        stage.set_alpha(id, 0.0)
-        stage.tween(engine.Tween { target: id, alpha: 1.0, delay: 800.0, duration: 600.0 })
-    }
-    stage.tween(engine.Tween { target: button, scale: 1.05, duration: 700.0, yoyo: true, repeat: -1, easing: .SinInOut, delay: 1400.0 })
+    let alpha = engine.progress(elapsed - 800.0, 600.0, .Linear)
+    let words = engine.Sprite { x, depth: 12.0, pinned: true, alpha }
+    canvas.draw(engine.Sprite { alpha, ..stage.panel(x, top + h / 2.0, w, h, "cartouche_or", 11.0) })
+    canvas.write(engine.Sprite { y: top + 46.0 + call_h / 2.0, ..words }, call, call_style)
+    canvas.write(engine.Sprite { y: top + 46.0 + call_h + 14.0 + goal_h / 2.0, ..words }, goal, goal_style)
+    let scale = core.lerp(1.0, 1.05, engine.sway(core.max2(0.0, elapsed - 1400.0), 700.0, .SinInOut))
+    canvas.draw_button(stage, x, top + h - 86.0, "C'est parti ! (Entrée)", "or", ui.ButtonLook { size: 36.0, w: 480.0, depth: 12.0, scale, alpha }, .FinishStory)
 }

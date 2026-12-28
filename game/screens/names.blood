@@ -88,7 +88,7 @@ priv fn NamesScreen.restart_game(screen: NamesScreen, mut stage: engine.Stage, m
 pub fn NamesScreen.draw(screen: NamesScreen, stage: engine.Stage, mut canvas: engine.Canvas, profile: save.Profile) {
     canvas.draw(engine.Sprite { texture: stage.picture("fond_chargement"), x: engine.CENTER_X, y: engine.SCREEN_H / 2.0, covers_screen: true, pinned: true })
     let page = engine.group(engine.Sprite { pinned: true })
-    canvas.draw_logo(stage, 127.0 - 8.0 * engine.sway(stage.clock - screen.opened_at, 2000.0, .SinInOut), 0.4348)
+    canvas.draw_logo(stage, LogoLook { y: 127.0, scale: 0.4348, rise: -8.0, period: 2000.0 }, stage.clock - screen.opened_at)
     let summary = "Le méchant magicien a volé la pesanteur ! À deux, rapportez les 10 cristaux de gravité pour la rendre au monde."
     let _ = canvas.draw_line_button(stage, engine.CENTER_X, 260.0, [ui.text_inline(summary, .ExtraBold, 28.0, content.WHITE)], "plaque_ferme", ui.LineButtonLook { h: 66.0, padding: 40.0, depth: 0.0 }, .None)
     for i in 0..2u64 { screen.draw_hero_card(stage, mut canvas, page, i) }

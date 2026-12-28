@@ -1,19 +1,10 @@
 // The title picture: a key or a click starts the game.
 namespace screens
 
-@derive(Copy) pub struct TitleScreen {}
+@derive(Copy) pub struct TitleScreen { opened_at: f64 = 0.0 }
 
-pub fn TitleScreen.open(title: TitleScreen, mut stage: engine.Stage, profile: save.Profile) {
-    stage.spawn(engine.Sprite { texture: stage.picture("splash"), x: engine.CENTER_X, y: engine.SCREEN_H / 2.0, covers_screen: true, pinned: true })
-    stage.spawn_logo(197.0, 0.8374, 9.7, 2500.0)
-    let invitation = if profile.started { "Appuie sur Entrée pour continuer" } else { "Appuie sur Entrée pour commencer" }
-    let (start_button, _) = stage.spawn_line_button(engine.CENTER_X, 976.0, .Middle, [ui.text_inline(invitation, .Bold, 43.9, content.INK)], 100.0, 75.0, "bouton_or", 3.0, .Start)
-    stage.tween(engine.Tween { target: start_button, y: 959.0, duration: 800.0, yoyo: true, repeat: -1, easing: .SinInOut })
-    if profile.started {
-        let names: Vec<ui.Inline> = [ui.text_inline("Nouvelle partie ou changer les prénoms", .Bold, 22.6, PALE_LILAC)]
-        let _ = stage.spawn_line_button(27.0, engine.SCREEN_H - 54.0, .Left, names, 54.0, 32.0, "plaque_ferme", 3.0, .OpenScreen { screen: .Names, argument: 0 })
-    }
-    stage.spawn_fullscreen_button()
+pub fn TitleScreen.open(mut title: TitleScreen, mut stage: engine.Stage) {
+    title = TitleScreen { opened_at: stage.now }
     stage.fade_in(600.0)
 }
 
@@ -27,4 +18,18 @@ pub fn TitleScreen.handle(title: TitleScreen, mut stage: engine.Stage, profile: 
 
 priv fn TitleScreen.start(title: TitleScreen, mut stage: engine.Stage, profile: save.Profile) {
     stage.go_to(if !profile.started { .Names } else if profile.story_seen { .Map } else { .Story }, 0)
+}
+
+pub fn TitleScreen.draw(title: TitleScreen, stage: engine.Stage, mut canvas: engine.Canvas, profile: save.Profile) {
+    let elapsed = stage.now - title.opened_at
+    canvas.draw(stage.full_picture("splash"))
+    canvas.draw_logo(stage, LogoLook { y: 197.0, scale: 0.8374, rise: 9.7, period: 2500.0 }, elapsed)
+    let invitation = if profile.started { "Appuie sur Entrée pour continuer" } else { "Appuie sur Entrée pour commencer" }
+    let y = core.lerp(976.0, 959.0, engine.sway(elapsed, 800.0, .SinInOut))
+    canvas.draw_line_button(stage, engine.CENTER_X, y, [ui.text_inline(invitation, .Bold, 43.9, content.INK)], "bouton_or", ui.LineButtonLook { h: 100.0, padding: 75.0, depth: 3.0 }, .Start)
+    if profile.started {
+        let words: Vec<ui.Inline> = [ui.text_inline("Nouvelle partie ou changer les prénoms", .Bold, 22.6, PALE_LILAC)]
+        canvas.draw_line_button(stage, 27.0, engine.SCREEN_H - 54.0, words, "plaque_ferme", ui.LineButtonLook { h: 54.0, padding: 32.0, depth: 3.0, align: .Left }, .OpenScreen { screen: .Names, argument: 0 })
+    }
+    canvas.draw_fullscreen_button(stage)
 }

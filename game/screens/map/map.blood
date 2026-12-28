@@ -1,0 +1,184 @@
+// The map of the world, seen from the sky. Each hero travels on a little cloud, and enters the nearest place.
+namespace screens
+
+const MAP_W: f64 = 3840.0
+const MAP_H: f64 = 2160.0
+const VILLAGE_X: f64 = 0.55 * MAP_W
+const VILLAGE_Y: f64 = 0.69 * MAP_H
+// A place can be entered from this distance.
+const ENTER_DISTANCE: f64 = 330.0
+const TRIP_LIMIT_MS: f64 = 12000.0
+
+pub struct MapScreen {
+    opened_at: f64 = 0.0
+    // In the order of `content.places()`.
+    places: Vec<PlaceState> = []
+    // Where a cloud casts a shadow.
+    lands: Vec<LandArea> = []
+    clouds: [MapCloud; 2] = [MapCloud {}, MapCloud {}]
+    trip: Option<Trip> = .None
+    // The place that can be entered.
+    near_place: Option<u64> = .None
+    settings: SettingsWindow = .Closed
+}
+
+// A trip to the point that was clicked. Any movement key stops it. `time` is how long it has lasted.
+@derive(Copy) struct Trip { x: f64, y: f64, time: f64 = 0.0 }
+
+// ---------- opening
+
+// `opens_market` is true between two worlds.
+pub fn MapScreen.open(mut map: MapScreen, mut stage: engine.Stage, profile: save.Profile, catalog: content.Catalog, opens_market: bool) {
+    map = MapScreen { opened_at: stage.now }
+    for i in 0..catalog.places.len() { map.places.push(stage.place_state(profile, catalog, i)) }
+    map.lands = map.open_lands(catalog)
+    let (x, y) = starting_point(profile, catalog)
+    for i in 0..2u64 { map.clouds[i] = stage.new_cloud(i, x + landing_side(i), y) }
+    stage.camera.bounds_w = MAP_W
+    stage.camera.bounds_h = MAP_H
+    stage.look_at(x, y)
+    stage.camera.follows = true
+    stage.camera.follow_rate = 0.08
+    stage.camera.target_x = x
+    stage.camera.target_y = y
+    stage.play_music("carte", 0.8)
+    stage.fade_in(400.0)
+    if opens_market { stage.after(300.0, .OpenShop { kind: .Market, between_worlds: true }) }
+}
+
+// Below the last place visited, or in the village.
+priv fn starting_point(profile: save.Profile, catalog: content.Catalog) -> (f64, f64) {
+    if profile.last_place < 0 { return (VILLAGE_X, VILLAGE_Y) }
+    let (x, y) = place_position(catalog.places[profile.last_place.to_u64()])
+    (x, y + 100.0)
+}
+
+// ---------- events
+
+pub fn MapScreen.handle(mut map: MapScreen, mut stage: engine.Stage, shop: ShopScreen, event: events.Event) {
+    match event {
+        .TravelTo { x, y } => if !map.is_leaving() && !map.is_covered(shop) { map.trip = .Some(Trip { x, y }) }
+        .OpenSettings => map.open_settings(shop)
+        .CloseSettings => map.settings = .Closed
+        .ToggleMusic => stage.toggle_music()
+        _ => {}
+    }
+}
+
+priv fn MapScreen.open_settings(mut map: MapScreen, shop: ShopScreen) {
+    if !map.is_leaving() && !shop.opened { map.settings = .Open }
+}
+
+// A window is open over the map.
+priv fn MapScreen.is_covered(map: MapScreen, shop: ShopScreen) -> bool { shop.opened || map.settings == .Open }
+
+// A world was chosen, and the heroes land there: nothing else can happen.
+priv fn MapScreen.is_leaving(map: MapScreen) -> bool { map.clouds[0].pose is .Landing { .. } }
+
+// ---------- every frame
+
+pub fn MapScreen.update(mut map: MapScreen, mut stage: engine.Stage, mut profile: save.Profile, mut shop: ShopScreen, catalog: content.Catalog) {
+    if map.is_leaving() { return }
+    map.read_keys(mut stage, mut profile, mut shop, catalog)
+    if map.is_leaving() { return }
+    map.update_clouds(mut stage, map.is_covered(shop))
+    map.keep_names_apart(profile)
+    stage.camera.target_x = (map.clouds[0].x + map.clouds[1].x) / 2.0
+    stage.camera.target_y = (map.clouds[0].y + map.clouds[1].y) / 2.0
+    map.near_place = map.nearest_place(catalog)
+}
+
+priv fn MapScreen.read_keys(mut map: MapScreen, mut stage: engine.Stage, mut profile: save.Profile, mut shop: ShopScreen, catalog: content.Catalog) {
+    if map.settings == .Open {
+        if stage.input.pressed[engine.KEY_ESCAPE] { map.settings = .Closed }
+        return
+    }
+    if shop.opened { return }
+    if stage.input.pressed[engine.KEY_TAB] || stage.input.pressed[engine.KEY_ENTER] || stage.input.pressed[engine.KEY_SPACE] { map.enter_place(mut stage, mut profile, mut shop, catalog) }
+    else if stage.input.pressed[engine.KEY_B] { shop.open(mut stage, profile, "", .Market) }
+    else if stage.input.pressed[engine.KEY_C] { shop.open(mut stage, profile, "", .Workshop) }
+    else if stage.input.pressed[engine.KEY_ESCAPE] { map.open_settings(shop) }
+}
+
+priv fn MapScreen.update_clouds(mut map: MapScreen, mut stage: engine.Stage, is_covered: bool) {
+    for cloud in mut map.clouds { cloud.advance() }
+    let arrived: i32 = 0
+    for i in 0..2u64 {
+        let heading = if is_covered { Heading {} } else { map.choose_heading(stage, i) }
+        if heading.has_arrived { arrived += 1 }
+        let other = map.clouds[1 - i]
+        map.clouds[i].steer(heading, other)
+        map.clouds[i].update(mut stage, map.lands, content.HERO_TINTS[i])
+    }
+    let .Some(trip) = map.trip else { return }
+    if arrived == 2 {
+        // The two children turn to each other.
+        map.clouds[0].facing = 1.0
+        map.clouds[1].facing = -1.0
+    }
+    let time = trip.time + engine.FRAME_MS
+    map.trip = if arrived == 2 || time > TRIP_LIMIT_MS { .None } else { .Some(Trip { time, ..trip }) }
+}
+
+// From the hero's keys, or else from the trip.
+priv fn MapScreen.choose_heading(mut map: MapScreen, stage: engine.Stage, hero_index: u64) -> Heading {
+    let heading = heading_from_keys(stage, hero_index)
+    if heading.x != 0.0 || heading.y != 0.0 {
+        map.trip = .None
+        return heading
+    }
+    if map.trip is .Some(trip) { trip.heading_for(map.clouds[hero_index], hero_index) } else { heading }
+}
+
+// The place nearest to either hero, unless they are all too far to enter.
+priv fn MapScreen.nearest_place(map: MapScreen, catalog: content.Catalog) -> Option<u64> {
+    let nearest: Option<u64> = .None
+    let shortest = ENTER_DISTANCE
+    for i in 0..catalog.places.len() {
+        let (x, y) = place_position(catalog.places[i])
+        for cloud in map.clouds {
+            let distance = core.hypotenuse(cloud.x - x, cloud.y - y)
+            if distance < shortest {
+                shortest = distance
+                nearest = .Some(i)
+            }
+        }
+    }
+    nearest
+}
+
+// ---------- entering
+
+priv fn MapScreen.enter_place(mut map: MapScreen, mut stage: engine.Stage, mut profile: save.Profile, mut shop: ShopScreen, catalog: content.Catalog) {
+    let .Some(place_index) = map.near_place else { return }
+    if map.places[place_index] is .Closed { .. } {
+        stage.shake(150.0, 0.004)
+        return
+    }
+    profile.last_place = place_index.to_i32()
+    let place: view content.Place = catalog.places[place_index]
+    if place.world < 0 {
+        shop.open(mut stage, profile, "", if place.is_workshop { .Workshop } else { .Market })
+        return
+    }
+    stage.commands.push(.Save)
+    let (x, y) = place_position(place)
+    for i in 0..2u64 { map.clouds[i].land(mut stage, x + (if i == 0 { -40.0 } else { 40.0 }), y + 20.0) }
+    stage.fade_out(400.0)
+    stage.after(420.0, .OpenScreen { screen: .Level, argument: place.world })
+}
+
+// ---------- the picture
+
+pub fn MapScreen.draw(map: MapScreen, stage: engine.Stage, mut canvas: engine.Canvas, profile: save.Profile, catalog: content.Catalog) {
+    map.draw_scenery(stage, mut canvas, catalog)
+    for i in 0..2u64 { map.clouds[i].draw(stage, mut canvas, i, profile.heroes[i].name) }
+    map.draw_prompt(stage, mut canvas, profile, catalog)
+    canvas.draw_team_banner(stage, profile)
+    canvas.draw_help_banner(stage)
+    let gear = engine.group(stage.pressable(engine.Sprite { x: engine.SCREEN_W - 76.0, y: 70.0, depth: 45.0, pinned: true }, .OpenSettings, ui.HoverLook { scale: 1.1, turn: 45.0 }))
+    canvas.draw_in(gear, stage.clay_model("engrenage"))
+    canvas.add_place_click_areas(catalog)
+    canvas.add_click_area(gear, 120.0, 120.0, .OpenSettings)
+    map.settings.draw(stage, mut canvas, profile)
+}
