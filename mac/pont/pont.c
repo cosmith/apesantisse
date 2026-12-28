@@ -396,6 +396,13 @@ static void cache_barres(bool oui) { (void)oui; }
 void ap_plein_ecran(void) {
     cache_barres(!IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE));
     ToggleBorderlessWindowed();
+#ifdef __APPLE__
+    // macOS redescend la fenêtre sous l'encoche : on la remet en haut de l'écran
+    if (IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE)) {
+        Vector2 coin = GetMonitorPosition(GetCurrentMonitor());
+        SetWindowPosition((int)coin.x, (int)coin.y);
+    }
+#endif
 }
 void ap_souris(int32_t main) { SetMouseCursor(main ? MOUSE_CURSOR_POINTING_HAND : MOUSE_CURSOR_DEFAULT); }
 
